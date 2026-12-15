@@ -41,8 +41,8 @@ public class AnalyticsColumnarLifecycle {
     }
 
     @Scheduled(
-            initialDelayString = "${der.analytics.columnar.lifecycle.initial-delay-millis:15000}",
-            fixedDelayString = "${der.analytics.columnar.lifecycle.fixed-delay-millis:60000}")
+            initialDelayString = "${der.analytics.columnar.lifecycle.initial-delay-millis:60000}",
+            fixedDelayString = "${der.analytics.columnar.lifecycle.fixed-delay-millis:900000}")
     public void scheduledRun() {
         if (!lifecycle.enabled()) {
             return;

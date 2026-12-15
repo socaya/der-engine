@@ -212,6 +212,47 @@ public class MetadataMirrorRepository {
                 trackedEntityTypeMapper(), uid));
     }
 
+    /**
+     * Proposal §2.5 / §3.3 — checks whether a mirrored UID is present in the
+     * latest metadata snapshot (or present at all when no snapshot history
+     * exists yet). Prevents stale upserted rows from hiding central deletions.
+     */
+    public boolean existsInActiveSnapshot(final String table, final String uid) {
+        if (uid == null || uid.isBlank()) {
+            return false;
+        }
+        final Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM " + table + " t "
+                        + "WHERE t.dhis2_uid = ? "
+                        + "  AND (t.snapshot_id IS NULL OR t.snapshot_id = ("
+                        + "        SELECT MAX(snapshot_id) FROM " + table + "))",
+                Integer.class, uid);
+        return count != null && count > 0;
+    }
+
+    public boolean existsProgramStage(final String uid) {
+        if (uid == null || uid.isBlank()) {
+            return false;
+        }
+        final Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM der.metadata_program_stage WHERE dhis2_uid = ?",
+                Integer.class, uid);
+        return count != null && count > 0;
+    }
+
+    public boolean existsCategoryOptionCombo(final String uid) {
+        if (uid == null || uid.isBlank()) {
+            return false;
+        }
+        if ("HllvX50cXC0".equals(uid)) {
+            return true;
+        }
+        final Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM der.metadata_category_option_combo WHERE dhis2_uid = ?",
+                Integer.class, uid);
+        return count != null && count > 0;
+    }
+
     // ------- helpers -------
 
     private String writeJson(final JsonNode node) {

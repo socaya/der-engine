@@ -795,29 +795,27 @@ export function EAJobsList({ api = edgeApi }:
       </section>
 
       <section>
-        <div className="ea-filter-chips" data-test="ea06-chips">
-          <span className="ea-filter-chips-label">Outcome</span>
-          {['ALL', ...outcomes].map((o) => (
-            <button
-              key={o}
-              type="button"
-              className={`ea-filter-chip${filterOutcome === o ? ' ea-filter-chip--active' : ''}`}
-              onClick={() => { setFilterOutcome(o); setPage(1); }}
-              data-test={`ea06-chip-${o}`}
-            >
-              {o}
-            </button>
-          ))}
-          <label className="ea-filter-chips-search">
-            <span className="sr-only">Search job name</span>
-            <input
-              type="search"
-              value={filterJob}
-              onChange={(e) => { setFilterJob(e.target.value); setPage(1); }}
-              placeholder="Search job name…"
-              data-test="ea06-filter-job"
-            />
-          </label>
+        <div className="ea-data-filterbar" data-test="ea06-chips" style={{ marginBottom: 12 }}>
+          <input
+            className="ea-input ea-input--compact"
+            type="search"
+            value={filterJob}
+            onChange={(e) => { setFilterJob(e.target.value); setPage(1); }}
+            placeholder="Search job name…"
+            data-test="ea06-filter-job"
+          />
+          <select
+            className="ea-input ea-input--compact"
+            aria-label="Filter by outcome"
+            value={filterOutcome}
+            onChange={(e) => { setFilterOutcome(e.target.value); setPage(1); }}
+            data-test="ea06-filter-outcome"
+          >
+            <option value="ALL">All outcomes</option>
+            {outcomes.map((o) => (
+              <option key={o} value={o}>{o}</option>
+            ))}
+          </select>
         </div>
 
         {pageRows.length === 0
@@ -1351,6 +1349,9 @@ export function EACaptureWorkflowList({ api = edgeApi }:
   const [runCounts, setRunCounts] = useState<Record<string, number>>({});
   const [bindingNames, setBindingNames] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState<'ALL' | 'DATA_SET' | 'PROGRAM'>('ALL');
+  const [stateFilter, setStateFilter] = useState<'ALL' | 'ENABLED' | 'DISABLED'>('ALL');
 
   async function reload(): Promise<void> {
     try {
@@ -1463,115 +1464,186 @@ export function EACaptureWorkflowList({ api = edgeApi }:
   if (error) return <ErrorBlock title="Workflow catalogue error" testId="cwf01-error">{error}</ErrorBlock>;
   if (workflows === null) return <LoadingBlock testId="cwf01-loading" />;
   const enabled = workflows.filter((w) => w.enabled).length;
+  const approvalGated = workflows.filter((w) => w.requiresApproval).length;
+
+  const q = query.trim().toLowerCase();
+  const visibleWorkflows = workflows.filter((w) => {
+    if (kindFilter !== 'ALL' && w.boundMetadataKind !== kindFilter) return false;
+    if (stateFilter === 'ENABLED' && !w.enabled) return false;
+    if (stateFilter === 'DISABLED' && w.enabled) return false;
+    if (q) {
+      const bName = (bindingNames[`${w.boundMetadataKind}:${w.boundMetadataId}`] ?? '').toLowerCase();
+      if (!w.displayName.toLowerCase().includes(q)
+          && !w.boundMetadataId.toLowerCase().includes(q)
+          && !bName.includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
   return (
     <div className="ea-screen">
       <SyncStatusBar
         tone={workflows.length === 0 ? 'muted' : enabled > 0 ? 'success' : 'warning'}
-        title="Workflows"
+        title="Workflow templates"
         statusLabel={workflows.length === 0 ? 'None defined'
           : `${enabled} of ${workflows.length} enabled`}
+        subtitle={
+          <>
+            <span>Partition DHIS2 DataSets and Programs into multi-user, offline-first stages that compile back into DHIS2-compliant payloads.</span>
+            {approvalGated > 0 && (
+              <>
+                <span>·</span>
+                <span><strong>{approvalGated}</strong> with approval gate</span>
+              </>
+            )}
+          </>
+        }
         actions={
-          <Link to="/workflows/new" className="ea-btn ea-btn--primary ea-btn--sm"
-                data-test="cwf01-new" data-cross-module="Workflows">
-            <UiIcon icon="plus" size={14} />
-            <span>New workflow</span>
-          </Link>
+          <>
+            <Link to="/workflows/new" className="ea-btn ea-btn--primary ea-btn--sm"
+                  data-test="cwf01-new" data-cross-module="Workflows">
+              <UiIcon icon="plus" size={14} />
+              <span>New workflow</span>
+            </Link>
+          </>
         }
       />
+
       {workflows.length === 0 ? (
         <EmptyBlock title="No workflows yet" testId="cwf01-empty">
-          Click <strong>New workflow</strong> to configure the first one.
+          Click <strong>New workflow</strong> to bind a DHIS2 Dataset or Program and partition it into distributed capture stages.
         </EmptyBlock>
       ) : (
-        <Panel title="Catalogue">
+        <Panel title={`Catalogue · ${visibleWorkflows.length}`}
+               action={
+                 <div className="ea-data-filterbar" role="group" aria-label="Filter workflow templates">
+                   <input className="ea-input ea-input--compact" type="search"
+                          placeholder="Search name or DHIS2 UID"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)} />
+                   <select className="ea-input ea-input--compact"
+                           aria-label="DHIS2 target type"
+                           value={kindFilter}
+                           onChange={(e) => setKindFilter(e.target.value as 'ALL' | 'DATA_SET' | 'PROGRAM')}>
+                     <option value="ALL">All DHIS2 targets</option>
+                     <option value="DATA_SET">Aggregate DataSet</option>
+                     <option value="PROGRAM">DHIS2 Program</option>
+                   </select>
+                   <select className="ea-input ea-input--compact"
+                           aria-label="Enabled state"
+                           value={stateFilter}
+                           onChange={(e) => setStateFilter(e.target.value as 'ALL' | 'ENABLED' | 'DISABLED')}>
+                     <option value="ALL">All states</option>
+                     <option value="ENABLED">Enabled only</option>
+                     <option value="DISABLED">Disabled only</option>
+                   </select>
+                 </div>
+               }>
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--selectable">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Binding</th>
+                  <th>Workflow</th>
+                  <th>DHIS2 target</th>
                   <th className="ea-col-w-70">Version</th>
-                  <th className="ea-col-w-70">Steps</th>
+                  <th>Partitioning &amp; handoff</th>
                   <th className="ea-col-w-70">Runs</th>
                   <th className="ea-col-w-90">Enabled</th>
                   <th className="ea-col-w-90">Action</th>
                 </tr>
               </thead>
               <tbody>
-                {workflows.map((w) => (
-                  <tr key={w.workflowId} data-test={`cwf01-row-${w.workflowId}`}>
-                    <td>
-                      <Link to={`/workflows/${w.workflowId}`}
-                            data-test={`cwf01-open-${w.workflowId}`}
-                            className="ea-fw-medium">
-                        {w.displayName}
-                      </Link>
-                    </td>
-                    <td>
-                      {(() => {
-                        const key = `${w.boundMetadataKind}:${w.boundMetadataId}`;
-                        const name = bindingNames[key];
-                        return (
-                          <>
-                            <span className="ea-text-sm">
-                              {name ?? w.boundMetadataId}
-                            </span>
-                            <div className="ea-text-muted ea-text-2xs"
-                                  >
-                              {w.boundMetadataKind === 'DATA_SET' ? 'Dataset'
-                                : w.boundMetadataKind === 'PROGRAM' ? 'Program'
-                                : w.boundMetadataKind}
-                              {' · '}
-                              <span className="ea-mono">{w.boundMetadataId}</span>
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </td>
-                    <td className="ea-mono">v{w.version}</td>
-                    <td>
-                      <Link to={`/workflows/${w.workflowId}#assignments`}
-                            className="ea-link-btn ea-text-xs">
-                        {(w.steps?.length ?? 0).toLocaleString()}
-                      </Link>
-                    </td>
-                    <td>
-                      <Link to={`/workflows/runs?workflow=${w.workflowId}`}
-                            className="ea-link-btn ea-text-xs">
-                        {(runCounts[w.workflowId] ?? 0).toLocaleString()}
-                      </Link>
-                    </td>
-                    <td data-test={`cwf01-enabled-${w.workflowId}`}>
-                      <Status tone={w.enabled ? 'success' : 'muted'}>
-                        {w.enabled ? 'Enabled' : 'Disabled'}
-                      </Status>
-                    </td>
-                    <td className="ea-text-right"
-                        data-test={`cwf01-row-menu-${w.workflowId}`}>
-                      <RowMenu items={[
-                        { label: 'Open designer', to: `/workflows/${w.workflowId}` },
-                        { label: 'View runs',
-                          to: `/workflows/runs?workflow=${w.workflowId}` },
-                        { label: w.enabled ? 'Disable' : 'Enable',
-                          onSelect: () => { void toggleEnabled(w); } },
-                        { label: 'Duplicate',
-                          onSelect: () => {
-                            confirmThenRun(
-                              `Duplicate "${w.displayName}"? A copy will be created disabled with "(copy)" appended.`,
-                              () => { void duplicate(w); });
-                          } },
-                        { label: 'Export JSON',
-                          onSelect: () => { void exportJson(w); } },
-                        { label: 'Delete', danger: true,
-                          onSelect: () => {
-                            confirmThenRun(
-                              `Delete the workflow "${w.displayName}"? Existing runs will remain in history but no new runs can start on this workflow.`,
-                              () => { remove(w.workflowId).catch(() => undefined); });
-                          } },
-                      ]} />
+                {visibleWorkflows.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="ea-text-muted" style={{ textAlign: 'center', padding: 16 }}>
+                      No workflow templates match the current filters.
                     </td>
                   </tr>
-                ))}
+                ) : visibleWorkflows.map((w) => {
+                  const key = `${w.boundMetadataKind}:${w.boundMetadataId}`;
+                  const name = bindingNames[key];
+                  const stepCount = w.steps?.length ?? 0;
+                  const depCount = w.dependencies?.length ?? 0;
+                  const roles = Array.from(new Set(
+                    (w.steps ?? []).map((s) => s.ownerRole).filter(Boolean),
+                  ));
+                  return (
+                    <tr key={w.workflowId} data-test={`cwf01-row-${w.workflowId}`}>
+                      <td>
+                        <Link to={`/workflows/${w.workflowId}`}
+                              data-test={`cwf01-open-${w.workflowId}`}
+                              className="ea-fw-medium">
+                          {w.displayName}
+                        </Link>
+                        {w.requiresApproval && (
+                          <div className="ea-text-xs" style={{ marginTop: 2 }}>
+                            <Status tone="info">Approval gate</Status>
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <span className="ea-text-sm">
+                          {name ?? w.boundMetadataId}
+                        </span>
+                        <div className="ea-text-muted ea-text-xs">
+                          {w.boundMetadataKind === 'DATA_SET' ? 'Aggregate DataSet'
+                            : w.boundMetadataKind === 'PROGRAM' ? 'DHIS2 Program'
+                            : w.boundMetadataKind}
+                          {' · '}
+                          <span className="ea-mono">{w.boundMetadataId}</span>
+                        </div>
+                      </td>
+                      <td className="ea-mono">v{w.version}</td>
+                      <td>
+                        <Link to={`/workflows/${w.workflowId}#assignments`}
+                              className="ea-link-btn ea-text-xs">
+                          {stepCount.toLocaleString()} step{stepCount === 1 ? '' : 's'}
+                        </Link>
+                        <div className="ea-text-muted ea-text-xs">
+                          {depCount > 0 ? `${depCount} dependency rule${depCount === 1 ? '' : 's'}` : 'Parallel / linear'}
+                          {roles.length > 0 ? ` · ${roles.slice(0, 3).join(', ')}${roles.length > 3 ? ` +${roles.length - 3}` : ''}` : ''}
+                        </div>
+                      </td>
+                      <td>
+                        <Link to={`/workflows/runs?workflow=${w.workflowId}`}
+                              className="ea-link-btn ea-text-xs">
+                          {(runCounts[w.workflowId] ?? 0).toLocaleString()}
+                        </Link>
+                      </td>
+                      <td data-test={`cwf01-enabled-${w.workflowId}`}>
+                        <Status tone={w.enabled ? 'success' : 'muted'}>
+                          {w.enabled ? 'Enabled' : 'Disabled'}
+                        </Status>
+                      </td>
+                      <td className="ea-text-right"
+                          data-test={`cwf01-row-menu-${w.workflowId}`}>
+                        <RowMenu items={[
+                          { label: 'Open designer', to: `/workflows/${w.workflowId}` },
+                          { label: 'View runs',
+                            to: `/workflows/runs?workflow=${w.workflowId}` },
+                          { label: w.enabled ? 'Disable' : 'Enable',
+                            onSelect: () => { void toggleEnabled(w); } },
+                          { label: 'Duplicate',
+                            onSelect: () => {
+                              confirmThenRun(
+                                `Duplicate "${w.displayName}"? A copy will be created disabled with "(copy)" appended.`,
+                                () => { void duplicate(w); });
+                            } },
+                          { label: 'Export JSON',
+                            onSelect: () => { void exportJson(w); } },
+                          { label: 'Delete', danger: true,
+                            onSelect: () => {
+                              confirmThenRun(
+                                `Delete the workflow "${w.displayName}"? Existing runs will remain in history but no new runs can start on this workflow.`,
+                                () => { remove(w.workflowId).catch(() => undefined); });
+                            } },
+                        ]} />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

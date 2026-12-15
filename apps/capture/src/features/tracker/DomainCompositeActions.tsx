@@ -302,7 +302,7 @@ export function DomainCompositeActions(
           <strong style={{ fontSize: 14 }}>
             New {composing.displayName}
           </strong>
-          <div style={{ marginTop: 4, fontSize: 12,
+          <div style={{ marginTop: 4, fontSize: 'var(--fs-sm)',
             color: 'var(--der-text-muted)' }}>
             {composing.description ?? 'DER-only composite — not '
               + 'exported to DHIS2 unless an admin maps the fields.'}
@@ -334,7 +334,7 @@ export function DomainCompositeActions(
           )}
           {itemLoad === 'unbound' && (
             <p className="cap-sub"
-               style={{ fontSize: 12, marginTop: 14,
+               style={{ fontSize: 'var(--fs-sm)', marginTop: 14,
                  fontStyle: 'italic' }}>
               This composite kind has no item stage bound — line
               items aren't captured for it. An admin can wire an
@@ -363,7 +363,7 @@ export function DomainCompositeActions(
                   Line items
                 </strong>
                 <span className="cap-sub"
-                      style={{ marginLeft: 10, fontSize: 12 }}>
+                      style={{ marginLeft: 10, fontSize: 'var(--fs-sm)' }}>
                   {itemRows.length === 0 ? 'none added'
                     : `${itemRows.length} line`
                       + (itemRows.length === 1 ? '' : 's')}
@@ -371,7 +371,7 @@ export function DomainCompositeActions(
               </div>
               {itemRows.length === 0 ? (
                 <p className="cap-sub"
-                   style={{ fontSize: 12, marginBottom: 10 }}>
+                   style={{ fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
                   Add one or more line items to this composite
                   — each uses the same DHIS2 stage fields
                   configured by the admin.
@@ -396,8 +396,8 @@ export function DomainCompositeActions(
                       <button type="button"
                               className="cap-btn cap-btn--secondary"
                               data-test={'tr-composite-item-remove-' + i}
-                              style={{ padding: '3px 10px',
-                                fontSize: 12 }}
+                              style={{ padding: '4px 12px',
+                                fontSize: 'var(--fs-xs)' }}
                               onClick={() => removeItemRow(i)}>
                         Remove
                       </button>

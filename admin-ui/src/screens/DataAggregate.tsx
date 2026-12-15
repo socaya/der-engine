@@ -288,18 +288,18 @@ function AggregateTable(
                 {r.dataSetName
                   ? <span className="ea-fw-medium">{r.dataSetName}</span>
                   : r.dataSetUid
-                    ? <span className="ea-mono ea-text-2xs">
+                    ? <span className="ea-mono ea-text-xs">
                         {r.dataSetUid}
                       </span>
                     : <span className="ea-text-muted" style={{ fontStyle: 'italic' }}>
                         untagged
                       </span>}
               </td>
-              <td className="ea-mono ea-text-2xs"
+              <td className="ea-mono ea-text-xs"
                   title={r.dataElementUid}>
                 {r.dataElementUid}
               </td>
-              <td className="ea-mono ea-text-2xs">{r.periodIso}</td>
+              <td className="ea-mono ea-text-xs">{r.periodIso}</td>
               <td className="ea-mono"
                   style={{ textAlign: 'right', fontWeight: 500 }}>
                 {r.valueText}

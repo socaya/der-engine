@@ -862,7 +862,7 @@ export function TrackerRelationshipWizardPage(
                      borderRadius: 4, padding: '14px 16px',
                      marginTop: 10 }}>
                 <strong style={{ fontSize: 14 }}>New event</strong>
-                <div style={{ marginTop: 4, fontSize: 12,
+                <div style={{ marginTop: 4, fontSize: 'var(--fs-sm)',
                   color: 'var(--der-text-muted)' }}>
                   Capture the full event here — same data elements
                   you'd see editing it later from the stage form.
@@ -898,7 +898,7 @@ export function TrackerRelationshipWizardPage(
                 {eventCreateState !== 'loading-form'
                   && newEventSections.length === 0 && (
                   <p className="cap-sub"
-                     style={{ marginTop: 12, fontSize: 12 }}>
+                     style={{ marginTop: 12, fontSize: 'var(--fs-sm)' }}>
                     The target stage has no data elements
                     configured — only the occurred-on date will
                     be captured.

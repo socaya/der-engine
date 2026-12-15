@@ -69,7 +69,7 @@ public class NetworkService {
 
     /** Periodic connectivity probe. Runs every 30s; results feed the
      *  state machine so the UI's /network/status reflects live reality. */
-    @Scheduled(fixedDelayString = "${der.network.probe.interval:30000}",
+    @Scheduled(fixedDelayString = "${der.network.probe.interval:60000}",
                initialDelayString = "${der.network.probe.initialDelay:5000}")
     public void runProbes() {
         // Probes stay OUTSIDE a transaction — one failed JDBC lookup

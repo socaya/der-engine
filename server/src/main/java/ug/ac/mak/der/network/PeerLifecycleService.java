@@ -184,7 +184,7 @@ public class PeerLifecycleService implements ServiceListener {
 
     /* ─── Peer health monitor ──────────────────────────────────── */
 
-    @Scheduled(fixedDelayString = "${der.network.peer.health.interval:60000}",
+    @Scheduled(fixedDelayString = "${der.network.peer.health.interval:120000}",
                initialDelayString = "${der.network.peer.health.initialDelay:20000}")
     public void sampleAllPeers() {
         for (final NetworkPeer p : networkRepo.listPeers()) {

@@ -4,6 +4,10 @@ import {
   useAuth, useOrgUnitBinding, useOnlineStatus, useDerApi,
   ScreenCard, StatusPill,
 } from '@der/app-sdk';
+import {
+  evaluateValidationRules,
+  type Dhis2ValidationRule,
+} from './validationRuleEngine';
 
 type Status =
   | { kind: 'idle' }
@@ -4150,13 +4154,16 @@ function runValidation(
     dhis2?: { de?: {
       dataElements?: Record<string, { valueType?: string; name?: string }>;
       categoryOptionCombos?: Record<string, { name?: string }>;
+      validationRules?: Dhis2ValidationRule[];
     } };
   };
   const dataElements = g.dhis2?.de?.dataElements ?? {};
   const cocs = g.dhis2?.de?.categoryOptionCombos ?? {};
+  const validationRules = g.dhis2?.de?.validationRules ?? [];
   const inputs = Array.from(root.querySelectorAll<HTMLInputElement>(
     'input[name$="-val"]'));
   const issues: ValidationIssue[] = [];
+  const collectedCells: Array<{ deId: string; cocId: string; value: string }> = [];
   for (const input of inputs) {
     input.style.outline = '';
     const m = /^(.+)-(.+)-val$/.exec(input.getAttribute('name') ?? '');
@@ -4166,6 +4173,7 @@ function runValidation(
     const de = dataElements[deId];
     const valueType = de?.valueType ?? 'TEXT';
     const v = input.value.trim();
+    collectedCells.push({ deId, cocId, value: v });
     if (v === '') {
       // Empty cells only count as issues when they are flagged
       // compulsory on the dataset. §FR-09.
@@ -4189,6 +4197,22 @@ function runValidation(
         deName: de?.name ?? deId,
         cocName: cocs[cocId]?.name ?? cocId,
         inputName: input.name,
+      });
+    }
+  }
+  // Proposal §2.8 / §3.4 — evaluate mirrored cross-cell DHIS2 validation rules offline.
+  if (validationRules.length > 0) {
+    const vrResult = evaluateValidationRules(validationRules, collectedCells);
+    for (const v of vrResult.violations) {
+      issues.push({
+        deId: v.ruleId,
+        cocId: 'validation-rule',
+        valueType: v.importance,
+        value: `${v.leftValue} vs ${v.rightValue}`,
+        problem: v.message,
+        deName: v.ruleName,
+        cocName: v.operator.replace(/_/g, ' '),
+        inputName: v.ruleId,
       });
     }
   }
@@ -5837,7 +5861,7 @@ const APP_STYLES = `
 .der-apphost .der-de-section-nav *,
 .der-apphost .der-de-details-drawer,
 .der-apphost .der-de-details-drawer * {
-  border-radius: 0 !important;
+  border-radius: var(--r-sm);
 }
 
 /* Section tables — adopt the admin-ui ea-table look: collapsed
@@ -5953,16 +5977,16 @@ const APP_STYLES = `
 .der-de-live-strip__state--error  { color: var(--der-danger); }
 .der-de-live-strip__required {
   color: var(--der-warning-ink);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .der-de-live-strip__clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   margin-left: 4px;
   padding: 0;
   border: 0;
@@ -5984,8 +6008,8 @@ const APP_STYLES = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   margin-left: 2px;
   padding: 0;
   border: 0;
@@ -6030,7 +6054,7 @@ const APP_STYLES = `
 .der-de-comment-modal__title-wrap { flex: 1 1 auto; min-width: 0; }
 .der-de-comment-modal__eyebrow {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -6093,7 +6117,7 @@ const APP_STYLES = `
 .der-de-comment-modal__hint {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--der-ink-500, var(--der-ink-500));
 }
 .der-de-comment-modal__foot {
@@ -6479,7 +6503,7 @@ const APP_STYLES = `
 }
 .der-de-info-modal__eyebrow {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -6536,7 +6560,7 @@ const APP_STYLES = `
 }
 .der-de-info-modal__stat dt {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -6666,7 +6690,7 @@ const APP_STYLES = `
   .der-de-status-icon__dot::before { animation: none; }
 }
 .der-de-status-icon__count {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--der-danger-ink);
   margin-left: 2px;
@@ -6680,10 +6704,10 @@ const APP_STYLES = `
   max-width: 360px;
 }
 .der-de-toolbar__ou-label {
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--der-ink-300);
+  color: var(--der-ink-500);
 }
 .der-de-toolbar__ou {
   color: var(--der-ink-900);
@@ -6747,6 +6771,12 @@ const APP_STYLES = `
   line-height: 1;
 }
 .der-de-toolbar__filter-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--der-surface-subtle);
+  font-size: var(--fs-xs);
   position: absolute;
   right: 26px;
   top: 50%;
@@ -6761,7 +6791,7 @@ const APP_STYLES = `
   pointer-events: none;
 }
 .der-de-toolbar__field-label {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--der-ink-500);
   letter-spacing: 0.04em;
 }
@@ -6959,7 +6989,7 @@ const APP_STYLES = `
   }
 }
 .der-de-section-nav__title {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--der-ink-500);
@@ -6994,9 +7024,9 @@ const APP_STYLES = `
 }
 .der-de-section-nav__ratio {
   flex: 0 0 auto;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -7459,6 +7489,9 @@ const APP_STYLES = `
 }
 .der-de-validation__coc { color: var(--der-ink-500); }
 .der-de-validation__value {
+  font-family: ui-monospace, monospace;
+  font-size: var(--fs-xs);
+}
   display: inline-block;
   padding: 1px 6px;
   background: var(--der-danger-soft);
@@ -7508,7 +7541,7 @@ const APP_STYLES = `
 }
 .der-de-shortcuts__group-title {
   margin: 0 0 4px;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -7549,6 +7582,14 @@ const APP_STYLES = `
 .der-de-shortcuts__row dd { margin: 0; color: var(--der-ink-700); font-size: 13px; }
 .der-de-shortcuts kbd {
   display: inline-block;
+  min-width: 24px;
+  padding: 2px 6px;
+  border: 1px solid var(--der-border);
+  border-radius: var(--r-xs);
+  background: var(--der-surface-subtle);
+  font-family: ui-monospace, monospace;
+  font-size: var(--fs-xs);
+  display: inline-block;
   padding: 2px 8px;
   background: var(--der-surface-muted);
   border: 1px solid var(--der-border);
@@ -7583,7 +7624,7 @@ const APP_STYLES = `
 }
 .der-de-details-drawer__title {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--der-ink-500);
@@ -7612,6 +7653,13 @@ const APP_STYLES = `
 }
 .der-de-details-drawer__compulsory {
   display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--der-warning-bg);
+  color: var(--der-warning-ink);
+  font-size: var(--fs-xs);
+  display: inline-block;
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 10px;
@@ -7624,6 +7672,11 @@ const APP_STYLES = `
   vertical-align: middle;
 }
 .der-de-details-drawer__state {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: var(--r-xs);
+  background: var(--der-surface-subtle);
+  font-size: var(--fs-xs);
   display: inline-block;
   padding: 2px 10px;
   border-radius: 10px;
@@ -7654,7 +7707,7 @@ const APP_STYLES = `
 }
 .der-de-details-drawer__meta dd code {
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--der-ink-700);
 }
 .der-de-details-drawer__empty-val {
@@ -7744,7 +7797,7 @@ const APP_STYLES = `
   font-weight: 500;
 }
 .der-de-issues-drawer__coc {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--der-ink-500);
 }
 .der-de-issues-drawer__why {
@@ -7755,6 +7808,9 @@ const APP_STYLES = `
   color: var(--der-danger-ink);
 }
 .der-de-issues-drawer__value {
+  font-family: ui-monospace, monospace;
+  font-size: var(--fs-xs);
+}
   padding: 1px 6px;
   border-radius: 3px;
   background: var(--der-danger-soft);

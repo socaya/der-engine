@@ -111,7 +111,8 @@ public class MetadataDriftDetector {
             case "ORG_UNIT" -> mirror.findOrganisationUnit(uid).isPresent();
             case "PROGRAM" -> mirror.findProgram(uid).isPresent();
             case "TRACKED_ENTITY_TYPE" -> mirror.findTrackedEntityType(uid).isPresent();
-            case "PROGRAM_STAGE", "CATEGORY_OPTION_COMBO" -> true;
+            case "PROGRAM_STAGE" -> mirror.existsProgramStage(uid);
+            case "CATEGORY_OPTION_COMBO" -> mirror.existsCategoryOptionCombo(uid);
             default -> true;
         };
     }

@@ -507,7 +507,7 @@ public class WorkflowActivityController {
 
     private boolean isCompleted(final UUID runId, final UUID stepId) {
         final Integer n = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM der.capture_workflow_contribution "
+                "SELECT COUNT(*) FROM der.capture_workflow_step_contribution "
               + " WHERE run_id = ? AND step_id = ?",
                 Integer.class, runId, stepId);
         return n != null && n > 0;

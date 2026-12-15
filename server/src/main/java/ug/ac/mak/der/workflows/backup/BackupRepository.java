@@ -39,7 +39,7 @@ public class BackupRepository {
             return Optional.ofNullable(jdbc.queryForObject(
                     "SELECT run_id, requested_at, requested_by, kind, status, message, "
                             + "archive_path, archive_bytes, remote_key, started_at, finished_at, "
-                            + "pg_dump_version FROM der.backup_run WHERE run_id = ?",
+                            + "pg_dump_version, archive_sha256 FROM der.backup_run WHERE run_id = ?",
                     rowMapper(), id));
         } catch (EmptyResultDataAccessException ex) {
             return Optional.empty();

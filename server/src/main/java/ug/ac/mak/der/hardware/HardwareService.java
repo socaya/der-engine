@@ -61,7 +61,7 @@ public class HardwareService {
      *  Fires every 10 s; sd service unit should set
      *  {@code WatchdogSec=30s} or similar so a wedged DER is killed
      *  and restarted. */
-    @Scheduled(fixedDelayString = "${der.hardware.watchdog.interval:10000}",
+    @Scheduled(fixedDelayString = "${der.hardware.watchdog.interval:60000}",
                initialDelayString = "${der.hardware.watchdog.initialDelay:5000}")
     public void pingWatchdog() {
         if (!watchdogEnabled) {
@@ -114,7 +114,7 @@ public class HardwareService {
 
     /* ─── Thermal ──────────────────────────────────────────────── */
 
-    @Scheduled(fixedDelayString = "${der.hardware.sensor.interval:30000}",
+    @Scheduled(fixedDelayString = "${der.hardware.sensor.interval:120000}",
                initialDelayString = "${der.hardware.sensor.initialDelay:10000}")
     public void sampleSensors() {
         sampleThermal();

@@ -105,8 +105,8 @@ public class AnalyticsReconciliationFetcher {
     /** Scheduled tick. Public so admin tooling and tests can force
      *  a run on demand. Returns the number of samples compared. */
     @Scheduled(
-            fixedDelayString = "${der.analytics.reconciliation.fetch-interval-millis:300000}",
-            initialDelayString = "${der.analytics.reconciliation.fetch-initial-delay:15000}")
+            fixedDelayString = "${der.analytics.reconciliation.fetch-interval-millis:3600000}",
+            initialDelayString = "${der.analytics.reconciliation.fetch-initial-delay:60000}")
     public int tick() {
         lastRunAt.set(System.currentTimeMillis());
         if (!properties.fetchEnabled()) {

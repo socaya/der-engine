@@ -180,13 +180,13 @@ describe('WorkflowRunDetail', () => {
         ],
       });
     renderAt('r-1');
-    await waitFor(() => expect(screen.getByTestId('wf-run-manifest-filter-RETRYABLE'))
+    await waitFor(() => expect(screen.getByTestId('wf-run-manifest-state-select'))
       .toBeInTheDocument());
-    await userEvent.click(screen.getByTestId('wf-run-manifest-filter-RETRYABLE'));
+    await userEvent.selectOptions(screen.getByTestId('wf-run-manifest-state-select'), 'RETRYABLE');
     await waitFor(() => expect(spy).toHaveBeenCalledWith(
       'r-1', { state: ['RETRYABLE'] }));
     // Clear filter resets.
-    await userEvent.click(screen.getByTestId('wf-run-manifest-filter-clear'));
+    await userEvent.selectOptions(screen.getByTestId('wf-run-manifest-state-select'), 'ALL');
     await waitFor(() => expect(spy).toHaveBeenCalledWith('r-1', undefined));
   });
 

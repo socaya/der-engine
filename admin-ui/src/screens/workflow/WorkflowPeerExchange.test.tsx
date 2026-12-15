@@ -29,17 +29,17 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('WorkflowPeerExchange shell', () => {
   it('renders the status bar + tab strip + outbound tab by default', async () => {
-    // Stub the inner-component endpoints so the embedded screens don't
-    // hit the network and crash the harness.
-    vi.spyOn(edgeApi, 'listWorkflowPeers').mockResolvedValue({ peers: [] });
-    vi.spyOn(edgeApi, 'listWorkflows').mockResolvedValue({ workflows: [] });
+    vi.spyOn(edgeApi, 'workflowQueue').mockResolvedValue({
+      rows: [], appliedDeviceId: null, deviceScopeSource: 'NONE',
+    });
+    vi.spyOn(edgeApi, 'getWorkflowDrafts').mockResolvedValue({ rows: [] });
+    vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
 
     renderWithProviders(<WorkflowPeerExchange />);
     await waitFor(() =>
       expect(screen.getByTestId('peer-exchange-root')).toBeInTheDocument());
 
-    // Status bar labels the active direction.
-    expect(document.body.textContent ?? '').toMatch(/Outbound peers/);
+    expect(document.body.textContent ?? '').toMatch(/active handoff/i);
     expect(screen.getByTestId('peer-exchange-tab-outbound'))
       .toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('peer-exchange-tab-inbound'))
@@ -47,8 +47,11 @@ describe('WorkflowPeerExchange shell', () => {
   });
 
   it('switches to the inbound tab on click and flips the status label', async () => {
-    vi.spyOn(edgeApi, 'listWorkflowPeers').mockResolvedValue({ peers: [] });
-    vi.spyOn(edgeApi, 'listWorkflows').mockResolvedValue({ workflows: [] });
+    vi.spyOn(edgeApi, 'workflowQueue').mockResolvedValue({
+      rows: [], appliedDeviceId: null, deviceScopeSource: 'NONE',
+    });
+    vi.spyOn(edgeApi, 'getWorkflowDrafts').mockResolvedValue({ rows: [] });
+    vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
     vi.spyOn(edgeApi, 'listImportInbox').mockResolvedValue({ entries: [] });
 
     renderWithProviders(<WorkflowPeerExchange />);

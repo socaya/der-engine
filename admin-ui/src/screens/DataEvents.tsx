@@ -285,7 +285,7 @@ function EventsTable(
                 {r.programName ? (
                   <span className="ea-fw-medium">{r.programName}</span>
                 ) : (
-                  <span className="ea-mono ea-text-2xs">
+                  <span className="ea-mono ea-text-xs">
                     {r.programUid}
                   </span>
                 )}
@@ -294,7 +294,7 @@ function EventsTable(
                 {r.programStageName ? (
                   r.programStageName
                 ) : (
-                  <span className="ea-mono ea-text-2xs">
+                  <span className="ea-mono ea-text-xs">
                     {r.programStageUid}
                   </span>
                 )}

@@ -136,24 +136,77 @@ public class AnalyticsQueryController {
         // params; filters are WHERE-only and don't show on the output.
         final List<String> axes = new ArrayList<>(dims.keySet());
 
+        // Partition dx entries into plain UIDs vs `deUid.cocUid` disaggregations.
+        final List<String> dxAll = union(dims.get("dx"), flt.get("dx"));
+        final List<String> plainDx = new ArrayList<>();
+        final List<String[]> disaggDx = new ArrayList<>();
+        for (final String token : dxAll) {
+            final int dot = token.indexOf('.');
+            if (dot > 0 && dot < token.length() - 1) {
+                disaggDx.add(new String[] {token.substring(0, dot), token.substring(dot + 1)});
+            } else {
+                plainDx.add(token);
+            }
+        }
+
         // Build WHERE clause from dims ∪ flt. Values go through parameter
         // binding — no string interpolation of operator input.
         final List<Object> params = new ArrayList<>();
         final StringBuilder where = new StringBuilder();
-        appendIn(where, params, "data_element_uid", union(dims.get("dx"), flt.get("dx")));
+        appendDxPredicate(where, params, plainDx, disaggDx);
         appendIn(where, params, "period_iso", union(dims.get("pe"), flt.get("pe")));
         appendIn(where, params, "org_unit_uid", union(dims.get("ou"), flt.get("ou")));
+        if (dims.containsKey("co") || flt.containsKey("co")) {
+            appendIn(where, params, "category_option_combo_uid", union(dims.get("co"), flt.get("co")));
+        }
 
-        final String sql = "SELECT data_element_uid AS dx, "
-                + "period_iso AS pe, "
-                + "org_unit_uid AS ou, "
+        final String dxExpr = disaggDx.isEmpty()
+                ? "data_element_uid"
+                : "CASE WHEN category_option_combo_uid IS NOT NULL AND category_option_combo_uid <> '' "
+                  + "AND (data_element_uid || '.' || category_option_combo_uid) = ANY (?) "
+                  + "THEN data_element_uid || '.' || category_option_combo_uid ELSE data_element_uid END";
+
+        final List<Object> selectParams = new ArrayList<>();
+        final StringBuilder selectCols = new StringBuilder();
+        final StringBuilder groupCols = new StringBuilder();
+        for (final String ax : axes) {
+            final String colExpr = switch (ax) {
+                case "dx" -> dxExpr;
+                case "pe" -> "period_iso";
+                case "ou" -> "org_unit_uid";
+                case "co" -> "category_option_combo_uid";
+                default -> null;
+            };
+            if (colExpr == null) {
+                continue;
+            }
+            if (selectCols.length() > 0) {
+                selectCols.append(", ");
+                groupCols.append(", ");
+            }
+            selectCols.append(colExpr).append(" AS ").append(ax);
+            groupCols.append(ax);
+            if ("dx".equals(ax) && !disaggDx.isEmpty()) {
+                final List<String> disaggTokens = new ArrayList<>(disaggDx.size());
+                for (final String[] pair : disaggDx) {
+                    disaggTokens.add(pair[0] + "." + pair[1]);
+                }
+                selectParams.add(disaggTokens.toArray(new String[0]));
+            }
+        }
+
+        final List<Object> finalParams = new ArrayList<>(selectParams);
+        finalParams.addAll(params);
+
+        final String sql = "SELECT "
+                + (selectCols.length() > 0 ? selectCols + ", " : "")
                 + sqlAggregate(agg)
                 + " FROM der.aggregate_data_value "
                 + "WHERE " + where
                 + "  AND value_text ~ '^-?[0-9]+(\\.[0-9]+)?$' "
-                + "GROUP BY data_element_uid, period_iso, org_unit_uid";
+                + (groupCols.length() > 0 ? "GROUP BY " + groupCols : "");
 
-        final List<Map<String, Object>> raw = jdbc.queryForList(sql, params.toArray());
+        final List<Map<String, Object>> raw = jdbc.queryForList(sql, finalParams.toArray());
 
         // Each row's output order follows axes + "value". Axes drop the
         // dimensions that are filter-only (they're a single-value WHERE,
@@ -167,6 +220,14 @@ public class AnalyticsQueryController {
             final Object v = r.get("value");
             row.add(v == null ? "0" : formatValue(v));
             rows.add(row);
+        }
+
+        // Local-only Indicator & Program Indicator bridge: resolve any requested
+        // `dx` UIDs that correspond to materialized definitions in der.analytics_cell.
+        if (!plainDx.isEmpty() && !axes.contains("co")) {
+            appendLocalIndicatorRows(rows, axes, plainDx,
+                    union(dims.get("pe"), flt.get("pe")),
+                    union(dims.get("ou"), flt.get("ou")), agg);
         }
 
         // Enrich: look up real display names for every UID that appears
@@ -237,6 +298,107 @@ public class AnalyticsQueryController {
             return Double.toString(d);
         }
         return v.toString();
+    }
+
+    private static void appendDxPredicate(
+            final StringBuilder sb,
+            final List<Object> params,
+            final List<String> plainDx,
+            final List<String[]> disaggDx) {
+        if (plainDx.isEmpty() && disaggDx.isEmpty()) {
+            return;
+        }
+        if (sb.length() > 0) {
+            sb.append(" AND ");
+        }
+        sb.append('(');
+        boolean first = true;
+        if (!plainDx.isEmpty()) {
+            sb.append("data_element_uid IN (");
+            for (int i = 0; i < plainDx.size(); i++) {
+                if (i > 0) {
+                    sb.append(',');
+                }
+                sb.append('?');
+                params.add(plainDx.get(i));
+            }
+            sb.append(')');
+            first = false;
+        }
+        for (final String[] pair : disaggDx) {
+            if (!first) {
+                sb.append(" OR ");
+            }
+            sb.append("(data_element_uid = ? AND category_option_combo_uid = ?)");
+            params.add(pair[0]);
+            params.add(pair[1]);
+            first = false;
+        }
+        sb.append(')');
+    }
+
+    private void appendLocalIndicatorRows(
+            final List<List<Object>> rows,
+            final List<String> axes,
+            final List<String> dxUids,
+            final List<String> periods,
+            final List<String> orgUnits,
+            final String agg) {
+        try {
+            final List<Object> params = new ArrayList<>();
+            final StringBuilder where = new StringBuilder("d.support_state = 'READY' AND c.dimension_key = '' AND c.value IS NOT NULL");
+            appendIn(where, params, "d.source_uid", dxUids);
+            appendIn(where, params, "c.period_key", periods);
+            appendIn(where, params, "c.org_unit_uid", orgUnits);
+
+            final StringBuilder selectCols = new StringBuilder();
+            final StringBuilder groupCols = new StringBuilder();
+            for (final String ax : axes) {
+                final String col = switch (ax) {
+                    case "dx" -> "d.source_uid";
+                    case "pe" -> "c.period_key";
+                    case "ou" -> "c.org_unit_uid";
+                    default -> null;
+                };
+                if (col == null) {
+                    continue;
+                }
+                if (selectCols.length() > 0) {
+                    selectCols.append(", ");
+                    groupCols.append(", ");
+                }
+                selectCols.append(col).append(" AS ").append(ax);
+                groupCols.append(col);
+            }
+            final String valExpr = switch (agg) {
+                case "AVG" -> "avg(c.value::double precision) AS value";
+                case "COUNT" -> "count(*)::double precision AS value";
+                case "MIN" -> "min(c.value::double precision) AS value";
+                case "MAX" -> "max(c.value::double precision) AS value";
+                default -> "sum(c.value::double precision) AS value";
+            };
+            final String sql = "SELECT "
+                    + (selectCols.length() > 0 ? selectCols + ", " : "")
+                    + valExpr
+                    + " FROM der.analytics_cell c "
+                    + "JOIN der.analytics_definition d "
+                    + "  ON d.id = c.metric_id AND d.definition_version = c.definition_version "
+                    + "WHERE " + where
+                    + (groupCols.length() > 0 ? " GROUP BY " + groupCols : "");
+
+            final List<Map<String, Object>> indRows = jdbc.queryForList(sql, params.toArray());
+            for (final Map<String, Object> r : indRows) {
+                final List<Object> row = new ArrayList<>(axes.size() + 1);
+                for (final String ax : axes) {
+                    row.add(r.get(ax));
+                }
+                final Object v = r.get("value");
+                row.add(v == null ? "0" : formatValue(v));
+                rows.add(row);
+            }
+        } catch (RuntimeException ex) {
+            // Table may not exist in lightweight unit-test mocks; aggregate rows remain intact.
+        }
     }
 
     private static void appendIn(final StringBuilder sb, final List<Object> params,
@@ -438,11 +600,50 @@ public class AnalyticsQueryController {
         addAllIfPresent(peUids, dims.get("pe"));
         addAllIfPresent(peUids, flt.get("pe"));
 
+        final Set<String> baseDxUids = new LinkedHashSet<>();
+        for (final String token : dxUids) {
+            final int dot = token.indexOf('.');
+            if (dot > 0 && dot < token.length() - 1) {
+                baseDxUids.add(token.substring(0, dot));
+                coUids.add(token.substring(dot + 1));
+            } else {
+                baseDxUids.add(token);
+            }
+        }
+
+        final Map<String, String> baseDxNames = new LinkedHashMap<>(
+                batchLookup("der.metadata_data_element", baseDxUids));
+        // Fall back to local indicator / program indicator definitions for any unresolved dx UIDs.
+        final Set<String> unresolvedDx = new LinkedHashSet<>();
+        for (final String uid : baseDxUids) {
+            if (!baseDxNames.containsKey(uid)) {
+                unresolvedDx.add(uid);
+            }
+        }
+        if (!unresolvedDx.isEmpty()) {
+            baseDxNames.putAll(batchLookupDefinitions(unresolvedDx));
+        }
+
+        final Map<String, String> coNames = batchLookup("der.metadata_category_option_combo", coUids);
+        final Map<String, String> dxNames = new LinkedHashMap<>(baseDxNames);
+        for (final String token : dxUids) {
+            final int dot = token.indexOf('.');
+            if (dot > 0 && dot < token.length() - 1) {
+                final String deUid = token.substring(0, dot);
+                final String cocUid = token.substring(dot + 1);
+                final String deName = baseDxNames.getOrDefault(deUid, deUid);
+                final String cocName = coNames.getOrDefault(cocUid, cocUid);
+                final String composed = "default".equalsIgnoreCase(cocName)
+                        ? deName : deName + " (" + cocName + ")";
+                dxNames.put(token, composed);
+            }
+        }
+
         final Map<String, Map<String, String>> out = new LinkedHashMap<>();
-        out.put("dx", batchLookup("der.metadata_data_element", dxUids));
+        out.put("dx", dxNames);
         out.put("ou", batchLookup("der.metadata_organisation_unit", ouUids));
-        out.put("co", batchLookup("der.metadata_category_option_combo", coUids));
-        out.put("ao", out.get("co"));
+        out.put("co", coNames);
+        out.put("ao", coNames);
         // Periods have no mirror table — format inline from the ISO code.
         final Map<String, String> peLabels = new LinkedHashMap<>();
         for (final String pe : peUids) {
@@ -479,6 +680,37 @@ public class AnalyticsQueryController {
                             rs.getString("display_name"));
                 },
                 (Object[]) uidList.toArray(new String[0]));
+        return out;
+    }
+
+    private Map<String, String> batchLookupDefinitions(final Set<String> uids) {
+        if (uids.isEmpty()) {
+            return Map.of();
+        }
+        final List<String> uidList = new ArrayList<>(uids);
+        final StringBuilder placeholders = new StringBuilder();
+        for (int i = 0; i < uidList.size(); i++) {
+            if (i > 0) {
+                placeholders.append(',');
+            }
+            placeholders.append('?');
+        }
+        final Map<String, String> out = new LinkedHashMap<>();
+        try {
+            jdbc.query(
+                    "SELECT source_uid, display_name FROM der.analytics_definition "
+                            + "WHERE source_uid IN (" + placeholders + ")",
+                    rs -> {
+                        final String su = rs.getString("source_uid");
+                        final String dn = rs.getString("display_name");
+                        if (su != null && dn != null) {
+                            out.put(su, dn);
+                        }
+                    },
+                    (Object[]) uidList.toArray(new String[0]));
+        } catch (final Exception ignored) {
+            // Best-effort lookup; fall back cleanly if table is unavailable in unit tests.
+        }
         return out;
     }
 

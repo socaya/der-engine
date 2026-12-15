@@ -62,6 +62,27 @@ public class MetadataCatalogRepository {
         return out;
     }
 
+    public List<CatalogItem> findByResource(final String resource) {
+        return jdbc.query(
+                "SELECT dhis2_uid, display_name, payload::text AS payload_text "
+                        + "FROM der.metadata_catalog_item "
+                        + "WHERE resource = ? ORDER BY dhis2_uid",
+                (rs, rowNum) -> {
+                    final String text = rs.getString("payload_text");
+                    JsonNode node;
+                    try {
+                        node = text == null ? json.createObjectNode() : json.readTree(text);
+                    } catch (JsonProcessingException ex) {
+                        node = json.createObjectNode();
+                    }
+                    return new CatalogItem(
+                            rs.getString("dhis2_uid"),
+                            rs.getString("display_name"),
+                            node);
+                },
+                resource);
+    }
+
     private String writeJson(final JsonNode n) {
         try {
             return json.writeValueAsString(n == null ? json.createObjectNode() : n);

@@ -93,7 +93,7 @@ describe('DataQueues', () => {
     expect(screen.getByTestId('data-queue-purge')).toBeInTheDocument();
   });
 
-  it('paused worker → status label "Paused" + muted tone', async () => {
+  it('paused worker → status label "Sync service paused" + muted tone', async () => {
     stubAll();
     vi.spyOn(edgeApi, 'workerHealth').mockResolvedValue({
       enabled: false, probeTimestamp: 'now',
@@ -101,7 +101,7 @@ describe('DataQueues', () => {
     } as unknown as edgeApi.WorkerHealth);
     renderWithProviders(<DataQueues />, { authApi });
     await waitFor(() =>
-      expect(screen.getByText('Paused')).toBeInTheDocument());
+      expect(screen.getByText('Sync service paused')).toBeInTheDocument());
     /* Push button disabled when worker paused. */
     expect(screen.getByTestId('data-push')).toBeDisabled();
   });
@@ -138,7 +138,7 @@ describe('DataQueues', () => {
     renderWithProviders(<DataQueues />, { authApi });
     await waitFor(() =>
       expect(document.body.textContent ?? '')
-        .toMatch(/\d need[s]? attention/));
+        .toMatch(/\d need[s]? review/));
   });
 
   it('unsent-only backlog → "N waiting" info tone', async () => {

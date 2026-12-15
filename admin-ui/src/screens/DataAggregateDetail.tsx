@@ -112,7 +112,7 @@ export function DataAggregateDetail(): JSX.Element {
             {r.dataElementName
               ? <>
                   <div>{r.dataElementName}</div>
-                  <div className="ea-mono ea-text-muted" style={{ fontSize: 10 }}>
+                  <div className="ea-mono ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                     {r.dataElementUid}
                   </div>
                 </>
@@ -122,7 +122,7 @@ export function DataAggregateDetail(): JSX.Element {
             {r.dataSetName
               ? <>
                   <div>{r.dataSetName}</div>
-                  <div className="ea-mono ea-text-muted" style={{ fontSize: 10 }}>
+                  <div className="ea-mono ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                     {r.dataSetUid}
                   </div>
                 </>
@@ -132,7 +132,7 @@ export function DataAggregateDetail(): JSX.Element {
             {r.orgUnitName
               ? <>
                   <div>{r.orgUnitName}</div>
-                  <div className="ea-mono ea-text-muted" style={{ fontSize: 10 }}>
+                  <div className="ea-mono ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                     {r.orgUnitUid}
                   </div>
                 </>
@@ -142,12 +142,12 @@ export function DataAggregateDetail(): JSX.Element {
             <span className="ea-mono">{r.periodIso}</span>
           </DefRow>
           <DefRow label="Category option combo">
-            <span className="ea-mono ea-text-2xs">
+            <span className="ea-mono ea-text-xs">
               {r.categoryOptionComboUid}
             </span>
           </DefRow>
           <DefRow label="Attribute option combo">
-            <span className="ea-mono ea-text-2xs">
+            <span className="ea-mono ea-text-xs">
               {r.attributeOptionComboUid}
             </span>
           </DefRow>
@@ -167,7 +167,7 @@ export function DataAggregateDetail(): JSX.Element {
               kind={r.workflowKind} />
           </DefRow>
           <DefRow label="Value ID">
-            <span className="ea-mono ea-text-2xs">{r.valueId}</span>
+            <span className="ea-mono ea-text-xs">{r.valueId}</span>
           </DefRow>
         </dl>
       </Panel>
@@ -213,7 +213,7 @@ export function WorkflowRunLink(
       <span>{name ?? runId.slice(0, 8)}</span>
       {bk && (
         <div className="ea-mono ea-text-muted"
-             style={{ fontSize: 10, marginTop: 2 }}>
+             style={{ fontSize: 'var(--fs-xs)', marginTop: 2 }}>
           {bk}
         </div>
       )}
@@ -278,7 +278,7 @@ export function JournalPanel(
                           : <span className="ea-text-muted">—</span>)}
                   </td>
                   <td className="ea-mono"
-                      style={{ fontSize: 10 }} title={e.operationId}>
+                      style={{ fontSize: 'var(--fs-xs)' }} title={e.operationId}>
                     {e.operationId.slice(0, 8)}
                   </td>
                 </tr>

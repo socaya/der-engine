@@ -31,9 +31,11 @@ export function DataQueues(): JSX.Element {
   const [filterType, setFilterType] = useState<string>(
     () => searchParams.get('type') ?? 'ALL');
   // §2.3.119 R-AP — queue defaults to Active (not Sent) so operators
-  // see outstanding work by default. Switching to Sent surfaces
-  // history; ALL shows everything.
-  const [filterStatus, setFilterStatus] = useState<string>('ACTIVE');
+  // see outstanding work by default. When deep-linked with ?status=ALL
+  // or ?type=..., honour the URL so filtered views show matching rows
+  // even after all records have already been sent.
+  const [filterStatus, setFilterStatus] = useState<string>(
+    () => searchParams.get('status') ?? (searchParams.get('type') ? 'ALL' : 'ACTIVE'));
 
   function updateFilterType(next: string): void {
     setFilterType(next);
@@ -115,9 +117,9 @@ export function DataQueues(): JSX.Element {
 
   let statusLabel: string;
   let tone: SyncStatusTone;
-  if (!workerEnabled) { statusLabel = 'Paused'; tone = 'muted'; }
+  if (!workerEnabled) { statusLabel = 'Sync service paused'; tone = 'muted'; }
   else if (!centralReachable) { statusLabel = 'Central unavailable'; tone = 'warning'; }
-  else if (needsAttention > 0) { statusLabel = `${needsAttention} need${needsAttention === 1 ? 's' : ''} attention`; tone = 'danger'; }
+  else if (needsAttention > 0) { statusLabel = `${needsAttention} need${needsAttention === 1 ? 's' : ''} review`; tone = 'danger'; }
   else if (unsent > 0) { statusLabel = `${unsent} waiting`; tone = 'info'; }
   else { statusLabel = 'All sent'; tone = 'success'; }
 
@@ -138,7 +140,7 @@ export function DataQueues(): JSX.Element {
       });
     }
     if (state === 'Needs review') {
-      items.push({ label: 'Open attention item', to: '/sync/attention' });
+      items.push({ label: 'Open review item', to: '/conflicts' });
     }
     return items;
   }
@@ -155,16 +157,15 @@ export function DataQueues(): JSX.Element {
             next.delete('workflowRunId');
             setSearchParams(next, { replace: true });
           }}
-          hint="Row-level filtering lands with R-A-data (operation_journal.workflow_run_id)."
         />
       )}
       <SyncStatusBar
         tone={tone}
-        title="Data"
+        title="Sync queue"
         statusLabel={statusLabel}
         subtitle={
           <>
-            <span>Locally captured data · DER → Central</span>
+            <span>Outbound local captures · DER Local → Central DHIS2</span>
             {lastPush && (<>
               <span>·</span>
               <span>Last successful push{' '}
@@ -201,7 +202,7 @@ export function DataQueues(): JSX.Element {
       {push.state !== 'idle' && (
         <div data-test="data-progress"
              style={{
-               display: 'flex', alignItems: 'center', gap: 8, fontSize: 12,
+               display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--fs-sm)',
                color: 'var(--der-ink-500)', marginBottom: 4,
              }}>
           {pushing && <Spinner />}
@@ -217,8 +218,7 @@ export function DataQueues(): JSX.Element {
           <strong>Push data</strong>
           <span style={{ flex: 1 }}>{push.message}</span>
           {(push.state === 'done' || push.state === 'failed' || push.state === 'timeout') && (
-            <button type="button" className="ea-link-btn ea-text-2xs"
-                    
+            <button type="button" className="ea-link-btn"
                     onClick={push.reset}>Dismiss</button>
           )}
         </div>
@@ -423,7 +423,7 @@ export function DataDetail(): JSX.Element {
                 <dd><Status tone={operatorStateTone(state)}>{state}</Status></dd></div>
               <div className="ea-def-row"><dt>Entity type</dt>
                 <dd>{entityTypeLabel(op.entityType)}
-                  <span className="ea-mono ea-text-muted" style={{ marginLeft: 6, fontSize: 11 }}>
+                  <span className="ea-mono ea-text-muted" style={{ marginLeft: 8, fontSize: 'var(--fs-xs)' }}>
                     {op.entityType}
                   </span>
                 </dd></div>
@@ -436,7 +436,7 @@ export function DataDetail(): JSX.Element {
               <div className="ea-def-row"><dt>Retry count</dt>
                 <dd className="ea-mono">{op.attemptCount}</dd></div>
               <div className="ea-def-row"><dt>Operation ID</dt>
-                <dd className="ea-mono ea-text-2xs">{op.operationId}</dd></div>
+                <dd className="ea-mono ea-text-xs">{op.operationId}</dd></div>
             </dl>
           </Panel>
 
@@ -446,7 +446,7 @@ export function DataDetail(): JSX.Element {
                 <ResponseSummary parsed={parsedResponse} raw={op.lastError} isError={isErrorState} />
               ) : (
                 <p className="ea-mono"
-                   style={{ margin: 0, fontSize: 11,
+                   style={{ margin: 0, fontSize: 'var(--fs-sm)',
                             color: isErrorState ? 'var(--der-danger-ink)' : 'var(--der-ink-700)',
                             wordBreak: 'break-word' }}>
                   {op.lastError.slice(0, 2000)}
@@ -541,7 +541,7 @@ function ResponseSummary({ parsed, raw, isError }: {
                 </div>
                 {total === 0 && okStatus && (
                   <div className="ea-text-muted"
-                       style={{ marginTop: 6, fontSize: 11, lineHeight: 1.5 }}>
+                       style={{ marginTop: 6, fontSize: 'var(--fs-sm)', lineHeight: 1.5 }}>
                     Central DHIS2 accepted the request (HTTP 200) but didn&apos;t
                     change any records — the data was already present or
                     matched an existing value.
@@ -559,7 +559,7 @@ function ResponseSummary({ parsed, raw, isError }: {
         )}
       </dl>
       <div style={{ marginTop: 10 }}>
-        <button type="button" className="ea-link-btn ea-text-2xs"
+        <button type="button" className="ea-link-btn"
                 onClick={() => setShowRaw(!showRaw)}>
           {showRaw ? 'Hide full response' : 'Show full response'}
         </button>
@@ -567,8 +567,8 @@ function ResponseSummary({ parsed, raw, isError }: {
       {showRaw && (
         <pre className="ea-mono"
              style={{
-               marginTop: 8, padding: 10, borderRadius: 6,
-               background: 'var(--der-ink-50)', fontSize: 10, lineHeight: 1.5,
+               marginTop: 8, padding: 12, borderRadius: 'var(--r-sm, 6px)',
+               background: 'var(--der-surface-raised)', fontSize: 'var(--fs-xs)', lineHeight: 1.55,
                maxHeight: 320, overflow: 'auto',
                color: isError ? 'var(--der-danger-ink)' : 'var(--der-ink-700)',
                whiteSpace: 'pre-wrap', wordBreak: 'break-word',

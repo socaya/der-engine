@@ -93,27 +93,86 @@ function HandoverQueue(
   const [runs, setRuns] = useState<ReadonlyArray<{ runId: string;
     businessKey: string; currentStepId: string | null;
     state: 'OPEN' | 'AWAITING' | 'COMPLETED' | 'REJECTED';
-    updatedAt: string }>>([]);
+    updatedAt: string; peerSource?: string }>>([]);
   const [status, setStatus] =
     useState<'idle' | 'loading' | 'err'>('loading');
 
   useEffect(() => {
     let cancelled = false;
+    const readBufferedPeerRuns = (): Array<{ runId: string;
+      businessKey: string; currentStepId: string | null;
+      state: 'OPEN' | 'AWAITING' | 'COMPLETED' | 'REJECTED';
+      updatedAt: string; peerSource?: string }> => {
+      try {
+        const raw = localStorage.getItem('der.peer.handoff.projection.v1');
+        if (!raw) return [];
+        const list = JSON.parse(raw) as Array<{
+          runId: string; workflowId?: string; businessKey?: string;
+          nextStep?: string; sourceDevice?: string; receivedAt?: string;
+        }>;
+        return list
+          .filter((item) => !item.workflowId || item.workflowId === workflowId)
+          .map((item) => ({
+            runId: item.runId,
+            businessKey: item.businessKey || item.runId,
+            currentStepId: item.nextStep ?? null,
+            state: 'AWAITING' as const,
+            updatedAt: item.receivedAt ?? new Date().toISOString(),
+            peerSource: item.sourceDevice ?? 'peer',
+          }));
+      } catch {
+        return [];
+      }
+    };
+
     const load = async (): Promise<void> => {
+      const peerRuns = readBufferedPeerRuns();
       try {
         const r = await api.listCaptureRuns({ workflowId });
         if (cancelled) return;
-        setRuns(r.runs);
+        const seen = new Set(r.runs.map((x) => x.runId));
+        const merged = [
+          ...r.runs,
+          ...peerRuns.filter((p) => !seen.has(p.runId)),
+        ];
+        setRuns(merged);
         setStatus('idle');
       } catch {
-        if (!cancelled) { setRuns([]); setStatus('err'); }
+        if (!cancelled) {
+          setRuns(peerRuns);
+          setStatus(peerRuns.length > 0 ? 'idle' : 'err');
+        }
       }
     };
     void load();
-    // Soft 30s poll so handovers from upstream devices (LAN or
-    // central) appear without the operator reloading the app.
+    const onPeerHandoff = (ev: Event) => {
+      const detail = (ev as CustomEvent<{
+        runId?: string; workflowId?: string; businessKey?: string;
+        nextStep?: string; sourceDevice?: string;
+      }>).detail;
+      if (detail?.runId) {
+        try {
+          const raw = localStorage.getItem('der.peer.handoff.projection.v1');
+          const cur = raw ? (JSON.parse(raw) as Array<Record<string, unknown>>) : [];
+          if (!cur.some((x) => x.runId === detail.runId)) {
+            cur.push({ ...detail, receivedAt: new Date().toISOString() });
+            localStorage.setItem('der.peer.handoff.projection.v1', JSON.stringify(cur));
+          }
+        } catch { /* ignore */ }
+      }
+      void load();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('der:peer-handoff-buffered', onPeerHandoff);
+    }
     const timer = setInterval(() => { void load(); }, 30_000);
-    return () => { cancelled = true; clearInterval(timer); };
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('der:peer-handoff-buffered', onPeerHandoff);
+      }
+    };
   }, [workflowId]);
 
   const myStepIds = useMemo(
@@ -161,9 +220,15 @@ function HandoverQueue(
                 <span className="cap-dwf__queue-meta">
                   at {stepLabel}
                   {' · updated '}{relativeTime(r.updatedAt)}
-                  {' · '}<em>{r.state}</em>
+                  {' · '}<em>{r.peerSource ? `Peer handoff (${r.peerSource.slice(0, 8)})` : r.state}</em>
                 </span>
                 <span className="cap-dwf__queue-spacer" />
+                <a className="cap-btn cap-btn--primary"
+                   style={{ padding: '2px 8px', fontSize: 13, textDecoration: 'none', marginRight: 6 }}
+                   href={`/apps/workflow-capture?run=${encodeURIComponent(r.runId)}`}
+                   data-test={'cap-dwf-queue-open-' + r.runId}>
+                  Continue stage
+                </a>
                 <button type="button"
                         className="cap-btn cap-btn--secondary"
                         style={{ padding: '2px 8px', fontSize: 13 }}

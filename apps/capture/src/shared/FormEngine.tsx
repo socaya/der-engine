@@ -209,7 +209,7 @@ function FormSectionRenderer(
           {f.valueType === 'UNKNOWN' && (
             <span className="cap-chip cap-chip--warn"
                   data-test={'cap-field-fallback-' + f.id}
-                  style={{ marginLeft: 6, fontSize: 10 }}
+                  style={{ marginLeft: 6, fontSize: 'var(--fs-xs)' }}
                   title={'Server advertised an unrecognised '
                     + 'value type; rendering as plain text. '
                     + 'Report the metadata to admin if this '

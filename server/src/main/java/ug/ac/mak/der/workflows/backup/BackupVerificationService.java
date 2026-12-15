@@ -51,6 +51,8 @@ public class BackupVerificationService {
     private String datasourceUrl;
     @Value("${spring.datasource.username:}")
     private String dbUser;
+    @Value("${spring.datasource.password:}")
+    private String dbPassword;
 
     public BackupVerificationService(final JdbcTemplate jdbc,
                                        final BackupRepository backupRepo,
@@ -92,17 +94,24 @@ public class BackupVerificationService {
         }
         final String shadowDb = "der_verify_" + UUID.randomUUID().toString().replace("-", "")
             .substring(0, 8);
+        final String resolvedPsql = resolvePgBin(psqlBin, "psql");
+        final String resolvedPgRestore = resolvePgBin(pgRestoreBin, "pg_restore");
+        if (resolvedPsql == null || resolvedPgRestore == null) {
+            return recordOutcome(backupId, "FAILURE", 0, null, null,
+                "psql or pg_restore binary not found on host");
+        }
+        final String port = port();
         try {
-            if (!exec(10, psqlBin, "-h", host(), "-U", dbUser,
+            if (!exec(10, resolvedPsql, "-h", host(), "-p", port, "-U", dbUser,
                        "-d", "postgres", "-c", "CREATE DATABASE " + shadowDb)) {
                 return recordOutcome(backupId, "FAILURE", 0, shadowDb, null,
                     "could not create shadow database");
             }
-            if (!exec(300, pgRestoreBin, "--clean", "--if-exists",
+            if (!exec(300, resolvedPgRestore, "--clean", "--if-exists",
                        "--no-owner", "--no-privileges",
-                       "-h", host(), "-U", dbUser, "-d", shadowDb, archivePath)) {
-                exec(10, psqlBin, "-h", host(), "-U", dbUser,
-                     "-d", "postgres", "-c", "DROP DATABASE " + shadowDb);
+                       "-h", host(), "-p", port, "-U", dbUser, "-d", shadowDb, archivePath)) {
+                exec(10, resolvedPsql, "-h", host(), "-p", port, "-U", dbUser,
+                     "-d", "postgres", "-c", "DROP DATABASE IF EXISTS " + shadowDb);
                 return recordOutcome(backupId, "FAILURE", 0, shadowDb, null,
                     "pg_restore exited non-zero");
             }
@@ -116,12 +125,12 @@ public class BackupVerificationService {
                     counts.put(tbl, -1);
                 }
             }
-            exec(10, psqlBin, "-h", host(), "-U", dbUser,
-                 "-d", "postgres", "-c", "DROP DATABASE " + shadowDb);
+            exec(10, resolvedPsql, "-h", host(), "-p", port, "-U", dbUser,
+                 "-d", "postgres", "-c", "DROP DATABASE IF EXISTS " + shadowDb);
             final long duration = (System.nanoTime() - t0) / 1_000_000;
             return recordOutcome(backupId, "SUCCESS", duration, shadowDb, counts, null);
         } catch (final Exception ex) {
-            exec(10, psqlBin, "-h", host(), "-U", dbUser,
+            exec(10, resolvedPsql, "-h", host(), "-p", port, "-U", dbUser,
                  "-d", "postgres", "-c", "DROP DATABASE IF EXISTS " + shadowDb);
             return recordOutcome(backupId, "FAILURE",
                 (System.nanoTime() - t0) / 1_000_000, shadowDb, null, ex.getMessage());
@@ -153,8 +162,8 @@ public class BackupVerificationService {
         try {
             return jdbc.queryForObject(
                 "SELECT run_id FROM der.backup_run "
-              + " WHERE status = 'COMPLETED' "
-              + " ORDER BY finished_at DESC LIMIT 1",
+              + " WHERE status IN ('SUCCESS', 'COMPLETED') "
+              + " ORDER BY finished_at DESC NULLS LAST, requested_at DESC LIMIT 1",
                 Long.class);
         } catch (final org.springframework.dao.EmptyResultDataAccessException e) {
             return null;
@@ -210,9 +219,48 @@ public class BackupVerificationService {
         }
     }
 
-    private static boolean exec(final long timeoutSec, final String... argv) {
+    private String port() {
+        if (datasourceUrl == null || !datasourceUrl.contains("://")) {
+            return "5432";
+        }
+        try {
+            final String tail = datasourceUrl.substring(datasourceUrl.indexOf("://") + 3);
+            final int slash = tail.indexOf('/');
+            final String hostPort = slash > 0 ? tail.substring(0, slash) : tail;
+            final int colon = hostPort.indexOf(':');
+            return colon > 0 ? hostPort.substring(colon + 1) : "5432";
+        } catch (final Exception ex) {
+            return "5432";
+        }
+    }
+
+    private static String resolvePgBin(final String configured, final String tool) {
+        if (configured != null && !configured.isBlank() && Files.isExecutable(Paths.get(configured))) {
+            return configured;
+        }
+        final List<String> candidates = List.of(
+            "/Library/PostgreSQL/17/bin/" + tool,
+            "/Library/PostgreSQL/16/bin/" + tool,
+            "/opt/homebrew/opt/postgresql@17/bin/" + tool,
+            "/opt/homebrew/opt/postgresql@16/bin/" + tool,
+            "/opt/homebrew/bin/" + tool,
+            "/usr/local/bin/" + tool,
+            "/usr/bin/" + tool
+        );
+        for (final String c : candidates) {
+            if (Files.isExecutable(Paths.get(c))) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private boolean exec(final long timeoutSec, final String... argv) {
         try {
             final ProcessBuilder pb = new ProcessBuilder(argv).redirectErrorStream(true);
+            if (dbPassword != null && !dbPassword.isEmpty()) {
+                pb.environment().put("PGPASSWORD", dbPassword);
+            }
             final Process p = pb.start();
             if (!p.waitFor(timeoutSec, TimeUnit.SECONDS)) {
                 p.destroyForcibly();
@@ -228,7 +276,7 @@ public class BackupVerificationService {
     public Map<String, Object> status() {
         final Map<String, Object> m = new LinkedHashMap<>();
         m.put("enabled", enabled);
-        m.put("pgRestore", Files.isExecutable(Paths.get(pgRestoreBin)) ? pgRestoreBin : null);
+        m.put("pgRestore", resolvePgBin(pgRestoreBin, "pg_restore"));
         try {
             final Map<String, Object> latest = jdbc.queryForObject(
                 "SELECT outcome, verified_at, duration_ms "

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import * as edgeApi from '../api/edgeApi';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/ScreenStates';
 import { UiIcon } from '../components/UiIcon';
-import { Panel, SyncStatusBar, Status, confirmThenRun } from './shared';
+import { Panel, SyncStatusBar, Status, confirmThenRun, describeCron } from './shared';
 import { BackupTabBar } from '../components/BackupTabBar';
 import { getSimulateMode, setSimulateMode, subscribeSimulateMode,
          type SimulateMode } from '../features/demo/simulateStore';
@@ -513,6 +513,7 @@ export function EASettings({ api = edgeApi }: {
   const [s, setS] = useState<edgeApi.SettingsPayload | null>(null);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<'general' | 'advanced'>('general');
   useEffect(() => {
     let cancelled = false;
     api.readSettings()
@@ -595,66 +596,179 @@ export function EASettings({ api = edgeApi }: {
         <ErrorBlock title="Save failed" testId="ea36-save-error">{error}</ErrorBlock>
       )}
 
-      <Panel title="Schedule overrides"
-             action={
-               <span className="ea-text-muted ea-text-xs">
-                 Cron expression · blank = compiled default
-               </span>
-             }>
-        <div className="ea-form-grid">
-          {cronEntries.length === 0 && (
-            <div className="ea-field-hint">No schedule overrides defined.</div>
-          )}
-          {cronEntries.map(([k, v]) => (
-            <label key={k} className="ea-field">
-              <span className="ea-field-label">{k}</span>
-              <input
-                className="ea-input ea-mono"
-                data-test={`ea36-cron-${k}`}
-                value={v}
-                onChange={(e) => setS({
-                  ...s, cron: { ...s.cron, [k]: e.target.value },
-                })}
-                placeholder="0 */5 * * * ?"
-              />
-            </label>
-          ))}
-        </div>
-      </Panel>
+      <nav className="ea-section-tabs" role="tablist" aria-label="Settings sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'general'}
+          data-test="settings-tab-general"
+          className={'ea-section-tab' + (tab === 'general' ? ' ea-section-tab--active' : '')}
+          onClick={() => setTab('general')}
+        >
+          <UiIcon icon="cog" size={14} />
+          <span>General settings</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'advanced'}
+          data-test="settings-tab-advanced"
+          className={'ea-section-tab' + (tab === 'advanced' ? ' ea-section-tab--active' : '')}
+          onClick={() => setTab('advanced')}
+        >
+          <UiIcon icon="diagnostics" size={14} />
+          <span>Advanced settings</span>
+        </button>
+      </nav>
 
-      <Panel title="Feature flags"
-             action={
-               <span className="ea-text-muted ea-text-xs">
-                 {enabledFlags} / {flagEntries.length} enabled
-               </span>
-             }>
-        <div className="ea-flag-list">
-          {flagEntries.length === 0 && (
-            <div className="ea-field-hint">No feature flags defined.</div>
-          )}
-          {flagEntries.map(([k, v]) => (
-            <label key={k} className="ea-flag-row">
-              <input
-                type="checkbox"
-                className="ea-switch"
-                data-test={`ea36-flag-${k}`}
-                checked={v}
-                onChange={(e) => setS({
-                  ...s, featureFlags: { ...s.featureFlags, [k]: e.target.checked },
-                })}
-              />
-              <span className="ea-flag-name">{k}</span>
-              {v
-                ? <Status tone="success">On</Status>
-                : <Status tone="muted">Off</Status>}
-            </label>
-          ))}
-        </div>
-      </Panel>
+      {tab === 'general' ? (
+        <>
+          <Panel title="Background schedules"
+                 action={
+                   <span className="ea-text-muted ea-text-xs">
+                     Leave blank to use the built-in default cadence
+                   </span>
+                 }>
+            <div className="ea-form-grid">
+              {cronEntries.length === 0 && (
+                <div className="ea-field-hint">No schedule overrides defined.</div>
+              )}
+              {cronEntries.map(([k, v]) => (
+                <label key={k} className="ea-field">
+                  <span className="ea-field-label">{k}</span>
+                  <input
+                    className="ea-input ea-mono"
+                    data-test={`ea36-cron-${k}`}
+                    value={v}
+                    onChange={(e) => setS({
+                      ...s, cron: { ...s.cron, [k]: e.target.value },
+                    })}
+                    placeholder="0 */5 * * * ?"
+                  />
+                  {v.trim() && (
+                    <span className="ea-field-hint">{describeCron(v.trim())}</span>
+                  )}
+                </label>
+              ))}
+            </div>
+          </Panel>
 
-      <Panel title="Demo &amp; simulation">
-        <InternetSimulatePreference />
-      </Panel>
+          <Panel title="Feature flags"
+                 action={
+                   <span className="ea-text-muted ea-text-xs">
+                     {enabledFlags} / {flagEntries.length} enabled
+                   </span>
+                 }>
+            <div className="ea-flag-list">
+              {flagEntries.length === 0 && (
+                <div className="ea-field-hint">No feature flags defined.</div>
+              )}
+              {flagEntries.map(([k, v]) => (
+                <label key={k} className="ea-flag-row">
+                  <input
+                    type="checkbox"
+                    className="ea-switch"
+                    data-test={`ea36-flag-${k}`}
+                    checked={v}
+                    onChange={(e) => setS({
+                      ...s, featureFlags: { ...s.featureFlags, [k]: e.target.checked },
+                    })}
+                  />
+                  <span className="ea-flag-name">{k}</span>
+                  {v
+                    ? <Status tone="success">On</Status>
+                    : <Status tone="muted">Off</Status>}
+                </label>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="Demo &amp; evaluation simulator">
+            <InternetSimulatePreference />
+          </Panel>
+        </>
+      ) : (
+        <SystemSettingsDirectory />
+      )}
+    </div>
+  );
+}
+
+const SETTINGS_DIRECTORY: ReadonlyArray<{
+  category: string;
+  subtitle: string;
+  items: ReadonlyArray<{ to: string; title: string; desc: string }>;
+}> = [
+  {
+    category: 'Access & Security',
+    subtitle: 'Manage staff accounts, roles, permissions, and tamper-evident audit logs.',
+    items: [
+      { to: '/provisioning/users', title: 'Users', desc: 'Create and manage facility staff accounts and DHIS2 user mappings.' },
+      { to: '/access/roles', title: 'Roles & authorities', desc: 'Configure role definitions and fine-grained DER permissions.' },
+      { to: '/audit/trail', title: 'Audit log', desc: 'Review the hash-chained security and data activity trail.' },
+      { to: '/audit/verify', title: 'Audit verification', desc: 'Verify cryptographic integrity of the local audit chain.' },
+      { to: '/audit/events', title: 'Security events', desc: 'Inspect sign-in attempts, denials, and privilege changes.' },
+      { to: '/compliance', title: 'Compliance', desc: 'Data retention policies, erasure requests, and residency rules.' },
+    ],
+  },
+  {
+    category: 'Data, Backups & Apps',
+    subtitle: 'Protect local data, manage installed DHIS2 apps, and tune sync policies.',
+    items: [
+      { to: '/backup', title: 'Backups & restore', desc: 'Create, download, verify, and restore local DER database snapshots.' },
+      { to: '/apps', title: 'Installed apps', desc: 'Install, update, and verify signed DER and DHIS2 capture apps.' },
+      { to: '/sync/policy', title: 'Sync policy & schedules', desc: 'Control per-record-type sync rules, worker state, and cadence.' },
+      { to: '/data/maintenance', title: 'Data maintenance', desc: 'Purge aged synced records and manage local storage.' },
+    ],
+  },
+  {
+    category: 'Network & Hardware',
+    subtitle: 'Local site Wi-Fi access point, peer messaging, host health, and diagnostics.',
+    items: [
+      { to: '/network/access-point', title: 'Local Wi-Fi AP & network', desc: 'Configure site access point, interfaces, firewall, and DNS/mDNS.' },
+      { to: '/network/messaging', title: 'Device messaging (DER-MSG)', desc: 'Inspect SSE push streams, peer relay, and CRDT message exchange.' },
+      { to: '/system/hardware', title: 'Host hardware', desc: 'Monitor edge appliance thermals, UPS, watchdog, and storage.' },
+      { to: '/diagnostics', title: 'Diagnostics', desc: 'Run pre-flight readiness probes and download support bundles.' },
+    ],
+  },
+  {
+    category: 'Evaluation & Site Configuration',
+    subtitle: 'Research evaluation metrics, QA harnesses, and site branding.',
+    items: [
+      { to: '/evaluation', title: 'Evaluation reports', desc: 'View NFR benchmarks, recovery metrics, and experiment summaries.' },
+      { to: '/testing', title: 'QA testing', desc: 'Run built-in verification checks and smoke suites.' },
+      { to: '/settings/login', title: 'Login appearance', desc: 'Customize facility name and sign-in screen branding.' },
+      { to: '/site/config', title: 'Site configuration', desc: 'Edit site-level identity, endpoints, and operational parameters.' },
+    ],
+  },
+];
+
+function SystemSettingsDirectory(): JSX.Element {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+         data-test="ea36-advanced-tools">
+      {SETTINGS_DIRECTORY.map((group) => (
+        <Panel key={group.category} title={group.category}
+               action={<span className="ea-text-muted ea-text-xs">{group.subtitle}</span>}>
+          <div className="ea-table-wrap">
+            <table className="ea-table ea-table--dense" style={{ width: '100%' }}>
+              <tbody>
+                {group.items.map((item) => (
+                  <tr key={item.to}>
+                    <td className="ea-fw-medium" style={{ width: '28%' }}>{item.title}</td>
+                    <td className="ea-text-muted">{item.desc}</td>
+                    <td className="ea-text-right" style={{ width: 96 }}>
+                      <Link to={item.to} className="ea-link-btn ea-text-xs">
+                        Open →
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      ))}
     </div>
   );
 }

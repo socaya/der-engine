@@ -80,11 +80,24 @@ export function DataManagement(): JSX.Element {
   const totalRecords = rows.reduce((a, r) => a + r.values, 0);
   const totalPending = rows.reduce((a, r) => a + r.pending, 0);
 
+  const aggregateCount = rows
+    .filter((r) => r.typeKey === 'AGGREGATE_DATA_VALUE' || r.typeKey === 'AGGREGATE_DATASET_COMPLETION')
+    .reduce((a, r) => a + r.values, 0);
+  const eventCount = rows
+    .filter((r) => r.typeKey === 'EVENT')
+    .reduce((a, r) => a + r.values, 0);
+  const trackerCount = rows
+    .filter((r) => r.typeKey === 'TRACKED_ENTITY' || r.typeKey === 'ENROLLMENT'
+      || r.typeKey === 'PROGRAM_STAGE_EVENT' || r.typeKey === 'RELATIONSHIP'
+      || r.typeKey === 'ENROLMENT_NOTE')
+    .reduce((a, r) => a + r.values, 0);
+  const syncedCount = Math.max(0, totalRecords - totalPending);
+
   return (
     <div className="ea-screen">
       <SyncStatusBar
         tone={totalRecords === 0 ? 'muted' : totalPending > 0 ? 'info' : 'success'}
-        title="Data"
+        title="Captured records"
         statusLabel={totalRecords === 0 ? 'No records yet'
           : `${totalRecords.toLocaleString()} captured`}
         subtitle={
@@ -102,20 +115,97 @@ export function DataManagement(): JSX.Element {
         }
       />
 
+      {/* ── Local Data KPI Strip (4 DER-aligned cells) ── */}
+      <div className="ea-overview-status" data-test="data-kpi-row">
+        <Link to="/data/aggregate"
+              className="ea-overview-status-cell ea-overview-status-cell--success"
+              title="Aggregate data values and dataset completions captured locally">
+          <span className="ea-overview-status-glyph" aria-hidden="true">
+            <UiIcon icon="aggregate" size={16} />
+          </span>
+          <span className="ea-overview-status-label">Aggregate</span>
+          <span className="ea-overview-status-value">{aggregateCount.toLocaleString()}</span>
+          <span className="ea-overview-status-sub">Data values &amp; completions</span>
+        </Link>
+
+        <Link to="/data/events"
+              className="ea-overview-status-cell ea-overview-status-cell--success"
+              title="Single-event program records stored on this edge">
+          <span className="ea-overview-status-glyph" aria-hidden="true">
+            <UiIcon icon="event" size={16} />
+          </span>
+          <span className="ea-overview-status-label">Events</span>
+          <span className="ea-overview-status-value">{eventCount.toLocaleString()}</span>
+          <span className="ea-overview-status-sub">Single-event captures</span>
+        </Link>
+
+        <Link to="/data/tracker"
+              className="ea-overview-status-cell ea-overview-status-cell--success"
+              title="Tracked entities, enrolments, stage events and relationships">
+          <span className="ea-overview-status-glyph" aria-hidden="true">
+            <UiIcon icon="tei" size={16} />
+          </span>
+          <span className="ea-overview-status-label">Tracker</span>
+          <span className="ea-overview-status-value">{trackerCount.toLocaleString()}</span>
+          <span className="ea-overview-status-sub">TEIs, enrolments &amp; stages</span>
+        </Link>
+
+        <Link to={totalPending > 0 ? '/data/queue' : '/data/drafts'}
+              className={'ea-overview-status-cell ea-overview-status-cell--' + (totalPending > 0 ? 'warning' : 'success')}
+              title="Sync queue and saved drafts">
+          <span className="ea-overview-status-glyph" aria-hidden="true">
+            <UiIcon icon="edit" size={16} />
+          </span>
+          <span className="ea-overview-status-label">Outbox &amp; saved</span>
+          <span className="ea-overview-status-value">
+            {totalPending > 0
+              ? `${totalPending.toLocaleString()} queued`
+              : `${syncedCount.toLocaleString()} synced`}
+          </span>
+          <span className="ea-overview-status-sub">
+            {(drafts ?? 0).toLocaleString()} in-progress draft{(drafts ?? 0) === 1 ? '' : 's'}
+          </span>
+        </Link>
+      </div>
+
       <OuPicker ctx={ctx} />
 
       <Panel title="Captured data by type"
              action={
-               <Link to="/data/queue" className="ea-link-btn ea-text-xs">
-                 Open full records view →
+               <Link to="/data/queue?status=ALL" className="ea-link-btn ea-text-xs">
+                 View sync queue →
                </Link>
              }>
+        {totalRecords > 0 && (
+          <div style={{ marginBottom: 12 }}>
+            <div className="ea-overview-segbar" role="img"
+                 aria-label={`Aggregate ${aggregateCount}, Events ${eventCount}, Tracker ${trackerCount}`}>
+              {aggregateCount > 0 && (
+                <div className="ea-overview-segbar-seg ea-overview-segbar-seg--primary"
+                     style={{ width: `${(aggregateCount / totalRecords) * 100}%` }}
+                     title={`Aggregate: ${aggregateCount}`} />
+              )}
+              {eventCount > 0 && (
+                <div className="ea-overview-segbar-seg ea-overview-segbar-seg--teal"
+                     style={{ width: `${(eventCount / totalRecords) * 100}%` }}
+                     title={`Events: ${eventCount}`} />
+              )}
+              {trackerCount > 0 && (
+                <div className="ea-overview-segbar-seg ea-overview-segbar-seg--success"
+                     style={{ width: `${(trackerCount / totalRecords) * 100}%` }}
+                     title={`Tracker: ${trackerCount}`} />
+              )}
+            </div>
+            <div className="ea-overview-summary-caption" style={{ marginTop: 6 }}>
+              Aggregate {aggregateCount.toLocaleString()} · Events {eventCount.toLocaleString()} · Tracker {trackerCount.toLocaleString()}
+            </div>
+          </div>
+        )}
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
             <thead><tr>
               <th className="ea-col-w-32"></th>
-              <th>Data type</th>
-              <th>Backend key</th>
+              <th>Record type</th>
               <th className="ea-col-w-110">Records</th>
               <th className="ea-col-w-140">Waiting to synchronise</th>
               <th className="ea-col-w-140">Last activity</th>
@@ -124,14 +214,13 @@ export function DataManagement(): JSX.Element {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}
-                    onClick={() => navigate(`/data/queue?type=${encodeURIComponent(r.typeKey)}`)}
+                    onClick={() => navigate(localRouteForType(r.typeKey))}
                     data-test={`data-type-row-${r.typeKey}`}>
                   <td style={{ textAlign: 'center', color: 'var(--der-ink-500)' }} aria-hidden="true"
                       title={r.type}>
                     <UiIcon icon={entityTypeIcon(r.typeKey)} size={18} />
                   </td>
                   <td className="ea-fw-medium">{r.type}</td>
-                  <td className="ea-text-muted ea-mono ea-text-sm">{r.typeKey}</td>
                   <td className="ea-mono">{r.values.toLocaleString()}</td>
                   <td>
                     {r.pending === 0 ? (
@@ -142,7 +231,7 @@ export function DataManagement(): JSX.Element {
                   </td>
                   <td className="ea-text-muted"
                       title={fmtDate(r.updated)}>{fmtAgo(r.updated)}</td>
-                  <td className="ea-text-right">
+                  <td className="ea-text-right" onClick={(e) => e.stopPropagation()}>
                     <RowMenu items={rowMenuForType(r.typeKey)} />
                   </td>
                 </tr>
@@ -155,16 +244,25 @@ export function DataManagement(): JSX.Element {
   );
 }
 
-function rowMenuForType(typeKey: string): ReadonlyArray<RowMenuItem> {
-  const items: RowMenuItem[] = [
-    { label: 'Open records', to: `/data/queue?type=${encodeURIComponent(typeKey)}` },
-  ];
-  if (typeKey === 'AGGREGATE_DATA_VALUE') {
-    items.push({ label: 'Open aggregate capture', to: '/data/aggregate' });
-  } else if (typeKey === 'EVENT' || typeKey === 'PROGRAM_STAGE_EVENT') {
-    items.push({ label: 'Open event capture', to: '/data/events' });
-  } else if (typeKey === 'TRACKED_ENTITY' || typeKey === 'ENROLLMENT') {
-    items.push({ label: 'Open tracker capture', to: '/data/tracker' });
+function localRouteForType(typeKey: string): string {
+  if (typeKey === 'AGGREGATE_DATA_VALUE' || typeKey === 'AGGREGATE_DATASET_COMPLETION') {
+    return '/data/aggregate';
   }
-  return items;
+  if (typeKey === 'EVENT' || typeKey === 'SINGLE_EVENT') {
+    return '/data/events';
+  }
+  return '/data/tracker';
+}
+
+function rowMenuForType(typeKey: string): ReadonlyArray<RowMenuItem> {
+  const localRoute = localRouteForType(typeKey);
+  const localLabel = localRoute === '/data/aggregate'
+    ? 'Open aggregate capture'
+    : localRoute === '/data/events'
+      ? 'Open event capture'
+      : 'Open tracker capture';
+  return [
+    { label: localLabel, to: localRoute },
+    { label: 'View in sync queue', to: `/data/queue?type=${encodeURIComponent(typeKey)}&status=ALL` },
+  ];
 }

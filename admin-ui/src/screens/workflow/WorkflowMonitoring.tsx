@@ -75,8 +75,8 @@ function PrefetchReadinessTable({ devices }: {
           <tr>
             <th>Device</th>
             <th className="ea-col-w-100">Pending</th>
-            <th className="ea-col-w-160">Oldest unacked</th>
-            <th className="ea-col-w-140">Status</th>
+            <th className="ea-col-w-160">Longest handoff wait</th>
+            <th className="ea-col-w-140">Offline cache</th>
           </tr>
         </thead>
         <tbody>
@@ -97,12 +97,18 @@ function PrefetchReadinessTable({ devices }: {
                 <td className="ea-text-muted" title={oldest}>
                   {oldest ? fmtAgo(oldest) : '—'}
                 </td>
-                <td>
-                  {pending === 0
-                    ? <Status tone="success">Warm</Status>
+                <td title={
+                  pending === 0
+                    ? 'Device has received all workflow updates for offline capture'
                     : stale
-                      ? <Status tone="danger">Not warming</Status>
-                      : <Status tone="info">In-flight</Status>}
+                      ? 'Device has not acknowledged pending workflow updates for over 5 minutes'
+                      : 'Device is currently receiving pending workflow updates'
+                }>
+                  {pending === 0
+                    ? <Status tone="success">Ready offline</Status>
+                    : stale
+                      ? <Status tone="danger">Delayed sync</Status>
+                      : <Status tone="info">Updating</Status>}
                 </td>
               </tr>
             );
@@ -273,6 +279,11 @@ export function WorkflowMonitoring({ api = edgeApi }:
     return [...m.values()].sort((a, b) => (b.ready + b.blocked) - (a.ready + a.blocked));
   }, [rows]);
 
+  const activeDevices = useMemo(() => {
+    const approved = devices.filter((d) => d.status === 'APPROVED');
+    return approved.length > 0 ? approved : devices;
+  }, [devices]);
+
   if (rows == null && err == null) {
     return <LoadingBlock testId="wf-monitor-loading" />;
   }
@@ -301,27 +312,22 @@ export function WorkflowMonitoring({ api = edgeApi }:
   const bold = (v: string | number): JSX.Element =>
     <strong>{v}</strong>;
 
+  const openIssuesCount = summary?.openErrorIssues ?? issues.length;
+  const openConflictsCount = summary?.openConflicts ?? conflicts.length;
+  const attentionBadge = (summary?.currentlyBlocked ?? blockages.length)
+    + openIssuesCount + openConflictsCount;
+
   return (
-    <div className="ea-screen ea-screen--tight" data-test="wf-monitor-root">
+    <div className="ea-screen" data-test="wf-monitor-root">
       <SyncStatusBar
         tone={tone}
-        title="Workflow monitoring"
+        title="Handoff &amp; monitoring"
         statusLabel={statusLabel}
         subtitle={
           <>
-            <span>Ready {bold(totalReady)}</span>
+            <span>{byWorkflow.length} workflow{byWorkflow.length === 1 ? '' : 's'}</span>
             <span>·</span>
-            <span>Blocked {bold(totalBlocked)}</span>
-            <span>·</span>
-            <span>Completed 24 h {bold(summary?.completedLast24h ?? 0)}</span>
-            <span>·</span>
-            <span>Errors {bold(summary?.openErrorIssues ?? 0)}</span>
-            <span>·</span>
-            <span>Conflicts {bold(summary?.openConflicts ?? 0)}</span>
-            <span>·</span>
-            <span>Workflows {bold(byWorkflow.length)}</span>
-            <span>·</span>
-            <span>Devices {bold(byDevice.length)}</span>
+            <span>{byDevice.length} active device{byDevice.length === 1 ? '' : 's'}</span>
             {loadedAt && (<>
               <span>·</span>
               <span>Updated {bold(fmtAgo(loadedAt))}</span>
@@ -329,12 +335,18 @@ export function WorkflowMonitoring({ api = edgeApi }:
           </>
         }
         actions={
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
-                   data-test="wf-monitor-refresh"
-                   onClick={() => { reload().catch(() => undefined); }}>
-            <UiIcon icon="refresh" size={14} />
-            <span>Refresh</span>
-          </button>
+          <>
+            <Link to="/workflows/runs" className="ea-btn ea-btn--ghost ea-btn--sm">
+              <UiIcon icon="activity" size={14} />
+              <span>All runs</span>
+            </Link>
+            <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
+                     data-test="wf-monitor-refresh"
+                     onClick={() => { reload().catch(() => undefined); }}>
+              <UiIcon icon="refresh" size={14} />
+              <span>Refresh</span>
+            </button>
+          </>
         }
       />
 
@@ -343,45 +355,35 @@ export function WorkflowMonitoring({ api = edgeApi }:
                      testId="wf-monitor-error">{err}</ErrorBlock>
       )}
 
-      <div className="ea-wf-monitor-split" data-test="wf-monitor-split">
-        <nav className="ea-wf-monitor-nav" role="tablist"
-              aria-label="Monitoring sections">
-          {([
-            { id: 'attention',   label: 'Attention',
-              badge: (summary?.currentlyBlocked ?? 0)
-                   + (summary?.openErrorIssues ?? 0)
-                   + (summary?.openConflicts ?? 0) },
-            { id: 'activity',    label: 'Activity',
-              badge: feed.length + drafts.length },
-            { id: 'depth',       label: 'Queue depth',
-              badge: byWorkflow.length },
-            { id: 'performance', label: 'Performance',
-              badge: metrics?.perStep.length ?? 0 },
-            { id: 'prefetch',    label: 'Prefetch readiness',
-              badge: devices.length },
-          ] as { id: Section; label: string; badge: number }[]).map((t) => {
-            const active = section === t.id;
-            return (
-              <button key={t.id} type="button" role="tab"
-                       aria-selected={active}
-                       className={'ea-wf-monitor-nav-item'
-                         + (active ? ' is-active' : '')}
-                       data-test={`wf-monitor-nav-${t.id}`}
-                       onClick={() => setSection(t.id)}>
-                <span>{t.label}</span>
-                {t.badge > 0 && (
-                  <span className="ea-wf-monitor-nav-badge">{t.badge}</span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="ea-wf-monitor-panels">
+      {/* ── Native DER Horizontal Tab Bar ── */}
+      <div className="ea-tabs" role="tablist" aria-label="Monitoring sections"
+           data-test="wf-monitor-split" style={{ marginBottom: 16 }}>
+        {([
+          { id: 'attention',   label: attentionBadge > 0 ? `Attention (${attentionBadge})` : 'Attention' },
+          { id: 'activity',    label: 'Activity' },
+          { id: 'depth',       label: 'Queue depth' },
+          { id: 'performance', label: 'Turnaround' },
+          { id: 'prefetch',    label: 'Offline sync' },
+        ] as { id: Section; label: string }[]).map((t) => {
+          const active = section === t.id;
+          return (
+            <button key={t.id} type="button" role="tab"
+                     aria-selected={active}
+                     className={'ea-tab' + (active ? ' ea-tab--active' : '')}
+                     data-test={`wf-monitor-nav-${t.id}`}
+                     onClick={() => setSection(t.id)}>
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="ea-wf-monitor-panels">
 
       <div hidden={section !== 'attention'}>
       <Panel title="Blockages — review and troubleshoot"
              action={blockages.length > 0
-               ? <span className="ea-text-muted ea-text-2xs">
+               ? <span className="ea-text-muted ea-text-xs">
                    {blockages.length} step{blockages.length === 1 ? '' : 's'} waiting
                  </span>
                : undefined}>
@@ -407,7 +409,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
                      data-test={`wf-monitor-blocked-${b.stepId}`}>
                   <td className="ea-fw-medium">
                     {b.stepName ?? '—'}
-                    <div className="ea-text-muted ea-text-2xs">
+                    <div className="ea-text-muted ea-text-xs">
                       <Link to={`/workflows/${b.workflowId}`}>{b.workflowName ?? '—'}</Link>
                     </div>
                   </td>
@@ -433,7 +435,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
 
       <Panel title="Open issues"
              action={issues.length > 0
-               ? <span className="ea-text-muted ea-text-2xs">
+               ? <span className="ea-text-muted ea-text-xs">
                    {issues.length} issue{issues.length === 1 ? '' : 's'}
                  </span>
                : undefined}>
@@ -472,7 +474,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
                     <br/>
                     <Link to={`/workflows/${i.workflowId}`}>{i.workflowName ?? '—'}</Link>
                   </td>
-                  <td className="ea-text-muted ea-mono ea-text-2xs">
+                  <td className="ea-text-muted ea-mono ea-text-xs">
                     {i.fieldRef ?? '—'}
                   </td>
                   <td className="ea-text-muted" title={i.detectedAt}>
@@ -487,7 +489,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
 
       <Panel title="Pending conflicts"
              action={conflicts.length > 0
-               ? <span className="ea-text-muted ea-text-2xs">
+               ? <span className="ea-text-muted ea-text-xs">
                    {conflicts.length} conflict{conflicts.length === 1 ? '' : 's'}
                  </span>
                : undefined}>
@@ -533,7 +535,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
       <div hidden={section !== 'activity'}>
       <Panel title="Draft data captured so far"
              action={drafts.length > 0
-               ? <span className="ea-text-muted ea-text-2xs">
+               ? <span className="ea-text-muted ea-text-xs">
                    {drafts.length} contribution{drafts.length === 1 ? '' : 's'} in flight
                  </span>
                : undefined}>
@@ -561,7 +563,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
                      data-test={`wf-monitor-draft-${d.contributionId}`}>
                   <td className="ea-fw-medium">
                     {d.stepName ?? '—'}
-                    <div className="ea-text-muted ea-text-2xs">
+                    <div className="ea-text-muted ea-text-xs">
                       <Link to={`/workflows/${d.workflowId}`}>{d.workflowName ?? '—'}</Link>
                     </div>
                   </td>
@@ -578,7 +580,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
                       ? d.submittedDeviceId.slice(0, 8) : '—')}
                   </td>
                   <td className="ea-text-muted ea-mono"
-                      style={{ fontSize: 11, maxWidth: 360,
+                      style={{ fontSize: 'var(--fs-xs)', maxWidth: 360,
                                overflow: 'hidden', textOverflow: 'ellipsis',
                                whiteSpace: 'nowrap' }}
                       title={d.preview}>
@@ -623,7 +625,7 @@ export function WorkflowMonitoring({ api = edgeApi }:
                   </td>
                   <td>
                     <span className="ea-fw-medium">{f.stepName ?? '—'}</span>
-                    <div className="ea-text-muted ea-text-2xs">
+                    <div className="ea-text-muted ea-text-xs">
                       <Link to={`/workflows/${f.workflowId}`}>{f.workflowName ?? '—'}</Link>
                       {' · '}
                       <Link to={`/workflows/monitoring/runs/${f.runId}`}
@@ -813,8 +815,9 @@ export function WorkflowMonitoring({ api = edgeApi }:
       </div>
 
       <div hidden={section !== 'prefetch'}>
-      <Panel title="Prefetch readiness">
-        <PrefetchReadinessTable devices={devices} />
+      <Panel title="Offline sync readiness"
+             action={<span className="ea-text-xs ea-text-muted">{activeDevices.length} approved device{activeDevices.length === 1 ? '' : 's'}</span>}>
+        <PrefetchReadinessTable devices={activeDevices} />
       </Panel>
       </div>
 
@@ -898,7 +901,6 @@ export function WorkflowMonitoring({ api = edgeApi }:
       </Panel>
       </div>
 
-        </div>
       </div>
     </div>
   );

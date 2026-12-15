@@ -52,7 +52,7 @@ export function EventHeader(
         {status && (
           <span className={`cap-chip cap-chip--${statusTone}`}
                 data-test={`${dataTest}-status`}
-                style={{ marginLeft: 10, fontSize: 12,
+                style={{ marginLeft: 10, fontSize: 'var(--fs-xs)',
                           fontWeight: 500 }}>
             {status}
           </span>

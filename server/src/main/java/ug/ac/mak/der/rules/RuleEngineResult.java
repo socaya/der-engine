@@ -24,16 +24,25 @@ import java.util.Objects;
 public record RuleEngineResult(
         Map<String, Object> assigned,
         List<RuleMessage> errors,
-        List<RuleMessage> warnings
+        List<RuleMessage> warnings,
+        List<DeferredRule> deferred
 ) {
+
+    public RuleEngineResult(final Map<String, Object> assigned,
+                            final List<RuleMessage> errors,
+                            final List<RuleMessage> warnings) {
+        this(assigned, errors, warnings, List.of());
+    }
 
     public RuleEngineResult {
         Objects.requireNonNull(assigned, "assigned");
         Objects.requireNonNull(errors, "errors");
         Objects.requireNonNull(warnings, "warnings");
+        Objects.requireNonNull(deferred, "deferred");
         assigned = Collections.unmodifiableMap(new LinkedHashMap<>(assigned));
         errors = Collections.unmodifiableList(new ArrayList<>(errors));
         warnings = Collections.unmodifiableList(new ArrayList<>(warnings));
+        deferred = Collections.unmodifiableList(new ArrayList<>(deferred));
     }
 
     public boolean rejected() {
@@ -41,4 +50,8 @@ public record RuleEngineResult(
     }
 
     public record RuleMessage(String ruleUid, String target, String message) { }
+
+    /** Proposal §2.8 / §3.4 — explicitly records unsupported or unparseable
+     *  program rules/actions deferred to central DHIS2. */
+    public record DeferredRule(String ruleUid, String actionType, String reason) { }
 }

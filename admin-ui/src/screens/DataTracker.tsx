@@ -329,7 +329,7 @@ function TrackerTable(
                   {r.kind}
                 </span>
               </td>
-              <td className="ea-mono ea-text-2xs"
+              <td className="ea-mono ea-text-xs"
                   title={r.rowId}>
                 {r.rowId}
               </td>
@@ -340,7 +340,7 @@ function TrackerTable(
                    * a table record per the "no buttons in row cells,
                    * clickable links only" ask. */
                   <a href="#tei"
-                     className="ea-mono ea-text-2xs ea-sync-path-link"
+                     className="ea-mono ea-text-xs ea-sync-path-link"
                      title="Scope to this TEI"
                      onClick={(e) => {
                        e.preventDefault();
@@ -362,14 +362,14 @@ function TrackerTable(
                   <span>
                     <span className="ea-fw-medium">{r.programName}</span>
                     {r.programStageName && (
-                      <span className="ea-text-muted ea-text-2xs"
+                      <span className="ea-text-muted ea-text-xs"
                             style={{ marginLeft: 6 }}>
                         · {r.programStageName}
                       </span>
                     )}
                   </span>
                 ) : (
-                  <span className="ea-mono ea-text-2xs">
+                  <span className="ea-mono ea-text-xs">
                     {r.programUid ?? '—'}
                   </span>
                 )}

@@ -845,23 +845,155 @@ function fmtBindAt(s: string): string {
   });
 }
 
+const SUPPORTED_PROGRAM_RULE_ACTIONS = new Set([
+  'ASSIGN', 'SHOWERROR', 'SHOWWARNING', 'ERRORONCOMPLETE', 'WARNINGONCOMPLETE',
+  'SETMANDATORYFIELD', 'HIDEFIELD', 'HIDESECTION', 'DISPLAYTEXT', 'DISPLAYKEYVALUEPAIR',
+  'CREATEEVENT',
+]);
+
+const SUPPORTED_VALIDATION_OPERATORS = new Set([
+  'equal_to', 'not_equal_to', 'greater_than', 'greater_than_or_equal_to',
+  'less_than', 'less_than_or_equal_to', 'compulsory_pair', 'exclusive_pair',
+]);
+
+const UNSUPPORTED_VR_TOKENS = /\b(?:[AIRDC]|OUG)\{[^}]+\}|\b(?:if|isNull|isNotNull|firstNonNull|greatest|least|log|log10|avg|stdDev|median|percentileCont)\s*\(/;
+
+function humaniseRuleAction(actionType: string): string {
+  const map: Record<string, string> = {
+    ASSIGN: 'Assign value',
+    SHOWERROR: 'Show error',
+    SHOWWARNING: 'Show warning',
+    ERRORONCOMPLETE: 'Error on complete',
+    WARNINGONCOMPLETE: 'Warning on complete',
+    SETMANDATORYFIELD: 'Set mandatory',
+    HIDEFIELD: 'Hide field',
+    HIDESECTION: 'Hide section',
+    DISPLAYTEXT: 'Display text',
+    DISPLAYKEYVALUEPAIR: 'Display key/value',
+    CREATEEVENT: 'Create event',
+    SENDMESSAGE: 'Send message',
+    SCHEDULEMESSAGE: 'Schedule message',
+  };
+  return map[actionType.toUpperCase()] ?? actionType;
+}
+
+function humaniseValidationOperator(op: string): string {
+  const map: Record<string, string> = {
+    equal_to: 'Equal (=)',
+    not_equal_to: 'Not equal (≠)',
+    greater_than: 'Greater than (>)',
+    greater_than_or_equal_to: 'Greater or equal (≥)',
+    less_than: 'Less than (<)',
+    less_than_or_equal_to: 'Less or equal (≤)',
+    compulsory_pair: 'Compulsory pair',
+    exclusive_pair: 'Exclusive pair',
+  };
+  return map[op.toLowerCase()] ?? (op || '—');
+}
+
+interface RawRuleItem extends edgeApi.MetadataListItem {
+  description?: string;
+  condition?: string;
+  priority?: number;
+  program?: { id?: string; displayName?: string };
+  programStage?: { id?: string; displayName?: string };
+  programRuleActions?: Array<{
+    id?: string;
+    programRuleActionType?: string;
+    content?: string;
+    data?: string;
+    dataElement?: { id?: string; displayName?: string };
+    trackedEntityAttribute?: { id?: string; displayName?: string };
+    programStageSection?: { id?: string; displayName?: string };
+  }>;
+  instruction?: string;
+  importance?: string;
+  operator?: string;
+  periodType?: string;
+  leftSide?: { expression?: string; description?: string; missingValueStrategy?: string };
+  rightSide?: { expression?: string; description?: string; missingValueStrategy?: string };
+}
+
+function assessProgramRuleSupport(r: RawRuleItem): { supported: boolean; label: string; reason: string } {
+  const actions = r.programRuleActions ?? [];
+  if (actions.length === 0) {
+    return { supported: true, label: 'Supported locally', reason: 'Condition evaluated locally by DER.' };
+  }
+  const unsupported = actions
+    .map((a) => (a.programRuleActionType ?? '').toUpperCase())
+    .filter((t) => t && !SUPPORTED_PROGRAM_RULE_ACTIONS.has(t));
+  if (unsupported.length === 0) {
+    return { supported: true, label: 'Supported locally', reason: 'All rule actions are executed locally by DER offline.' };
+  }
+  return {
+    supported: false,
+    label: 'Partial / deferred',
+    reason: `Central-only action(s): ${Array.from(new Set(unsupported)).join(', ')}.`,
+  };
+}
+
+function assessValidationRuleSupport(r: RawRuleItem): { supported: boolean; label: string; reason: string } {
+  const op = (r.operator ?? '').toLowerCase();
+  const left = r.leftSide?.expression ?? '';
+  const right = r.rightSide?.expression ?? '';
+  if (!left.trim() || !right.trim()) {
+    return { supported: false, label: 'Deferred to Central', reason: 'Missing leftSide or rightSide expression.' };
+  }
+  if (!SUPPORTED_VALIDATION_OPERATORS.has(op)) {
+    return { supported: false, label: 'Deferred to Central', reason: `Unsupported operator: ${op || 'none'}.` };
+  }
+  if (UNSUPPORTED_VR_TOKENS.test(left) || UNSUPPORTED_VR_TOKENS.test(right)) {
+    return { supported: false, label: 'Deferred to Central', reason: 'Uses central-only DHIS2 tokens or statistical functions.' };
+  }
+  return { supported: true, label: 'Supported locally', reason: 'Evaluated locally by DER ValidationRuleEvaluator.' };
+}
+
 export function CapProgramRules(): JSX.Element {
-  const [rows, setRows] = useState<edgeApi.MetadataListItem[] | null>(null);
+  const [tab, setTab] = useState<'program' | 'validation'>('program');
+  const [rows, setRows] = useState<RawRuleItem[] | null>(null);
+  const [validationRows, setValidationRows] = useState<RawRuleItem[] | null>(null);
+  const [programNames, setProgramNames] = useState<Map<string, string>>(new Map());
+  const [selected, setSelected] = useState<{ kind: 'program' | 'validation'; item: RawRuleItem } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [search, setSearch] = useState<string>('');
+
   useEffect(() => {
-    edgeApi.metadataList('programRules', { pageSize: 1000, page: 1 })
+    edgeApi.metadataList('programRules', { pageSize: 1000, page: 1, fields: ':all' })
       .then((r) => {
-        const items = (r.programRules ?? []) as edgeApi.MetadataListItem[];
+        const items = (r.programRules ?? []) as RawRuleItem[];
         setRows(items);
       })
       .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
+
+    edgeApi.metadataList('validationRules', { pageSize: 1000, page: 1, fields: ':all' })
+      .then((r) => {
+        const items = (r.validationRules ?? []) as RawRuleItem[];
+        setValidationRows(items);
+      })
+      .catch(() => setValidationRows([]));
+
+    edgeApi.metadataList('programs', { pageSize: 1000, page: 1, fields: 'id,displayName' })
+      .then((r) => {
+        const map = new Map<string, string>();
+        for (const p of ((r.programs ?? []) as edgeApi.MetadataListItem[])) {
+          if (p.id && p.displayName) map.set(p.id, p.displayName);
+        }
+        setProgramNames(map);
+      })
+      .catch(() => undefined);
   }, []);
 
   const q = search.trim().toLowerCase();
-  const filtered = (rows ?? []).filter((r) =>
-    !q || (r.displayName ?? '').toLowerCase().includes(q)
-       || r.id.toLowerCase().includes(q));
+  const activeList = tab === 'program' ? (rows ?? []) : (validationRows ?? []);
+  const filtered = activeList.filter((r) => {
+    if (!q) return true;
+    const progName = r.program?.id ? (programNames.get(r.program.id) ?? r.program.displayName ?? '') : '';
+    return (r.displayName ?? '').toLowerCase().includes(q)
+      || r.id.toLowerCase().includes(q)
+      || (r.condition ?? '').toLowerCase().includes(q)
+      || (r.operator ?? '').toLowerCase().includes(q)
+      || progName.toLowerCase().includes(q);
+  });
   const paged = usePaged(filtered, 50);
 
   if (err && !rows) {
@@ -870,17 +1002,20 @@ export function CapProgramRules(): JSX.Element {
   }
   if (!rows) return <LoadingBlock testId="loading" />;
 
-  const tone: 'muted' | 'info' = rows.length === 0 ? 'muted' : 'info';
-  const statusLabel = rows.length === 0
+  const vrCount = validationRows?.length ?? 0;
+  const totalRules = rows.length + vrCount;
+  const tone: 'muted' | 'info' = totalRules === 0 ? 'muted' : 'info';
+  const statusLabel = totalRules === 0
     ? 'No rules mirrored'
-    : `${rows.length} rule${rows.length === 1 ? '' : 's'}`;
+    : `${rows.length} program · ${vrCount} validation`;
 
   return (
     <div className="ea-screen" data-test="cap-rules">
       <SyncStatusBar
         tone={tone}
-        title="Program rules"
+        title="Program & validation rules"
         statusLabel={statusLabel}
+        subtitle={<span>Mirrored DHIS2 rules evaluated locally by DER during offline capture and workflow assembly. Click any rule to inspect its full definition.</span>}
         actions={
           <>
             <Link to="/dhis2/metadata-sync"
@@ -900,20 +1035,41 @@ export function CapProgramRules(): JSX.Element {
           </>
         }
       />
-      {rows.length === 0 ? (
-        <Panel title="Program rules">
-          <EmptyBlock title="No program rules mirrored"
-                      testId="empty-no-program-rules-mirrore">
-            Run a metadata sync to pull rules from the central DHIS2.
+
+      <div style={{ display: 'flex', gap: 6, marginBottom: 10 }} role="tablist" aria-label="Rule types">
+        <button type="button"
+                role="tab"
+                aria-selected={tab === 'program'}
+                data-test="rules-tab-program"
+                className={'ea-btn ea-btn--sm ' + (tab === 'program' ? 'ea-btn--primary' : 'ea-btn--ghost')}
+                onClick={() => { setTab('program'); setSelected(null); }}>
+          Program rules ({rows.length})
+        </button>
+        <button type="button"
+                role="tab"
+                aria-selected={tab === 'validation'}
+                data-test="rules-tab-validation"
+                className={'ea-btn ea-btn--sm ' + (tab === 'validation' ? 'ea-btn--primary' : 'ea-btn--ghost')}
+                onClick={() => { setTab('validation'); setSelected(null); }}>
+          Validation rules ({vrCount})
+        </button>
+      </div>
+
+      {activeList.length === 0 ? (
+        <Panel title={tab === 'program' ? 'Program rules' : 'Validation rules'}>
+          <EmptyBlock
+            title={tab === 'program' ? 'No program rules mirrored' : 'No validation rules mirrored'}
+            testId={tab === 'program' ? 'empty-no-program-rules-mirrore' : 'empty-no-validation-rules'}>
+            Run a metadata sync to pull {tab === 'program' ? 'program' : 'validation'} rules from Central DHIS2.
           </EmptyBlock>
         </Panel>
       ) : (
-        <Panel title={`Rules (${filtered.length}${q ? ' of ' + rows.length : ''})`}
+        <Panel title={`${tab === 'program' ? 'Program rules' : 'Validation rules'} (${filtered.length}${q ? ' of ' + activeList.length : ''})`}
                action={
                  <input type="search"
-                        aria-label="Filter program rules"
+                        aria-label="Filter rules"
                         data-test="cap-rules-search"
-                        placeholder="Search by name or id…"
+                        placeholder="Search by name, program, expression, or ID…"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="ea-input ea-col-w-240"
@@ -922,30 +1078,260 @@ export function CapProgramRules(): JSX.Element {
           {filtered.length === 0 ? (
             <EmptyBlock title="No rules match the search"
                         testId="cap-rules-empty-filter">
-              Clear the search to see the full list of {rows.length} rules.
+              Clear the search to see the full list of {activeList.length} rules.
             </EmptyBlock>
           ) : (
             <div className="ea-table-wrap">
-              <table className="ea-table ea-table--dense ea-table--nowrap" data-test="cap-rules-table">
-                <thead><tr>
-                  <th>Name</th>
-                  <th className="ea-col-w-240">ID</th>
-                </tr></thead>
-                <tbody>
-                  {paged.rows.map((r) => (
-                    <tr key={r.id} data-test={`cap-rules-row-${r.id}`}>
-                      <td>{r.displayName ?? '—'}</td>
-                      <td className="ea-mono">{r.id}</td>
-                    </tr>
-                  ))}
-                </tbody>
+              <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap"
+                     data-test="cap-rules-table">
+                {tab === 'program' ? (
+                  <>
+                    <thead><tr>
+                      <th>Rule name</th>
+                      <th>Program</th>
+                      <th>Condition</th>
+                      <th>Actions</th>
+                      <th>DER offline support</th>
+                      <th className="ea-col-w-120">ID</th>
+                    </tr></thead>
+                    <tbody>
+                      {paged.rows.map((r) => {
+                        const progId = r.program?.id ?? '';
+                        const progLabel = (progId ? programNames.get(progId) : null)
+                          ?? r.program?.displayName ?? (progId || '—');
+                        const actions = r.programRuleActions ?? [];
+                        const support = assessProgramRuleSupport(r);
+                        const isSel = selected?.item.id === r.id && selected.kind === 'program';
+                        return (
+                          <tr key={r.id}
+                              data-test={`cap-rules-row-${r.id}`}
+                              style={isSel ? { background: 'var(--der-accent-bg, #eff6ff)' } : undefined}
+                              onClick={() => setSelected({ kind: 'program', item: r })}>
+                            <td className="ea-fw-medium">{r.displayName ?? '—'}</td>
+                            <td className="ea-text-muted">{progLabel}</td>
+                            <td className="ea-mono ea-text-xs"
+                                style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                                title={r.condition ?? ''}>
+                              {r.condition ?? '—'}
+                            </td>
+                            <td>
+                              {actions.length === 0 ? (
+                                <span className="ea-text-muted">—</span>
+                              ) : (
+                                <span className="ea-text-xs">
+                                  {actions.slice(0, 2).map((a) => humaniseRuleAction(a.programRuleActionType ?? '')).join(', ')}
+                                  {actions.length > 2 ? ` +${actions.length - 2}` : ''}
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              <Status tone={support.supported ? 'success' : 'warning'}>
+                                {support.label}
+                              </Status>
+                            </td>
+                            <td className="ea-mono ea-text-xs ea-text-muted">{r.id}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </>
+                ) : (
+                  <>
+                    <thead><tr>
+                      <th>Validation rule</th>
+                      <th>Operator</th>
+                      <th>Importance</th>
+                      <th>Left / Right expression</th>
+                      <th>DER offline support</th>
+                      <th className="ea-col-w-120">ID</th>
+                    </tr></thead>
+                    <tbody>
+                      {paged.rows.map((r) => {
+                        const support = assessValidationRuleSupport(r);
+                        const imp = (r.importance ?? 'MEDIUM').toUpperCase();
+                        const exprPreview = `${r.leftSide?.expression ?? '—'}  vs  ${r.rightSide?.expression ?? '—'}`;
+                        const isSel = selected?.item.id === r.id && selected.kind === 'validation';
+                        return (
+                          <tr key={r.id}
+                              data-test={`cap-vrules-row-${r.id}`}
+                              style={isSel ? { background: 'var(--der-accent-bg, #eff6ff)' } : undefined}
+                              onClick={() => setSelected({ kind: 'validation', item: r })}>
+                            <td className="ea-fw-medium">{r.displayName ?? '—'}</td>
+                            <td>{humaniseValidationOperator(r.operator ?? '')}</td>
+                            <td>
+                              <Status tone={imp === 'HIGH' ? 'danger' : imp === 'MEDIUM' ? 'warning' : 'info'}>
+                                {imp}
+                              </Status>
+                            </td>
+                            <td className="ea-mono ea-text-xs"
+                                style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                                title={exprPreview}>
+                              {exprPreview}
+                            </td>
+                            <td>
+                              <Status tone={support.supported ? 'success' : 'warning'}>
+                                {support.label}
+                              </Status>
+                            </td>
+                            <td className="ea-mono ea-text-xs ea-text-muted">{r.id}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </>
+                )}
               </table>
               <TablePager {...paged.pagerProps} />
             </div>
           )}
         </Panel>
       )}
+
+      {selected && (
+        <RuleDefinitionDrawer
+          kind={selected.kind}
+          rule={selected.item}
+          programNames={programNames}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
+  );
+}
+
+function RuleDefinitionDrawer({
+  kind, rule, programNames, onClose,
+}: {
+  kind: 'program' | 'validation';
+  rule: RawRuleItem;
+  programNames: Map<string, string>;
+  onClose: () => void;
+}): JSX.Element {
+  const resource = kind === 'program' ? 'programRules' : 'validationRules';
+  const support = kind === 'program'
+    ? assessProgramRuleSupport(rule)
+    : assessValidationRuleSupport(rule);
+  const progId = rule.program?.id ?? '';
+  const progLabel = (progId ? programNames.get(progId) : null)
+    ?? rule.program?.displayName ?? (progId || '—');
+
+  return (
+    <Panel title={`Rule definition · ${rule.displayName ?? rule.id}`}
+           action={
+             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+               <Link to={`/dhis2/metadata/${resource}/${encodeURIComponent(rule.id)}`}
+                     className="ea-btn ea-btn--ghost ea-btn--sm"
+                     data-test="rule-open-metadata">
+                 Open in Metadata catalogue →
+               </Link>
+               <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
+                       data-test="rule-detail-close"
+                       onClick={onClose}>
+                 Close
+               </button>
+             </div>
+           }>
+      <div data-test="rule-detail-panel">
+        <dl className="ea-def-list">
+          <div className="ea-def-row"><dt>Name</dt><dd className="ea-fw-medium">{rule.displayName ?? '—'}</dd></div>
+          <div className="ea-def-row"><dt>DHIS2 UID</dt><dd className="ea-mono">{rule.id}</dd></div>
+          <div className="ea-def-row">
+            <dt>Offline execution</dt>
+            <dd>
+              <Status tone={support.supported ? 'success' : 'warning'}>{support.label}</Status>
+              <span className="ea-text-muted" style={{ marginLeft: 8, fontSize: 12 }}>{support.reason}</span>
+            </dd>
+          </div>
+          {rule.description && (
+            <div className="ea-def-row"><dt>Description</dt><dd>{rule.description}</dd></div>
+          )}
+          {kind === 'program' ? (
+            <>
+              <div className="ea-def-row"><dt>Program</dt><dd>{progLabel}</dd></div>
+              {rule.priority != null && (
+                <div className="ea-def-row"><dt>Priority</dt><dd className="ea-mono">{rule.priority}</dd></div>
+              )}
+              <div className="ea-def-row">
+                <dt>Condition</dt>
+                <dd><code className="ea-mono ea-text-xs">{rule.condition ?? '—'}</code></dd>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="ea-def-row"><dt>Operator</dt><dd>{humaniseValidationOperator(rule.operator ?? '')}</dd></div>
+              <div className="ea-def-row"><dt>Importance</dt><dd>{rule.importance ?? 'MEDIUM'}</dd></div>
+              {rule.periodType && (
+                <div className="ea-def-row"><dt>Period type</dt><dd>{rule.periodType}</dd></div>
+              )}
+              {rule.instruction && (
+                <div className="ea-def-row"><dt>Instruction</dt><dd>{rule.instruction}</dd></div>
+              )}
+              <div className="ea-def-row">
+                <dt>Left side</dt>
+                <dd>
+                  <code className="ea-mono ea-text-xs">{rule.leftSide?.expression ?? '—'}</code>
+                  {rule.leftSide?.description && (
+                    <div className="ea-text-muted ea-text-xs">{rule.leftSide.description}</div>
+                  )}
+                </dd>
+              </div>
+              <div className="ea-def-row">
+                <dt>Right side</dt>
+                <dd>
+                  <code className="ea-mono ea-text-xs">{rule.rightSide?.expression ?? '—'}</code>
+                  {rule.rightSide?.description && (
+                    <div className="ea-text-muted ea-text-xs">{rule.rightSide.description}</div>
+                  )}
+                </dd>
+              </div>
+            </>
+          )}
+        </dl>
+
+        {kind === 'program' && (rule.programRuleActions?.length ?? 0) > 0 && (
+          <div style={{ marginTop: 12 }}>
+            <strong style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>
+              Rule actions ({rule.programRuleActions!.length})
+            </strong>
+            <div className="ea-table-wrap">
+              <table className="ea-table ea-table--dense" style={{ width: '100%' }}>
+                <thead><tr>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Message / Expression</th>
+                </tr></thead>
+                <tbody>
+                  {rule.programRuleActions!.map((a, idx) => (
+                    <tr key={a.id ?? idx}>
+                      <td className="ea-fw-medium">{humaniseRuleAction(a.programRuleActionType ?? '')}</td>
+                      <td className="ea-mono ea-text-xs">
+                        {a.dataElement?.displayName ?? a.dataElement?.id
+                          ?? a.trackedEntityAttribute?.displayName ?? a.trackedEntityAttribute?.id
+                          ?? a.programStageSection?.displayName ?? a.programStageSection?.id
+                          ?? '—'}
+                      </td>
+                      <td className="ea-text-xs">{a.content || a.data || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        <details style={{ marginTop: 12 }}>
+          <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--der-ink-500)' }}>
+            Technical metadata (raw JSON)
+          </summary>
+          <pre className="ea-mono" style={{ fontSize: 'var(--fs-xs)', marginTop: 8, padding: 10,
+                                            background: 'var(--der-canvas, #f8fafc)',
+                                            border: '1px solid var(--der-border)',
+                                            borderRadius: 6, whiteSpace: 'pre-wrap' }}>
+            {JSON.stringify(rule, null, 2)}
+          </pre>
+        </details>
+      </div>
+    </Panel>
   );
 }
 
@@ -1385,7 +1771,7 @@ export function CapMetadataSync(): JSX.Element {
           <strong>Pull metadata</strong>
           <span style={{ flex: 1 }}>{pull.message}</span>
           {(pull.state === 'done' || pull.state === 'failed' || pull.state === 'timeout') && (
-            <button type="button" className="ea-link-btn ea-text-2xs"
+            <button type="button" className="ea-link-btn ea-text-xs"
                     
                     onClick={pull.reset}>Dismiss</button>
           )}
@@ -2715,7 +3101,7 @@ function DraftsTable(
                       title={d.title ?? 'Untitled draft'}>
                     {d.title ?? <span className="ea-text-muted">Untitled draft</span>}
                   </td>
-                  <td className="ea-mono ea-text-2xs ea-text-muted"
+                  <td className="ea-mono ea-text-xs ea-text-muted"
                       title={d.draftId}>
                     {d.draftId.slice(0, 8)}
                   </td>
@@ -3069,7 +3455,7 @@ export function CapMaintenance(): JSX.Element {
                     {busy === j.label ? 'Starting…' : j.desc}
                   </div>
                   <div className="ea-text-muted ea-mono"
-                       style={{ fontSize: 10, marginTop: 2 }}>
+                       style={{ fontSize: 'var(--fs-xs)', marginTop: 2 }}>
                     {j.name}
                   </div>
                 </div>
@@ -3099,7 +3485,7 @@ export function CapMaintenance(): JSX.Element {
                 <div className="ea-link-tile-title">{b.label}</div>
                 <div className="ea-link-tile-desc">{b.desc}</div>
                 <div className="ea-text-muted ea-mono"
-                     style={{ fontSize: 10, marginTop: 2 }}>
+                     style={{ fontSize: 'var(--fs-xs)', marginTop: 2 }}>
                   POST /backup/request {b.kind}
                 </div>
               </div>
@@ -3150,7 +3536,7 @@ export function CapUserMappings(): JSX.Element {
               <tr key={u.userId}>
                 <td>
                   <div className="ea-fw-medium">{u.displayName}</div>
-                  <div className="ea-text-muted ea-mono ea-text-2xs">{u.username}</div>
+                  <div className="ea-text-muted ea-mono ea-text-xs">{u.username}</div>
                 </td>
                 <td>
                   {u.roles.map((r) => (
@@ -4272,7 +4658,7 @@ export function CapDeviceEnrolment(): JSX.Element {
                           {r.deviceId}
                         </div>
                         {r.displayName && (
-                          <div className="ea-text-muted ea-text-2xs">
+                          <div className="ea-text-muted ea-text-xs">
                             {r.displayName}
                           </div>
                         )}
@@ -4281,7 +4667,7 @@ export function CapDeviceEnrolment(): JSX.Element {
                       <td className="ea-text-muted ea-text-xs"
                           title={r.enrolledAt}>{fmtAgo(r.enrolledAt)}</td>
                       <td className="ea-text-muted"
-                          style={{ fontSize: 11, wordBreak: 'break-all' }}>
+                          style={{ fontSize: 'var(--fs-xs)', wordBreak: 'break-all' }}>
                         {r.userAgent ?? '—'}
                       </td>
                       <td className="ea-text-right">
@@ -4441,7 +4827,7 @@ export function CapOwnership(): JSX.Element {
                           {r.deviceId}
                         </div>
                         {r.displayName && (
-                          <div className="ea-text-muted ea-text-2xs">
+                          <div className="ea-text-muted ea-text-xs">
                             {r.displayName}
                           </div>
                         )}
@@ -4574,7 +4960,7 @@ export function CapConnections(): JSX.Element {
                             {r.deviceId}
                           </div>
                           {r.displayName && (
-                            <div className="ea-text-muted ea-text-2xs">
+                            <div className="ea-text-muted ea-text-xs">
                               {r.displayName}
                             </div>
                           )}
@@ -4587,7 +4973,7 @@ export function CapConnections(): JSX.Element {
                           {r.firmwareVersion ?? '—'}
                         </td>
                         <td className="ea-text-muted"
-                            style={{ fontSize: 11, wordBreak: 'break-all' }}>
+                            style={{ fontSize: 'var(--fs-xs)', wordBreak: 'break-all' }}>
                           {r.userAgent ?? '—'}
                         </td>
                         <td data-test={`cap-connections-fresh-${r.deviceId}`}>
@@ -4734,7 +5120,7 @@ export function CapDeviceDiagnostics(): JSX.Element {
                           {r.deviceId}
                         </div>
                         {r.displayName && (
-                          <div className="ea-text-muted ea-text-2xs">
+                          <div className="ea-text-muted ea-text-xs">
                             {r.displayName}
                           </div>
                         )}

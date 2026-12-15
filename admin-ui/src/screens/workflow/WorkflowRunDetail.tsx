@@ -168,7 +168,7 @@ export function WorkflowRunDetail(): JSX.Element {
                   <td className="ea-fw-medium">
                     {s.stepName}
                     {s.state === 'BLOCKED' && s.blockedBy.length > 0 && (
-                      <div className="ea-text-muted ea-text-2xs">
+                      <div className="ea-text-muted ea-text-xs">
                         Waiting on:{' '}
                         {s.blockedBy.map((p) => p.stepName ?? p.stepId.slice(0, 8)).join(', ')}
                       </div>
@@ -197,7 +197,7 @@ export function WorkflowRunDetail(): JSX.Element {
       </Panel>
 
       <Panel title="Contributions"
-             action={<span className="ea-text-muted ea-text-2xs">
+             action={<span className="ea-text-muted ea-text-xs">
                {detail.steps.filter((s) => s.contribution).length} / {detail.steps.length}
              </span>}>
         {detail.steps.filter((s) => s.contribution).length === 0 ? (
@@ -212,15 +212,20 @@ export function WorkflowRunDetail(): JSX.Element {
                    data-test={`wf-run-contrib-${s.stepId}`}>
                 <div className="ea-wf-run-contrib-head">
                   <span className="ea-wf-run-contrib-step">{s.stepName}</span>
-                  <span className="ea-text-muted ea-text-2xs">
+                  <span className="ea-text-muted ea-text-xs">
                     by {s.contribution!.submittedDeviceName ?? 'unknown'} ·
                     {' ' + fmtAgo(s.contribution!.submittedAt)}
                   </span>
                 </div>
-                <pre className="ea-wf-run-contrib-payload"
-                     data-test={`wf-run-contrib-${s.stepId}-payload`}>
-                  {prettyJson(s.contribution!.payload)}
-                </pre>
+                <details style={{ marginTop: 6 }}>
+                  <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--der-ink-500)' }}>
+                    Technical payload (JSON)
+                  </summary>
+                  <pre className="ea-wf-run-contrib-payload"
+                       data-test={`wf-run-contrib-${s.stepId}-payload`}>
+                    {prettyJson(s.contribution!.payload)}
+                  </pre>
+                </details>
               </div>
             ))}
           </div>
@@ -229,7 +234,7 @@ export function WorkflowRunDetail(): JSX.Element {
 
       {detail.issues.length > 0 && (
         <Panel title="Issues"
-               action={<span className="ea-text-muted ea-text-2xs">
+               action={<span className="ea-text-muted ea-text-xs">
                  {detail.issues.length} issue{detail.issues.length === 1 ? '' : 's'}
                </span>}>
           <div className="ea-table-wrap">
@@ -255,7 +260,7 @@ export function WorkflowRunDetail(): JSX.Element {
                     </td>
                     <td>{i.message}</td>
                     <td className="ea-text-muted">{i.stepName ?? '—'}</td>
-                    <td className="ea-text-muted ea-mono ea-text-2xs">
+                    <td className="ea-text-muted ea-mono ea-text-xs">
                       {i.fieldRef ?? '—'}
                     </td>
                     <td className="ea-text-muted" title={i.detectedAt}>
@@ -271,7 +276,7 @@ export function WorkflowRunDetail(): JSX.Element {
 
       {detail.conflicts.length > 0 && (
         <Panel title="Conflicts"
-               action={<span className="ea-text-muted ea-text-2xs">
+               action={<span className="ea-text-muted ea-text-xs">
                  {detail.conflicts.length} conflict{detail.conflicts.length === 1 ? '' : 's'}
                </span>}>
           <div className="ea-table-wrap">
@@ -289,7 +294,7 @@ export function WorkflowRunDetail(): JSX.Element {
                 {detail.conflicts.map((c) => (
                   <tr key={c.conflictId}>
                     <td>{c.category}</td>
-                    <td className="ea-text-muted ea-mono ea-text-2xs">
+                    <td className="ea-text-muted ea-mono ea-text-xs">
                       {c.identityKey}
                     </td>
                     <td>
@@ -335,12 +340,6 @@ function OutboundBundlePanel({ runId }: { runId: string }): JSX.Element {
     return () => { alive = false; };
   }, [runId, stateFilter, refreshKey]);
 
-  function toggleFilter(s: string): void {
-    setStateFilter((prev) => prev.includes(s)
-        ? prev.filter((x) => x !== s)
-        : [...prev, s]);
-  }
-
   async function doRetry(opId: string): Promise<void> {
     setRetryBusy(opId);
     try {
@@ -383,7 +382,7 @@ function OutboundBundlePanel({ runId }: { runId: string }): JSX.Element {
 
   if (err) {
     return (
-      <Panel title="Outbound bundle">
+      <Panel title="DHIS2 assembly &amp; sync manifest">
         <p className="ea-text-muted ea-text-xs"
            data-test="wf-run-manifest-error">{err}</p>
       </Panel>
@@ -391,17 +390,17 @@ function OutboundBundlePanel({ runId }: { runId: string }): JSX.Element {
   }
   if (!m) {
     return (
-      <Panel title="Outbound bundle">
+      <Panel title="DHIS2 assembly &amp; sync manifest">
         <p className="ea-text-muted ea-text-xs">Loading manifest…</p>
       </Panel>
     );
   }
   if (m.total === 0) {
     return (
-      <Panel title="Outbound bundle">
+      <Panel title="DHIS2 assembly &amp; sync manifest">
         <p className="ea-text-muted ea-text-xs"
            data-test="wf-run-manifest-empty">
-          This run hasn&apos;t produced any outbox entries yet.
+          This run hasn&apos;t compiled any DHIS2-compliant outbox entries yet. Once all required steps complete and pass validation, DER compiles the contributions here.
         </p>
       </Panel>
     );
@@ -420,63 +419,43 @@ function OutboundBundlePanel({ runId }: { runId: string }): JSX.Element {
       || s === 'UNKNOWN_OUTCOME';
 
   const panelTitle = stateFilter.length > 0
-    ? `Outbound bundle (${m.filteredTotal} of ${m.total} shown · ${stateFilter.join(', ')})`
-    : `Outbound bundle (${m.total} operation${m.total === 1 ? '' : 's'})`;
+    ? `DHIS2 assembly & sync manifest (${m.filteredTotal} of ${m.total} shown · ${stateFilter.join(', ')})`
+    : `DHIS2 assembly & sync manifest (${m.total} operation${m.total === 1 ? '' : 's'})`;
 
   // §2.3.103 R-T — count how many of the currently-shown ops are
   // retry-eligible; drives the bulk-retry button's visibility + label.
   const retryEligibleShown = m.operations.filter((o) => retryable(o.state)).length;
 
   return (
-    <Panel title={panelTitle}>
-      <div data-test="wf-run-manifest"
-           style={{ display: 'flex', flexWrap: 'wrap',
-                     gap: 10, marginBottom: 12,
-                     fontSize: 12 }}>
-        {Object.entries(m.countsByEntityType).map(([k, n]) => (
-          <span key={k} className="ea-chip ea-chip--neutral">
-            {k}: <strong>{n}</strong>
-          </span>
-        ))}
-        <span style={{ borderLeft: '1px solid var(--der-border)',
-                        margin: '0 4px' }} />
-        {Object.entries(m.countsByState).map(([s, n]) => {
-          const on = stateFilter.includes(s);
-          return (
-            <button key={s} type="button"
-                     className={`ea-chip ea-chip--${stateTone(s)}`
-                       + (on ? ' ea-chip--selected' : '')}
-                     onClick={() => toggleFilter(s)}
-                     data-test={`wf-run-manifest-filter-${s}`}
-                     style={{ cursor: 'pointer',
-                               border: on
-                                 ? '2px solid var(--der-primary-ink, #2563eb)'
-                                 : undefined }}>
-              {s}: <strong>{n}</strong>
-            </button>
-          );
-        })}
-        {stateFilter.length > 0 && (
-          <button type="button"
-                   className="ea-btn ea-btn--ghost ea-btn--sm"
-                   onClick={() => setStateFilter([])}
-                   data-test="wf-run-manifest-filter-clear">
-            Clear filter
-          </button>
-        )}
-        {retryEligibleShown > 0 && (
-          <button type="button"
-                   className="ea-btn ea-btn--primary ea-btn--sm"
-                   style={{ marginLeft: 'auto' }}
-                   onClick={() => requestBulkRetry(retryEligibleShown)}
-                   disabled={bulkBusy}
-                   data-test="wf-run-manifest-retry-all">
-            {bulkBusy
-              ? 'Retrying…'
-              : `Retry ${retryEligibleShown} operation${retryEligibleShown === 1 ? '' : 's'}`}
-          </button>
-        )}
-      </div>
+    <Panel title={panelTitle}
+           action={
+             <div className="ea-data-filterbar" data-test="wf-run-manifest">
+               <select className="ea-input ea-input--compact"
+                       aria-label="Filter operations by state"
+                       data-test="wf-run-manifest-state-select"
+                       value={stateFilter[0] ?? 'ALL'}
+                       onChange={(e) => {
+                         const v = e.target.value;
+                         setStateFilter(v === 'ALL' ? [] : [v]);
+                       }}>
+                 <option value="ALL">All states ({m.total})</option>
+                 {Object.entries(m.countsByState).map(([s, n]) => (
+                   <option key={s} value={s}>{s} ({n})</option>
+                 ))}
+               </select>
+               {retryEligibleShown > 0 && (
+                 <button type="button"
+                          className="ea-btn ea-btn--primary ea-btn--sm"
+                          onClick={() => requestBulkRetry(retryEligibleShown)}
+                          disabled={bulkBusy}
+                          data-test="wf-run-manifest-retry-all">
+                   {bulkBusy
+                     ? 'Retrying…'
+                     : `Retry ${retryEligibleShown} operation${retryEligibleShown === 1 ? '' : 's'}`}
+                 </button>
+               )}
+             </div>
+           }>
       <div className="ea-table-wrap">
         <table className="ea-table ea-table--dense ea-table--nowrap"
                 data-test="wf-run-manifest-table">
@@ -497,13 +476,13 @@ function OutboundBundlePanel({ runId }: { runId: string }): JSX.Element {
                     {o.entityType}
                   </span>
                 </td>
-                <td className="ea-mono ea-text-2xs"
+                <td className="ea-mono ea-text-xs"
                     title={o.entityRef}>
                   {o.entityRef.length > 24
                     ? o.entityRef.slice(0, 22) + '…'
                     : o.entityRef}
                 </td>
-                <td className="ea-mono ea-text-2xs">
+                <td className="ea-mono ea-text-xs">
                   {o.endpoint ?? '—'}
                 </td>
                 <td>
@@ -518,7 +497,7 @@ function OutboundBundlePanel({ runId }: { runId: string }): JSX.Element {
                               fontVariantNumeric: 'tabular-nums' }}>
                   {o.attemptCount}
                 </td>
-                <td className="ea-text-muted ea-text-2xs"
+                <td className="ea-text-muted ea-text-xs"
                     title={o.updatedAt ?? ''}>
                   {o.updatedAt ? fmtAgo(o.updatedAt) : '—'}
                 </td>

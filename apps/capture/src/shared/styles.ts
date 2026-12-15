@@ -97,10 +97,10 @@ export const CAPTURE_STYLES = `
   line-height: 1.2;
 }
 .cap-toolbar__ou-label {
-  font-size: 12px; letter-spacing: 0.02em; color: var(--der-text-faint);
+  font-size: var(--fs-xs); letter-spacing: 0.02em; color: var(--der-text-faint);
 }
 .cap-toolbar__ou-value {
-  color: var(--der-text); font-size: 13px; font-weight: 500;
+  color: var(--der-text); font-size: var(--fs-sm); font-weight: 500;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cap-toolbar__mode--empty {
@@ -250,16 +250,16 @@ export const CAPTURE_STYLES = `
 }
 
 .cap-sub {
-  margin: 10px 14px 0 14px; color: var(--der-text-muted); font-size: 13px;
+  margin: 10px 14px 0 14px; color: var(--der-text-muted); font-size: var(--fs-sm);
 }
 .cap-sub__code {
-  background: var(--der-surface-subtle); padding: 1px 6px; border-radius: 0;
-  font-size: 13px; margin-inline: 4px;
+  background: var(--der-surface-subtle); padding: 1px 6px; border-radius: var(--r-xs);
+  font-size: var(--fs-sm); margin-inline: 4px;
 }
 
 .cap-strip {
-  margin: 10px 14px 0 14px; padding: 8px 12px; border-radius: 0;
-  font-size: 13px;
+  margin: 10px 14px 0 14px; padding: 8px 12px; border-radius: var(--r-xs);
+  font-size: var(--fs-sm);
 }
 .cap-strip--ok  { background: var(--der-success-subtle); color: var(--der-success);
                   border: 1px solid var(--der-success); }
@@ -348,7 +348,7 @@ export const CAPTURE_STYLES = `
 }
 .cap-dwf__eyebrow {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.02em; color: var(--der-text-muted);
   font-weight: 600;
 }
@@ -405,7 +405,7 @@ export const CAPTURE_STYLES = `
 }
 .cap-dwf__step-name { flex: 1; }
 .cap-dwf__step-flag {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.02em; color: var(--der-primary); font-weight: 600;
 }
 .cap-dwf__actions {
@@ -529,8 +529,11 @@ export const CAPTURE_STYLES = `
    * scroll if a very long identity strip can't fit the viewport
    * instead of collapsing into multiple lines. */
   flex-wrap: nowrap;
-  min-height: 32px;
+  min-height: 36px;
   overflow-x: auto;
+}
+@media (max-width: 1024px) {
+  .cap-section-head { flex-wrap: wrap; }
 }
 .cap-section-head__title {
   margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0;
@@ -1803,7 +1806,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   gap: 4px 16px; margin: 0;
 }
 .cap-rel-table__details-grid dt {
-  font-size: 11px; font-weight: 600;
+  font-size: var(--fs-xs); font-weight: 600;
   letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--der-text-muted);
 }
@@ -2197,7 +2200,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   border-radius: 3px;
 }
 .cap-rel-target-preview__title {
-  display: block; font-size: 11px;
+  display: block; font-size: var(--fs-xs);
   font-weight: 600; letter-spacing: 0.3px;
   text-transform: uppercase;
   color: var(--der-text-muted);
@@ -2339,11 +2342,11 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 }
 .cap-profile-pane__cell-flag {
   display: inline-block; margin-left: 8px;
-  padding: 1px 6px; border-radius: 10px;
+  padding: 2px 7px; border-radius: 10px;
   background: var(--der-surface-subtle);
   color: var(--der-text-muted);
-  font-size: 11px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: var(--fs-xs); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em;
 }
 .cap-profile-pane__edit {
   display: flex; flex-direction: column;
@@ -2741,8 +2744,8 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 }
 .der-dp__dow-cell {
   text-align: center;
-  font-size: 10px; font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-xs); font-weight: 600;
+  letter-spacing: 0.06em;
   color: var(--der-text-muted);
   text-transform: uppercase;
 }

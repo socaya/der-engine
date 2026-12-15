@@ -177,12 +177,31 @@ public class DataValueSetsController {
                 // leave deviceId null — see comment above.
             }
         }
-        final AggregateDataValueService.ImportSummary result = service.submit(
-                inputs, principal.userId(),
-                http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT),
-                http.getHeader("X-DER-Referral-Next-Hop"),
-                deviceId
-        );
+        final String opIdHeader = http.getHeader("X-DER-Operation-Id") != null
+                ? http.getHeader("X-DER-Operation-Id")
+                : http.getHeader("Idempotency-Key");
+        java.util.UUID clientOpId = null;
+        if (opIdHeader != null && !opIdHeader.isBlank()) {
+            try {
+                clientOpId = java.util.UUID.fromString(opIdHeader.trim());
+            } catch (IllegalArgumentException ignored) {
+                // malformed idempotency header — ignore safely.
+            }
+        }
+        final Integer baseRev = parseIntHeader(http.getHeader("X-DER-Base-Revision"));
+        final Long metaSnap = parseLongHeader(http.getHeader("X-DER-Metadata-Snapshot"));
+        final AggregateDataValueService.ImportSummary result = (clientOpId != null
+                || baseRev != null || metaSnap != null)
+                ? service.submit(
+                        inputs, principal.userId(),
+                        http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT),
+                        http.getHeader("X-DER-Referral-Next-Hop"),
+                        deviceId, clientOpId, baseRev, metaSnap)
+                : service.submit(
+                        inputs, principal.userId(),
+                        http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT),
+                        http.getHeader("X-DER-Referral-Next-Hop"),
+                        deviceId);
 
         final Instant now = Instant.now(clock);
         return ResponseEntity.ok(summary(result.imported(), result.ignored(),
@@ -194,6 +213,28 @@ public class DataValueSetsController {
                             return m;
                         })
                         .toList(), now));
+    }
+
+    private static Integer parseIntHeader(final String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(raw.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static Long parseLongHeader(final String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(raw.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private static Map<String, Object> summary(final int imported, final int ignored,

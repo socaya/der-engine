@@ -48,7 +48,7 @@ public class WalArchiveService {
     /** Scan the WAL archive directory every 30 s. Any new segment
      *  gets a row + sha. We only record metadata here; actual archive
      *  storage is handled by Postgres {@code archive_command}. */
-    @Scheduled(fixedDelayString = "${der.backup.wal.scanInterval:30000}",
+    @Scheduled(fixedDelayString = "${der.backup.wal.scanInterval:120000}",
                initialDelayString = "${der.backup.wal.initialDelay:30000}")
     public void scanArchive() {
         if (!enabled) {

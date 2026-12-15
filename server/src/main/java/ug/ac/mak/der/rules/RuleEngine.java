@@ -77,6 +77,7 @@ public class RuleEngine {
         final Map<String, Object> assigned = new LinkedHashMap<>();
         final List<RuleEngineResult.RuleMessage> errors = new ArrayList<>();
         final List<RuleEngineResult.RuleMessage> warnings = new ArrayList<>();
+        final List<RuleEngineResult.DeferredRule> deferred = new ArrayList<>();
         final RuleExpressionEvaluator evaluator = new RuleExpressionEvaluator(ctx);
         for (final MirroredProgramRule rule : rules) {
             boolean fires;
@@ -89,17 +90,19 @@ public class RuleEngine {
                 }
                 LOG.warn("skipping rule {} ({}): condition failed to parse: {}",
                         rule.dhis2Uid(), rule.displayName(), ex.getMessage());
+                deferred.add(new RuleEngineResult.DeferredRule(
+                        rule.dhis2Uid(), "CONDITION_PARSE", ex.getMessage()));
                 continue;
             }
             if (!fires) {
                 continue;
             }
             for (final MirroredProgramRuleAction action : rule.actions()) {
-                applyAction(rule, action, evaluator, assigned, errors, warnings,
+                applyAction(rule, action, evaluator, assigned, errors, warnings, deferred,
                         completing, submittedFields, ctx);
             }
         }
-        return new RuleEngineResult(assigned, errors, warnings);
+        return new RuleEngineResult(assigned, errors, warnings, deferred);
     }
 
     private void applyAction(final MirroredProgramRule rule,
@@ -108,6 +111,7 @@ public class RuleEngine {
                               final Map<String, Object> assigned,
                               final List<RuleEngineResult.RuleMessage> errors,
                               final List<RuleEngineResult.RuleMessage> warnings,
+                              final List<RuleEngineResult.DeferredRule> deferred,
                               final boolean completing,
                               final List<String> submittedFields,
                               final RuleContext ctx) {
@@ -127,6 +131,8 @@ public class RuleEngine {
                         throw ex;
                     }
                     LOG.warn("skipping ASSIGN in rule {}: {}", rule.dhis2Uid(), ex.getMessage());
+                    deferred.add(new RuleEngineResult.DeferredRule(
+                            rule.dhis2Uid(), ACTION_ASSIGN, ex.getMessage()));
                 }
             }
             case ACTION_SHOWERROR -> errors.add(new RuleEngineResult.RuleMessage(
@@ -152,8 +158,12 @@ public class RuleEngine {
                             "required field not supplied for rule '" + rule.displayName() + "'"));
                 }
             }
-            default -> LOG.debug("action {} is UI-only; skipping (rule {})",
-                    action.actionType(), rule.dhis2Uid());
+            default -> {
+                LOG.debug("action {} deferred (rule {})", action.actionType(), rule.dhis2Uid());
+                deferred.add(new RuleEngineResult.DeferredRule(
+                        rule.dhis2Uid(), action.actionType(),
+                        "unsupported or UI-only action deferred"));
+            }
         }
     }
 

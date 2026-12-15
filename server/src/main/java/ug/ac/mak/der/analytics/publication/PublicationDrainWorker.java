@@ -74,8 +74,8 @@ public class PublicationDrainWorker {
      *  the scheduler invokes it on {@code fixedDelay}. Returns the
      *  number of proposals successfully flipped to PUBLISHED. */
     @Scheduled(
-            fixedDelayString = "${der.analytics.publication.drain-interval-millis:30000}",
-            initialDelayString = "${der.analytics.publication.drain-initial-delay:5000}")
+            fixedDelayString = "${der.analytics.publication.drain-interval-millis:300000}",
+            initialDelayString = "${der.analytics.publication.drain-initial-delay:30000}")
     public int tick() {
         lastRunAt.set(System.currentTimeMillis());
         if (!properties.drainEnabled()) {

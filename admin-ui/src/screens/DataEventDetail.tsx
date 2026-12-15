@@ -112,7 +112,7 @@ export function DataEventDetail(): JSX.Element {
             {r.programName
               ? <>
                   <div>{r.programName}</div>
-                  <div className="ea-mono ea-text-muted" style={{ fontSize: 10 }}>
+                  <div className="ea-mono ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                     {r.programUid}
                   </div>
                 </>
@@ -122,7 +122,7 @@ export function DataEventDetail(): JSX.Element {
             {r.programStageName
               ? <>
                   <div>{r.programStageName}</div>
-                  <div className="ea-mono ea-text-muted" style={{ fontSize: 10 }}>
+                  <div className="ea-mono ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                     {r.programStageUid}
                   </div>
                 </>
@@ -132,7 +132,7 @@ export function DataEventDetail(): JSX.Element {
             {r.orgUnitName
               ? <>
                   <div>{r.orgUnitName}</div>
-                  <div className="ea-mono ea-text-muted" style={{ fontSize: 10 }}>
+                  <div className="ea-mono ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                     {r.orgUnitUid}
                   </div>
                 </>
@@ -146,7 +146,7 @@ export function DataEventDetail(): JSX.Element {
           </DefRow>
           {r.enrollmentId && (
             <DefRow label="Enrollment">
-              <span className="ea-mono ea-text-2xs">
+              <span className="ea-mono ea-text-xs">
                 {r.enrollmentId}
               </span>
             </DefRow>
@@ -177,7 +177,7 @@ export function DataEventDetail(): JSX.Element {
             </span>
           </DefRow>
           <DefRow label="Event ID">
-            <span className="ea-mono ea-text-2xs">{r.eventId}</span>
+            <span className="ea-mono ea-text-xs">{r.eventId}</span>
           </DefRow>
         </dl>
       </Panel>
@@ -203,11 +203,11 @@ export function DataEventDetail(): JSX.Element {
                         ? <>
                             <div>{dv.dataElementName}</div>
                             <div className="ea-mono ea-text-muted"
-                                 style={{ fontSize: 10 }}>
+                                 style={{ fontSize: 'var(--fs-xs)' }}>
                               {dv.dataElementUid}
                             </div>
                           </>
-                        : <span className="ea-mono ea-text-2xs"
+                        : <span className="ea-mono ea-text-xs"
                                 >
                             {dv.dataElementUid}
                           </span>}
