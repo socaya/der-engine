@@ -17,9 +17,17 @@ public enum SyncPolicyMode {
 
     /**
      * Only the scheduled Quartz cron drains rows for this scope.
-     * Equivalent to the pre-SM-2 behaviour.
+     * Recommended default for Controlled Synchronisation (every 5 minutes,
+     * batched in BULK mode).
      */
     SCHEDULED,
+
+    /**
+     * Operator-controlled on-demand synchronisation only. Automatic
+     * background Quartz ticks skip this scope; records wait cleanly in the
+     * durable outbox until an operator clicks "Push now" or "Pull now".
+     */
+    MANUAL,
 
     /**
      * Skip rows for this scope during drains — they stay PENDING in

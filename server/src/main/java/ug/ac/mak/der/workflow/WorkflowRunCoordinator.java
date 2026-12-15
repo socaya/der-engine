@@ -220,7 +220,8 @@ public class WorkflowRunCoordinator {
 
         // Re-run merge engine → store canonical state.
         final List<CaptureWorkflowContribution> all = contributions.findByRun(runId);
-        final Optional<WorkflowCompiler.CompileResult> merge = compiler.compile(w, all);
+        final Optional<WorkflowCompiler.CompileResult> merge =
+                compiler.compile(w, all, conflicts.listResolved(runId));
         final int revision = upsertCanonicalState(runId, merge, w, all,
                 submittedBy, submittedDeviceId);
 
@@ -316,7 +317,8 @@ public class WorkflowRunCoordinator {
         if (hasErrors) {
             return false;
         }
-        final Optional<WorkflowCompiler.CompileResult> merge = compiler.compile(w, all);
+        final Optional<WorkflowCompiler.CompileResult> merge =
+                compiler.compile(w, all, conflicts.listResolved(runId));
         completeRun(run, w, merge, run.createdBy());
         return true;
     }

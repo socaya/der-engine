@@ -29,6 +29,8 @@ import org.springframework.http.HttpHeaders;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecurityAuditRepository;
+import ug.ac.mak.der.sync.policy.SyncBulkAtomicMode;
+import ug.ac.mak.der.sync.policy.SyncDispatchMode;
 import ug.ac.mak.der.sync.policy.SyncPolicy;
 import ug.ac.mak.der.sync.policy.SyncPolicyMode;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
@@ -115,6 +117,9 @@ public class SyncPolicyController {
             row.put("mode", eff.mode().name());
             row.put("cron", eff.scheduleCron());
             row.put("pausedReason", eff.pausedReason());
+            row.put("dispatchMode", eff.dispatchMode().name());
+            row.put("bulkMaxItems", eff.bulkMaxItems());
+            row.put("bulkAtomicMode", eff.bulkAtomicMode().name());
             row.put("inherited", true);
         } else {
             row.put("inherited", false);
@@ -146,12 +151,32 @@ public class SyncPolicyController {
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of(
                     "code", "POLICY_MODE_INVALID",
-                    "message", "mode must be INSTANT, SCHEDULED or PAUSED"));
+                    "message", "mode must be INSTANT, SCHEDULED, MANUAL or PAUSED"));
+        }
+        final SyncDispatchMode dispatchMode;
+        try {
+            dispatchMode = body.dispatchMode() == null || body.dispatchMode().isBlank()
+                    ? null : SyncDispatchMode.valueOf(body.dispatchMode());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "code", "POLICY_DISPATCH_MODE_INVALID",
+                    "message", "dispatchMode must be BULK or SINGLE"));
+        }
+        final SyncBulkAtomicMode bulkAtomicMode;
+        try {
+            bulkAtomicMode = body.bulkAtomicMode() == null || body.bulkAtomicMode().isBlank()
+                    ? null : SyncBulkAtomicMode.valueOf(body.bulkAtomicMode());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "code", "POLICY_ATOMIC_MODE_INVALID",
+                    "message", "bulkAtomicMode must be PARTIAL or ALL"));
         }
         final SyncPolicy prior = service.get(scope).orElse(null);
         try {
-            final SyncPolicy stored = service.upsert(scope, mode,
-                    body.cron(), body.reason(), principal.userId());
+            final SyncPolicy stored = (dispatchMode == null && body.bulkMaxItems() == null && bulkAtomicMode == null)
+                    ? service.upsert(scope, mode, body.cron(), body.reason(), principal.userId())
+                    : service.upsert(scope, mode, body.cron(), body.reason(), principal.userId(),
+                            dispatchMode, body.bulkMaxItems(), bulkAtomicMode);
             // SM-4b — audit every policy change with before/after so
             // operators can see who flipped what and when on the
             // /sync/policy audit panel.
@@ -347,6 +372,9 @@ public class SyncPolicyController {
             m.put("mode", p.mode().name());
             m.put("cron", p.scheduleCron());
             m.put("pausedReason", p.pausedReason());
+            m.put("dispatchMode", p.dispatchMode().name());
+            m.put("bulkMaxItems", p.bulkMaxItems());
+            m.put("bulkAtomicMode", p.bulkAtomicMode().name());
             m.put("updatedBy", p.updatedBy() == null ? null
                     : p.updatedBy().toString());
             m.put("updatedAt", p.updatedAt().toString());
@@ -357,5 +385,13 @@ public class SyncPolicyController {
     public record PolicyBody(
             @JsonProperty("mode") String mode,
             @JsonProperty("cron") String cron,
-            @JsonProperty("reason") String reason) { }
+            @JsonProperty("reason") String reason,
+            @JsonProperty("dispatchMode") String dispatchMode,
+            @JsonProperty("bulkMaxItems") Integer bulkMaxItems,
+            @JsonProperty("bulkAtomicMode") String bulkAtomicMode) {
+
+        public PolicyBody(final String mode, final String cron, final String reason) {
+            this(mode, cron, reason, null, null, null);
+        }
+    }
 }

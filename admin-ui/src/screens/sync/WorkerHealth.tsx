@@ -65,7 +65,7 @@ export function WorkerHealthScreen(): JSX.Element {
                     {attention.toLocaleString()}
                   </strong>
                   {' '}·{' '}
-                  <Link to="/sync/attention" className="ea-link-btn ea-text-2xs"
+                  <Link to="/sync/attention" className="ea-link-btn ea-text-xs"
                         title="Open the review queue in Sync"
                         data-cross-module="Sync">
                     Open review queue →
@@ -199,7 +199,7 @@ function WorkerTunePanel(
                      gap: 12 }}
            data-test="worker-tune-grid">
         <label>
-          <span style={{ display: 'block', fontSize: 11, fontWeight: 600 }}>
+          <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
             Batch size <span className="ea-text-muted">(1–500)</span>
           </span>
           <input type="number" min={1} max={500} value={batchSize}
@@ -210,7 +210,7 @@ function WorkerTunePanel(
                            borderRadius: 4 }} />
         </label>
         <label>
-          <span style={{ display: 'block', fontSize: 11, fontWeight: 600 }}>
+          <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
             Backoff base (s) <span className="ea-text-muted">(≤ cap)</span>
           </span>
           <input type="number" min={1} value={base}
@@ -221,7 +221,7 @@ function WorkerTunePanel(
                            borderRadius: 4 }} />
         </label>
         <label>
-          <span style={{ display: 'block', fontSize: 11, fontWeight: 600 }}>
+          <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
             Backoff cap (s) <span className="ea-text-muted">(≤ 86400)</span>
           </span>
           <input type="number" min={1} max={86400} value={cap}

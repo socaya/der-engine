@@ -20,6 +20,8 @@ import ug.ac.mak.der.network.CentralReachabilityGate;
 import ug.ac.mak.der.observability.DerMetrics;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.SecurityAuditRepository;
+import ug.ac.mak.der.sync.policy.SyncBulkAtomicMode;
+import ug.ac.mak.der.sync.policy.SyncPolicy;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
@@ -42,6 +44,9 @@ public class JournalWorker {
      *  beans) the worker behaves as pre-policy: all entity types
      *  drain. */
     private SyncPolicyService syncPolicy;
+    private BulkAggregatePublisher bulkAggregatePublisher;
+    private BulkTrackerPublisher bulkTrackerPublisher;
+    private UncertainOutcomeResolver uncertainOutcomeResolver;
     private volatile int skippedUnreachableTotal;
     private volatile int skippedPausedTotal;
 
@@ -65,6 +70,21 @@ public class JournalWorker {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setSyncPolicy(final SyncPolicyService syncPolicy) {
         this.syncPolicy = syncPolicy;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBulkAggregatePublisher(final BulkAggregatePublisher bulkAggregatePublisher) {
+        this.bulkAggregatePublisher = bulkAggregatePublisher;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setBulkTrackerPublisher(final BulkTrackerPublisher bulkTrackerPublisher) {
+        this.bulkTrackerPublisher = bulkTrackerPublisher;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setUncertainOutcomeResolver(final UncertainOutcomeResolver resolver) {
+        this.uncertainOutcomeResolver = resolver;
     }
 
     /** FR-05-10/11 — metadata drift guard. Optional; when unwired
@@ -95,6 +115,10 @@ public class JournalWorker {
     }
 
     public DrainOutcome drainBatch() {
+        return drainBatch(false);
+    }
+
+    public DrainOutcome drainBatch(final boolean manualTrigger) {
         lastTick = Instant.now();
         if (!settings.enabled().get()) {
             lastBatchSize = 0;
@@ -112,44 +136,45 @@ public class JournalWorker {
             return new DrainOutcome(0, 0, 0, 0, 0, Map.of(), List.of(),
                     "skipped: central unreachable");
         }
+        if (uncertainOutcomeResolver != null) {
+            uncertainOutcomeResolver.resolveAll(settings.batchSize());
+        }
         final List<OperationJournalEntry> pending =
                 journal.findPendingReadyToDrain(settings.batchSize());
         lastBatchSize = pending.size();
-        int accepted = 0;
-        int rejected = 0;
-        int retryable = 0;
-        int conflicts = 0;
+        final int[] counters = new int[4]; // [accepted, rejected, retryable, conflicts]
         final Map<String, Integer> byType = new LinkedHashMap<>();
         final List<UUID> operationIds = new ArrayList<>();
+
+        final List<OperationJournalEntry> bulkAggregates = new ArrayList<>();
+        final List<OperationJournalEntry> bulkCompletions = new ArrayList<>();
+        final List<OperationJournalEntry> bulkEvents = new ArrayList<>();
+        final List<OperationJournalEntry> bulkTracker = new ArrayList<>();
+        final List<OperationJournalEntry> singleEntries = new ArrayList<>();
+
         for (final OperationJournalEntry entry : pending) {
             byType.merge(entry.entityType().name(), 1, Integer::sum);
             operationIds.add(entry.operationId());
             if (entry.state() != OperationJournalEntry.State.PENDING) {
                 continue;
             }
-            // SM-2 — per-entity-type PAUSED policy. The row stays
-            // PENDING (no flipToInFlight) so the admin can see it in
-            // the backlog AND the drain cost per paused row is just
-            // a HashMap probe. Resuming the policy makes the next
-            // tick pick it up normally.
-            if (syncPolicy != null
-                    && syncPolicy.effectiveFor(entry.entityType())
-                        .isPaused()) {
+            // SM-2 — per-entity-type PAUSED / MANUAL policy.
+            // PAUSED always holds rows; MANUAL skips background scheduled ticks
+            // and drains only when explicitly triggered by an operator.
+            final SyncPolicyService.ResolvedPolicy effPolicy = syncPolicy == null
+                    ? null : syncPolicy.effectiveFor(entry.entityType());
+            if (effPolicy != null && (effPolicy.isPaused() || (!manualTrigger && effPolicy.isManual()))) {
                 skippedPausedTotal++;
                 continue;
             }
-            // FR-05-11 — refuse to publish against metadata that's
-            // drifted locally. Quarantining here (CONFLICT_REVIEW)
-            // keeps the row visible to the admin API + stops the
-            // drain from retrying a submission central would reject
-            // for a stale DE/program/OU reference.
+            // FR-05-11 — refuse to publish against metadata that's drifted locally.
             if (driftGuardEnabled && driftDetector != null) {
                 final DriftReport report = driftDetector.evaluate(entry);
                 if (report.hasDrift()) {
                     final String reason = "METADATA_DRIFT: " + report.summary();
                     journal.quarantine(entry.operationId(), reason);
                     driftQuarantinedTotal++;
-                    conflicts++;
+                    counters[3]++;
                     metrics.drainOutcome("drift-quarantined");
                     if (audit != null) {
                         audit.append(new AuditEvent(
@@ -168,37 +193,133 @@ public class JournalWorker {
                 }
             }
             flipToInFlight(entry.operationId());
-            final JournalPublisher.PublishResult result = publisher.publish(entry);
-            switch (result.terminal()) {
-                case ACCEPTED -> {
-                    terminal(entry.operationId(), OperationJournalEntry.State.CENTRAL_ACCEPTED,
-                            result);
-                    accepted++;
-                    metrics.drainOutcome("accepted");
-                }
-                case REJECTED -> {
-                    terminal(entry.operationId(), OperationJournalEntry.State.CENTRAL_REJECTED,
-                            result);
-                    rejected++;
-                    metrics.drainOutcome("rejected");
-                }
-                case CONFLICT -> {
-                    terminal(entry.operationId(), OperationJournalEntry.State.CONFLICT_REVIEW,
-                            result);
-                    conflicts++;
-                    metrics.drainOutcome("conflict");
-                }
-                case RETRYABLE -> {
-                    retry(entry.operationId(), entry.attemptCount() + 1, result);
-                    retryable++;
-                    metrics.drainOutcome("retryable");
-                }
-                default -> throw new IllegalStateException("unknown terminal state: "
-                        + result.terminal());
+            final boolean useBulk = effPolicy == null || effPolicy.isBulk();
+            if (useBulk && entry.entityType() == OperationJournalEntry.EntityType.AGGREGATE_DATA_VALUE
+                    && bulkAggregatePublisher != null) {
+                bulkAggregates.add(entry);
+            } else if (useBulk && entry.entityType() == OperationJournalEntry.EntityType.AGGREGATE_DATASET_COMPLETION
+                    && bulkAggregatePublisher != null) {
+                bulkCompletions.add(entry);
+            } else if (useBulk && entry.entityType() == OperationJournalEntry.EntityType.EVENT
+                    && bulkTrackerPublisher != null) {
+                bulkEvents.add(entry);
+            } else if (useBulk && isTrackerGraphType(entry.entityType())
+                    && bulkTrackerPublisher != null) {
+                bulkTracker.add(entry);
+            } else {
+                singleEntries.add(entry);
             }
         }
-        return new DrainOutcome(pending.size(), accepted, rejected, retryable, conflicts,
+
+        // 1. Bulk Aggregate Values (POST /api/dataValueSets)
+        if (!bulkAggregates.isEmpty()) {
+            final SyncPolicyService.ResolvedPolicy p = syncPolicy == null
+                    ? null : syncPolicy.effectiveFor(OperationJournalEntry.EntityType.AGGREGATE_DATA_VALUE);
+            final int maxItems = p == null ? SyncPolicy.DEFAULT_BULK_MAX_ITEMS : p.bulkMaxItems();
+            final SyncBulkAtomicMode atomic = p == null ? SyncPolicy.DEFAULT_BULK_ATOMIC_MODE : p.bulkAtomicMode();
+            final Map<UUID, JournalPublisher.PublishResult> results =
+                    bulkAggregatePublisher.publishAggregateValues(
+                            bulkAggregates, maxItems, atomic, publisher::publish);
+            applyBulkResults(bulkAggregates, results, counters);
+        }
+
+        // 2. Bulk Dataset Completions (POST /api/completeDataSetRegistrations) — after values land
+        if (!bulkCompletions.isEmpty()) {
+            final SyncPolicyService.ResolvedPolicy p = syncPolicy == null
+                    ? null : syncPolicy.effectiveFor(OperationJournalEntry.EntityType.AGGREGATE_DATASET_COMPLETION);
+            final int maxItems = p == null ? SyncPolicy.DEFAULT_BULK_MAX_ITEMS : p.bulkMaxItems();
+            final Map<UUID, JournalPublisher.PublishResult> results =
+                    bulkAggregatePublisher.publishCompletions(
+                            bulkCompletions, maxItems, publisher::publish);
+            applyBulkResults(bulkCompletions, results, counters);
+        }
+
+        // 3. Bulk Single Events (POST /api/tracker?async=false)
+        if (!bulkEvents.isEmpty()) {
+            final SyncPolicyService.ResolvedPolicy p = syncPolicy == null
+                    ? null : syncPolicy.effectiveFor(OperationJournalEntry.EntityType.EVENT);
+            final int maxItems = p == null ? SyncPolicy.DEFAULT_TRACKER_BULK_MAX_ITEMS : p.bulkMaxItems();
+            final SyncBulkAtomicMode atomic = p == null ? SyncPolicy.DEFAULT_BULK_ATOMIC_MODE : p.bulkAtomicMode();
+            final Map<UUID, JournalPublisher.PublishResult> results =
+                    bulkTrackerPublisher.publishBulk(
+                            bulkEvents, maxItems, atomic, publisher::publish);
+            applyBulkResults(bulkEvents, results, counters);
+        }
+
+        // 4. Unified Bulk Tracker Graph (TEI + Enrollment + Stage Events + Notes + Relationships)
+        if (!bulkTracker.isEmpty()) {
+            final SyncPolicyService.ResolvedPolicy p = syncPolicy == null
+                    ? null : syncPolicy.effectiveFor(OperationJournalEntry.EntityType.TRACKED_ENTITY);
+            final int maxItems = p == null ? SyncPolicy.DEFAULT_TRACKER_BULK_MAX_ITEMS : p.bulkMaxItems();
+            final SyncBulkAtomicMode atomic = p == null ? SyncPolicy.DEFAULT_BULK_ATOMIC_MODE : p.bulkAtomicMode();
+            final Map<UUID, JournalPublisher.PublishResult> results =
+                    bulkTrackerPublisher.publishBulk(
+                            bulkTracker, maxItems, atomic, publisher::publish);
+            applyBulkResults(bulkTracker, results, counters);
+        }
+
+        // 5. Legacy SINGLE dispatch (when policy sets SINGLE or bulk publishers unwired)
+        for (final OperationJournalEntry entry : singleEntries) {
+            final JournalPublisher.PublishResult result = publisher.publish(entry);
+            applyPublishOutcome(entry, result, counters);
+        }
+
+        return new DrainOutcome(pending.size(), counters[0], counters[1], counters[2], counters[3],
                 Map.copyOf(byType), List.copyOf(operationIds), null);
+    }
+
+    private static boolean isTrackerGraphType(final OperationJournalEntry.EntityType t) {
+        return switch (t) {
+            case TRACKED_ENTITY, ENROLLMENT, PROGRAM_STAGE_EVENT, ENROLMENT_NOTE, RELATIONSHIP -> true;
+            default -> false;
+        };
+    }
+
+    private void applyBulkResults(
+            final List<OperationJournalEntry> entries,
+            final Map<UUID, JournalPublisher.PublishResult> results,
+            final int[] counters) {
+        for (final OperationJournalEntry entry : entries) {
+            final JournalPublisher.PublishResult res = results.getOrDefault(
+                    entry.operationId(),
+                    new JournalPublisher.PublishResult(-1, "missing bulk outcome",
+                            JournalPublisher.TerminalState.RETRYABLE));
+            applyPublishOutcome(entry, res, counters);
+        }
+    }
+
+    private void applyPublishOutcome(
+            final OperationJournalEntry entry,
+            final JournalPublisher.PublishResult result,
+            final int[] counters) {
+        switch (result.terminal()) {
+            case ACCEPTED -> {
+                terminal(entry.operationId(), OperationJournalEntry.State.CENTRAL_ACCEPTED, result);
+                counters[0]++;
+                metrics.drainOutcome("accepted");
+            }
+            case REJECTED -> {
+                terminal(entry.operationId(), OperationJournalEntry.State.CENTRAL_REJECTED, result);
+                counters[1]++;
+                metrics.drainOutcome("rejected");
+            }
+            case CONFLICT -> {
+                terminal(entry.operationId(), OperationJournalEntry.State.CONFLICT_REVIEW, result);
+                counters[3]++;
+                metrics.drainOutcome("conflict");
+            }
+            case UNKNOWN_OUTCOME -> {
+                terminal(entry.operationId(), OperationJournalEntry.State.UNKNOWN_OUTCOME, result);
+                counters[2]++;
+                metrics.drainOutcome("unknown-outcome");
+            }
+            case RETRYABLE -> {
+                retry(entry.operationId(), entry.attemptCount() + 1, result);
+                counters[2]++;
+                metrics.drainOutcome("retryable");
+            }
+            default -> throw new IllegalStateException("unknown terminal state: " + result.terminal());
+        }
     }
 
     public Instant lastTick() {

@@ -153,7 +153,13 @@ public class OperationJournalRepository {
                         + "        SELECT 1 FROM der.operation_journal p "
                         + "         WHERE p.operation_id = oj.supersedes "
                         + "           AND p.state IN ('PENDING', 'IN_FLIGHT', 'RETRYABLE', 'UNKNOWN_OUTCOME'))) "
-                        + "ORDER BY created_at ASC LIMIT ?",
+                        + "ORDER BY CASE entity_type "
+                        + "  WHEN 'TRACKED_ENTITY' THEN 1 "
+                        + "  WHEN 'ENROLLMENT' THEN 2 "
+                        + "  WHEN 'PROGRAM_STAGE_EVENT' THEN 3 "
+                        + "  WHEN 'ENROLMENT_NOTE' THEN 4 "
+                        + "  WHEN 'RELATIONSHIP' THEN 5 "
+                        + "  ELSE 6 END ASC, created_at ASC LIMIT ?",
                 rowMapper(), capped);
     }
 
@@ -316,6 +322,104 @@ public class OperationJournalRepository {
         } catch (EmptyResultDataAccessException ex) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * Proposal §3.3 — finds the latest {@code AGGREGATE_DATA_VALUE} journal row
+     * whose form-level DHIS2 envelope {@code payload_json} contains the given
+     * {@code (de, ou, period, coc, aoc)} cell. Closes the key-format mismatch
+     * between form-level {@code entity_ref} and cell-level {@code AggregatePuller}
+     * lookups so central edits during WAN outage reliably trigger CONFLICT_REVIEW.
+     */
+    public Optional<OperationJournalEntry> findLatestAggregateJournalForCell(
+            final String dataElementUid,
+            final String orgUnitUid,
+            final String periodIso,
+            final String categoryOptionComboUid,
+            final String attributeOptionComboUid) {
+        try {
+            return Optional.ofNullable(jdbc.queryForObject(
+                    "SELECT operation_id, entity_type, entity_ref, payload_json, state, "
+                            + "attempt_count, last_error, submitted_by, created_at, updated_at, "
+                            + "next_hop_org_unit_uid, workflow_run_id "
+                            + "FROM der.operation_journal "
+                            + "WHERE entity_type = 'AGGREGATE_DATA_VALUE' "
+                            + "  AND COALESCE(payload_json->>'orgUnit', '') = ? "
+                            + "  AND COALESCE(payload_json->>'period', '') = ? "
+                            + "  AND COALESCE(payload_json->>'attributeOptionCombo', 'HllvX50cXC0') = ? "
+                            + "  AND EXISTS ("
+                            + "        SELECT 1 FROM jsonb_array_elements("
+                            + "          COALESCE(payload_json->'dataValues', '[]'::jsonb)) dv "
+                            + "        WHERE dv->>'dataElement' = ? "
+                            + "          AND COALESCE(dv->>'categoryOptionCombo', 'HllvX50cXC0') = ?) "
+                            + "ORDER BY updated_at DESC LIMIT 1",
+                    rowMapper(),
+                    orgUnitUid,
+                    periodIso,
+                    attributeOptionComboUid == null || attributeOptionComboUid.isBlank()
+                            ? "HllvX50cXC0" : attributeOptionComboUid,
+                    dataElementUid,
+                    categoryOptionComboUid == null || categoryOptionComboUid.isBlank()
+                            ? "HllvX50cXC0" : categoryOptionComboUid));
+        } catch (EmptyResultDataAccessException ex) {
+            return Optional.empty();
+        }
+    }
+
+    /** Proposal §3.3 — idempotent lookup by client-supplied operation UUID. */
+    public Optional<OperationJournalEntry> findByClientOperationId(final UUID clientOperationId) {
+        if (clientOperationId == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.ofNullable(jdbc.queryForObject(
+                    "SELECT operation_id, entity_type, entity_ref, payload_json, state, "
+                            + "attempt_count, last_error, submitted_by, created_at, updated_at, "
+                            + "next_hop_org_unit_uid, workflow_run_id "
+                            + "FROM der.operation_journal "
+                            + "WHERE client_operation_id = ? LIMIT 1",
+                    rowMapper(), clientOperationId));
+        } catch (EmptyResultDataAccessException ex) {
+            return Optional.empty();
+        }
+    }
+
+    /** Proposal §2.5 / §3.3 — attaches client idempotency & provenance metadata. */
+    public int stampProvenance(final UUID operationId,
+                               final UUID clientOperationId,
+                               final String deviceId,
+                               final Integer baseRevision,
+                               final Long metadataSnapshotId,
+                               final String carrierDeviceId) {
+        Objects.requireNonNull(operationId, "operationId");
+        return jdbc.update(
+                "UPDATE der.operation_journal "
+                        + "SET client_operation_id = COALESCE(?, client_operation_id), "
+                        + "    device_id = COALESCE(?, device_id), "
+                        + "    base_revision = COALESCE(?, base_revision), "
+                        + "    metadata_snapshot_id = COALESCE(?, metadata_snapshot_id), "
+                        + "    carrier_device_id = COALESCE(?, carrier_device_id) "
+                        + "WHERE operation_id = ?",
+                clientOperationId, deviceId, baseRevision, metadataSnapshotId,
+                carrierDeviceId, operationId);
+    }
+
+    /**
+     * Proposal §2.5 / §3.3 — moves stuck {@code IN_FLIGHT} rows to
+     * {@code UNKNOWN_OUTCOME} so an identity-aware Central probe runs before
+     * any retry.
+     */
+    public int markStuckInFlightUnknownOutcome(final Instant olderThan) {
+        Objects.requireNonNull(olderThan, "olderThan");
+        return jdbc.update(
+                "UPDATE der.operation_journal "
+                        + "SET state = 'UNKNOWN_OUTCOME', "
+                        + "    attempt_count = attempt_count + 1, "
+                        + "    last_error = COALESCE(last_error || ' | ', '') "
+                        + "        || 'uncertain outcome at ' || now() || ': stuck IN_FLIGHT', "
+                        + "    updated_at = now() "
+                        + "WHERE state = 'IN_FLIGHT' AND updated_at < ?",
+                java.sql.Timestamp.from(olderThan));
     }
 
     public int countByState(final OperationJournalEntry.State state) {

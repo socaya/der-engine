@@ -31,7 +31,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger metadataSyncTrigger(final JobDetail metadataSyncJobDetail,
-                                        @Value("${der.sync.metadata.cron:0 0 */4 * * ?}")
+                                        @Value("${der.sync.metadata.cron:0 0 2 * * ?}")
                                         final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(metadataSyncJobDetail)
@@ -71,7 +71,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger driftSnapshotTrigger(final JobDetail driftSnapshotJobDetail,
-                                         @Value("${der.sync.drift.cron:0 10 */4 * * ?}")
+                                         @Value("${der.sync.drift.cron:0 15 2 * * ?}")
                                          final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(driftSnapshotJobDetail)
@@ -102,7 +102,7 @@ public class SchedulerConfig {
     @Bean
     public Trigger centralRejectedReaperTrigger(
             final JobDetail centralRejectedReaperJobDetail,
-            @Value("${der.journal.auto-retry-rejected.cron:0 */10 * * * ?}")
+            @Value("${der.journal.auto-retry-rejected.cron:0 */30 * * * ?}")
             final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(centralRejectedReaperJobDetail)
@@ -113,7 +113,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger stuckInFlightReaperTrigger(final JobDetail stuckInFlightReaperJobDetail,
-                                                 @Value("${der.journal.inflight-reaper.cron:0 */5 * * * ?}")
+                                                 @Value("${der.journal.inflight-reaper.cron:0 */15 * * * ?}")
                                                  final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(stuckInFlightReaperJobDetail)
@@ -133,7 +133,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger referralEscalationTrigger(final JobDetail referralEscalationJobDetail,
-                                                @Value("${der.referral.escalation.cron:0 */5 * * * ?}")
+                                                @Value("${der.referral.escalation.cron:0 */15 * * * ?}")
                                                 final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(referralEscalationJobDetail)
@@ -153,7 +153,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger dataPullTrigger(final JobDetail dataPullJobDetail,
-                                      @Value("${der.data.pull.cron:0 */5 * * * ?}")
+                                      @Value("${der.data.pull.cron:0 */30 * * * ?}")
                                       final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(dataPullJobDetail)
@@ -173,7 +173,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger journalDrainTrigger(final JobDetail journalDrainJobDetail,
-                                         @Value("${der.journal.drain.cron:0 * * * * ?}")
+                                         @Value("${der.journal.drain.cron:0 */5 * * * ?}")
                                          final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(journalDrainJobDetail)
@@ -193,7 +193,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger backupDrainTrigger(final JobDetail backupDrainJobDetail,
-                                       @Value("${der.backup.drain.cron:0 */15 * * * ?}")
+                                       @Value("${der.backup.drain.cron:0 0 * * * ?}")
                                        final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(backupDrainJobDetail)
@@ -213,7 +213,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger analyticsRefreshTrigger(final JobDetail analyticsRefreshJobDetail,
-                                            @Value("${der.analytics.refresh.cron:0 */5 * * * ?}")
+                                            @Value("${der.analytics.refresh.cron:0 0 * * * ?}")
                                             final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(analyticsRefreshJobDetail)
@@ -233,7 +233,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger referralInboxPollTrigger(final JobDetail referralInboxPollJobDetail,
-                                              @Value("${der.referral.inbox.cron:0 */10 * * * ?}")
+                                              @Value("${der.referral.inbox.cron:0 */30 * * * ?}")
                                               final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(referralInboxPollJobDetail)
@@ -255,7 +255,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger scopeDriftTrigger(final JobDetail scopeDriftJobDetail,
-                                      @Value("${der.scope.drift.cron:0 */15 * * * ?}")
+                                      @Value("${der.scope.drift.cron:0 0 */6 * * ?}")
                                       final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(scopeDriftJobDetail)
@@ -277,7 +277,7 @@ public class SchedulerConfig {
 
     @Bean
     public Trigger scheduledDraftPublishTrigger(final JobDetail scheduledDraftPublishJobDetail,
-                                                   @Value("${der.drafts.scheduled.cron:0 * * * * ?}")
+                                                   @Value("${der.drafts.scheduled.cron:0 */5 * * * ?}")
                                                    final String cron) {
         return TriggerBuilder.newTrigger()
                 .forJob(scheduledDraftPublishJobDetail)

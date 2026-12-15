@@ -37,25 +37,28 @@ public class ScheduledDraftPublishJob implements Job {
         final long t0 = System.nanoTime();
         final String trigger = context.getMergedJobDataMap().getString("triggeredBy");
         final String triggeredBy = trigger == null || trigger.isBlank() ? "SCHEDULED" : trigger;
-        final Long runId = runs == null ? null : runs.insertStart(JOB_NAME, triggeredBy);
+        final boolean manualTrigger = !"SCHEDULED".equalsIgnoreCase(triggeredBy);
+        final Long runId = (runs == null || !manualTrigger) ? null : runs.insertStart(JOB_NAME, triggeredBy);
         try {
             final ScheduledDraftPublishService.TickResult result =
                     service == null ? new ScheduledDraftPublishService.TickResult(0, 0, 0, 0)
                                     : service.runOnce();
             final long duration = (System.nanoTime() - t0) / 1_000_000L;
-            final Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("scanned", result.scanned());
-            payload.put("published", result.published());
-            payload.put("keptWithConflicts", result.keptWithConflicts());
-            payload.put("failed", result.failed());
-            if (runs != null) {
-                runs.markSuccess(runId, duration, write(payload));
+            if (runs != null && (manualTrigger || result.scanned() > 0)) {
+                final Long effectiveRunId = runId != null ? runId : runs.insertStart(JOB_NAME, triggeredBy);
+                final Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("scanned", result.scanned());
+                payload.put("published", result.published());
+                payload.put("keptWithConflicts", result.keptWithConflicts());
+                payload.put("failed", result.failed());
+                runs.markSuccess(effectiveRunId, duration, write(payload));
             }
         } catch (Exception ex) {
             LOG.warn("ScheduledDraftPublishJob failed: {}", ex.getMessage());
             final long duration = (System.nanoTime() - t0) / 1_000_000L;
             if (runs != null) {
-                runs.markFailure(runId, duration, write(Map.of(
+                final Long effectiveRunId = runId != null ? runId : runs.insertStart(JOB_NAME, triggeredBy);
+                runs.markFailure(effectiveRunId, duration, write(Map.of(
                         "error", ex.getClass().getSimpleName(),
                         "message", String.valueOf(ex.getMessage()))));
             }

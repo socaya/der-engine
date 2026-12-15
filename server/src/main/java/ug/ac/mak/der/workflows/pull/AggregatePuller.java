@@ -134,8 +134,11 @@ public class AggregatePuller {
             return new MergeOutcome(Action.NOOP, null);
         }
         final String compoundKey = de + '|' + ou + '|' + per + '|' + coc + '|' + aoc;
-        final Optional<OperationJournalEntry> journalRow = journal.findLatestByEntityRef(
+        Optional<OperationJournalEntry> journalRow = journal.findLatestByEntityRef(
                 OperationJournalEntry.EntityType.AGGREGATE_DATA_VALUE, compoundKey);
+        if (journalRow.isEmpty()) {
+            journalRow = journal.findLatestAggregateJournalForCell(de, ou, per, coc, aoc);
+        }
         final Instant watermark = lu == null ? null : parseInstant(lu);
 
         if (journalRow.isPresent()
@@ -239,8 +242,13 @@ public class AggregatePuller {
             if (seenCentralKeys != null && seenCentralKeys.contains(key)) {
                 continue;
             }
-            final Optional<OperationJournalEntry> row = journal.findLatestByEntityRef(
+            Optional<OperationJournalEntry> row = journal.findLatestByEntityRef(
                     OperationJournalEntry.EntityType.AGGREGATE_DATA_VALUE, key);
+            if (row.isEmpty()) {
+                row = journal.findLatestAggregateJournalForCell(
+                        v.dataElementUid(), v.orgUnitUid(), v.periodIso(),
+                        v.categoryOptionComboUid(), v.attributeOptionComboUid());
+            }
             if (row.isEmpty()
                     || row.get().state() != OperationJournalEntry.State.CENTRAL_ACCEPTED) {
                 // Pure local or non-terminal journal state — not a

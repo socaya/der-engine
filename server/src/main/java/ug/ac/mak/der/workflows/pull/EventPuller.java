@@ -110,13 +110,7 @@ public class EventPuller {
             LOG.warn("central event missing required key(s); skipped: {}", node);
             return new MergeOutcome(Action.NOOP, null);
         }
-        final UUID eventId;
-        try {
-            eventId = UUID.fromString(eventUid);
-        } catch (IllegalArgumentException ex) {
-            LOG.warn("central event uid not a UUID; skipped: {}", eventUid);
-            return new MergeOutcome(Action.NOOP, null);
-        }
+        final UUID eventId = toDeterministicEventUuid(eventUid);
         final Instant watermark = lu == null ? null : parseInstant(lu);
         final Optional<OperationJournalEntry> journalRow = journal.findLatestByEntityRef(
                 OperationJournalEntry.EntityType.EVENT, eventUid);
@@ -308,6 +302,15 @@ public class EventPuller {
     private Instant parseInstantOrNow(final String s) {
         final Instant i = parseInstant(s);
         return i == null ? Instant.now(clock) : i;
+    }
+
+    private static UUID toDeterministicEventUuid(final String eventUid) {
+        try {
+            return UUID.fromString(eventUid);
+        } catch (IllegalArgumentException ex) {
+            return UUID.nameUUIDFromBytes(
+                    ("dhis2:event:" + eventUid).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
     }
 
     enum Action { INSERTED, OVERWRITTEN, CONFLICT, NOOP }

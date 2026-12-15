@@ -200,6 +200,12 @@ public class ProgramRuleEvaluator {
             } catch (RuntimeException ex) {
                 LOG.debug("rule {} ({}): parser skip — {}", r.dhis2Uid(),
                         r.displayName(), ex.getMessage());
+                issues.add(new ProgressiveValidator.Issue(
+                        UUID.randomUUID(), runId, null,
+                        "PROGRAM_RULE_DEFERRED",
+                        ProgressiveValidator.Severity.INFO,
+                        "Deferred program rule '" + r.displayName() + "': " + ex.getMessage(),
+                        r.dhis2Uid()));
                 continue;
             }
             if (fired == null || !fired) {

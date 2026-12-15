@@ -43,21 +43,21 @@ public class PeerSecretCrypto {
 
     public PeerSecretCrypto(
             @Value("${der.peer.secret-key:}") final String envKey) {
-        final String raw;
+        final byte[] keyBytes;
         if (envKey == null || envKey.isBlank()) {
-            LOG.warn("DER_PEER_SECRET_KEY unset — using an insecure dev-only key. "
-                    + "Set a random 32+ char secret in /etc/der/pilot.env.");
-            raw = "der-peer-dev-only-insecure-key-do-not-ship";
+            LOG.warn("DER_PEER_SECRET_KEY unset — generating an ephemeral random AES-256 key. "
+                    + "Set a persistent 32+ char secret in /etc/der/pilot.env for production.");
+            keyBytes = new byte[32];
+            random.nextBytes(keyBytes);
         } else {
-            raw = envKey;
+            try {
+                keyBytes = MessageDigest.getInstance("SHA-256")
+                        .digest(envKey.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception ex) {
+                throw new IllegalStateException("key derivation failed", ex);
+            }
         }
-        try {
-            final byte[] k = MessageDigest.getInstance("SHA-256")
-                    .digest(raw.getBytes(StandardCharsets.UTF_8));
-            this.key = new SecretKeySpec(k, "AES");
-        } catch (Exception ex) {
-            throw new IllegalStateException("key derivation failed", ex);
-        }
+        this.key = new SecretKeySpec(keyBytes, "AES");
     }
 
     public String encrypt(final String plaintext) {

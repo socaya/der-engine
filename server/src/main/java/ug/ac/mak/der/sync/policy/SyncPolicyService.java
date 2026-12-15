@@ -34,7 +34,8 @@ import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 public class SyncPolicyService {
 
     public static final String GLOBAL_SCOPE = "GLOBAL";
-    public static final String FALLBACK_CRON = "0 * * * * ?";
+    /** Controlled Synchronisation default: calm 5-minute batched drain. */
+    public static final String FALLBACK_CRON = "0 */5 * * * ?";
     private static final Duration CACHE_TTL = Duration.ofSeconds(30);
 
     private final SyncPolicyRepository repo;
@@ -77,15 +78,22 @@ public class SyncPolicyService {
         if (perScope != null) {
             return new ResolvedPolicy(perScope.mode(),
                     perScope.scheduleCron(), perScope.pausedReason(),
-                    scope, perScope);
+                    scope, perScope,
+                    perScope.dispatchMode(), perScope.bulkMaxItems(),
+                    perScope.bulkAtomicMode());
         }
         final SyncPolicy global = byScope.get(GLOBAL_SCOPE);
         if (global != null) {
             return new ResolvedPolicy(global.mode(), global.scheduleCron(),
-                    global.pausedReason(), GLOBAL_SCOPE, global);
+                    global.pausedReason(), GLOBAL_SCOPE, global,
+                    global.dispatchMode(), global.bulkMaxItems(),
+                    global.bulkAtomicMode());
         }
         return new ResolvedPolicy(SyncPolicyMode.SCHEDULED,
-                FALLBACK_CRON, null, GLOBAL_SCOPE, null);
+                FALLBACK_CRON, null, GLOBAL_SCOPE, null,
+                SyncPolicy.DEFAULT_DISPATCH_MODE,
+                SyncPolicy.DEFAULT_BULK_MAX_ITEMS,
+                SyncPolicy.DEFAULT_BULK_ATOMIC_MODE);
     }
 
     public Optional<SyncPolicy> get(final String scope) {
@@ -96,9 +104,28 @@ public class SyncPolicyService {
     public SyncPolicy upsert(final String scope, final SyncPolicyMode mode,
                                final String cron, final String reason,
                                final UUID actor) {
+        final SyncPolicy existing = get(scope).orElse(null);
+        return upsert(scope, mode, cron, reason, actor,
+                existing == null ? SyncPolicy.DEFAULT_DISPATCH_MODE : existing.dispatchMode(),
+                existing == null ? SyncPolicy.DEFAULT_BULK_MAX_ITEMS : existing.bulkMaxItems(),
+                existing == null ? SyncPolicy.DEFAULT_BULK_ATOMIC_MODE : existing.bulkAtomicMode());
+    }
+
+    public SyncPolicy upsert(final String scope, final SyncPolicyMode mode,
+                               final String cron, final String reason,
+                               final UUID actor,
+                               final SyncDispatchMode dispatchMode,
+                               final Integer bulkMaxItems,
+                               final SyncBulkAtomicMode bulkAtomicMode) {
+        final SyncDispatchMode effDispatch = dispatchMode == null
+                ? SyncPolicy.DEFAULT_DISPATCH_MODE : dispatchMode;
+        final int effMax = bulkMaxItems == null
+                ? SyncPolicy.DEFAULT_BULK_MAX_ITEMS : bulkMaxItems;
+        final SyncBulkAtomicMode effAtomic = bulkAtomicMode == null
+                ? SyncPolicy.DEFAULT_BULK_ATOMIC_MODE : bulkAtomicMode;
         final SyncPolicy row = new SyncPolicy(scope, mode,
                 normalise(cron), normalise(reason), actor,
-                Instant.now(clock));
+                Instant.now(clock), effDispatch, effMax, effAtomic);
         final SyncPolicy stored = repo.upsert(row);
         invalidate();
         return stored;
@@ -128,14 +155,38 @@ public class SyncPolicyService {
             String scheduleCron,
             String pausedReason,
             String decidedBy,
-            SyncPolicy backing) {
+            SyncPolicy backing,
+            SyncDispatchMode dispatchMode,
+            int bulkMaxItems,
+            SyncBulkAtomicMode bulkAtomicMode) {
+
+        /** Backward-compatible 5-arg constructor defaulting to BULK. */
+        public ResolvedPolicy(
+                final SyncPolicyMode mode,
+                final String scheduleCron,
+                final String pausedReason,
+                final String decidedBy,
+                final SyncPolicy backing) {
+            this(mode, scheduleCron, pausedReason, decidedBy, backing,
+                    SyncPolicy.DEFAULT_DISPATCH_MODE,
+                    SyncPolicy.DEFAULT_BULK_MAX_ITEMS,
+                    SyncPolicy.DEFAULT_BULK_ATOMIC_MODE);
+        }
 
         public boolean isPaused() {
             return mode == SyncPolicyMode.PAUSED;
         }
 
+        public boolean isManual() {
+            return mode == SyncPolicyMode.MANUAL;
+        }
+
         public boolean isInstant() {
             return mode == SyncPolicyMode.INSTANT;
+        }
+
+        public boolean isBulk() {
+            return dispatchMode == SyncDispatchMode.BULK;
         }
     }
 

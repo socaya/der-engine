@@ -50,6 +50,16 @@ public class WorkflowCompiler {
      *          hasn't fully completed yet. */
     public Optional<CompileResult> compile(final CaptureWorkflow workflow,
                                             final List<CaptureWorkflowContribution> contributions) {
+        return compile(workflow, contributions, List.of());
+    }
+
+    /** Compile contributions into a DHIS2 payload and apply any human-chosen
+     *  conflict {@code resolution_value} overrides so manual resolutions are
+     *  never silently overwritten by step-ordinal LWW. */
+    public Optional<CompileResult> compile(
+            final CaptureWorkflow workflow,
+            final List<CaptureWorkflowContribution> contributions,
+            final List<ConflictDetector.ResolvedConflict> resolvedConflicts) {
         Objects.requireNonNull(workflow, "workflow");
         if (contributions == null || contributions.isEmpty()) {
             return Optional.empty();
@@ -85,7 +95,127 @@ public class WorkflowCompiler {
             return Optional.empty();
         }
 
+        if (resolvedConflicts != null && !resolvedConflicts.isEmpty()) {
+            applyResolvedConflicts(root, resolvedConflicts);
+        }
+
         return Optional.of(new CompileResult(root, consumedIds));
+    }
+
+    private static void applyResolvedConflicts(
+            final ObjectNode root,
+            final List<ConflictDetector.ResolvedConflict> resolvedConflicts) {
+        for (final ConflictDetector.ResolvedConflict rc : resolvedConflicts) {
+            if (rc == null || rc.identity() == null || rc.resolutionValue() == null
+                    || rc.resolutionValue().isNull()) {
+                continue;
+            }
+            final JsonNode id = rc.identity();
+            final String kind = id.path("kind").asText("");
+            final String chosen = extractResolvedScalar(rc.resolutionValue());
+            if (chosen == null) {
+                continue;
+            }
+            switch (kind) {
+                case "AGGREGATE_CELL" -> applyAggregateResolution(root, id, chosen);
+                case "EVENT_DATA_VALUE" -> applyEventResolution(root, id, chosen);
+                case "TEI_ATTRIBUTE" -> applyTeiAttributeResolution(root, id, chosen);
+                default -> LOG.debug("ignoring unknown resolved conflict kind: {}", kind);
+            }
+        }
+    }
+
+    private static String extractResolvedScalar(final JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return null;
+        }
+        if (node.isObject() && node.has("value")) {
+            final JsonNode inner = node.get("value");
+            return inner == null || inner.isNull() ? null : inner.asText();
+        }
+        return node.asText();
+    }
+
+    private static void applyAggregateResolution(
+            final ObjectNode root, final JsonNode id, final String chosen) {
+        final JsonNode arr = root.path("dataValues");
+        if (!arr.isArray()) {
+            return;
+        }
+        final String de = id.path("dataElement").asText("");
+        final String coc = id.path("categoryOptionCombo").asText("");
+        final String aoc = id.path("attributeOptionCombo").asText("");
+        final String ou = id.path("orgUnit").asText("");
+        final String period = id.path("period").asText("");
+        for (final JsonNode item : arr) {
+            if (!(item instanceof ObjectNode dv)) {
+                continue;
+            }
+            if (!de.equals(dv.path("dataElement").asText(""))) {
+                continue;
+            }
+            if (!coc.isEmpty() && !coc.equals(dv.path("categoryOptionCombo").asText(""))) {
+                continue;
+            }
+            if (!aoc.isEmpty() && !aoc.equals(dv.path("attributeOptionCombo").asText(""))) {
+                continue;
+            }
+            if (!ou.isEmpty() && !ou.equals(dv.path("orgUnit").asText(""))) {
+                continue;
+            }
+            if (!period.isEmpty() && !period.equals(dv.path("period").asText(""))) {
+                continue;
+            }
+            dv.put("value", chosen);
+        }
+    }
+
+    private static void applyEventResolution(
+            final ObjectNode root, final JsonNode id, final String chosen) {
+        final JsonNode events = root.path("events");
+        if (!events.isArray()) {
+            return;
+        }
+        final String eventUid = id.path("event").asText("");
+        final String de = id.path("dataElement").asText("");
+        for (final JsonNode evNode : events) {
+            if (!eventUid.equals(evNode.path("event").asText(""))) {
+                continue;
+            }
+            final JsonNode dvs = evNode.path("dataValues");
+            if (!dvs.isArray()) {
+                continue;
+            }
+            for (final JsonNode dvNode : dvs) {
+                if (dvNode instanceof ObjectNode dv
+                        && de.equals(dv.path("dataElement").asText(""))) {
+                    dv.put("value", chosen);
+                }
+            }
+        }
+    }
+
+    private static void applyTeiAttributeResolution(
+            final ObjectNode root, final JsonNode id, final String chosen) {
+        final String attrUid = id.path("attribute").asText("");
+        if (attrUid.isEmpty()) {
+            return;
+        }
+        updateAttributeArray(root.path("attributes"), attrUid, chosen);
+        updateAttributeArray(root.path("trackedEntity").path("attributes"), attrUid, chosen);
+    }
+
+    private static void updateAttributeArray(
+            final JsonNode arr, final String attrUid, final String chosen) {
+        if (!arr.isArray()) {
+            return;
+        }
+        for (final JsonNode item : arr) {
+            if (item instanceof ObjectNode attr
+                    && attrUid.equals(attr.path("attribute").asText(""))) {
+                attr.put("value", chosen);
+            }
+        }
     }
 
     /* ─── DATA_SET — merge dataValues[] arrays ─────────────────────── */

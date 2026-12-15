@@ -32,11 +32,16 @@ public class JournalDrainJob implements Job {
         final long t0 = System.nanoTime();
         final String trigger = context.getMergedJobDataMap().getString("triggeredBy");
         final String triggeredBy = trigger == null || trigger.isBlank() ? "SCHEDULED" : trigger;
-        final Long runId = runs == null ? null : runs.insertStart(JOB_NAME, triggeredBy);
+        final boolean manualTrigger = !"SCHEDULED".equalsIgnoreCase(triggeredBy);
+        final Long runId = (runs == null || !manualTrigger) ? null : runs.insertStart(JOB_NAME, triggeredBy);
         try {
-            final JournalWorker.DrainOutcome out = worker.drainBatch();
+            final JournalWorker.DrainOutcome out = worker.drainBatch(manualTrigger);
             final long duration = (System.nanoTime() - t0) / 1_000_000L;
-            if (runs != null) {
+            // Controlled Synchronisation: avoid cluttering sync history with
+            // empty 0-picked scheduled ticks; always record manual runs or
+            // scheduled runs that actually processed work.
+            if (runs != null && (manualTrigger || out.picked() > 0)) {
+                final Long effectiveRunId = runId != null ? runId : runs.insertStart(JOB_NAME, triggeredBy);
                 final Map<String, Object> detail = new LinkedHashMap<>();
                 detail.put("picked", out.picked());
                 detail.put("accepted", out.accepted());
@@ -49,13 +54,14 @@ public class JournalDrainJob implements Job {
                 if (out.operationIds() != null && !out.operationIds().isEmpty()) {
                     detail.put("operationIds", out.operationIds());
                 }
-                runs.markSuccess(runId, duration, write(detail));
+                runs.markSuccess(effectiveRunId, duration, write(detail));
             }
         } catch (Exception ex) {
             LOG.warn("JournalDrainJob failed: {}", ex.getMessage());
             final long duration = (System.nanoTime() - t0) / 1_000_000L;
             if (runs != null) {
-                runs.markFailure(runId, duration, write(Map.of(
+                final Long effectiveRunId = runId != null ? runId : runs.insertStart(JOB_NAME, triggeredBy);
+                runs.markFailure(effectiveRunId, duration, write(Map.of(
                         "error", ex.getClass().getSimpleName(),
                         "message", String.valueOf(ex.getMessage()))));
             }

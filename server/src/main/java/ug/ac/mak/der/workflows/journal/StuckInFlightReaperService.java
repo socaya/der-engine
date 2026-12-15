@@ -45,6 +45,7 @@ public class StuckInFlightReaperService {
     private final Clock clock;
     private final Duration threshold;
     private final DerMetrics metrics;
+    private UncertainOutcomeResolver uncertainOutcomeResolver;
 
     public StuckInFlightReaperService(final OperationJournalRepository journal,
                                         final SecurityAuditRepository audit,
@@ -59,12 +60,22 @@ public class StuckInFlightReaperService {
         this.metrics = Objects.requireNonNull(metrics, "metrics");
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setUncertainOutcomeResolver(final UncertainOutcomeResolver resolver) {
+        this.uncertainOutcomeResolver = resolver;
+    }
+
     public int reapOnce() {
         final Instant cutoff = Instant.now(clock).minus(threshold);
-        final int reaped = journal.requeueStuckInFlight(cutoff);
+        final int reaped = uncertainOutcomeResolver != null
+                ? journal.markStuckInFlightUnknownOutcome(cutoff)
+                : journal.requeueStuckInFlight(cutoff);
         if (reaped == 0) {
             LOG.debug("StuckInFlightReaperService: 0 rows past IN_FLIGHT threshold");
             return 0;
+        }
+        if (uncertainOutcomeResolver != null) {
+            uncertainOutcomeResolver.resolveAll(50);
         }
         LOG.warn("StuckInFlightReaperService: requeued {} IN_FLIGHT row(s) "
                 + "stuck longer than {} — publisher thread death or rolled-back drain tx",

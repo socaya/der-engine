@@ -21,7 +21,7 @@ public class JournalWorkerConfig {
     @Bean
     public JournalWorkerSettings journalWorkerSettings(
             @Value("${der.journal.drain.enabled:true}") final boolean enabled,
-            @Value("${der.journal.drain.batch-size:25}") final int batchSize,
+            @Value("${der.journal.drain.batch-size:200}") final int batchSize,
             @Value("${der.journal.drain.backoff-base-seconds:30}") final long backoffBase,
             @Value("${der.journal.drain.backoff-cap-seconds:3600}") final long backoffCap) {
         return new JournalWorkerSettings(

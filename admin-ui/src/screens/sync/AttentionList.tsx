@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import * as edgeApi from '../../api/edgeApi';
-import { Panel, fmtDate, fmtAgo, usePaged, TablePager, entityTypeIcon, entityTypeLabel, ScopedFilterChip, SyncStatusBar, RowMenu, confirmThenRun } from '../shared';
+import {
+  Panel, fmtDate, fmtAgo, usePaged, TablePager, entityTypeIcon,
+  entityTypeLabel, ScopedFilterChip, SyncStatusBar, RowMenu, Status,
+  confirmThenRun,
+} from '../shared';
 import { UiIcon } from '../../components/UiIcon';
 import { ErrorBlock, LoadingBlock } from '../../components/ScreenStates';
 import { PolicyPausedBanner } from '../../components/PolicyPausedBanner';
 
-/** DER Sync requirements §9. "Needs your attention" consolidates
- *  conflicts, rejected records and repeated failures into one list
- *  with a plain-English problem description + priority chip. */
+/** DER Sync requirements §9. "Needs review" consolidates sync conflicts,
+ *  central rejections, repeated sync failures, and open workflow-level
+ *  field conflicts into one standalone Conflicts & Review surface. */
 export function problemFor(r: edgeApi.ConflictRow): { label: string; summary: string } {
   const s = (r.state ?? '').toUpperCase();
   if (s === 'CONFLICT_REVIEW') return {
@@ -44,11 +48,30 @@ export function ConflictList(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
   const workflowRunId = searchParams.get('workflowRunId');
   const [rows, setRows] = useState<edgeApi.ConflictRow[] | null>(null);
+  const [wfConflicts, setWfConflicts] = useState<edgeApi.WorkflowConflictRow[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('ALL');
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'High' | 'Medium' | 'Low'>('ALL');
 
   async function reload(): Promise<void> {
-    try { setRows(await edgeApi.listConflicts(100)); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    try {
+      const [syncRows, wfRes] = await Promise.allSettled([
+        edgeApi.listConflicts(100),
+        edgeApi.getWorkflowConflicts ? edgeApi.getWorkflowConflicts(100) : Promise.resolve({ rows: [] }),
+      ]);
+      if (syncRows.status === 'fulfilled') {
+        setRows(syncRows.value);
+        setErr(null);
+      } else {
+        setErr(syncRows.reason instanceof Error ? syncRows.reason.message : String(syncRows.reason));
+      }
+      if (wfRes.status === 'fulfilled' && Array.isArray(wfRes.value?.rows)) {
+        setWfConflicts(wfRes.value.rows);
+      }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
   }
   useEffect(() => { reload().catch(() => undefined); }, []);
 
@@ -57,10 +80,35 @@ export function ConflictList(): JSX.Element {
     catch { /* ignore */ }
   }
 
-  const paged = usePaged(rows ?? [], 50);
+  const entityTypes = useMemo(() => {
+    const s = new Set<string>();
+    (rows ?? []).forEach((r) => s.add(r.entityType));
+    return Array.from(s).sort();
+  }, [rows]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (rows ?? []).filter((r) => {
+      if (typeFilter !== 'ALL' && r.entityType !== typeFilter) return false;
+      if (priorityFilter !== 'ALL' && priorityFor(r) !== priorityFilter) return false;
+      if (q) {
+        const p = problemFor(r);
+        if (!r.entityRef.toLowerCase().includes(q)
+            && !entityTypeLabel(r.entityType).toLowerCase().includes(q)
+            && !p.label.toLowerCase().includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [rows, query, typeFilter, priorityFilter]);
+
+  const paged = usePaged(filtered, 50);
 
   if (err) return <ErrorBlock title="Review list failed" testId="err-conflicts">{err}</ErrorBlock>;
   if (!rows) return <LoadingBlock testId="loading" />;
+
+  const totalOpen = rows.length + wfConflicts.length;
 
   return (
     <div className="ea-screen">
@@ -75,19 +123,72 @@ export function ConflictList(): JSX.Element {
             next.delete('workflowRunId');
             setSearchParams(next, { replace: true });
           }}
-          hint="Row-level filtering lands with R-A-data (operation_journal.workflow_run_id)."
         />
       )}
       <SyncStatusBar
-        tone={rows.length === 0 ? 'success' : 'warning'}
+        tone={totalOpen === 0 ? 'success' : 'warning'}
         title="Needs review"
-        statusLabel={rows.length === 0 ? 'All clear' : `${rows.length} item${rows.length === 1 ? '' : 's'} to review`}
+        statusLabel={totalOpen === 0 ? 'All clear' : `${totalOpen} item${totalOpen === 1 ? '' : 's'} to review`}
+        subtitle={
+          <span>
+            Detected sync conflicts and competing edits awaiting resolution before Central DHIS2 synchronisation
+          </span>
+        }
+        actions={
+          <>
+            <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
+                    onClick={() => { reload().catch(() => undefined); }}>
+              <UiIcon icon="refresh" size={14} />
+              <span>Refresh</span>
+            </button>
+            <Link to="/conflicts/history" className="ea-btn ea-btn--ghost ea-btn--sm">
+              <UiIcon icon="history" size={14} />
+              <span>Resolved &amp; synced</span>
+            </Link>
+            <Link to="/conflicts/policy" className="ea-btn ea-btn--ghost ea-btn--sm">
+              <UiIcon icon="cog" size={14} />
+              <span>Resolution policy</span>
+            </Link>
+          </>
+        }
       />
 
-      <Panel title={rows.length === 0 ? 'All clear' : `${rows.length} item${rows.length === 1 ? '' : 's'} to review`}>
+      <Panel title={rows.length === 0 ? 'All clear' : `Sync conflicts · ${filtered.length}${filtered.length === rows.length ? '' : ' of ' + rows.length}`}
+             action={
+               rows.length > 0 ? (
+                 <div className="ea-data-filterbar" role="group" aria-label="Filter conflicts">
+                   <input className="ea-input ea-input--compact" type="search"
+                          placeholder="Search record ID or problem"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)} />
+                   <select className="ea-input ea-input--compact"
+                           aria-label="Filter by record type"
+                           value={typeFilter}
+                           onChange={(e) => setTypeFilter(e.target.value)}>
+                     <option value="ALL">All record types</option>
+                     {entityTypes.map((t) => (
+                       <option key={t} value={t}>{entityTypeLabel(t)}</option>
+                     ))}
+                   </select>
+                   <select className="ea-input ea-input--compact"
+                           aria-label="Filter by priority"
+                           value={priorityFilter}
+                           onChange={(e) => setPriorityFilter(e.target.value as 'ALL' | 'High' | 'Medium' | 'Low')}>
+                     <option value="ALL">All priorities</option>
+                     <option value="High">High</option>
+                     <option value="Medium">Medium</option>
+                     <option value="Low">Low</option>
+                   </select>
+                 </div>
+               ) : undefined
+             }>
         {rows.length === 0 ? (
           <p className="ea-text-muted">
             Every captured record either reached Central DHIS2 or is still safely queued.
+          </p>
+        ) : filtered.length === 0 ? (
+          <p className="ea-text-muted">
+            No conflicts match the current filter.
           </p>
         ) : (
           <div className="ea-table-wrap">
@@ -108,7 +209,7 @@ export function ConflictList(): JSX.Element {
                   const prio = priorityFor(r);
                   return (
                     <tr key={r.operationId}
-                        onClick={() => navigate(`/sync/attention/${r.operationId}`)}
+                        onClick={() => navigate(`/conflicts/${r.operationId}`)}
                         data-test={`ea13-row-${r.operationId}`}>
                       <td style={{ textAlign: 'center', color: 'var(--der-ink-500)' }} aria-hidden="true"
                           title={entityTypeLabel(r.entityType)}>
@@ -119,26 +220,25 @@ export function ConflictList(): JSX.Element {
                       <td className="ea-fw-medium">{problem.label}</td>
                       <td className="ea-text-muted">{problem.summary}</td>
                       <td>
-                        <span className={'ea-chip ea-chip--'
-                            + (prio === 'High' ? 'danger' : prio === 'Medium' ? 'warning' : 'info')}>
+                        <Status tone={prio === 'High' ? 'danger' : prio === 'Medium' ? 'warning' : 'info'}>
                           {prio}
-                        </span>
+                        </Status>
                       </td>
                       <td className="ea-text-muted ea-text-xs"
                           title={fmtDate(r.createdAt)}>{fmtAgo(r.createdAt)}</td>
-                      <td className="ea-text-right">
+                      <td className="ea-text-right" onClick={(e) => e.stopPropagation()}>
                         <RowMenu items={[
-                          { label: 'Open details', to: `/sync/attention/${r.operationId}` },
-                          { label: 'Accept local version',
+                          { label: 'Review & resolve', to: `/conflicts/${r.operationId}` },
+                          { label: 'Mark resolved (keep local, do not resend)',
                             onSelect: () => {
                               confirmThenRun(
-                                `Accept the local version of ${entityTypeLabel(r.entityType)} "${r.entityRef}" and send it to Central DHIS2?`,
+                                `Mark ${entityTypeLabel(r.entityType)} "${r.entityRef}" as resolved locally without resending it to Central DHIS2? (Open "Review & resolve" to compare values or retry sync instead.)`,
                                 () => { resolveFor(r.operationId, 'ACCEPTED').catch(() => undefined); });
                             } },
-                          { label: 'Reject local version', danger: true,
+                          { label: 'Discard local version', danger: true,
                             onSelect: () => {
                               confirmThenRun(
-                                `Reject the local version of ${entityTypeLabel(r.entityType)} "${r.entityRef}"? The local change will be dropped.`,
+                                `Discard the local version of ${entityTypeLabel(r.entityType)} "${r.entityRef}"? The local change will be marked rejected and will not be sent to Central DHIS2.`,
                                 () => { resolveFor(r.operationId, 'REJECTED').catch(() => undefined); });
                             } },
                         ]} />
@@ -152,9 +252,37 @@ export function ConflictList(): JSX.Element {
           </div>
         )}
       </Panel>
+
+      {wfConflicts.length > 0 && (
+        <Panel title={`Workflow field conflicts · ${wfConflicts.length}`}
+               action={<Link to="/workflows/monitoring" className="ea-link-btn">Open monitoring →</Link>}>
+          <div className="ea-table-wrap">
+            <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
+              <thead>
+                <tr>
+                  <th>Workflow</th>
+                  <th>Run</th>
+                  <th>Category</th>
+                  <th className="ea-col-w-110">Detected</th>
+                </tr>
+              </thead>
+              <tbody>
+                {wfConflicts.map((c) => (
+                  <tr key={c.conflictId}
+                      onClick={() => navigate(`/workflows/monitoring/runs/${c.runId}`)}>
+                    <td className="ea-fw-medium">{c.workflowName ?? '—'}</td>
+                    <td className="ea-mono ea-text-xs">{c.businessKey}</td>
+                    <td className="ea-text-muted">{c.category}</td>
+                    <td className="ea-text-muted ea-text-xs" title={c.detectedAt}>
+                      {fmtAgo(c.detectedAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
     </div>
   );
 }
-
-/** `/admin/sync/attention/:operationId` */
-

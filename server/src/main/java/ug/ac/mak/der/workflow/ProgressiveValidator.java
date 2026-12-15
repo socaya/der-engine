@@ -15,9 +15,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import ug.ac.mak.der.rules.ValidationRuleEvaluator;
 
 /**
  * Progressive validator — spec §36. Runs after every contribution to a
@@ -53,12 +56,22 @@ public class ProgressiveValidator {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final ProgramRuleEvaluator programRules;
+    private final ValidationRuleEvaluator validationRules;
 
     public ProgressiveValidator(final JdbcTemplate jdbc, final ObjectMapper mapper,
                                  final ProgramRuleEvaluator programRules) {
+        this(jdbc, mapper, programRules, null);
+    }
+
+    @Autowired
+    public ProgressiveValidator(final JdbcTemplate jdbc, final ObjectMapper mapper,
+                                 final ProgramRuleEvaluator programRules,
+                                 @Autowired(required = false)
+                                 final ValidationRuleEvaluator validationRules) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.programRules = Objects.requireNonNull(programRules, "programRules");
+        this.validationRules = validationRules;
     }
 
     /** Issue surface returned by {@link #findForRun(UUID)} + persisted
@@ -139,9 +152,48 @@ public class ProgressiveValidator {
         // bucket so operators see one list.
         issues.addAll(programRules.evaluate(workflow, runId, contributions));
 
+        // Offline DHIS2 aggregate validation rules + deferred-rule ledger.
+        if (validationRules != null && isAggregateBinding(workflow.boundMetadataKind())) {
+            final List<JsonNode> payloads = new ArrayList<>();
+            for (final CaptureWorkflowContribution c : contributions) {
+                final JsonNode p = parse(c.payload());
+                if (p != null) {
+                    payloads.add(p);
+                }
+            }
+            final Map<String, Double> aggValues =
+                    ValidationRuleEvaluator.extractAggregateValues(payloads);
+            if (!aggValues.isEmpty()) {
+                final ValidationRuleEvaluator.EvaluationResult vr =
+                        validationRules.evaluateMirrored(aggValues);
+                for (final ValidationRuleEvaluator.Violation v : vr.violations()) {
+                    final Severity sev = "HIGH".equalsIgnoreCase(v.importance())
+                            ? Severity.ERROR : Severity.WARNING;
+                    issues.add(new Issue(
+                            UUID.randomUUID(), runId, null,
+                            "VALIDATION_RULE_VIOLATION", sev,
+                            v.message(), v.primaryDataElementUid()));
+                }
+                for (final ValidationRuleEvaluator.DeferredRule d : vr.deferred()) {
+                    issues.add(new Issue(
+                            UUID.randomUUID(), runId, null,
+                            "VALIDATION_RULE_DEFERRED", Severity.INFO,
+                            "Validation rule '" + d.displayName()
+                                    + "' deferred to Central DHIS2: " + d.reason(),
+                            null));
+                }
+            }
+        }
+
         rewritePersistedIssues(runId, issues);
         LOG.debug("validateRun {} → {} issue(s)", runId, issues.size());
         return issues;
+    }
+
+    private static boolean isAggregateBinding(final CaptureWorkflow.BindingKind kind) {
+        return kind == CaptureWorkflow.BindingKind.DATA_SET
+                || kind == CaptureWorkflow.BindingKind.DATA_SET_SECTION
+                || kind == CaptureWorkflow.BindingKind.DATA_ELEMENT;
     }
 
     public List<Issue> findForRun(final UUID runId) {

@@ -12,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -95,6 +96,38 @@ public class ConflictReviewController {
             return ResponseEntity.status(401).build();
         }
         return ResponseEntity.ok(service.listConflicts(limit));
+    }
+
+    @GetMapping("/history")
+    public ResponseEntity<java.util.Map<String, Object>> history(
+            final Authentication authentication,
+            @RequestParam(name = "limit", defaultValue = "100") final int limit) {
+        if (!(authentication instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(java.util.Map.of("rows", service.listResolvedHistory(limit)));
+    }
+
+    @GetMapping("/policies")
+    public ResponseEntity<java.util.Map<String, Object>> getPolicies(
+            final Authentication authentication) {
+        if (!(authentication instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(service.getPolicies(mapper));
+    }
+
+    @PutMapping("/policies")
+    public ResponseEntity<Object> savePolicies(
+            final Authentication authentication,
+            @RequestBody final java.util.Map<String, Object> body) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!principal.user().roles().contains(EdgeRole.ADMIN)) {
+            return ResponseEntity.status(403).build();
+        }
+        return ResponseEntity.ok(service.savePolicies(body, principal.userId(), mapper));
     }
 
     @PostMapping("/{id}/resolve")

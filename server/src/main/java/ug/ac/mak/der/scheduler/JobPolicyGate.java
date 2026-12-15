@@ -44,10 +44,10 @@ public final class JobPolicyGate {
         }
         final SyncPolicyService.ResolvedPolicy eff =
                 policy.effectiveForScope(scope);
-        if (eff.mode() == SyncPolicyMode.PAUSED) {
-            LOG.info("skip {} — policy paused (scope decided by {}): {}",
-                    scope, eff.decidedBy(),
-                    eff.pausedReason() == null ? "(no reason)" : eff.pausedReason());
+        if (eff.mode() == SyncPolicyMode.PAUSED || eff.mode() == SyncPolicyMode.MANUAL) {
+            LOG.info("skip {} — policy {} (scope decided by {}): {}",
+                    scope, eff.mode().name(), eff.decidedBy(),
+                    eff.pausedReason() == null ? "(on-demand only)" : eff.pausedReason());
             return false;
         }
         return true;

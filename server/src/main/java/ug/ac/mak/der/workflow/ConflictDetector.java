@@ -109,6 +109,35 @@ public class ConflictDetector {
             (ResultSet rs, int row) -> rowToMap(rs), runId);
     }
 
+    /** Manually resolved conflicts for {@code runId} that carry a human-chosen
+     *  {@code resolution_value}, ordered by resolution time so
+     *  {@link WorkflowCompiler} applies them instead of step-ordinal LWW. */
+    public List<ResolvedConflict> listResolved(final UUID runId) {
+        final List<ResolvedConflict> out = new ArrayList<>();
+        jdbc.query(
+            "SELECT identity_json::text AS id_text, resolution_value::text AS res_text "
+          + "FROM der.workflow_conflict "
+          + "WHERE run_id = ? AND status = 'RESOLVED_MANUALLY' AND resolution_value IS NOT NULL "
+          + "ORDER BY resolved_at ASC, detected_at ASC",
+            (ResultSet rs) -> {
+                try {
+                    final String idText = rs.getString("id_text");
+                    final String resText = rs.getString("res_text");
+                    if (idText != null && resText != null) {
+                        out.add(new ResolvedConflict(
+                                mapper.readTree(idText),
+                                mapper.readTree(resText)));
+                    }
+                } catch (Exception ex) {
+                    LOG.warn("failed to parse resolved conflict for run {}", runId, ex);
+                }
+            },
+            runId);
+        return out;
+    }
+
+    public record ResolvedConflict(JsonNode identity, JsonNode resolutionValue) { }
+
     /** Mark a conflict resolved. {@code resolutionValue} is the value
      *  chosen (or null for DISMISSED). */
     public int resolve(final UUID conflictId, final String strategy,

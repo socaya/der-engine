@@ -180,7 +180,9 @@ public class JournalPublisher {
             return new PublishResult(status, respBody, ResponseClassifier.classify(status));
         } catch (IOException ex) {
             LOG.warn("publish I/O failure: {}", ex.getMessage());
-            return new PublishResult(-1, ex.getMessage(), TerminalState.RETRYABLE);
+            final TerminalState state = isUncertainNetworkFailure(ex)
+                    ? TerminalState.UNKNOWN_OUTCOME : TerminalState.RETRYABLE;
+            return new PublishResult(-1, ex.getMessage(), state);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             return new PublishResult(-1, "interrupted", TerminalState.RETRYABLE);
@@ -687,7 +689,36 @@ public class JournalPublisher {
         };
     }
 
-    public enum TerminalState { ACCEPTED, REJECTED, RETRYABLE, CONFLICT }
+    public enum TerminalState { ACCEPTED, REJECTED, RETRYABLE, CONFLICT, UNKNOWN_OUTCOME }
+
+    /**
+     * Proposal §2.5 / §3.3 — returns {@code true} when an {@link IOException}
+     * represents a post-write timeout or premature EOF where Central DHIS2 may
+     * have already committed the request before the acknowledgement returned.
+     */
+    public static boolean isUncertainNetworkFailure(final IOException ex) {
+        if (ex == null) {
+            return false;
+        }
+        Throwable cur = ex;
+        while (cur != null) {
+            if (cur instanceof java.net.http.HttpTimeoutException
+                    || cur instanceof java.net.SocketTimeoutException
+                    || cur instanceof java.io.EOFException) {
+                return true;
+            }
+            final String msg = cur.getMessage();
+            if (msg != null) {
+                final String low = msg.toLowerCase(java.util.Locale.ROOT);
+                if (low.contains("timed out") || low.contains("connection reset")
+                        || low.contains("unexpected eof")) {
+                    return true;
+                }
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
 
     /** DHIS2 2.44 tracker-import-aware response classifier.
      *  Status-only classification (ResponseClassifier.classify) is

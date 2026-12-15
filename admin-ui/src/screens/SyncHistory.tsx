@@ -20,6 +20,7 @@ export function SyncHistory(): JSX.Element {
   const navigate = useNavigate();
   const [jobs, setJobs] = useState<edgeApi.JobRun[] | null>(null);
   const [query, setQuery] = useState('');
+  const [filterDirection, setFilterDirection] = useState<string>('ALL');
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [dateFrom, setDateFrom] = useState('');
@@ -37,13 +38,23 @@ export function SyncHistory(): JSX.Element {
     const to = dateTo ? Date.parse(dateTo) + 86400_000 : Infinity;
     return (jobs ?? []).filter((j) => {
       if (q && !j.jobName.toLowerCase().includes(q) && !j.triggeredBy.toLowerCase().includes(q)) return false;
+      if (filterDirection !== 'ALL') {
+        const dir = syncActivityShape(j.jobName, j.detail).direction;
+        if (filterDirection === 'PUSH' && dir !== 'out' && dir !== 'two-way') return false;
+        if (filterDirection === 'PULL' && dir !== 'in' && dir !== 'two-way') return false;
+        if (filterDirection === 'LOCAL' && dir !== 'local') return false;
+      }
       if (filterType !== 'ALL' && j.jobName !== filterType) return false;
-      if (filterStatus !== 'ALL' && j.outcome !== filterStatus) return false;
+      if (filterStatus === 'SUCCEEDED') {
+        if (j.outcome !== 'SUCCEEDED' && j.outcome !== 'SUCCESS') return false;
+      } else if (filterStatus !== 'ALL' && j.outcome !== filterStatus) {
+        return false;
+      }
       const t = Date.parse(j.startedAt);
       if (t < from || t > to) return false;
       return true;
     });
-  }, [jobs, query, filterType, filterStatus, dateFrom, dateTo]);
+  }, [jobs, query, filterDirection, filterType, filterStatus, dateFrom, dateTo]);
   const paged = usePaged(filtered, 50);
 
   if (!jobs) return <LoadingBlock testId="loading" />;
@@ -64,6 +75,7 @@ export function SyncHistory(): JSX.Element {
         tone="muted"
         title="Sync history"
         statusLabel={`${jobs.length} run${jobs.length === 1 ? '' : 's'}`}
+        subtitle={<span>Outbound pushes (Local DER → Central DHIS2) and inbound pulls (Central DHIS2 → Local DER, including setup imports).</span>}
       />
 
       <OuPicker ctx={ctx} />
@@ -83,8 +95,15 @@ export function SyncHistory(): JSX.Element {
                          onChange={(e) => setFilterStatus(e.target.value)}>
                    <option value="ALL">All outcomes</option>
                    <option value="SUCCEEDED">Succeeded</option>
-                   <option value="SUCCESS">Succeeded</option>
                    <option value="FAILED">Failed</option>
+                 </select>
+                 <select className="ea-input ea-input--compact" aria-label="Direction"
+                         value={filterDirection}
+                         onChange={(e) => setFilterDirection(e.target.value)}>
+                   <option value="ALL">All directions</option>
+                   <option value="PUSH">Local → Central (Push)</option>
+                   <option value="PULL">Central → Local (Pull)</option>
+                   <option value="LOCAL">Local / Maintenance</option>
                  </select>
                  <input className="ea-input ea-input--compact" type="date"
                         value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
@@ -301,7 +320,7 @@ export function SyncHistoryDetail(): JSX.Element {
             <div className="ea-def-row"><dt>Run ID</dt><dd className="ea-mono">{sel.runId}</dd></div>
             <div className="ea-def-row"><dt>Job</dt>
               <dd>{humaniseJob(sel.jobName)}
-                <div className="ea-text-muted ea-mono" style={{ fontSize: 10 }}>{sel.jobName}</div>
+                <div className="ea-text-muted ea-mono ea-text-xs">{sel.jobName}</div>
               </dd></div>
             <div className="ea-def-row"><dt>Status</dt>
               <dd>
@@ -323,7 +342,7 @@ export function SyncHistoryDetail(): JSX.Element {
         <>
           {isMetadataRun && metaDiag && (
             <Panel title="Metadata inventory">
-              <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
+              <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 'var(--fs-sm)' }}>
                 Current snapshot of what metadata this edge holds after the pull.
               </p>
               <table className="ea-table ea-table--dense ea-table--nowrap" style={{ width: '100%' }}>
@@ -347,7 +366,7 @@ export function SyncHistoryDetail(): JSX.Element {
 
           {isMetadataRun && metaInv && (
             <Panel title="Records">
-              <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
+              <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 'var(--fs-sm)' }}>
                 All records across every metadata type DER mirrors. Click any
                 section to expand and inspect the full payload JSON.
               </p>
@@ -372,19 +391,19 @@ export function SyncHistoryDetail(): JSX.Element {
                         cursor: 'pointer', padding: '10px 14px',
                         background: 'var(--der-raised)',
                         border: '1px solid var(--der-border-subtle)',
-                        fontSize: 13, fontWeight: 500,
+                        fontSize: 'var(--fs-md)', fontWeight: 500,
                         display: 'flex', alignItems: 'center', gap: 8,
                         listStyle: 'none',
                       }}>
                         <span>{label}</span>
                         <span className="ea-mono ea-text-muted"
-                              style={{ fontSize: 11, marginLeft: 'auto' }}>
+                              style={{ fontSize: 'var(--fs-xs)', marginLeft: 'auto' }}>
                           {arr.length.toLocaleString()} record{arr.length === 1 ? '' : 's'}
                         </span>
                       </summary>
                       <div style={{ marginTop: 10 }}>
                         {arr.length === 0 ? (
-                          <p className="ea-text-muted" style={{ margin: 0, fontSize: 12 }}>
+                          <p className="ea-text-muted" style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
                             None mirrored.
                           </p>
                         ) : (
@@ -412,7 +431,7 @@ export function SyncHistoryDetail(): JSX.Element {
                       <td style={{ color: 'var(--der-ink-500)' }} aria-hidden="true"><UiIcon icon={entityTypeIcon(type)} size={16} /></td>
                       <td>
                         <div className="ea-fw-medium">{entityTypeLabel(type)}</div>
-                        <div className="ea-text-muted ea-mono" style={{ fontSize: 10 }}>{type}</div>
+                        <div className="ea-text-muted ea-mono ea-text-xs">{type}</div>
                       </td>
                       <td className="ea-mono"
                           style={{ textAlign: 'right', fontWeight: 600 }}>
@@ -445,13 +464,13 @@ export function SyncHistoryDetail(): JSX.Element {
                           <UiIcon icon={entityTypeIcon(op.entityType)} size={16} />
                         </span>
                         <span className="ea-fw-medium">{entityTypeLabel(op.entityType)}</span>
-                        <span className="ea-text-muted ea-mono ea-text-2xs">
+                        <span className="ea-text-muted ea-mono ea-text-xs">
                           {op.entityRef}
                         </span>
                         <span className="ea-chip ea-chip--info" style={{ marginLeft: 'auto' }}>
                           {humaniseState(op.state)}
                         </span>
-                        <Link to={`/data/queue/${op.operationId}`} className="ea-link-btn ea-text-2xs">
+                        <Link to={`/data/queue/${op.operationId}`} className="ea-link-btn">
                           Open record →
                         </Link>
                       </div>
@@ -460,7 +479,7 @@ export function SyncHistoryDetail(): JSX.Element {
                     </div>
                   ))}
                   {parseOperationIds(sel.detail).length > (ops ?? []).length && (
-                    <p className="ea-text-muted" style={{ margin: 0, fontSize: 11 }}>
+                    <p className="ea-text-muted ea-text-xs" style={{ margin: 0 }}>
                       Showing first {(ops ?? []).length} of {parseOperationIds(sel.detail).length}
                       {' '}records in this run.
                     </p>

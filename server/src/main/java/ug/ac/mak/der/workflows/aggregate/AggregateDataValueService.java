@@ -129,6 +129,27 @@ public class AggregateDataValueService {
                                  final String clientIp, final String userAgent,
                                  final String nextHopOrgUnitUid,
                                  final UUID submittingDeviceId) {
+        return submit(inputs, actingUser, clientIp, userAgent, nextHopOrgUnitUid,
+                submittingDeviceId, null, null, null);
+    }
+
+    @Transactional
+    public ImportSummary submit(final List<DataValueInput> inputs, final UUID actingUser,
+                                 final String clientIp, final String userAgent,
+                                 final String nextHopOrgUnitUid,
+                                 final UUID submittingDeviceId,
+                                 final UUID clientOperationId,
+                                 final Integer baseRevision,
+                                 final Long metadataSnapshotId) {
+        if (clientOperationId != null) {
+            final Optional<OperationJournalEntry> dup =
+                    journal.findByClientOperationId(clientOperationId);
+            if (dup.isPresent()) {
+                LOG.info("idempotent aggregate replay suppressed for clientOpId={}",
+                        clientOperationId);
+                return new ImportSummary(0, 0, List.of());
+            }
+        }
         final Instant now = Instant.now(clock);
         int imported = 0;
         int ignored = 0;
@@ -153,6 +174,56 @@ public class AggregateDataValueService {
                         AuditEvent.Outcome.DENIED,
                         actingUser, null, clientIp, userAgent,
                         Map.of("key", key, "reason", rejection.get())
+                ), now);
+                continue;
+            }
+
+            // Proposal §3.3 — No silent LWW across distinct contributors.
+            // If an existing local cell already holds a different value from
+            // another user, preserve the accepted value and emit a CONFLICT_REVIEW
+            // journal entry for operator review instead of silently overwriting.
+            final Optional<AggregateDataValue> existing = values.findByCompoundKey(
+                    input.dataElementUid(), input.orgUnitUid(), input.periodIso(),
+                    input.categoryOptionComboUid(), input.attributeOptionComboUid());
+            if (existing.isPresent()
+                    && existing.get().submittedBy() != null
+                    && !existing.get().submittedBy().equals(new UUID(0L, 0L))
+                    && !existing.get().submittedBy().equals(actingUser)
+                    && !Objects.equals(existing.get().valueText(), input.value())) {
+                final AggregateDataValue prev = existing.get();
+                final ObjectNode conflictPayload = mapper.createObjectNode();
+                conflictPayload.put("code", "COMPETING_LOCAL_EDIT");
+                conflictPayload.put("dataSet", input.dataSetUid());
+                conflictPayload.put("dataElement", input.dataElementUid());
+                conflictPayload.put("orgUnit", input.orgUnitUid());
+                conflictPayload.put("period", input.periodIso());
+                conflictPayload.put("categoryOptionCombo", input.categoryOptionComboUid());
+                conflictPayload.put("attributeOptionCombo", input.attributeOptionComboUid());
+                conflictPayload.put("existingValue", prev.valueText());
+                conflictPayload.put("existingSubmittedBy", prev.submittedBy().toString());
+                conflictPayload.put("incomingValue", input.value());
+                conflictPayload.put("incomingSubmittedBy",
+                        actingUser == null ? "" : actingUser.toString());
+                journal.insert(new OperationJournalEntry(
+                        UUID.randomUUID(),
+                        OperationJournalEntry.EntityType.AGGREGATE_DATA_VALUE,
+                        prev.compoundKey(),
+                        conflictPayload,
+                        OperationJournalEntry.State.CONFLICT_REVIEW,
+                        0,
+                        "competing edit by another user — preserved existing value for review",
+                        actingUser,
+                        now, now, null, input.workflowRunId()));
+                conflicts.add(new Conflict(prev.compoundKey(),
+                        "CONFLICT_REVIEW: competing edit against value '" + prev.valueText() + "'"));
+                ignored++;
+                audit.append(new AuditEvent(
+                        "AGGREGATE_COMPETING_EDIT_CONFLICT",
+                        AuditEvent.Outcome.DENIED,
+                        actingUser, null, clientIp, userAgent,
+                        Map.of("key", prev.compoundKey(),
+                                "existingValue", prev.valueText(),
+                                "incomingValue", input.value())
                 ), now);
                 continue;
             }
@@ -189,6 +260,7 @@ public class AggregateDataValueService {
 
         // Emit one journal entry per form bucket — DHIS2-shaped
         // dataValueSets envelope that central will actually import.
+        boolean stampedClientOp = false;
         for (final Map.Entry<FormKey, List<AggregateDataValue>> bucket : buckets.entrySet()) {
             final UUID runId = runKey.get(bucket.getKey());
             final OperationJournalEntry entry = buildAggregateEnvelopeEntry(
@@ -197,6 +269,17 @@ public class AggregateDataValueService {
                     nextHopOrgUnitUid, submittingDeviceId,
                     runId);
             journal.insert(entry);
+            if (clientOperationId != null || submittingDeviceId != null
+                    || baseRevision != null || metadataSnapshotId != null) {
+                journal.stampProvenance(
+                        entry.operationId(),
+                        !stampedClientOp ? clientOperationId : null,
+                        submittingDeviceId == null ? null : submittingDeviceId.toString(),
+                        baseRevision,
+                        metadataSnapshotId,
+                        null);
+                stampedClientOp = true;
+            }
             // §2.3.126 per-workflow approval gating — the bucket stays
             // in REQUIRES_APPROVAL (DRAFT) until an approver signs off
             // when it was produced by a workflow that opts in. Ad-hoc
