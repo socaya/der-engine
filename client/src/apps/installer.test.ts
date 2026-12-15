@@ -22,8 +22,9 @@ vi.mock('../api/edgeApi', () => ({
 
 const signatures = await import('./signatures');
 const {
-  __resetForTests, ensureInstalled, evictApp, listInstalled,
+  __resetForTests, ensureInstalled, evictApp, listInstalled, preinstallDerApps,
 } = await import('./installer');
+const { __setVaultHandleForTests } = await import('../offline/vault');
 type InstallError = InstallErrorType;
 
 const BUNDLE = 'export default () => null';
@@ -80,6 +81,57 @@ describe('ensureInstalled', () => {
     const txt = await ensureInstalled(APP);
     expect(txt).toBe(BUNDLE);
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('restores a verified DER_ESM bundle from DER Storage Vault offline after IDB wipe', async () => {
+    const written = new Map<string, string>();
+    const mockDir = {
+      name: 'DER-Vault',
+      queryPermission: vi.fn().mockResolvedValue('granted' as PermissionState),
+      getFileHandle: vi.fn().mockImplementation(async (name: string) => ({
+        getFile: async () => {
+          if (!written.has(name)) throw new Error('NotFoundError');
+          return {
+            size: (written.get(name) ?? '').length,
+            text: async () => written.get(name) ?? '',
+          } as File;
+        },
+        createWritable: async () => ({
+          write: async (chunk: string | { data: string }) => {
+            written.set(name, typeof chunk === 'string' ? chunk : chunk.data);
+          },
+          close: async () => undefined,
+        }),
+      })),
+    };
+    __setVaultHandleForTests(mockDir);
+
+    // Online install mirrors verified bundle into der-apps.dervault.
+    expect(await ensureInstalled(APP)).toBe(BUNDLE);
+    await new Promise((r) => setTimeout(r, 15));
+    expect(written.get('der-apps.dervault')).toMatch(/^DERV1:/);
+
+    // Simulate browser IDB wipe + DER Server OFF, keeping the linked OS Vault Folder.
+    await __resetForTests();
+    __setVaultHandleForTests(mockDir);
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('DER Server offline'));
+
+    const restored = await ensureInstalled(APP);
+    expect(restored).toBe(BUNDLE);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('preinstallDerApps caches DER_ESM apps and skips DHIS2_IFRAME entries', async () => {
+    const iframeApp: CatalogueApp = {
+      ...APP,
+      appId: 'dhis2-dash',
+      appKey: 'dashboard',
+      hostKind: 'DHIS2_IFRAME',
+      launchUrl: '/dhis-web-dashboard/',
+      launchMode: 'DEEPLINK',
+    };
+    const res = await preinstallDerApps([APP, iframeApp]);
+    expect(res).toEqual({ installed: 1, failed: 0 });
   });
 
   it('throws FETCH_FAILED on non-200', async () => {

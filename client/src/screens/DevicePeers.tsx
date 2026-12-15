@@ -58,6 +58,15 @@ export function DevicePeers(): JSX.Element {
     useState<Record<string, ReplicateOutcome[]>>({});
   const [flushingIds, setFlushingIds] = useState<Set<string>>(new Set());
 
+  // Zero-server offline pairing state (manual/QR code exchange when DER Server is OFF).
+  const [offlineMode, setOfflineMode] = useState<'closed' | 'initiate' | 'respond'>('closed');
+  const [offlineSessionId, setOfflineSessionId] = useState<string | null>(null);
+  const [offlineOfferCode, setOfflineOfferCode] = useState('');
+  const [offlineAnswerCode, setOfflineAnswerCode] = useState('');
+  const [offlineInput, setOfflineInput] = useState('');
+  const [offlineBusy, setOfflineBusy] = useState(false);
+  const [offlineMsg, setOfflineMsg] = useState<string | null>(null);
+
   // One JournalReplicator + WorkflowReplicator per session, lazily
   // created on-demand. Both share the same underlying P2PProtocol
   // (constructed inside JournalReplicator; WorkflowReplicator
@@ -498,6 +507,138 @@ export function DevicePeers(): JSX.Element {
           )}
         </Card>
       )}
+
+      <Card>
+        <div className="der-peer-list-header">
+          <h2>Pair offline (no DER server)</h2>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Button small secondary
+              disabled={!mesh || offlineBusy}
+              onClick={async () => {
+                if (!mesh) return;
+                setOfflineBusy(true);
+                setOfflineMsg(null);
+                setActionError(null);
+                try {
+                  const res = await mesh.createManualOffer();
+                  setOfflineSessionId(res.sessionId);
+                  setOfflineOfferCode(res.offerCode);
+                  setOfflineAnswerCode('');
+                  setOfflineInput('');
+                  setOfflineMode('initiate');
+                } catch (ex) {
+                  setActionError(ex instanceof Error ? ex.message : 'Could not create pairing code');
+                } finally {
+                  setOfflineBusy(false);
+                }
+              }}>
+              Create offer code
+            </Button>
+            <Button small secondary
+              disabled={!mesh || offlineBusy}
+              onClick={() => {
+                setOfflineOfferCode('');
+                setOfflineAnswerCode('');
+                setOfflineInput('');
+                setOfflineMsg(null);
+                setOfflineMode(offlineMode === 'respond' ? 'closed' : 'respond');
+              }}>
+              Accept peer offer
+            </Button>
+          </div>
+        </div>
+        <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-md)', color: 'var(--der-ink-500)' }}>
+          Connect two devices directly over local Wi-Fi when DER Server is off.
+        </p>
+
+        {offlineMode === 'initiate' && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <strong style={{ fontSize: 'var(--fs-sm)' }}>1. Share this Offer code with the peer device:</strong>
+              <textarea readOnly rows={3} value={offlineOfferCode}
+                style={{ width: '100%', fontFamily: 'var(--der-font-mono)', fontSize: 'var(--fs-xs)', marginTop: 6, padding: 8 }} />
+              <Button small secondary
+                onClick={() => { navigator.clipboard?.writeText(offlineOfferCode).catch(() => undefined); }}>
+                Copy offer code
+              </Button>
+            </div>
+            <div>
+              <strong style={{ fontSize: 'var(--fs-sm)' }}>2. Paste the Answer code returned by the peer device:</strong>
+              <textarea rows={3} value={offlineInput}
+                placeholder="Paste DER1:... answer code here"
+                onChange={(e) => setOfflineInput(e.target.value)}
+                style={{ width: '100%', fontFamily: 'var(--der-font-mono)', fontSize: 'var(--fs-xs)', marginTop: 6, padding: 8 }} />
+              <div style={{ marginTop: 6, display: 'flex', gap: 8 }}>
+                <Button small primary
+                  disabled={!mesh || !offlineSessionId || !offlineInput.trim()}
+                  onClick={() => {
+                    if (!mesh || !offlineSessionId) return;
+                    setActionError(null);
+                    try {
+                      mesh.completeManualOffer(offlineSessionId, offlineInput);
+                      setOfflineMsg('Answer applied — connecting directly over LAN…');
+                      setOfflineMode('closed');
+                    } catch (ex) {
+                      setActionError(ex instanceof Error ? ex.message : 'Invalid answer code');
+                    }
+                  }}>
+                  Complete pairing
+                </Button>
+                <Button small secondary onClick={() => setOfflineMode('closed')}>Cancel</Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {offlineMode === 'respond' && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <strong style={{ fontSize: 'var(--fs-sm)' }}>1. Paste the Offer code from the initiator device:</strong>
+              <textarea rows={3} value={offlineInput}
+                placeholder="Paste DER1:... offer code here"
+                onChange={(e) => setOfflineInput(e.target.value)}
+                style={{ width: '100%', fontFamily: 'var(--der-font-mono)', fontSize: 'var(--fs-xs)', marginTop: 6, padding: 8 }} />
+              <div style={{ marginTop: 6, display: 'flex', gap: 8 }}>
+                <Button small primary
+                  loading={offlineBusy}
+                  disabled={!mesh || !offlineInput.trim()}
+                  onClick={async () => {
+                    if (!mesh) return;
+                    setOfflineBusy(true);
+                    setActionError(null);
+                    try {
+                      const res = await mesh.acceptManualOffer(offlineInput);
+                      setOfflineAnswerCode(res.answerCode);
+                      setOfflineMsg('Answer code ready — share it back to the initiator device.');
+                    } catch (ex) {
+                      setActionError(ex instanceof Error ? ex.message : 'Invalid offer code');
+                    } finally {
+                      setOfflineBusy(false);
+                    }
+                  }}>
+                  Generate answer code
+                </Button>
+                <Button small secondary onClick={() => setOfflineMode('closed')}>Cancel</Button>
+              </div>
+            </div>
+            {offlineAnswerCode && (
+              <div>
+                <strong style={{ fontSize: 'var(--fs-sm)' }}>2. Send this Answer code back to the initiator device:</strong>
+                <textarea readOnly rows={3} value={offlineAnswerCode}
+                  style={{ width: '100%', fontFamily: 'var(--der-font-mono)', fontSize: 'var(--fs-xs)', marginTop: 6, padding: 8 }} />
+                <Button small secondary
+                  onClick={() => { navigator.clipboard?.writeText(offlineAnswerCode).catch(() => undefined); }}>
+                  Copy answer code
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {offlineMsg && (
+          <p style={{ marginTop: 10, fontSize: 'var(--fs-sm)', color: 'var(--der-success-ink)' }}>{offlineMsg}</p>
+        )}
+      </Card>
 
       <Card>
         <div className="der-peer-list-header">

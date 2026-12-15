@@ -1,8 +1,12 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from './AuthContext';
 import { EdgeApiError, type SignInResponse } from '../api/edgeApi';
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 function Probe(): JSX.Element {
   const { state, signIn, signOut, refresh } = useAuth();
@@ -20,7 +24,7 @@ function Probe(): JSX.Element {
 }
 
 const user = (name = 'alice'): SignInResponse => ({
-  userId: 'u', username: name, displayName: 'Alice', roles: ['OPERATOR'], expiresAt: '2026-10-22',
+  userId: 'u', username: name, displayName: 'Alice', roles: ['OPERATOR'], expiresAt: '2099-10-22T00:00:00Z',
 });
 
 describe('AuthContext', () => {
@@ -53,6 +57,18 @@ describe('AuthContext', () => {
     };
     render(<AuthProvider api={api}><Probe /></AuthProvider>);
     await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('EDGE_DOWN'));
+  });
+
+  it('resumes cached non-expired session offline when EDGE_UNREACHABLE', async () => {
+    localStorage.setItem('der.client.cachedSession.v1', JSON.stringify(user('offline-alice')));
+    const api = {
+      session: vi.fn().mockRejectedValue(new EdgeApiError(503, 'EDGE_UNREACHABLE', 'down')),
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    };
+    render(<AuthProvider api={api}><Probe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('AUTHENTICATED'));
+    expect(screen.getByTestId('username').textContent).toBe('offline-alice');
   });
 
   it('signIn switches state to AUTHENTICATED', async () => {

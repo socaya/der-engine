@@ -1,6 +1,7 @@
-import type { DerPeerProtocol} from './derPeerProtocol';
+import type { DerPeerProtocol } from './derPeerProtocol';
 import { DppError } from './derPeerProtocol';
 import type { PeerConnectionManager } from './peerConnection';
+import { readMetadataFromVault, saveMetadataBatchToVault } from '../offline/vault';
 
 /**
  * P2P metadata catalog replication migrated to DPP/1 (ADR-0038).
@@ -67,11 +68,24 @@ export class MetadataSyncReplicator {
       throw new Error(
         `cannot sync — channel status ${session?.status ?? 'none'}`);
     }
-    const local = await fetchCurrentSnapshot();
+    let local = await fetchCurrentSnapshot().catch(() => null);
+    let fromVault = false;
+    let vaultStore = null as Awaited<ReturnType<typeof readMetadataFromVault>>;
+    if (!local) {
+      vaultStore = await readMetadataFromVault();
+      if (vaultStore) {
+        fromVault = true;
+        local = {
+          snapshotId: vaultStore.snapshotId,
+          fingerprint: vaultStore.fingerprint,
+          importedAt: vaultStore.updatedAt,
+        };
+      }
+    }
     if (!local) {
       return {
         status: 'failed', resources: 0, items: 0,
-        error: 'no local metadata snapshot — run central sync first',
+        error: 'no local metadata snapshot or DER vault — run central sync or pair with a peer first',
       };
     }
     if (this.offered.has(local.fingerprint)) {
@@ -86,8 +100,14 @@ export class MetadataSyncReplicator {
     let items = 0;
     try {
       for (const resource of SYNCED_RESOURCES) {
-        const all = await fetchResourceItems(resource);
+        const all = fromVault
+          ? (vaultStore?.resources[resource] ?? [])
+          : await fetchResourceItems(resource);
         if (all.length === 0) continue;
+        if (!fromVault) {
+          // Keep the sender's own DER Vault warm so it can re-share offline later.
+          await saveMetadataBatchToVault(local.snapshotId, [{ resource, items: all }]);
+        }
         resources += 1;
         for (let i = 0; i < all.length; i += BATCH_SIZE) {
           const chunk = all.slice(i, i + BATCH_SIZE);
@@ -121,20 +141,39 @@ export class MetadataSyncReplicator {
 
   private async applyBatch(raw: unknown): Promise<void> {
     const sourceDevice = this.mgr.session()?.remoteDevice ?? 'unknown';
-    const resp = await fetch('/edge-api/v1/metadata/p2p/apply', {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
-        'X-DER-On-Behalf-Of': sourceDevice,
-      },
-      body: JSON.stringify(raw),
-    });
-    if (!resp.ok) {
+    const parsed = raw as {
+      snapshotId?: number;
+      batch?: Array<{ resource: string; items: CatalogItemLite[] }>;
+    } | null;
+
+    // Always persist received P2P metadata inside the DER Vault (`der-metadata.dervault`)
+    // so the device works and can re-share metadata even when DER Server is OFF.
+    if (parsed && Array.isArray(parsed.batch)) {
+      await saveMetadataBatchToVault(parsed.snapshotId ?? 0, parsed.batch);
+    }
+
+    try {
+      const resp = await fetch('/edge-api/v1/metadata/p2p/apply', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
+          'X-DER-On-Behalf-Of': sourceDevice,
+        },
+        body: JSON.stringify(raw),
+      });
+      if (resp.ok) return;
+      if (resp.status >= 502 && resp.status <= 504) {
+        // DER Server unavailable — metadata is already safely stored in DER Vault.
+        return;
+      }
       throw new DppError('METADATA_APPLY_FAILED',
         `/metadata/p2p/apply -> HTTP ${resp.status}`);
+    } catch (ex) {
+      if (ex instanceof DppError) throw ex;
+      // Network error (DER Server OFF) — metadata is already safely stored in DER Vault.
     }
   }
 }

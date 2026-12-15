@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { count as queueCount } from '../offline/queue';
+import { getVaultStatus, type VaultStatus } from '../offline/vault';
 import { prefetchStatus } from './prefetch';
 import { storageStatus, type StorageStatus } from './storage';
 
@@ -25,6 +26,7 @@ export interface ContinuitySnapshot {
   readonly lastServerOkAt: string | null;
   readonly queued: number;
   readonly storage: StorageStatus;
+  readonly vault: VaultStatus;
   readonly dbeShellCacheEntries: number;
   readonly dbeApiMirrorEntries: number;
   readonly prefetchLastRunAt: string | null;
@@ -81,8 +83,9 @@ export function useContinuity(): ContinuitySnapshot | null {
 /** One-shot collector — used by the hook and by tests. Keep in sync
  *  with the fields in {@link ContinuitySnapshot}. */
 export async function collectContinuity(): Promise<ContinuitySnapshot> {
-  const [storage, queued, cacheStats] = await Promise.all([
+  const [storage, vault, queued, cacheStats] = await Promise.all([
     storageStatus(),
+    getVaultStatus(),
     safeQueueCount(),
     collectCacheStats(),
   ]);
@@ -93,7 +96,7 @@ export async function collectContinuity(): Promise<ContinuitySnapshot> {
   const prefetch = prefetchStatus();
   const level = computeLevel({
     serverReachable,
-    storagePersistent: storage.persistent,
+    storagePersistent: storage.persistent || vault.linked,
     queued,
     shellCached: cacheStats.shellEntries > 0,
     mirrorCached: cacheStats.apiMirrorEntries > 0,
@@ -104,6 +107,7 @@ export async function collectContinuity(): Promise<ContinuitySnapshot> {
     lastServerOkAt: cachedLastOkAt,
     queued,
     storage,
+    vault,
     dbeShellCacheEntries: cacheStats.shellEntries,
     dbeApiMirrorEntries: cacheStats.apiMirrorEntries,
     prefetchLastRunAt: prefetch.lastRunAt,
@@ -116,7 +120,8 @@ async function safeQueueCount(): Promise<number> {
   try {
     return (await queueCount('aggregate'))
       + (await queueCount('event'))
-      + (await queueCount('tracker'));
+      + (await queueCount('tracker'))
+      + (await queueCount('peer-handoff'));
   } catch {
     return 0;
   }

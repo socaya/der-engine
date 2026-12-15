@@ -111,21 +111,49 @@ export class JournalReplicator {
     }
     this.seen.add(dedupKey);
 
-    const resp = await fetch(entry.url, {
-      method: entry.method,
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
-        'X-DER-On-Behalf-Of': sourceDevice,
-      },
-      body: JSON.stringify(entry.body),
-    });
-    if (!resp.ok) {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
+      'X-DER-On-Behalf-Of': sourceDevice,
+    };
+    try {
+      const resp = await fetch(entry.url, {
+        method: entry.method,
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(entry.body),
+      });
+      if (resp.ok) {
+        return;
+      }
+      if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+        const { enqueue } = await import('../offline/queue');
+        await enqueue({
+          kind: 'peer-handoff',
+          url: entry.url,
+          method: entry.method,
+          headers,
+          sourceDevice,
+          body: entry.body,
+        });
+        return;
+      }
       this.seen.delete(dedupKey);
       throw new DppError('ON_BEHALF_SUBMIT_FAILED',
         `${entry.method} ${entry.url} -> HTTP ${resp.status}`);
+    } catch (err) {
+      if (err instanceof DppError) throw err;
+      // DER Server unreachable — buffer peer write locally for post-recovery replay.
+      const { enqueue } = await import('../offline/queue');
+      await enqueue({
+        kind: 'peer-handoff',
+        url: entry.url,
+        method: entry.method,
+        headers,
+        sourceDevice,
+        body: entry.body,
+      });
     }
   }
 

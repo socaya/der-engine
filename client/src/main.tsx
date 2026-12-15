@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { DataProvider } from '@dhis2/app-runtime';
 import App from './App';
 import { installSdkRuntime } from './apps/sdk-runtime';
+import { installDerStorageApi } from './storage';
 import { startContributionSubscriber } from './p2p';
 import { requestPersistentStorage } from './dbe/storage';
 import { startPrefetchLoop } from './dbe/prefetch';
@@ -26,10 +27,10 @@ import './styles.css';
  * so the DER_SESSION cookie flows through without extra wiring.
  */
 
-// C-UI-5c — register the SDK runtime on globalThis before any
-// DER-dispatched app bundle can `import '@der/app-sdk'`. Must
-// happen before React renders so the bridge resolves on first
-// use.
+// C-UI-5c — register the DER Storage Module API and SDK runtime
+// on globalThis before any DER-dispatched app bundle can
+// `import '@der/app-sdk'`.
+installDerStorageApi();
 installSdkRuntime();
 
 // DPP.4 — long-lived SSE subscriber that converts server-side

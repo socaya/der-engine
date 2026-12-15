@@ -87,7 +87,7 @@ export function EventNew({ api = edgeApi, submit }: EventNewProps = {}): JSX.Ele
       <label className="der-field"><span>Data element UID (optional)</span><input data-test="event-new-de" value={dataElement} onChange={(e) => { setDataElement(e.target.value) }} /></label>
       {deHidden ? (
         <p className="der-field" data-test="event-new-de-hidden"
-            style={{ color: '#5a6a85' }}>
+            style={{ color: 'var(--der-ink-500)' }}>
           Field &apos;{dataElement}&apos; hidden by program rule — value won&apos;t be submitted.
         </p>
       ) : (
@@ -98,7 +98,7 @@ export function EventNew({ api = edgeApi, submit }: EventNewProps = {}): JSX.Ele
                     ? { background: 'rgba(91,192,222,0.08)' } : undefined}
                   onChange={(e) => { setValue(e.target.value) }} />
           {deAssigned != null && value === '' && (
-            <span data-test="event-new-value-hint" style={{ fontSize: 11, color: '#2a7998' }}>
+            <span data-test="event-new-value-hint" style={{ fontSize: 'var(--fs-xs)', color: 'var(--der-accent)' }}>
               suggested by rule
             </span>
           )}

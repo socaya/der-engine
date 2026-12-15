@@ -1,44 +1,52 @@
-import { markAttempt, peekOldest, remove } from './queue';
+import { listPendingForReplay, markAttempt, markQuarantined, remove } from './queue';
 
 /**
- * Drain-all of the offline queue in FIFO order.
- *
- * Call this when the browser transitions back online, or when the
- * user hits a "retry queued submissions" button. For each entry:
- *
- *   - replay the exact POST/PUT the operator originally issued
- *     (the body + URL are preserved verbatim in the queue row);
- *   - on 2xx, remove the entry;
- *   - on 4xx/5xx or network failure, bump its attempt counter and
- *     leave it in the queue so the next drain retries it.
- *
- * Returns the number of entries successfully drained. Callers may
- * use this for a simple toast ("N offline entries synced"). The
- * loop is bounded by {@link maxEntries} to keep a very large queue
- * from blocking the UI forever on one tick.
+ * Drain-all of the offline queue in FIFO order with Proposal §3.3 idempotency
+ * headers (`X-DER-Operation-Id`, `X-DER-Base-Revision`, `X-DER-Metadata-Snapshot`)
+ * and non-blocking 4xx quarantine (so one rejected submission never head-of-line
+ * blocks valid queued captures behind it).
  */
 export async function drainOfflineQueue(
   { maxEntries = 100, fetchImpl = fetch }:
   { maxEntries?: number; fetchImpl?: typeof fetch } = {},
 ): Promise<number> {
   let drained = 0;
-  for (let i = 0; i < maxEntries; i++) {
-    const entry = await peekOldest();
-    if (!entry) break;
+  const pending = await listPendingForReplay();
+  const batch = pending.slice(0, maxEntries);
+  for (const entry of batch) {
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(entry.headers ?? {}),
+      };
+      if (entry.operationId && !headers['X-DER-Operation-Id']) {
+        headers['X-DER-Operation-Id'] = entry.operationId;
+      }
+      if (entry.sourceDevice && !headers['X-DER-Device-Id']) {
+        headers['X-DER-Device-Id'] = entry.sourceDevice;
+      }
+      if (entry.baseRevision !== undefined && !headers['X-DER-Base-Revision']) {
+        headers['X-DER-Base-Revision'] = String(entry.baseRevision);
+      }
+      if (entry.metadataVersion && !headers['X-DER-Metadata-Snapshot']) {
+        headers['X-DER-Metadata-Snapshot'] = entry.metadataVersion;
+      }
       const resp = await fetchImpl(entry.url, {
         method: entry.method,
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json',
-                   Accept: 'application/json' },
+        headers,
         body: JSON.stringify(entry.body),
       });
       if (resp.ok) {
         await remove(entry.id);
         drained++;
+      } else if (resp.status >= 400 && resp.status < 500 && resp.status !== 401 && resp.status !== 408 && resp.status !== 429) {
+        // Non-retryable 4xx (validation/conflict): quarantine so entries behind it keep draining.
+        await markQuarantined(entry.id, `HTTP ${resp.status}`);
       } else {
         await markAttempt(entry.id, `HTTP ${resp.status}`);
-        break; // don't hammer on the same failure
+        break; // 5xx / 401 / 429 — stop draining until edge/session recovers
       }
     } catch (err) {
       await markAttempt(entry.id,

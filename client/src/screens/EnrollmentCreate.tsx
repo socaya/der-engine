@@ -138,7 +138,7 @@ export function EnrollmentCreate({ submit }: EnrollmentCreateProps = {}): JSX.El
                                                 [uid]: e.target.value })} />
                 {autoFilled && (
                   <span data-test={`enroll-attr-hint-${uid}`}
-                         style={{ fontSize: 11, color: '#2a7998' }}>
+                         style={{ fontSize: 'var(--fs-xs)', color: 'var(--der-accent)' }}>
                     suggested by rule
                   </span>
                 )}

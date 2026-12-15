@@ -30,10 +30,10 @@
  * does NOT replay POSTs so retries have a single source of truth.
  */
 
-const SW_VERSION = 'der-sw-v3';
+const SW_VERSION = 'der-sw-v7';
 const SHELL_CACHE = `${SW_VERSION}-shell`;
 const DHIS2_APP_CACHE = `${SW_VERSION}-dhis2-apps`;
-const DHIS2_APP_CACHE_MAX_ENTRIES = 300;
+const DHIS2_APP_CACHE_MAX_ENTRIES = 1500;
 
 // DBE.2a — IndexedDB mirror for /api/** GET responses.
 const DBE_DB_NAME = 'der-dbe-v1';
@@ -51,12 +51,38 @@ const SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
   '/pwa/icon.svg',
+  '/vendor/der-app-sdk.js',
+  '/vendor/react.js',
+  '/vendor/react-dom.js',
+  '/vendor/react-dom-client.js',
+  '/vendor/react-jsx-runtime.js',
+  '/vendor/react-router-dom.js',
 ];
+
+async function precacheShellAndAssets(cache) {
+  await cache.addAll(SHELL_URLS);
+  try {
+    const indexRes = await cache.match('/');
+    if (!indexRes) return;
+    const html = await indexRes.clone().text();
+    const assetUrls = new Set();
+    const re = /(?:src|href)=["'](\/assets\/[^"']+)["']/g;
+    let m;
+    while ((m = re.exec(html)) !== null) {
+      assetUrls.add(m[1]);
+    }
+    if (assetUrls.size > 0) {
+      await cache.addAll(Array.from(assetUrls));
+    }
+  } catch {
+    // Non-fatal: static assets will still cache on next fetch.
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_URLS))
+      .then((cache) => precacheShellAndAssets(cache))
       .then(() => self.skipWaiting()),
   );
 });
@@ -97,11 +123,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // ─── /edge-api traffic → network (today) ──────────────────────
-  // A future DBE batch may intercept selective /edge-api reads
-  // (e.g. GET /edge-api/v1/apps/installed for launcher). Today the
-  // offline queue handles write buffering; reads need the server.
+  // ─── /edge-api traffic ────────────────────────────────────────
+  // Cache read-only workflow, capture, tracker, completion, and app catalogue
+  // GETs through DBE so clients can view and continue Aggregate, Event, and
+  // Tracker workflows during DER Server loss. SSE streams stay network-only.
   if (url.pathname.startsWith('/edge-api/')) {
+    const isSse = url.pathname.endsWith('/events')
+      && !url.pathname.includes('/capture/')
+      && !url.pathname.includes('/tracker/');
+    const isStream = url.pathname.includes('/stream');
+    const isCacheableEdge = !isSse && !isStream && (
+      url.pathname.startsWith('/edge-api/v1/workflows')
+      || url.pathname.startsWith('/edge-api/v1/capture/')
+      || url.pathname.startsWith('/edge-api/v1/tracked-entities')
+      || url.pathname.startsWith('/edge-api/v1/aggregate/completion')
+      || url.pathname === '/edge-api/v1/apps'
+      || url.pathname === '/edge-api/v1/apps/installed'
+      || url.pathname === '/edge-api/v1/system/orgunit-binding'
+      || url.pathname === '/edge-api/v1/system/device-approval-mode'
+      || url.pathname === '/edge-api/v1/apps/signing-key'
+    );
+    if (isCacheableEdge) {
+      event.respondWith(serveApi(event, request, url));
+    }
     return;
   }
 
@@ -135,13 +179,17 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
-      const cached = await cache.match(request);
+      const cached = (await cache.match(request)) ?? (await cache.match(url.pathname));
       if (cached) return cached;
-      const network = await fetch(request);
-      if (network.ok && network.type === 'basic') {
-        cache.put(request, network.clone());
+      try {
+        const network = await fetch(request);
+        if (network.ok && (network.type === 'basic' || network.type === 'cors')) {
+          cache.put(url.pathname, network.clone());
+        }
+        return network;
+      } catch {
+        return new Response('', { status: 503, statusText: 'DER Offline Asset Miss' });
       }
-      return network;
     })(),
   );
 });
@@ -168,6 +216,23 @@ async function serveDhis2App(event, request) {
     }
     return network;
   } catch {
+    if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
+      return new Response(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>App unavailable offline</title>'
+        + '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#f4f6f8;color:#212934;margin:0;padding:32px}'
+        + '.card{max-width:520px;margin:24px auto;background:#fff;border:1px solid #d7dde5;border-radius:4px;padding:20px 24px}'
+        + 'h2{margin:0 0 8px;font-size:17px}p{margin:0 0 10px;font-size:13px;line-height:1.5;color:#4a5768}</style></head>'
+        + '<body><div class="card"><h2>App not cached for offline use yet</h2>'
+        + '<p>DER Server is currently unreachable, and this DHIS2 web app has not been opened on this device while online yet.</p>'
+        + '<p>Open this app once when DER Server reconnects to cache its bundle for offline use. DER native apps (Capture, Data Entry, Workflows) pre-install automatically into DER Storage Vault.</p>'
+        + '</div></body></html>',
+        {
+          status: 503,
+          statusText: 'DER Offline',
+          headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-DER-Offline-App': '1' },
+        },
+      );
+    }
     return new Response(
       'DHIS2 app bundle not cached and DER server unreachable',
       { status: 503, statusText: 'DER Offline' });

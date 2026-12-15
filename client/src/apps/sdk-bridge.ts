@@ -23,6 +23,10 @@ interface SdkRuntime {
   readonly useOnlineStatus: UnknownFn;
   readonly useDevice: UnknownFn;
   readonly useDerApi: UnknownFn;
+  readonly useVault: UnknownFn;
+  readonly useStorage: UnknownFn;
+  readonly derVault: unknown;
+  readonly derStorage: unknown;
   readonly ScreenCard: UnknownFn;
   readonly StatusPill: UnknownFn;
 }
@@ -43,5 +47,7 @@ export const useOrgUnitBinding = ((...a: unknown[]) => runtime().useOrgUnitBindi
 export const useOnlineStatus = ((...a: unknown[]) => runtime().useOnlineStatus(...a));
 export const useDevice = ((...a: unknown[]) => runtime().useDevice(...a));
 export const useDerApi = ((...a: unknown[]) => runtime().useDerApi(...a));
+export const useVault = ((...a: unknown[]) => runtime().useVault(...a));
+export const useStorage = ((...a: unknown[]) => runtime().useStorage(...a));
 export const ScreenCard = ((...a: unknown[]) => runtime().ScreenCard(...a));
 export const StatusPill = ((...a: unknown[]) => runtime().StatusPill(...a));

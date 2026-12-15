@@ -44,6 +44,15 @@ export function ContinuityCard(): JSX.Element | null {
         <dt>Queued submissions</dt>
         <dd>{snap.queued}</dd>
 
+        <dt>DER Storage Vault</dt>
+        <dd>
+          {snap.vault.linked
+            ? <Tag className="der-continuity-ok">OS Vault ({snap.vault.folderName})</Tag>
+            : snap.vault.opfsAvailable
+              ? <Tag className="der-continuity-warn">OPFS Vault</Tag>
+              : <Tag className="der-continuity-warn">Unconfigured</Tag>}
+        </dd>
+
         <dt>Persistent storage</dt>
         <dd>
           {persistTag}

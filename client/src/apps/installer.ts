@@ -3,6 +3,15 @@ import { fetchAppCatalogue, type CatalogueApp } from './catalogue';
 import * as signatures from './signatures';
 import { deviceApprovalMode } from '../api/edgeApi';
 import { getStoredDeviceStatus } from '../device/DeviceEnrollment';
+import {
+  __setVaultHandleForTests,
+  readAppBundleFromVault,
+  readDeviceFromVault,
+  readLatestAppBundleFromVault,
+  readSessionFromVault,
+  removeAppBundleFromVault,
+  saveAppBundleToVault,
+} from '../offline/vault';
 
 const DB_NAME = 'der-apps';
 const DB_VERSION = 1;
@@ -39,6 +48,7 @@ function db(): Promise<IDBPDatabase<InstalledAppSchema>> {
 
 /** Test-only: close + delete the IDB + forget the handle. */
 export async function __resetForTests(): Promise<void> {
+  __setVaultHandleForTests(null);
   if (dbPromise) {
     try {
       const d = await dbPromise;
@@ -99,7 +109,10 @@ async function isEligibleToRunApps(): Promise<boolean> {
   if (await isAdminSession()) {
     return true;
   }
-  return getStoredDeviceStatus() === 'APPROVED';
+  const stored = getStoredDeviceStatus();
+  if (stored === 'APPROVED') return true;
+  const vaulted = await readDeviceFromVault().catch(() => null);
+  return vaulted?.status === 'APPROVED';
 }
 
 /**
@@ -108,9 +121,8 @@ async function isEligibleToRunApps(): Promise<boolean> {
  * bypass in {@code DeviceApprovalInterceptor#isAuthenticatedAdmin()} —
  * admins operate from the admin UI and routinely need to inspect
  * installed apps on an un-enrolled device (NFR-05 audit still records
- * the serve via DER_APP_OPENED). Any probe failure falls through to
- * the stricter check below so an offline session doesn't silently
- * grant access.
+ * the serve via DER_APP_OPENED). When DER Server is offline, falls back
+ * to the verified session persisted in DER Storage Vault.
  */
 async function isAdminSession(): Promise<boolean> {
   try {
@@ -121,7 +133,8 @@ async function isAdminSession(): Promise<boolean> {
     const roles = (body?.roles ?? []) as string[];
     return Array.isArray(roles) && roles.includes('ADMIN');
   } catch {
-    return false;
+    const cached = await readSessionFromVault().catch(() => null);
+    return Array.isArray(cached?.roles) && cached.roles.includes('ADMIN');
   }
 }
 
@@ -150,6 +163,18 @@ export async function ensureInstalled(app: CatalogueApp): Promise<string> {
   const cached = await d.get('installed',
     key(app.appId, app.version, app.bundleSha256));
   if (cached) return cached.bundleText;
+
+  // Vault fallback: if browser IDB was cleared (or fresh session with linked
+  // OS Vault Folder), restore the verified bundle directly from der-apps.dervault
+  // without needing DER Server online.
+  const vaulted = await readAppBundleFromVault(app.appId, app.version, app.bundleSha256)
+    .catch(() => null);
+  if (vaulted) {
+    try {
+      await d.put('installed', vaulted, key(app.appId, app.version, app.bundleSha256));
+    } catch { /* non-fatal */ }
+    return vaulted.bundleText;
+  }
 
   // Capture any pre-existing cached version for this app BEFORE
   // we evict it, so a SHA256_MISMATCH at fetch time can roll back
@@ -185,6 +210,10 @@ export async function ensureInstalled(app: CatalogueApp): Promise<string> {
         + 'to previously installed version', fetchErr);
       await reinstateFallback(d, app, fallback);
       return fallback.bundleText;
+    }
+    const vaultFallback = await readLatestAppBundleFromVault(app.appId).catch(() => null);
+    if (vaultFallback) {
+      return vaultFallback.bundleText;
     }
     throw err('FETCH_FAILED', `bundle fetch failed: ${String(fetchErr)}`);
   }
@@ -250,16 +279,17 @@ export async function ensureInstalled(app: CatalogueApp): Promise<string> {
   if (!ok) throw err('SIGNATURE_INVALID', 'bundle signature did not verify');
 
   const bundleText = new TextDecoder().decode(bundleBytes);
+  const record = {
+    appId: effectiveApp.appId,
+    appKey: effectiveApp.appKey,
+    version: effectiveApp.version,
+    bundleText,
+    sha256: sha,
+    signatureB64: effectiveApp.signatureB64,
+    installedAt: new Date().toISOString(),
+  };
   try {
-    await d.put('installed', {
-      appId: effectiveApp.appId,
-      appKey: effectiveApp.appKey,
-      version: effectiveApp.version,
-      bundleText,
-      sha256: sha,
-      signatureB64: effectiveApp.signatureB64,
-      installedAt: new Date().toISOString(),
-    }, key(effectiveApp.appId, effectiveApp.version,
+    await d.put('installed', record, key(effectiveApp.appId, effectiveApp.version,
       effectiveApp.bundleSha256));
   }
   /* v8 ignore start — IDB put only throws if the DB is being
@@ -271,6 +301,9 @@ export async function ensureInstalled(app: CatalogueApp): Promise<string> {
     throw err('IDB_FAILED', (e as Error).message);
   }
   /* v8 ignore stop */
+  // Best-effort mirror to DER Storage Vault (der-apps.dervault) so verified
+  // app bundles survive browser storage clears and launch when DER Server is OFF.
+  void saveAppBundleToVault(record).catch(() => undefined);
   return bundleText;
 }
 
@@ -304,4 +337,27 @@ export async function evictApp(appId: string, version?: string): Promise<void> {
   for (const k of keys) {
     if (k.startsWith(prefix)) await d.delete('installed', k);
   }
+  void removeAppBundleFromVault(appId, version).catch(() => undefined);
+}
+
+/**
+ * Proactively fetches, verifies, and caches all `DER_ESM` apps in the
+ * background while online so operators never hit an uncached app during
+ * a DER Server outage. Best-effort; individual failures are skipped.
+ */
+export async function preinstallDerApps(
+  apps: ReadonlyArray<CatalogueApp>,
+): Promise<{ installed: number; failed: number }> {
+  let installed = 0;
+  let failed = 0;
+  for (const app of apps) {
+    if (app.hostKind !== 'DER_ESM') continue;
+    try {
+      await ensureInstalled(app);
+      installed += 1;
+    } catch {
+      failed += 1;
+    }
+  }
+  return { installed, failed };
 }

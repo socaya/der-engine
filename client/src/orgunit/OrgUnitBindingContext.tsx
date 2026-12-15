@@ -10,6 +10,7 @@ import {
 import * as edgeApi from '../api/edgeApi';
 import type { OrgUnitBinding } from '../api/edgeApi';
 import { useAuth } from '../auth/AuthContext';
+import { vaultGet, vaultSet } from '../offline/vault';
 
 /**
  * ADR-0015 — device-client orgUnit binding.
@@ -56,8 +57,14 @@ export function OrgUnitBindingProvider(
   const load = useCallback(async () => {
     try {
       const binding = await api.getOrgUnitBinding();
+      await vaultSet('orgunit', 'binding', binding).catch(() => undefined);
       setState({ status: 'READY', binding });
     } catch (err) {
+      const cached = await vaultGet<OrgUnitBinding>('orgunit', 'binding').catch(() => null);
+      if (cached) {
+        setState({ status: 'READY', binding: cached });
+        return;
+      }
       setState({ status: 'ERROR',
         message: err instanceof Error ? err.message : String(err) });
     }

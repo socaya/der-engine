@@ -7,6 +7,7 @@ import { useAuth as useShellAuth } from '../auth/AuthContext';
 import { useOrgUnitBinding as useShellOrgUnit } from '../orgunit/OrgUnitBindingContext';
 import { useOnlineStatus as useShellOnline } from '../offline/useOnlineStatus';
 import { count as queueCount } from '../offline/queue';
+import { derStorage, derVault, type DerStorageApi, type DerVaultBrowserApi } from '../storage';
 import * as edgeApi from '../api/edgeApi';
 import { ScreenCard as ShellScreenCard, StatusPill as ShellStatusPill } from '../shell/ScreenCard';
 import { useEffect, useState } from 'react';
@@ -212,12 +213,24 @@ function useAppOrgUnit(): {
   };
 }
 
+function useAppVault(): DerVaultBrowserApi {
+  return derVault;
+}
+
+function useAppStorage(): DerStorageApi {
+  return derStorage;
+}
+
 export const sdkRuntime = {
   useAuth: useAppAuth,
   useOrgUnitBinding: useAppOrgUnit,
   useOnlineStatus: useAppOnline,
   useDevice: useAppDevice,
   useDerApi,
+  useVault: useAppVault,
+  useStorage: useAppStorage,
+  derVault,
+  derStorage,
   ScreenCard: ShellScreenCard,
   StatusPill: ShellStatusPill,
 } as const;

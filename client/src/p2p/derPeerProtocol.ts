@@ -1,5 +1,12 @@
 import type { PeerConnectionManager } from './peerConnection';
 import type { P2PMessage } from './types';
+import {
+  hasSeenPeerOperation,
+  loadPeerAttestation,
+  markPeerOperationSeen,
+  verifyPeerAttestationOffline,
+  type PeerAttestation,
+} from './peerAuth';
 
 /**
  * DPP/1 — DER Peer Protocol v1.
@@ -55,6 +62,8 @@ export interface DppCapabilities {
    *  HTTP broker is unreachable but a transitive path through the
    *  mesh exists. Empty when the sender has no peers. */
   readonly connectedPeers?: string[];
+  /** Proposal §2.3 / §3.3 — server-signed offline peer attestation. */
+  readonly attestation?: PeerAttestation | null;
 }
 
 export type DppHandler = (
@@ -361,6 +370,16 @@ export class DerPeerProtocol {
       this.sendNack(frame.seq, 'HELLO_MALFORMED', 'capabilities[] required');
       return;
     }
+    // Proposal §2.3 / §3.3 — when attestations are present, verify expiry & same facility OU.
+    const localAtt = this.local.attestation ?? loadPeerAttestation();
+    if (remote.attestation) {
+      const check = verifyPeerAttestationOffline(
+        remote.attestation, localAtt?.boundOrgUnitId);
+      if (!check.ok) {
+        this.sendNack(frame.seq, 'PEER_ATTESTATION_INVALID', check.reason);
+        return;
+      }
+    }
     // Compute intersection — both sides must list a resource for it
     // to be usable.
     const intersection = new Set<DppResource>();
@@ -387,6 +406,7 @@ export class DerPeerProtocol {
           deviceId: this.local.deviceId,
           capabilities: [...intersection],
           ownsSteps: this.local.ownsSteps,
+          attestation: localAtt ?? undefined,
         } satisfies DppCapabilities,
       } satisfies DppFrame,
     });
@@ -450,12 +470,17 @@ export class DerPeerProtocol {
       return;
     }
     const sourceDevice = this.mgr.session()?.remoteDevice ?? 'unknown';
+    const payloadOpId = (frame.payload && typeof frame.payload === 'object'
+      && typeof (frame.payload as Record<string, unknown>).operationId === 'string')
+      ? String((frame.payload as Record<string, unknown>).operationId)
+      : null;
     const dedupKey = `${sourceDevice}:${frame.resource}:${frame.seq}`;
-    if (this.seen.has(dedupKey)) {
+    if (this.seen.has(dedupKey) || (payloadOpId && hasSeenPeerOperation(payloadOpId))) {
       this.sendAck(frame.seq);
       return;
     }
     this.seen.add(dedupKey);
+    if (payloadOpId) markPeerOperationSeen(payloadOpId);
 
     const handler = this.handlers.get(`${frame.resource}.${frame.action}`);
     if (!handler) {

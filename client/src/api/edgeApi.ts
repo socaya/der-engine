@@ -328,11 +328,31 @@ export function getCompletion(
   return request('GET', `/edge-api/v1/aggregate/completion?${q.toString()}`);
 }
 
-export function markCompletion(body: {
+export async function markCompletion(body: {
   dataSet: string; orgUnit: string; period: string;
   attributeOptionCombo?: string; completed: boolean;
 }): Promise<CompletionRecord> {
-  return request('POST', '/edge-api/v1/aggregate/completion', body);
+  try {
+    return await request('POST', '/edge-api/v1/aggregate/completion', body);
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      await enqueue({
+        kind: 'aggregate',
+        url: '/edge-api/v1/aggregate/completion',
+        body,
+      });
+      return {
+        dataSet: body.dataSet,
+        orgUnit: body.orgUnit,
+        period: body.period,
+        attributeOptionCombo: body.attributeOptionCombo ?? null,
+        completed: body.completed,
+        completedAt: new Date().toISOString(),
+      };
+    }
+    throw err;
+  }
 }
 
 /** ADR-0015 — the single orgUnit the edge is bound to. The device
@@ -713,16 +733,14 @@ export async function submitTrackerEvent(
 ): Promise<unknown> {
   const occurredDate = (body.occurredAt ?? body.eventDate ?? '')
     .slice(0, 10);
-  // Convert the array-of-pairs dataValues the Capture editor
-  // produces into the Map<String, Object> shape the edge endpoint
-  // expects.
   const values: Record<string, string> = {};
   for (const dv of body.dataValues ?? []) {
     if (dv.dataElement) values[dv.dataElement] = dv.value;
   }
+  const eventUid = body.event && body.event.length === 11
+    ? body.event : generateDhis2EventUid();
   const payload = {
-    eventUid: body.event && body.event.length === 11
-      ? body.event : generateDhis2EventUid(),
+    eventUid,
     enrollmentUid: body.enrollment,
     programUid: body.program,
     programStageUid: body.programStage,
@@ -731,22 +749,25 @@ export async function submitTrackerEvent(
     occurredDate,
     dataValues: values,
   };
-  const r = await fetch('/edge-api/v1/tracker/events', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json',
-      Accept: 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!r.ok) {
-    let message = `HTTP ${r.status}`;
-    try {
-      const err = await r.json() as { message?: string };
-      if (err.message) message = err.message;
-    } catch { /* keep default */ }
-    throw new Error(message);
+  try {
+    return await request('POST', '/edge-api/v1/tracker/events', payload);
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      const queueId = await enqueue({
+        kind: body.enrollment ? 'tracker' : 'event',
+        url: '/edge-api/v1/tracker/events',
+        body: payload,
+      });
+      return {
+        ...payload,
+        event: eventUid,
+        status: 'OFFLINE_QUEUED',
+        offlineQueueId: queueId,
+      };
+    }
+    throw err;
   }
-  return r.json();
 }
 
 /** 11-char DHIS2 UID — same shape generateDhis2Uid uses in the
@@ -924,45 +945,63 @@ function generateNoteUid(): string {
  *  existing row instead of creating a new TEI. No enrolment
  *  flows — this is strictly an attribute update for the profile-
  *  edit flow on the tracker detail page. */
-export function updateTeiAttributes(input: {
+export async function updateTeiAttributes(input: {
   readonly teiUid: string;
   readonly trackedEntityType: string;
   readonly orgUnit: string;
   readonly attributes: Readonly<Record<string, string>>;
 }): Promise<unknown> {
-  return request('POST', '/edge-api/v1/tracked-entities', {
+  const payload = {
     teiUid: input.teiUid,
     trackedEntityType: input.trackedEntityType,
     orgUnit: input.orgUnit,
     attributes: input.attributes,
-  });
+  };
+  try {
+    return await request('POST', '/edge-api/v1/tracked-entities', payload);
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      const queueId = await enqueue({
+        kind: 'tracker',
+        url: '/edge-api/v1/tracked-entities',
+        body: payload,
+      });
+      return { ...payload, status: 'OFFLINE_QUEUED', offlineQueueId: queueId };
+    }
+    throw err;
+  }
 }
 
-export function enrolTei(input: TrackerEnrolInput): Promise<unknown> {
-  // Attributes are keyed by TEA UID → value on the DER native
-  // endpoint, not the DHIS2 { attribute, value }[] array.
+export async function enrolTei(input: TrackerEnrolInput): Promise<unknown> {
   const attributes: Record<string, string> = {};
   for (const a of input.attributes) attributes[a.attribute] = a.value;
+  const teiUid = generateDhis2EventUid();
   const body = {
+    teiUid,
     trackedEntityType: input.trackedEntityType,
     orgUnit: input.orgUnit,
     attributes,
-    // enrolledAt + program flow through as a queued enrolment so
-    // the journal drain can submit both artefacts in dependency
-    // order (§ED-002 — stable local identity + dependency-aware
-    // central sync).
     enrolledAt: input.enrolledAt
       ?? new Date().toISOString().slice(0, 10),
     program: input.program,
   };
-  return request('POST', '/edge-api/v1/tracked-entities', body);
+  try {
+    return await request('POST', '/edge-api/v1/tracked-entities', body);
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      const queueId = await enqueue({
+        kind: 'tracker',
+        url: '/edge-api/v1/tracked-entities',
+        body,
+      });
+      return { ...body, trackedEntity: teiUid, status: 'OFFLINE_QUEUED', offlineQueueId: queueId };
+    }
+    throw err;
+  }
 }
 
-/** TR-013 — create an enrollment for an existing tracked entity.
- *  Posts to the DER-native {@code /edge-api/v1/tracker/enrollments}
- *  endpoint. The caller supplies the enrollment UID (generated
- *  client-side so the same ID is used in the queued central
- *  submission + optimistic UI). */
 export interface TrackerEnrollmentInput {
   readonly enrollmentUid: string;
   readonly teiUid: string;
@@ -973,13 +1012,34 @@ export interface TrackerEnrollmentInput {
   readonly status?: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 }
 
-export function createEnrollment(
+export async function createEnrollment(
   input: TrackerEnrollmentInput,
 ): Promise<{ enrollmentUid: string; teiUid: string;
     programUid: string; orgUnitUid: string;
     status: string; enrollmentDate: string;
     incidentDate: string | null }> {
-  return request('POST', '/edge-api/v1/tracker/enrollments', input);
+  try {
+    return await request('POST', '/edge-api/v1/tracker/enrollments', input);
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      await enqueue({
+        kind: 'tracker',
+        url: '/edge-api/v1/tracker/enrollments',
+        body: input,
+      });
+      return {
+        enrollmentUid: input.enrollmentUid,
+        teiUid: input.teiUid,
+        programUid: input.programUid,
+        orgUnitUid: input.orgUnitUid,
+        status: 'OFFLINE_QUEUED',
+        enrollmentDate: input.enrollmentDate,
+        incidentDate: input.incidentDate ?? null,
+      };
+    }
+    throw err;
+  }
 }
 
 export function deleteEnrollment(enrollmentUid: string):
@@ -1262,10 +1322,31 @@ export function listCaptureRuns(opts: {
     `/edge-api/v1/capture/runs?${q.toString()}`);
 }
 
-export function startCaptureRun(workflowId: string, businessKey: string):
+export async function startCaptureRun(workflowId: string, businessKey: string):
     Promise<CaptureRunSummary> {
-  return captureRequest('POST', '/edge-api/v1/capture/runs',
-    { workflowId, businessKey });
+  try {
+    return await captureRequest('POST', '/edge-api/v1/capture/runs',
+      { workflowId, businessKey });
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      await enqueue({
+        kind: 'tracker',
+        url: '/edge-api/v1/capture/runs',
+        body: { workflowId, businessKey },
+      });
+      const localRunId = `offline-${generateDhis2EventUid()}`;
+      return {
+        runId: localRunId,
+        workflowId,
+        businessKey,
+        state: 'IN_PROGRESS',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      } as unknown as CaptureRunSummary;
+    }
+    throw err;
+  }
 }
 
 export function getCaptureRun(runId: string): Promise<CaptureRunSummary> {
@@ -1283,9 +1364,25 @@ export function getCaptureRunData(runId: string): Promise<CaptureFormDataPrefill
     `/edge-api/v1/capture/runs/${encodeURIComponent(runId)}/data`);
 }
 
-export function advanceCaptureRun(runId: string): Promise<CaptureAdvanceResponse> {
-  return captureRequest('POST',
-    `/edge-api/v1/capture/runs/${encodeURIComponent(runId)}/advance`);
+export async function advanceCaptureRun(runId: string): Promise<CaptureAdvanceResponse> {
+  try {
+    return await captureRequest('POST',
+      `/edge-api/v1/capture/runs/${encodeURIComponent(runId)}/advance`);
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      await enqueue({
+        kind: 'tracker',
+        url: `/edge-api/v1/capture/runs/${encodeURIComponent(runId)}/advance`,
+        body: {},
+      });
+      return {
+        runId,
+        state: 'OFFLINE_QUEUED',
+      } as unknown as CaptureAdvanceResponse;
+    }
+    throw err;
+  }
 }
 
 /* ───── free-standing aggregate (D-CAP-4) ────────────────────────── */

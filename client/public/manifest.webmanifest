@@ -16,5 +16,13 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
+  ],
+  "file_handlers": [
+    {
+      "action": "/offline-queue",
+      "accept": {
+        "application/vnd.der.vault": [".dervault"]
+      }
+    }
   ]
 }

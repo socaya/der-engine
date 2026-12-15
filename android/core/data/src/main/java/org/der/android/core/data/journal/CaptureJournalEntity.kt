@@ -23,6 +23,12 @@ data class CaptureJournalEntity(
     val lastError: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val sentAt: Long? = null,
+    /** Proposal §2.5 / §3.3 — stable idempotency UUID & operator/device provenance. */
+    val operationId: String = java.util.UUID.randomUUID().toString(),
+    val userId: String? = null,
+    val deviceId: String? = null,
+    val baseRevision: Int? = null,
+    val metadataVersion: String? = null,
 ) {
     companion object {
         const val STATUS_PENDING = "PENDING"

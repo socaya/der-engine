@@ -1,4 +1,5 @@
 import * as edgeApi from '../api/edgeApi';
+import { readDeviceFromVault, saveDeviceToVault } from '../offline/vault';
 
 /**
  * Client-side device identity (ADR-0019). The installation UUID is
@@ -55,7 +56,13 @@ function fallbackUuid(): string {
 export async function enrolOrRefresh(
   api: Pick<typeof edgeApi, 'enrollDevice'> = edgeApi,
 ): Promise<DeviceState> {
-  const deviceId = readOrGenerateDeviceId();
+  const vaultDevice = await readDeviceFromVault().catch(() => null);
+  const deviceId = vaultDevice?.deviceId ?? readOrGenerateDeviceId();
+  try {
+    window.localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  } catch {
+    // ignore storage failures
+  }
   const device = await api.enrollDevice(deviceId, window.navigator.userAgent);
   try {
     if (device.enrolmentToken) {
@@ -65,6 +72,7 @@ export async function enrolOrRefresh(
   } catch {
     // ignore storage failures
   }
+  void saveDeviceToVault({ deviceId: device.deviceId, status: device.status }).catch(() => undefined);
   return { deviceId: device.deviceId, status: device.status };
 }
 

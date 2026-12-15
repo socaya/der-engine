@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { vaultGet, vaultSet } from '../offline/vault';
 
 /** DER-APPS-DHIS2-001 FR-APP-001 — which host mounts this app. */
 export type HostKind = 'DER_ESM' | 'DHIS2_IFRAME';
@@ -120,6 +121,9 @@ function parseTrustLevel(raw: unknown): TrustLevel {
  * bundle installer can revalidate metadata after an administrator
  * replaces an app without changing its version.
  */
+const CATALOGUE_VAULT_NS = 'apps';
+const CATALOGUE_VAULT_KEY = 'catalogue';
+
 export async function fetchAppCatalogue(): Promise<CatalogueApp[]> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const device = readDeviceHeader();
@@ -127,27 +131,43 @@ export async function fetchAppCatalogue(): Promise<CatalogueApp[]> {
   const init: RequestInit = {
     credentials: 'include', cache: 'no-store', headers,
   };
-  const [signedRaw, dhis2Raw] = await Promise.all([
-    fetchJson('/edge-api/v1/apps', init),
-    fetchJson('/edge-api/v1/apps/installed', init),
+  const [signedRes, dhis2Res] = await Promise.all([
+    fetchJsonWithStatus('/edge-api/v1/apps', init),
+    fetchJsonWithStatus('/edge-api/v1/apps/installed', init),
   ]);
-  const signed = sanitize(signedRaw);
-  const dhis2 = sanitizeDhis2(dhis2Raw);
+
+  // If both endpoints failed due to network error (DER Server OFF),
+  // fall back to the last verified catalogue persisted in DER Storage Vault
+  // so installed apps stay visible in the launcher and openable offline.
+  if (signedRes.networkError && dhis2Res.networkError) {
+    const cached = await vaultGet<CatalogueApp[]>(CATALOGUE_VAULT_NS, CATALOGUE_VAULT_KEY)
+      .catch(() => null);
+    return Array.isArray(cached) ? cached : [];
+  }
+
+  const signed = sanitize(signedRes.data);
+  const dhis2 = sanitizeDhis2(dhis2Res.data);
   // Dedupe on appKey — the signed catalogue is authoritative when
   // both lists carry the same key (a DER-built app installed both
   // via the signed path and the legacy ADR-0005 path).
   const seen = new Set<string>(signed.map((a) => a.appKey));
   const merged = [...signed, ...dhis2.filter((a) => !seen.has(a.appKey))];
+  if (merged.length > 0) {
+    void vaultSet(CATALOGUE_VAULT_NS, CATALOGUE_VAULT_KEY, merged).catch(() => undefined);
+  }
   return merged;
 }
 
-async function fetchJson(url: string, init: RequestInit): Promise<unknown> {
+async function fetchJsonWithStatus(
+  url: string,
+  init: RequestInit,
+): Promise<{ data: unknown; networkError: boolean }> {
   try {
     const r = await fetch(url, init);
-    if (!r.ok) return null;
-    return await r.json();
+    if (!r.ok) return { data: null, networkError: r.status === 503 };
+    return { data: await r.json(), networkError: false };
   } catch {
-    return null;
+    return { data: null, networkError: true };
   }
 }
 

@@ -5,6 +5,8 @@ import { DerTopbar } from './DerTopbar';
 import { useOnlineStatus } from '../offline/useOnlineStatus';
 import { count as queueCount } from '../offline/queue';
 import { drainOfflineQueue } from '../offline/replay';
+import { fetchAppCatalogue } from '../apps/catalogue';
+import { preinstallDerApps } from '../apps/installer';
 import { RecoveryBanner } from '../dbe/RecoveryBanner';
 import { InstallBlocker } from '../dbe/InstallBlocker';
 
@@ -37,9 +39,16 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
   // dispatched app bumps the badge without the app needing to
   // push.
   const lastDrainOnline = useRef<boolean | null>(null);
+  const preinstalledRef = useRef(false);
   useEffect(() => {
     if (online && lastDrainOnline.current !== true) {
       drainOfflineQueue().catch(() => undefined);
+      if (!preinstalledRef.current) {
+        preinstalledRef.current = true;
+        void fetchAppCatalogue()
+          .then((apps) => (apps.length > 0 ? preinstallDerApps(apps) : undefined))
+          .catch(() => undefined);
+      }
     }
     lastDrainOnline.current = online;
   }, [online]);

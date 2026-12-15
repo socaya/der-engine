@@ -13,6 +13,8 @@ import {
   storageStatus,
   type StorageStatus,
 } from './storage';
+import { derVault } from '../offline/vaultApi';
+import type { VaultStatus } from '../offline/vault';
 
 /**
  * Full-screen blocking modal that gates the DER client until the
@@ -41,30 +43,62 @@ import {
  */
 export function InstallBlocker(): JSX.Element | null {
   const [status, setStatus] = useState<StorageStatus | null>(null);
+  const [vault, setVault] = useState<VaultStatus | null>(null);
   const [canPrompt, setCanPrompt] = useState<boolean>(installPromptReady());
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [acknowledged, setAcknowledged] = useState<boolean>(readAcknowledged());
 
   const refresh = useCallback(async () => {
-    const s = await storageStatus();
+    const [s, v] = await Promise.all([storageStatus(), derVault.status()]);
     setStatus(s);
+    setVault(v);
     return s;
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    void storageStatus().then((s) => { if (!cancelled) setStatus(s); });
+    void Promise.all([storageStatus(), derVault.status()]).then(([s, v]) => {
+      if (!cancelled) {
+        setStatus(s);
+        setVault(v);
+      }
+    });
     const off = onInstallPromptChange(setCanPrompt);
-    return () => { cancelled = true; off(); };
+    const offVault = derVault.subscribe(() => {
+      void derVault.status().then((v) => { if (!cancelled) setVault(v); });
+    });
+    return () => { cancelled = true; off(); offVault(); };
   }, []);
 
   const platform = useMemo(() => detectPlatform(), []);
 
   if (!status) return null;
-  if (status.persistent) return null;
-  if (!status.browserSupported) return null;
+  // Once an OS Vault folder is linked, all offline captures, metadata,
+  // session, and device state are persisted outside browser storage.
+  if (vault?.linked) return null;
+  if (status.persistent && !vault?.supported) return null;
+  if (!status.browserSupported && !vault?.supported) return null;
   if (acknowledged) return null;
+
+  const handleConfigureVault = async (): Promise<void> => {
+    setBusy('vault');
+    setFeedback(null);
+    try {
+      const { status: vs, hydrated } = await derVault.configure();
+      setVault(vs);
+      const restoredNote = hydrated.queueRestored > 0
+        ? ` Restored ${hydrated.queueRestored} pending record(s) from existing vault.`
+        : '';
+      setFeedback(`DER Vault linked to "${vs.folderName ?? 'selected folder'}".${restoredNote}`);
+    } catch (ex) {
+      if ((ex as Error).name !== 'AbortError') {
+        setFeedback(`Could not configure DER Vault: ${(ex as Error).message}`);
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const stage = decideStage(status, canPrompt);
 
@@ -154,14 +188,40 @@ export function InstallBlocker(): JSX.Element | null {
         <div className="der-install-hero">
           <InstallIcon />
           <h1 id="der-install-title" className="der-install-title">
-            Protect your offline data
+            Configure DER Storage Vault
           </h1>
           <p className="der-install-subtitle">
-            Without persistent storage, DER&apos;s queued submissions can
-            be erased by the browser at any time. Finish one of the
-            steps below to secure your clinic data.
+            Link a local OS folder for your DER Vault (<code>.dervault</code> files)
+            so offline captures, P2P metadata, device identity, and session state
+            survive clearing browser storage.
           </p>
         </div>
+
+        {vault?.supported && (
+          <div style={{
+            padding: '12px 14px',
+            marginBottom: 14,
+            background: '#f4f7fa',
+            border: '1px solid #d7dde5',
+            borderRadius: 4,
+            fontSize: 13,
+            color: '#212934',
+          }} data-test="setup-vault-section">
+            <strong>Recommended: Local DER Vault folder</strong>
+            <div style={{ marginTop: 4, color: '#4a5768', fontSize: 12 }}>
+              Choose or create a folder (for example <code>DER-Vault</code>). All
+              client storage writes checksummed <code>.dervault</code> files directly
+              to disk and auto-restores if browser data is cleared.
+            </div>
+            <div style={{ marginTop: 10 }}>
+              <Button primary large loading={busy === 'vault'}
+                onClick={handleConfigureVault}
+                dataTest="setup-configure-vault">
+                Configure DER Vault folder
+              </Button>
+            </div>
+          </div>
+        )}
 
         <StageContent stage={stage} platform={platform}
           canPrompt={canPrompt} status={status} />
@@ -203,7 +263,7 @@ export function InstallBlocker(): JSX.Element | null {
           )}
         </div>
 
-        <DiagnosePanel status={status} platform={platform}
+        <DiagnosePanel status={status} vault={vault} platform={platform}
           canPrompt={canPrompt} />
 
         <button type="button" className="der-install-ack"
@@ -437,6 +497,7 @@ function PlatformInstallSteps({ platform, canPrompt }: { platform: Platform; can
 
 interface DiagnosePanelProps {
   status: StorageStatus;
+  vault: VaultStatus | null;
   platform: Platform;
   canPrompt: boolean;
 }
@@ -444,7 +505,7 @@ interface DiagnosePanelProps {
 /** Collapsible diagnostic surface — operators can expand to see the
  *  exact state of every signal that feeds persistence. Mostly for
  *  debugging in the field without opening devtools. */
-function DiagnosePanel({ status, platform, canPrompt }: DiagnosePanelProps): JSX.Element {
+function DiagnosePanel({ status, vault, platform, canPrompt }: DiagnosePanelProps): JSX.Element {
   const [open, setOpen] = useState(false);
   return (
     <details className="der-install-diagnose"
@@ -452,6 +513,8 @@ function DiagnosePanel({ status, platform, canPrompt }: DiagnosePanelProps): JSX
         setOpen((ev.target as HTMLDetailsElement).open)}>
       <summary>Diagnose storage state</summary>
       <dl>
+        <dt>DER Vault tier</dt>
+        <dd>{vault?.linked ? `OS folder (${vault.folderName})` : vault?.storageTier ?? 'unconfigured'}</dd>
         <dt>Persistent storage</dt>
         <dd>{status.persistent ? 'granted' : 'not granted'}</dd>
         <dt>Running as installed app</dt>

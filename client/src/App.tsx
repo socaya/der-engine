@@ -19,6 +19,7 @@ import { Dhis2Status } from './screens/Dhis2Status';
 import { SyncStatus } from './screens/SyncStatus';
 import { NetworkStatus } from './screens/NetworkStatus';
 import { OfflineQueue } from './screens/OfflineQueue';
+import { DerStorage } from './screens/DerStorage';
 import { AppDispatcher } from './apps/AppDispatcher';
 
 /**
@@ -142,6 +143,9 @@ function InnerRoutes(): JSX.Element {
           } />
           <Route path="/queue" element={
             <RequireAuth><OfflineQueue /></RequireAuth>
+          } />
+          <Route path="/storage" element={
+            <RequireAuth><DerStorage /></RequireAuth>
           } />
           {/* ADR-0037 C-UI-5b + DER-APPS-DHIS2-001 Phase 2b — one URL
               shape routed through AppDispatcher which picks between the

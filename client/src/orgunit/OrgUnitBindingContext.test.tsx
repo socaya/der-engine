@@ -1,10 +1,18 @@
 import { render, screen, waitFor, act } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   OrgUnitBindingProvider,
   useOrgUnitBinding,
 } from './OrgUnitBindingContext';
 import { AuthProvider } from '../auth/AuthContext';
+import { __setVaultHandleForTests } from '../offline/vault';
+
+beforeEach(() => {
+  __setVaultHandleForTests(null);
+});
+afterEach(() => {
+  __setVaultHandleForTests(null);
+});
 
 function Probe(): JSX.Element {
   const { state, reload } = useOrgUnitBinding();

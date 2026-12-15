@@ -1,5 +1,6 @@
 import { PeerConnectionManager, type P2POptions } from './peerConnection';
 import { RelaySignalingBackend } from './relaySignalingBackend';
+import { ManualSignalingBackend, decodePairingToken } from './manualPairing';
 import type { DerPeerProtocol } from './derPeerProtocol';
 import type { PeerSignalingRelay } from './peerSignaling';
 import type {
@@ -44,6 +45,8 @@ export class PeerMeshManager {
   /** Reverse index: remoteDevice → sessionId. Lets the UI decide
    *  Connect vs Reconnect without walking the byId map. */
   private readonly byRemote = new Map<string, string>();
+  /** Active zero-server manual pairing backends keyed by sessionId. */
+  private readonly manualBackends = new Map<string, ManualSignalingBackend>();
 
   private messageListeners = new Set<MeshMessageListener>();
   private statusListeners = new Set<MeshStatusListener>();
@@ -121,6 +124,58 @@ export class PeerMeshManager {
     );
     this.register(offer.sessionId, offer.initiatorDevice, mgr);
     return offer.sessionId;
+  }
+
+  /** Zero-server offline pairing (Initiator): creates a local WebRTC
+   *  offer with embedded LAN ICE candidates and returns a compact
+   *  `DER1:...` offer code to share with the peer device. */
+  async createManualOffer(
+    remoteLabel = 'offline-peer',
+  ): Promise<{ sessionId: string; offerCode: string }> {
+    const backend = new ManualSignalingBackend(this.localDevice, remoteLabel);
+    const mgr = new PeerConnectionManager(this.localDevice, {
+      ...this.opts,
+      iceServers: [], // Pure LAN host candidates — never blocks on unreachable STUN
+      signaling: backend,
+    });
+    await mgr.connectTo(remoteLabel, 'data');
+    const sessionId = backend.getSessionId();
+    this.manualBackends.set(sessionId, backend);
+    this.register(sessionId, remoteLabel, mgr);
+    return { sessionId, offerCode: backend.getOfferCode() };
+  }
+
+  /** Zero-server offline pairing (Initiator): supplies the responder's
+   *  `DER1:...` answer code so the direct RTCDataChannel opens. */
+  completeManualOffer(sessionId: string, answerCode: string): void {
+    const backend = this.manualBackends.get(sessionId);
+    if (!backend) {
+      throw new Error('No pending offline pairing session found');
+    }
+    const token = decodePairingToken(answerCode);
+    backend.supplyRemoteAnswer(token);
+  }
+
+  /** Zero-server offline pairing (Responder): accepts an initiator's
+   *  `DER1:...` offer code and returns a compact answer code to send
+   *  back to the initiator. */
+  async acceptManualOffer(
+    offerCode: string,
+  ): Promise<{ sessionId: string; answerCode: string }> {
+    const token = decodePairingToken(offerCode);
+    if (token.kind !== 'offer') {
+      throw new Error('Expected an Offer code from the initiator device');
+    }
+    const backend = new ManualSignalingBackend(
+      this.localDevice, token.deviceId, token.sessionId);
+    const mgr = new PeerConnectionManager(this.localDevice, {
+      ...this.opts,
+      iceServers: [], // Pure LAN host candidates
+      signaling: backend,
+    });
+    await mgr.acceptOffer(token.sessionId, token.deviceId, token.sdp, 'data');
+    this.register(token.sessionId, token.deviceId, mgr);
+    return { sessionId: token.sessionId, answerCode: backend.getAnswerCode() };
   }
 
   /** Reliable-ish send on a specific channel. Throws when the

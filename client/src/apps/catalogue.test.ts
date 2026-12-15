@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAppCatalogue } from './catalogue';
+import { fetchAppCatalogue, useAppCatalogue } from './catalogue';
+import { __setVaultHandleForTests } from '../offline/vault';
 
 const GOOD = {
   appId: 'a1', appKey: 'data-entry', displayName: 'Data Entry',
@@ -15,11 +16,15 @@ function okJson(body: unknown): Response {
 
 describe('useAppCatalogue', () => {
   beforeEach(() => {
+    __setVaultHandleForTests(null);
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       okJson({ apps: [GOOD] }),
     );
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    __setVaultHandleForTests(null);
+  });
 
   it('stays empty when disabled', () => {
     const { result } = renderHook(() => useAppCatalogue(false));
@@ -83,6 +88,19 @@ describe('useAppCatalogue', () => {
     const { result } = renderHook(() => useAppCatalogue(true));
     await new Promise(r => setTimeout(r, 10));
     expect(result.current.apps).toEqual([]);
+  });
+
+  it('falls back to the DER Storage Vault catalogue when DER Server is unreachable', async () => {
+    // 1. Online fetch persists the merged catalogue into DER Storage Vault.
+    const onlineApps = await fetchAppCatalogue();
+    expect(onlineApps).toHaveLength(1);
+    expect(onlineApps[0].appKey).toBe('data-entry');
+
+    // 2. DER Server goes offline — fetch throws, catalogue restores from Vault.
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Failed to fetch'));
+    const offlineApps = await fetchAppCatalogue();
+    expect(offlineApps).toHaveLength(1);
+    expect(offlineApps[0].appKey).toBe('data-entry');
   });
 
   it('coerces a non-string module to null', async () => {

@@ -327,11 +327,11 @@ export function AggregateEntry(
                  data-test="aggregate-entry-savestate"
                  data-state={saveState}
                  data-online={online}
-                 style={{ fontSize: 12, color: '#5a6a85',
+                 style={{ fontSize: 'var(--fs-sm)', color: 'var(--der-ink-500)',
                           margin: '4px 0 12px' }}>
               {!online && (
                 <span data-test="aggregate-entry-offline-flag"
-                       style={{ color: '#a33', marginRight: 8 }}>
+                       style={{ color: 'var(--der-danger-ink)', marginRight: 8 }}>
                   Offline —
                 </span>
               )}

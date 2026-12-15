@@ -1,31 +1,39 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScreenCard, StatusPill } from '../shell/ScreenCard';
-import { listAll, remove, type QueueEntry } from '../offline/queue';
+import { enqueue, listAll, remove, type QueueEntry } from '../offline/queue';
 import { drainOfflineQueue } from '../offline/replay';
 import { useOnlineStatus } from '../offline/useOnlineStatus';
+import {
+  downloadVaultFile,
+  getVaultStatus,
+  importVaultEntries,
+  linkVaultFolder,
+  parseVaultJson,
+  readFromVaultFolder,
+  unlinkVaultFolder,
+  type VaultStatus,
+} from '../offline/vault';
 
 /**
- * ADR-0037 C-UI-5f slice 24 — operator-facing view of the offline
- * capture queue. Reached via the "N queued" chip in the topbar.
- *
- * Shows one row per pending entry: kind, URL, insertion time,
- * retry attempts, and the last error reported by a drain pass.
- * Operators can hit "Drain now" to force a replay or discard an
- * individual entry (useful when a specific payload is permanently
- * poisoned — e.g. the central removed the dataSet it references).
- *
- * Auto-refreshes every 2 s so entries that drain in the
- * background disappear without the operator reloading.
+ * Operator-facing view of the offline capture queue + DER Offline
+ * Storage Vault (OS folder mirror + portable backup/restore).
  */
 export function OfflineQueue(): JSX.Element {
   const online = useOnlineStatus();
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [draining, setDraining] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [vault, setVault] = useState<VaultStatus | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
-    try { setEntries(await listAll()); }
-    catch { /* queue briefly unavailable (upgrade in progress) */ }
+    try {
+      const [all, vs] = await Promise.all([listAll(), getVaultStatus()]);
+      setEntries(all);
+      setVault(vs);
+    } catch {
+      /* queue briefly unavailable (upgrade in progress) */
+    }
   }, []);
 
   useEffect(() => {
@@ -54,6 +62,72 @@ export function OfflineQueue(): JSX.Element {
     await refresh();
   }, [refresh]);
 
+  const onLinkFolder = useCallback(async (): Promise<void> => {
+    try {
+      const vs = await linkVaultFolder(entries);
+      setVault(vs);
+      setStatus(`Linked OS backup folder "${vs.folderName ?? 'selected'}" and mirrored ${entries.length} record(s).`);
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        setStatus(`Could not link folder: ${(err as Error).message}`);
+      }
+    }
+  }, [entries]);
+
+  const onUnlinkFolder = useCallback(async (): Promise<void> => {
+    await unlinkVaultFolder();
+    setVault(await getVaultStatus());
+    setStatus('Unlinked OS backup folder (files on disk were kept).');
+  }, []);
+
+  const onRestoreFromFolder = useCallback(async (): Promise<void> => {
+    try {
+      const incoming = await readFromVaultFolder();
+      const existing = await listAll();
+      const res = await importVaultEntries(incoming, existing, enqueue);
+      setStatus(`Restored ${res.restored} record(s) from OS vault folder (${res.skipped} already queued).`);
+      await refresh();
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        setStatus(`Folder restore failed: ${(err as Error).message}`);
+      }
+    }
+  }, [refresh]);
+
+  const onImportFile = useCallback(async (file: File): Promise<void> => {
+    try {
+      const text = await file.text();
+      const incoming = parseVaultJson(text);
+      const existing = await listAll();
+      const res = await importVaultEntries(incoming, existing, enqueue);
+      setStatus(`Imported ${res.restored} record(s) from ${file.name} (${res.skipped} skipped as duplicates).`);
+      await refresh();
+    } catch (err) {
+      setStatus(`Import failed: ${(err as Error).message}`);
+    }
+  }, [refresh]);
+
+  // PWA File Handling API: when the operator double-clicks a `.dervault`
+  // file on the OS desktop, the installed DER Client PWA opens here and
+  // automatically restores the vault contents.
+  useEffect(() => {
+    const lq = (window as unknown as {
+      launchQueue?: {
+        setConsumer: (fn: (params: { files?: Array<{ getFile: () => Promise<File> }> }) => void) => void;
+      };
+    }).launchQueue;
+    if (!lq) return;
+    lq.setConsumer((params) => {
+      const handles = params.files ?? [];
+      void (async () => {
+        for (const h of handles) {
+          const f = await h.getFile();
+          await onImportFile(f);
+        }
+      })();
+    });
+  }, [onImportFile]);
+
   return (
     <ScreenCard
       title="Offline queue"
@@ -63,12 +137,77 @@ export function OfflineQueue(): JSX.Element {
         </StatusPill>
       }
     >
-      <p style={{ marginTop: 0, color: '#6e7a8a', fontSize: 13 }}>
-        Submissions that couldn&apos;t reach the edge in time are
-        parked here in FIFO order. They replay automatically as soon
-        as the browser reports online again — or hit <b>Drain now</b>
-        to force a pass.
+      <p style={{ marginTop: 0, color: 'var(--der-ink-500)', fontSize: 'var(--fs-md)' }}>
+        Submissions and peer handoffs that couldn&apos;t reach DER Server are
+        persisted in FIFO order and replay automatically when DER Server returns.
       </p>
+
+      {/* ── Local Storage Vault (Survives Browser Storage Clear) ── */}
+      <div style={vaultBox} data-test="offline-vault-box">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <strong style={{ fontSize: 'var(--fs-md)', color: 'var(--der-ink-900)' }}>DER Storage Vault</strong>
+            <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--der-ink-500)', marginTop: 3 }}>
+              {vault?.linked
+                ? `Active OS folder "${vault.folderName}" — all client storage (.dervault) survives browser data clear`
+                : vault?.opfsAvailable
+                  ? 'Active in browser OPFS — link an OS folder so .dervault files survive clearing browser storage.'
+                  : 'Mirror unsynced captures to an OS folder or export a .dervault backup file.'}
+            </div>
+            {vault && vault.files.length > 0 && (
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--der-ink-500)', marginTop: 4 }} data-test="vault-files-list">
+                Vault files: {vault.files.join(', ')}
+              </div>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {vault?.supported && !vault.linked && (
+              <button type="button" style={secondaryBtn}
+                      data-test="vault-link-folder"
+                      onClick={() => { void onLinkFolder(); }}>
+                Link OS folder
+              </button>
+            )}
+            {vault?.supported && vault.linked && (
+              <button type="button" style={secondaryBtn}
+                      data-test="vault-unlink-folder"
+                      onClick={() => { void onUnlinkFolder(); }}>
+                Unlink folder
+              </button>
+            )}
+            {vault?.supported && (
+              <button type="button" style={secondaryBtn}
+                      data-test="vault-restore-folder"
+                      onClick={() => { void onRestoreFromFolder(); }}>
+                Restore from folder
+              </button>
+            )}
+            <button type="button" style={secondaryBtn}
+                    data-test="vault-export-file"
+                    disabled={entries.length === 0}
+                    onClick={() => {
+                      downloadVaultFile(entries);
+                      setStatus(`Exported ${entries.length} record(s) to a local vault file.`);
+                    }}>
+              Export backup
+            </button>
+            <button type="button" style={secondaryBtn}
+                    data-test="vault-import-file"
+                    onClick={() => fileInputRef.current?.click()}>
+              Import backup
+            </button>
+            <input ref={fileInputRef}
+                   type="file"
+                   accept=".dervault,application/vnd.der.vault,.json"
+                   style={{ display: 'none' }}
+                   onChange={(e) => {
+                     const f = e.target.files?.[0];
+                     if (f) void onImportFile(f);
+                     e.target.value = '';
+                   }} />
+          </div>
+        </div>
+      </div>
 
       <div style={actionsRow}>
         <button type="button"
@@ -79,7 +218,7 @@ export function OfflineQueue(): JSX.Element {
           {draining ? 'Draining…' : 'Drain now'}
         </button>
         {status && (
-          <span style={{ color: '#404b5a', fontSize: 13 }}
+          <span style={{ color: 'var(--der-ink-700)', fontSize: 'var(--fs-sm)' }}
                 data-test="queue-status">{status}</span>
         )}
       </div>
@@ -127,46 +266,60 @@ export function OfflineQueue(): JSX.Element {
   );
 }
 
+const vaultBox = {
+  padding: '14px 16px',
+  background: 'var(--der-surface-raised)',
+  border: '1px solid var(--der-border-subtle)',
+  borderRadius: 'var(--r-md)',
+  marginBottom: 16,
+} as const;
+
 const actionsRow = {
   display: 'flex', alignItems: 'center', gap: 12,
   margin: '16px 0',
 } as const;
 
 const primaryBtn = {
-  padding: '6px 16px', border: '1px solid #1f4d70',
-  background: '#2c6693', color: '#fff',
-  borderRadius: 2, fontSize: 13, fontWeight: 500, cursor: 'pointer',
+  padding: '8px 16px', minHeight: 38, border: '1px solid var(--der-primary-ink)',
+  background: 'var(--der-primary)', color: '#fff',
+  borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-md)', fontWeight: 500, cursor: 'pointer',
+} as const;
+
+const secondaryBtn = {
+  padding: '7px 14px', minHeight: 36, border: '1px solid var(--der-border)',
+  background: 'var(--der-surface)', color: 'var(--der-ink-900)',
+  borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-sm)', fontWeight: 500, cursor: 'pointer',
 } as const;
 
 const linkBtn = {
   padding: 0, border: 'none', background: 'transparent',
-  color: '#a93232', fontSize: 13, cursor: 'pointer',
+  color: 'var(--der-danger-ink)', fontSize: 'var(--fs-sm)', cursor: 'pointer',
   textDecoration: 'underline',
 } as const;
 
 const emptyState = {
   marginTop: 24, padding: '32px 16px', textAlign: 'center' as const,
-  color: '#6e7a8a', fontSize: 14,
-  background: '#fff', border: '1px dashed #d7dde5', borderRadius: 3,
+  color: 'var(--der-ink-500)', fontSize: 'var(--fs-md)',
+  background: 'var(--der-surface)', border: '1px dashed var(--der-border)', borderRadius: 'var(--r-md)',
 };
 
 const table = {
   width: '100%', borderCollapse: 'collapse' as const,
-  fontSize: 13, marginTop: 8,
+  fontSize: 'var(--fs-md)', marginTop: 8,
 };
 
 const th = {
   textAlign: 'left' as const,
-  padding: '8px 10px',
-  borderBottom: '1px solid #d7dde5',
-  color: '#404b5a', fontWeight: 500,
-  letterSpacing: '0.02em', textTransform: 'uppercase' as const,
-  fontSize: 11,
+  padding: '10px 12px',
+  borderBottom: '1px solid var(--der-border)',
+  color: 'var(--der-ink-500)', fontWeight: 600,
+  letterSpacing: '0.03em', textTransform: 'uppercase' as const,
+  fontSize: 'var(--fs-xs)',
 };
 
 const td = {
-  padding: '8px 10px',
-  borderBottom: '1px solid #eef0f3',
+  padding: '10px 12px',
+  borderBottom: '1px solid var(--der-border-subtle)',
   verticalAlign: 'top' as const,
-  color: '#212934',
+  color: 'var(--der-ink-900)',
 };

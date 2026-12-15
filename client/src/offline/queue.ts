@@ -16,8 +16,10 @@
  *     drain is just `fetch(url, { method: 'POST', body })`.
  */
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
+import { mirrorQueueToVault } from './vault';
 
-export type QueueKind = 'aggregate' | 'event' | 'tracker';
+export type QueueKind = 'aggregate' | 'event' | 'tracker' | 'peer-handoff';
+export type QueueEntryStatus = 'PENDING' | 'QUARANTINED';
 
 export interface QueueEntry {
   readonly id: number;
@@ -25,6 +27,18 @@ export interface QueueEntry {
   readonly url: string;
   readonly method: 'POST' | 'PUT';
   readonly body: unknown;
+  readonly headers?: Record<string, string>;
+  /** Proposal §2.5 / §3.3 — stable client-minted idempotency UUID. */
+  readonly operationId?: string;
+  /** Proposal §3.3 — originating operator user ID. */
+  readonly userId?: string;
+  readonly sourceDevice?: string;
+  /** Proposal §3.3 — base record version for version-aware conflict checks. */
+  readonly baseRevision?: number;
+  /** Proposal §2.5 — metadata snapshot context at capture time. */
+  readonly metadataVersion?: string;
+  /** Non-blocking 4xx quarantine so one bad entry never blocks FIFO replay. */
+  readonly status?: QueueEntryStatus;
   readonly createdAt: string;
   readonly attempts: number;
   readonly lastError?: string;
@@ -70,22 +84,80 @@ export function __resetDbForTests(): void {
   dbPromise = null;
 }
 
+function mintOperationId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+function readCachedUserId(): string | undefined {
+  try {
+    const raw = localStorage.getItem('der.client.cachedSession.v1');
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as { user?: { userId?: string } };
+    return parsed.user?.userId;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function enqueue(entry: {
   kind: QueueKind;
   url: string;
   method?: 'POST' | 'PUT';
   body: unknown;
+  headers?: Record<string, string>;
+  operationId?: string;
+  userId?: string;
+  sourceDevice?: string;
+  baseRevision?: number;
+  metadataVersion?: string;
+  createdAt?: string;
 }): Promise<number> {
   const d = await db();
+  const opId = entry.operationId ?? mintOperationId();
+  const userId = entry.userId ?? readCachedUserId();
   const row: Omit<QueueEntry, 'id'> = {
     kind: entry.kind,
     url: entry.url,
     method: entry.method ?? 'POST',
     body: entry.body,
-    createdAt: new Date().toISOString(),
+    operationId: opId,
+    ...(userId ? { userId } : {}),
+    ...(entry.headers ? { headers: entry.headers } : {}),
+    ...(entry.sourceDevice ? { sourceDevice: entry.sourceDevice } : {}),
+    ...(entry.baseRevision !== undefined ? { baseRevision: entry.baseRevision } : {}),
+    ...(entry.metadataVersion ? { metadataVersion: entry.metadataVersion } : {}),
+    status: 'PENDING',
+    createdAt: entry.createdAt ?? new Date().toISOString(),
     attempts: 0,
   };
-  return d.add(STORE, row) as unknown as Promise<number>;
+  const id = await (d.add(STORE, row) as unknown as Promise<number>);
+  // Best-effort mirror to linked OS folder + OPFS vault so records survive browser wipes.
+  void listAll().then((all) => mirrorQueueToVault(all, row)).catch(() => undefined);
+  return id;
+}
+
+export async function markQuarantined(id: number, error: string): Promise<void> {
+  const d = await db();
+  const row = await d.get(STORE, id);
+  if (!row) return;
+  await d.put(STORE, {
+    ...row,
+    id,
+    status: 'QUARANTINED',
+    attempts: (row.attempts ?? 0) + 1,
+    lastError: error,
+  } as unknown as Omit<QueueEntry, 'id'>);
+}
+
+export async function listPendingForReplay(): Promise<QueueEntry[]> {
+  const all = await listAll();
+  return all.filter((e) => e.status !== 'QUARANTINED');
 }
 
 export async function listByKind(kind: QueueKind): Promise<QueueEntry[]> {
@@ -126,6 +198,7 @@ export async function peekOldest(): Promise<QueueEntry | null> {
 export async function remove(id: number): Promise<void> {
   const d = await db();
   await d.delete(STORE, id);
+  void listAll().then((all) => mirrorQueueToVault(all)).catch(() => undefined);
 }
 
 export async function markAttempt(id: number, error?: string): Promise<void> {
@@ -147,4 +220,5 @@ export async function markAttempt(id: number, error?: string): Promise<void> {
 export async function clearAll(): Promise<void> {
   const d = await db();
   await d.clear(STORE);
+  void mirrorQueueToVault([]).catch(() => undefined);
 }

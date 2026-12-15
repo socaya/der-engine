@@ -52,6 +52,10 @@ export type {
 } from './peerSignaling';
 export type { SignalingBackend, SignalingBackendKind } from './signalingBackend';
 export { RelaySignalingBackend } from './relaySignalingBackend';
+export {
+  ManualSignalingBackend, encodePairingToken, decodePairingToken,
+} from './manualPairing';
+export type { ManualPairingToken } from './manualPairing';
 
 // DPP.4 process-wide bus + SSE subscriber for auto-fire run-advance.
 export { setActiveMesh, activeMesh, broadcastRunAdvance } from './bus';

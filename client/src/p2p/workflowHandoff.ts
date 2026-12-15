@@ -176,25 +176,43 @@ export class WorkflowHandoff {
     payload: RunAdvancePayload,
     sourceDevice: string,
   ): Promise<void> {
-    const url = `/edge-api/v1/workflows/runs/${encodeURIComponent(payload.runId)}/contributions`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
-        'X-DER-On-Behalf-Of': sourceDevice,
-      },
-      body: JSON.stringify({
-        stepId: payload.completedStep,
-        payload: payload.contribution,
-        businessKey: payload.businessKey,
-      }),
-    });
-    if (!resp.ok) {
+    const stepSegment = encodeURIComponent(payload.completedStep || 'default');
+    const url = `/edge-api/v1/workflows/runs/${encodeURIComponent(payload.runId)}/steps/${stepSegment}/contribute`;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
+      'X-DER-On-Behalf-Of': sourceDevice,
+    };
+    const body = {
+      runId: payload.runId,
+      workflowId: payload.workflowId,
+      stepId: payload.completedStep,
+      nextStep: payload.nextStep,
+      payload: payload.contribution,
+      businessKey: payload.businessKey,
+    };
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(body),
+      });
+      if (resp.ok) {
+        return;
+      }
+      if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+        await this.bufferPeerHandoff(url, headers, body, sourceDevice, payload);
+        return;
+      }
       throw new DppishError('CONTRIBUTION_FAILED',
         `POST ${url} -> HTTP ${resp.status}`);
+    } catch (err) {
+      if (err instanceof DppishError) throw err;
+      // DER Server unreachable — durably buffer in local IndexedDB queue
+      // for offline continuity and post-recovery reconciliation.
+      await this.bufferPeerHandoff(url, headers, body, sourceDevice, payload);
     }
   }
 
@@ -203,30 +221,71 @@ export class WorkflowHandoff {
     sourceDevice: string,
   ): Promise<void> {
     const fromLabel = `relay-${sourceDevice.slice(0, 8)}`;
-    const query = `?inbox=true&fromLabel=${encodeURIComponent(fromLabel)}`;
-    const resp = await fetch(`/edge-api/v1/workflows/import${query}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
-        'X-DER-On-Behalf-Of': sourceDevice,
-      },
-      body: JSON.stringify({
-        runId: payload.runId,
-        workflowId: payload.workflowId,
-        completedStep: payload.completedStep,
-        nextStep: payload.nextStep,
-        nextOwner: payload.nextOwner,
-        contribution: payload.contribution,
-        businessKey: payload.businessKey,
-        snapshot: payload.runSnapshot,
-      }),
-    });
-    if (!resp.ok) {
+    const url = `/edge-api/v1/workflows/import?inbox=true&fromLabel=${encodeURIComponent(fromLabel)}`;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-DER-Device-Id': this.mgr.session()?.localDevice ?? '',
+      'X-DER-On-Behalf-Of': sourceDevice,
+    };
+    const body = {
+      runId: payload.runId,
+      workflowId: payload.workflowId,
+      completedStep: payload.completedStep,
+      nextStep: payload.nextStep,
+      nextOwner: payload.nextOwner,
+      contribution: payload.contribution,
+      businessKey: payload.businessKey,
+      snapshot: payload.runSnapshot,
+    };
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(body),
+      });
+      if (resp.ok) {
+        return;
+      }
+      if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
+        await this.bufferPeerHandoff(url, headers, body, sourceDevice, payload);
+        return;
+      }
       throw new DppishError('INBOX_QUEUE_FAILED',
         `inbox queue -> HTTP ${resp.status}`);
+    } catch (err) {
+      if (err instanceof DppishError) throw err;
+      await this.bufferPeerHandoff(url, headers, body, sourceDevice, payload);
+    }
+  }
+
+  private async bufferPeerHandoff(
+    url: string,
+    headers: Record<string, string>,
+    body: unknown,
+    sourceDevice: string,
+    payload: RunAdvancePayload,
+  ): Promise<void> {
+    const { enqueue } = await import('../offline/queue');
+    await enqueue({
+      kind: 'peer-handoff',
+      url,
+      method: 'POST',
+      headers,
+      sourceDevice,
+      body,
+    });
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('der:peer-handoff-buffered', {
+        detail: {
+          runId: payload.runId,
+          workflowId: payload.workflowId,
+          completedStep: payload.completedStep,
+          nextStep: payload.nextStep,
+          sourceDevice,
+        },
+      }));
     }
   }
 }

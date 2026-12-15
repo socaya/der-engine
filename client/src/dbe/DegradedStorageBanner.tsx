@@ -3,6 +3,7 @@ import { Button, NoticeBox } from '@dhis2/ui';
 
 import { storageStatus, type StorageStatus,
   requestPersistentStorage } from './storage';
+import { derStorage, type VaultStatus } from '../storage';
 import {
   installHintForBrowser,
   installPromptReady,
@@ -31,6 +32,7 @@ import {
  */
 export function DegradedStorageBanner(): JSX.Element | null {
   const [status, setStatus] = useState<StorageStatus | null>(null);
+  const [vault, setVault] = useState<VaultStatus | null>(null);
   const [canPrompt, setCanPrompt] = useState<boolean>(installPromptReady());
   const [installing, setInstalling] = useState<boolean>(false);
   const [retrying, setRetrying] = useState<boolean>(false);
@@ -38,14 +40,21 @@ export function DegradedStorageBanner(): JSX.Element | null {
 
   useEffect(() => {
     let cancelled = false;
-    storageStatus().then((s) => {
-      if (!cancelled) setStatus(s);
+    void Promise.all([storageStatus(), derStorage.status()]).then(([s, v]) => {
+      if (!cancelled) {
+        setStatus(s);
+        setVault(v);
+      }
     });
     const off = onInstallPromptChange(setCanPrompt);
-    return () => { cancelled = true; off(); };
+    const offVault = derStorage.subscribe(() => {
+      void derStorage.status().then((v) => { if (!cancelled) setVault(v); });
+    });
+    return () => { cancelled = true; off(); offVault(); };
   }, []);
 
   if (!status) return null;
+  if (vault?.linked) return null;
   if (status.persistent) return null;
 
   const handleInstall = async (): Promise<void> => {
