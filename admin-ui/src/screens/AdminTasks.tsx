@@ -200,7 +200,7 @@ export function AdminTasks(): JSX.Element {
           </p>
         ) : (
           <>
-            <div className="ea-text-muted" style={{ fontSize: 11, marginBottom: 4 }}>
+            <div className="ea-text-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: 4 }}>
               {logs.path} · showing last {logs.entries.length} of {logs.totalLines ?? '—'} lines · fetched {fmtAgo(new Date().toISOString())}
             </div>
             <pre className="ea-log-tail" aria-label="server log tail">{logs.entries.join('\n')}</pre>

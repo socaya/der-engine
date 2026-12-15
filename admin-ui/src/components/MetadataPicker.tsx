@@ -98,7 +98,7 @@ export function MetadataPicker(
           data-test={dataTest} />
       </div>
       {selectedName && !open && (
-        <div style={{ fontSize: 11, color: 'var(--der-ink-500)',
+        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--der-ink-500)',
                        marginTop: 2 }}>
           {selectedName}
         </div>
@@ -152,7 +152,7 @@ export function MetadataPicker(
               <div style={{ fontSize: 12, fontWeight: 500 }}>
                 {it.displayName}
               </div>
-              <div className="ea-mono" style={{ fontSize: 10,
+              <div className="ea-mono" style={{ fontSize: 'var(--fs-xs)',
                                                    color: 'var(--der-ink-500)' }}>
                 {it.id}
               </div>

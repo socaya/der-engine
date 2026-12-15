@@ -377,13 +377,13 @@ export function TablePager({ page, pageCount, pageSize, total, onPage, onPageSiz
   return (
     <div className="ea-table-footer" data-test="table-pager">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span className="ea-text-muted ea-text-xs">
+        <span className="ea-text-muted ea-text-sm">
           {from.toLocaleString()}–{to.toLocaleString()} of {total.toLocaleString()}
         </span>
         {onPageSize && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)' }}>
             <span className="ea-text-muted">Rows:</span>
-            <select className="ea-input" style={{ height: 24, padding: '0 6px', fontSize: 12 }}
+            <select className="ea-input" style={{ height: 34, minHeight: 34, padding: '4px 10px', fontSize: 'var(--fs-sm)', width: 'auto' }}
                     value={pageSize}
                     onChange={(e) => onPageSize(Number(e.target.value))}
                     data-test="pager-size">
@@ -392,7 +392,7 @@ export function TablePager({ page, pageCount, pageSize, total, onPage, onPageSiz
           </label>
         )}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
                 disabled={page <= 1}
                 data-test="pager-first"
@@ -403,7 +403,7 @@ export function TablePager({ page, pageCount, pageSize, total, onPage, onPageSiz
                 data-test="pager-prev"
                 aria-label={`Go to page ${Math.max(1, page - 1)} of ${pageCount}`}
                 onClick={() => onPage(page - 1)}>‹ Prev</button>
-        <span style={{ fontSize: 12, padding: '0 6px' }}
+        <span style={{ fontSize: 'var(--fs-sm)', padding: '0 8px' }}
               aria-live="polite">
           Page {page} of {pageCount}
         </span>
@@ -690,7 +690,7 @@ export function LocalVsCentralBadge(
     : 'This record lives only on this edge. '
       + 'It has not yet been accepted by DHIS2 Central.';
   const style = size === 'xs'
-    ? { fontSize: 10, padding: '1px 5px' }
+    ? { fontSize: '12px', padding: '2px 8px' }
     : undefined;
   return (
     <span className={`ea-chip ea-chip--${tone}`}
@@ -834,10 +834,11 @@ export function OutOfScopeBanner(
   return (
     <div data-test="row-out-of-scope"
          style={{
-           padding: '10px 14px', marginBottom: 10,
-           background: 'var(--der-warning-wash, #fff7ed)',
-           border: '1px solid var(--der-warning-ink, #c2410c)',
-           borderRadius: 6, fontSize: 12,
+           padding: '14px 16px', marginBottom: 14,
+           background: 'var(--der-warning-wash, #fef8eb)',
+           border: '1px solid var(--der-warning-ink, #8f5708)',
+           borderRadius: 'var(--r-md, 8px)', fontSize: 'var(--fs-sm)',
+           lineHeight: 1.5,
            color: 'var(--der-ink-900)',
          }}>
       <strong>Out-of-scope record.</strong>{' '}
@@ -1172,9 +1173,9 @@ export function BackLink({ to, label }: { to: string; label: string }): JSX.Elem
   return (
     <Link to={to}
           style={{
-            display: 'inline-flex', alignItems: 'center', gap: 4,
-            fontSize: 12, color: 'var(--der-ink-500)',
-            marginBottom: 6, textDecoration: 'none',
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            fontSize: 'var(--fs-sm)', color: 'var(--der-ink-500)',
+            marginBottom: 8, textDecoration: 'none',
           }}>
       ← {label}
     </Link>
@@ -1204,10 +1205,10 @@ export function ScopedFilterChip(
          data-test="scoped-filter-chip"
          style={{
            display: 'flex', alignItems: 'center', flexWrap: 'wrap',
-           gap: 10, marginBottom: 10, padding: '8px 12px',
-           border: '1px solid var(--der-primary-ink, #2563eb)',
-           background: 'var(--der-primary-wash, #eff6ff)',
-           borderRadius: 6, fontSize: 12,
+           gap: 10, marginBottom: 12, padding: '10px 14px',
+           border: '1px solid var(--der-primary-ink, #0b3d70)',
+           background: 'var(--der-primary-wash, #f0f6fd)',
+           borderRadius: 'var(--r-md, 8px)', fontSize: 'var(--fs-sm)',
            color: 'var(--der-ink-900)',
          }}>
       <span style={{ fontWeight: 600 }}>Scope:</span>
@@ -1225,7 +1226,7 @@ export function ScopedFilterChip(
       </button>
       {hint && (
         <div style={{ flexBasis: '100%', color: 'var(--der-ink-500)',
-                        fontSize: 11, marginTop: 2 }}>
+                        fontSize: 'var(--fs-xs)', marginTop: 2 }}>
           {hint}
         </div>
       )}
@@ -1254,7 +1255,7 @@ export function Breadcrumbs(
          className="ea-breadcrumbs"
          style={{
            display: 'flex', alignItems: 'center', flexWrap: 'wrap',
-           gap: 6, marginBottom: 8, fontSize: 12,
+           gap: 6, marginBottom: 8, fontSize: 'var(--fs-sm)',
            color: 'var(--der-ink-500)',
          }}>
       {items.map((item, i) => {
@@ -1333,33 +1334,35 @@ export function RelatedMenu(
           display: 'inline-flex', alignItems: 'center', gap: 6,
         }}>
         <span>{label}</span>
-        <span aria-hidden="true" style={{ fontSize: 10 }}>▾</span>
+        <span aria-hidden="true" style={{ fontSize: 12 }}>▾</span>
       </summary>
       <div role="menu"
            style={{
              position: 'absolute', right: 0, top: 'calc(100% + 4px)',
-             zIndex: 50, minWidth: 240,
-             background: 'white',
+             zIndex: 50, minWidth: 250,
+             background: 'var(--der-surface, #fff)',
              border: '1px solid var(--der-border)',
-             boxShadow: '0 4px 12px rgba(15, 28, 46, 0.08)',
-             padding: 4,
+             borderRadius: 'var(--r-md, 8px)',
+             boxShadow: 'var(--el-2)',
+             padding: 6,
            }}>
         {items.map((it, i) => {
           const style: CSSProperties = {
             display: 'flex', alignItems: 'baseline', gap: 6,
             width: '100%', textAlign: 'left',
-            padding: '8px 12px',
+            padding: '9px 12px',
             background: 'none', border: 'none',
-            fontSize: 13,
+            fontSize: 'var(--fs-sm)',
             cursor: it.disabled ? 'not-allowed' : 'pointer',
             color: it.disabled ? 'var(--der-ink-300)'
                  : 'var(--der-ink-900)',
             textDecoration: 'none',
+            borderRadius: 'var(--r-xs, 4px)',
           };
           const content = (
             <>
               {it.module && (
-                <span style={{ color: 'var(--der-ink-500)', fontSize: 11 }}>
+                <span style={{ color: 'var(--der-ink-500)', fontSize: 'var(--fs-xs)' }}>
                   {it.module} ›
                 </span>
               )}
@@ -1875,8 +1878,8 @@ export function DrawerTabs({ tabs, active, onChange }: {
                 marginLeft: 6,
                 background: isActive ? 'var(--der-primary)' : 'var(--der-ink-100)',
                 color: isActive ? 'white' : 'var(--der-ink-700)',
-                fontSize: 10, fontWeight: 700, padding: '1px 7px', borderRadius: 10,
-                minWidth: 16, textAlign: 'center', display: 'inline-block',
+                fontSize: 'var(--fs-2xs)', fontWeight: 700, padding: '2px 8px', borderRadius: 999,
+                minWidth: 20, textAlign: 'center', display: 'inline-block',
               }}>{t.badge}</span>
             )}
           </button>
@@ -1911,20 +1914,20 @@ export function JsonViewer({ value, maxDepth = 2, label }: {
          }}>
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '6px 10px', borderBottom: '1px solid var(--der-border-subtle)',
-        fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.03em',
+        padding: '8px 12px', borderBottom: '1px solid var(--der-border-subtle)',
+        fontSize: 'var(--fs-xs)', textTransform: 'uppercase', letterSpacing: '0.03em',
         color: 'var(--der-ink-500)', fontWeight: 600,
       }}>
         <span>{label ?? 'JSON'}</span>
-        <button type="button" className="ea-link-btn ea-text-2xs"
+        <button type="button" className="ea-link-btn"
                 data-test="json-copy"
                 onClick={() => { copy().catch(() => undefined); }}>
           {copied ? 'Copied ✓' : 'Copy'}
         </button>
       </div>
       <pre style={{
-        margin: 0, padding: 12, fontFamily: 'ui-monospace, Menlo, monospace',
-        fontSize: 11, lineHeight: 1.55, maxHeight: 360, overflow: 'auto',
+        margin: 0, padding: 14, fontFamily: 'var(--der-font-mono, ui-monospace, Menlo, monospace)',
+        fontSize: 'var(--fs-xs)', lineHeight: 1.55, maxHeight: 380, overflow: 'auto',
         color: 'var(--der-ink-900)', whiteSpace: 'pre',
         background: 'white',
       }}>

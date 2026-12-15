@@ -96,8 +96,8 @@ function useAttentionItems(): { items: AttentionItem[]; total: number } {
         if (cancel) return;
         const next: AttentionItem[] = [];
         if (c.status === 'fulfilled' && c.value.length > 0) {
-          next.push({ kind: 'conflict', label: 'Attention needed on captured records',
-            count: c.value.length, tone: 'danger', to: '/sync/attention' });
+          next.push({ kind: 'conflict', label: 'Captured records needing review',
+            count: c.value.length, tone: 'danger', to: '/conflicts' });
         }
         if (a.status === 'fulfilled' && a.value.rows.length > 0) {
           next.push({ kind: 'approval', label: 'Approvals pending review',
@@ -111,7 +111,7 @@ function useAttentionItems(): { items: AttentionItem[]; total: number } {
           }
         }
         if (w.status === 'fulfilled' && !w.value.enabled) {
-          next.push({ kind: 'worker', label: 'Sync worker paused',
+          next.push({ kind: 'worker', label: 'Sync service paused',
             count: 1, tone: 'warning', to: '/sync/worker' });
         }
         setItems(next);
@@ -168,12 +168,12 @@ function AttentionCentre(): JSX.Element {
           </ul>
         )}
         <div className="ea-attention-popover-foot">
-          <Link to="/sync/attention"
+          <Link to="/conflicts"
                 onClick={(e) => {
                   const d = (e.currentTarget.closest('details'));
                   if (d) d.removeAttribute('open');
                 }}>
-            Open Attention page →
+            Open Conflicts &amp; review →
           </Link>
         </div>
       </div>
@@ -289,19 +289,33 @@ export function AdminShell({ children }: AdminShellProps): JSX.Element {
       ) : (
         <header className="ea-topbar" data-test="headerbar">
           {authed && (
+            <button
+              type="button"
+              className="ea-topbar-icon-btn ea-mobile-nav-btn"
+              aria-label="Open navigation menu"
+              aria-expanded={mobileOpen}
+              data-test="mobile-nav-toggle"
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          )}
+          {authed && (
             <Link
               to="/dhis2/organisation-unit"
               className={'ea-topbar-ou'
                   + (ou?.bound ? ' ea-topbar-ou--bound' : ' ea-topbar-ou--unbound')}
               aria-label={ou?.bound
-                  ? `Bound organisation unit: ${ou.orgUnitDisplayName ?? ou.orgUnitId}`
-                  : 'No organisation unit bound — click to bind'}
+                  ? `Bound facility: ${ou.orgUnitDisplayName ?? ou.orgUnitId}`
+                  : 'No facility bound — click to bind'}
               title={ou?.bound
                   ? `Bound to ${ou.orgUnitDisplayName ?? ou.orgUnitId}`
-                  : 'No organisation unit bound — click to bind'}
+                  : 'No facility bound — click to bind'}
               data-test="topbar-ou"
             >
-              <span className="ea-topbar-ou-label">OU</span>
+              <span className="ea-topbar-ou-label">Facility</span>
               <span className="ea-topbar-ou-value">
                 {ou == null ? '…'
                     : ou.bound ? (ou.orgUnitDisplayName ?? ou.orgUnitId ?? '—')

@@ -185,10 +185,11 @@ describe('MoreScreens — surface mount test', () => {
     expect(document.body.textContent ?? '').toMatch(/no referrals|no pending|empty|all clear/i);
   });
 
-  it('BackupList — section sidebar renders four items; ?section=runs deep-links', async () => {
+  it('BackupList — renders available backups immediately with summary cards', async () => {
     vi.spyOn(edgeApi, 'listBackups').mockResolvedValue([
       { runId: 1, kind: 'FULL', status: 'SUCCESS',
-        requestedAt: '2026-11-03T10:00:00Z' },
+        requestedAt: '2026-11-03T10:00:00Z', archiveBytes: 2048,
+        archivePath: '/var/lib/der/backups/der-full-1.dump' },
     ] as edgeApi.BackupRow[]);
     vi.spyOn(edgeApi, 'backupVerifyStatus').mockResolvedValue({
       enabled: false, pgRestore: null, lastRun: null,
@@ -203,23 +204,14 @@ describe('MoreScreens — surface mount test', () => {
     vi.spyOn(edgeApi, 'readSettings').mockResolvedValue({
       cron: {}, featureFlags: {}, roles: [],
     } as unknown as edgeApi.SettingsPayload);
-    renderWithProviders(<BackupList />, {
-      authApi, route: '/admin/backup?section=runs',
-    });
-    await waitFor(() => expect(screen.getByTestId('backup-sections'))
+    renderWithProviders(<BackupList />, { authApi, route: '/admin/backup' });
+    await waitFor(() => expect(screen.getByTestId('backup-runs-table'))
       .toBeInTheDocument());
-    /* All four aside items render. */
-    expect(screen.getByTestId('backup-section-schedule')).toBeInTheDocument();
-    expect(screen.getByTestId('backup-section-pitr')).toBeInTheDocument();
-    expect(screen.getByTestId('backup-section-verify')).toBeInTheDocument();
-    expect(screen.getByTestId('backup-section-runs')).toBeInTheDocument();
-    /* ?section=runs started on Runs → the backup row is visible, the
-     * schedule editor is not. */
-    expect(document.body.textContent ?? '').toMatch(/FULL/);
-    expect(screen.queryByTestId('backup-cron')).toBeNull();
+    expect(document.body.textContent ?? '').toMatch(/Full database backup #1/);
+    expect(document.body.textContent ?? '').toMatch(/der-full-1\.dump/);
   });
 
-  it('BackupList — FR-15-07 Schedule + PITR + Verify sections populate', async () => {
+  it('BackupList — FR-15-07 Schedule + PITR + Verify details populate', async () => {
     vi.spyOn(edgeApi, 'listBackups').mockResolvedValue([
       { runId: 7, kind: 'FULL', status: 'SUCCESS',
         requestedAt: '2026-11-03T10:00:00Z' },
@@ -254,19 +246,10 @@ describe('MoreScreens — surface mount test', () => {
     renderWithProviders(<BackupList />, { authApi });
     await waitFor(() =>
       expect(screen.getByTestId('backup-tools')).toBeInTheDocument());
-    /* Default section is Schedule — cron reflected from readSettings. */
     expect(screen.getByTestId('backup-cron')).toHaveTextContent('0 0 2 * * ?');
-    const user = (await import('@testing-library/user-event')).default.setup();
-    /* Flip to PITR section → wal-segments visible. */
-    await user.click(screen.getByTestId('backup-section-pitr'));
-    await waitFor(() =>
-      expect(screen.getByTestId('wal-segments')).toHaveTextContent('42'));
-    /* Flip to Verification section → verify-enabled + outcome + history. */
-    await user.click(screen.getByTestId('backup-section-verify'));
-    await waitFor(() =>
-      expect(screen.getByTestId('verify-enabled')).toHaveTextContent('yes'));
-    expect(screen.getByTestId('verify-last-outcome'))
-      .toHaveTextContent('PASSED');
+    expect(screen.getByTestId('wal-segments')).toHaveTextContent('42');
+    expect(screen.getByTestId('verify-enabled')).toHaveTextContent('yes');
+    expect(screen.getByTestId('verify-last-outcome')).toHaveTextContent('Verified');
     expect(screen.getByTestId('verify-history')).toBeInTheDocument();
     expect(document.body.textContent ?? '').toMatch(/pg_restore exit 3/);
   });
@@ -293,12 +276,8 @@ describe('MoreScreens — surface mount test', () => {
     } as edgeApi.BackupVerifyRow);
     renderWithProviders(<BackupList />, { authApi });
     await waitFor(() =>
-      expect(screen.getByTestId('backup-tools')).toBeInTheDocument());
-    const user = (await import('@testing-library/user-event')).default.setup();
-    /* Verify-now lives in the Verification section. */
-    await user.click(screen.getByTestId('backup-section-verify'));
-    await waitFor(() =>
       expect(screen.getByTestId('verify-now')).toBeInTheDocument());
+    const user = (await import('@testing-library/user-event')).default.setup();
     await user.click(screen.getByTestId('verify-now'));
     await waitFor(() => expect(runSpy).toHaveBeenCalledWith(7));
   });
@@ -332,8 +311,6 @@ describe('MoreScreens — surface mount test', () => {
     await user.clear(input);
     await user.type(input, '0 0 3 * * ?');
     await user.click(screen.getByTestId('backup-schedule-save'));
-    /* Save posts only the backup.rotate change; sync.metadata is
-     * preserved since the editor merges into the existing map. */
     await waitFor(() => expect(saveSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         cron: expect.objectContaining({
@@ -344,10 +321,6 @@ describe('MoreScreens — surface mount test', () => {
   });
 
   it('BackupList renders populated backup rows (every status + kind pair)', async () => {
-    /* BackupRow is {runId, requestedAt, kind, status, message?}
-     * — four statuses (REQUESTED / QUEUED / SUCCESS / FAILED)
-     * and two kinds (AUDIT / FULL). Feed one of each so the
-     * table body exercises every chip-tone arm. */
     vi.spyOn(edgeApi, 'listBackups').mockResolvedValue([
       { runId: 1, kind: 'FULL',  status: 'SUCCESS',
         requestedAt: '2026-11-03T10:00:00Z' },
@@ -360,14 +333,11 @@ describe('MoreScreens — surface mount test', () => {
     ] as edgeApi.BackupRow[]);
     renderWithProviders(<BackupList />, { authApi });
     await waitFor(() =>
-      expect(screen.getByTestId('backup-tools')).toBeInTheDocument());
-    /* Backup runs table lives in the Runs section. */
-    const user = (await import('@testing-library/user-event')).default.setup();
-    await user.click(screen.getByTestId('backup-section-runs'));
-    await waitFor(() =>
-      expect(document.body.textContent ?? '').toMatch(/FULL|AUDIT/));
-    expect(document.body.textContent ?? '').toMatch(/disk full|FAILED/);
-    expect(document.body.textContent ?? '').toMatch(/SUCCESS|QUEUED|REQUESTED/);
+      expect(screen.getByTestId('backup-runs-table')).toBeInTheDocument());
+    expect(document.body.textContent ?? '').toMatch(/Full database backup #1/);
+    expect(document.body.textContent ?? '').toMatch(/Audit log backup #2/);
+    expect(document.body.textContent ?? '').toMatch(/disk full|Failed/);
+    expect(document.body.textContent ?? '').toMatch(/Completed|In progress/);
   });
 
   it('RestoreList renders populated restore rows', async () => {
@@ -781,7 +751,7 @@ describe('MoreScreens — surface mount test', () => {
                       element={<AttentionDetailScreen />} /></Routes>,
       { authApi, route: '/admin/sync/attention/op-cv-1' });
     await waitFor(() =>
-      expect(document.body.textContent ?? '').toMatch(/Side-by-side payload/));
+      expect(document.body.textContent ?? '').toMatch(/Compare local vs\. Central DHIS2/));
     const body = document.body.textContent ?? '';
     expect(body).toMatch(/ou-mismatch/);
     expect(body).toMatch(/validation failed/);
@@ -828,7 +798,7 @@ describe('MoreScreens — surface mount test', () => {
       { authApi, route: '/admin/sync/attention/op-cv-none' });
     await waitFor(() =>
       expect(document.body.textContent ?? "")
-        .toMatch(/Central hasn.t produced a response/));
+        .toMatch(/Central DHIS2 has not returned a response/));
   });
 
   it('AttentionDetailScreen — CentralValuePanel: fetch rejection renders Failed-to-load', async () => {
@@ -883,7 +853,7 @@ describe('MoreScreens — surface mount test', () => {
      * Phase-4B: "applied without pushing" → "applied without
      * sending it again" per glossary. */
     expect(screen.getByTestId('conflict-preview'))
-      .toHaveTextContent(/applied without sending it again/i);
+      .toHaveTextContent(/resolved locally without sending it again/i);
     await userEvent.click(screen.getByTestId('conflict-submit'));
     await waitFor(() => expect(resolveSpy).toHaveBeenCalledWith(
       'op-strat-1', 'ACCEPTED', 'duplicate of op-earlier'));

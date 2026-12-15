@@ -313,9 +313,38 @@ export function AppCatalogue(): JSX.Element {
   });
 
   return (
-    <div data-test="ea-app-catalogue">
+    <div className="ea-screen" data-test="ea-app-catalogue">
+      <nav className="ea-section-tabs" role="tablist" aria-label="Apps views"
+           style={{ marginBottom: 12 }}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!hubOpen}
+          className={'ea-section-tab' + (!hubOpen ? ' ea-section-tab--active' : '')}
+          data-test="apps-tab-installed"
+          onClick={() => setHubOpen(false)}
+        >
+          <span>Installed apps ({unifiedRows.length})</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={hubOpen}
+          className={'ea-section-tab' + (hubOpen ? ' ea-section-tab--active' : '')}
+          data-test="apphub-toggle-btn"
+          onClick={() => {
+            const next = !hubOpen;
+            setHubOpen(next);
+            if (next && hubApps.length === 0) void reloadHub();
+          }}
+        >
+          <span>DHIS2 App Hub</span>
+        </button>
+      </nav>
+
+      {!hubOpen ? (
       <Panel
-        title="App catalogue"
+        title="Installed apps"
         action={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center',
                         flexWrap: 'wrap' }}
@@ -340,18 +369,6 @@ export function AppCatalogue(): JSX.Element {
               <option value="der">DER (signed)</option>
               <option value="dhis2">DHIS2</option>
             </select>
-            <button
-              type="button"
-              className="ea-btn"
-              onClick={() => {
-                const next = !hubOpen;
-                setHubOpen(next);
-                if (next && hubApps.length === 0) void reloadHub();
-              }}
-              data-test="apphub-toggle-btn"
-            >
-              {hubOpen ? 'Hide App Hub' : 'Browse App Hub'}
-            </button>
             <button
               type="button"
               className="ea-btn ea-btn--primary"
@@ -605,7 +622,7 @@ export function AppCatalogue(): JSX.Element {
                         <td>
                           <code title={a.bundleSha256}
                                 data-test={`sha-${a.appId}`}
-                                className="ea-mono ea-text-2xs">
+                                className="ea-mono ea-text-xs">
                             {a.bundleSha256.slice(0, 10)}
                           </code>
                         </td>
@@ -677,111 +694,11 @@ export function AppCatalogue(): JSX.Element {
           </>
         )}
 
-        {/* DHIS2 App Hub browser — opt-in because we don't want to
-            call the public hub on every catalogue page load (pilot
-            sites may be air-gapped). */}
-        <div style={{ marginTop: 20 }} data-test="apphub-section">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ fontWeight: 600 }}>DHIS2 App Hub</div>
-            {hubOpen && (
-              <button
-                type="button"
-                className="ea-btn"
-                data-test="apphub-refresh-btn"
-                onClick={() => void reloadHub()}
-                disabled={hubLoading}
-              >
-                {hubLoading ? 'Refreshing...' : 'Refresh'}
-              </button>
-            )}
-          </div>
-          {hubOpen && (
-            <div style={{ marginTop: 10, border: '1px solid #d7dde5',
-                          borderRadius: 6, padding: 12 }}>
-              {hubError && (
-                <div
-                  className="ea-notice ea-notice--error"
-                  role="alert"
-                  data-test="apphub-error"
-                  style={{ padding: '8px 12px', marginBottom: 8,
-                           border: '1px solid #a93232',
-                           background: '#fdecec', color: '#6b1f1f' }}
-                >
-                  {hubError}
-                </div>
-              )}
-              {hubLoading && !hubError && (
-                <div className="ea-text-muted" data-test="apphub-loading">
-                  Loading App Hub catalogue...
-                </div>
-              )}
-              {!hubLoading && !hubError && hubApps.length === 0 && (
-                <div className="ea-text-muted" data-test="apphub-empty">
-                  No compatible apps from App Hub for this DHIS2 version.
-                </div>
-              )}
-              {hubApps.length > 0 && (
-                <table
-                  className="ea-table ea-table--dense ea-table--nowrap"
-                  data-test="apphub-table"
-                  style={{ width: '100%' }}
-                >
-                  <thead>
-                    <tr>
-                      <th>App name</th>
-                      <th className="ea-col-w-140">App key</th>
-                      <th className="ea-col-w-110">Available</th>
-                      <th className="ea-col-w-110">Installed</th>
-                      <th className="ea-col-w-140 ea-text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hubApps.map((row) => {
-                      const installing = hubInstallingKey === row.appKey;
-                      const alreadyAtThis = row.installedVersion === row.version;
-                      const label = row.installedVersion
-                        ? (alreadyAtThis ? 'Installed'
-                                          : `Upgrade to ${row.version}`)
-                        : 'Install';
-                      return (
-                        <tr key={row.appKey}
-                            data-test={`apphub-row-${row.appKey}`}>
-                          <td className="ea-fw-medium">
-                            {row.displayName}
-                          </td>
-                          <td className="ea-mono ea-text-xs ea-text-muted">
-                            {row.appKey}
-                          </td>
-                          <td className="ea-mono ea-text-xs">{row.version}</td>
-                          <td className="ea-mono ea-text-xs">
-                            {row.installedVersion ?? '—'}
-                          </td>
-                          <td className="ea-text-right">
-                            <button
-                              type="button"
-                              className="ea-btn ea-btn--primary ea-btn--sm"
-                              onClick={() => void onInstallFromHub(row)}
-                              disabled={installing || alreadyAtThis}
-                              data-test={`apphub-install-btn-${row.appKey}`}
-                            >
-                              {installing ? 'Installing…' : label}
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-        </div>
-
         {upgradeFor && (
           <form
             onSubmit={onUpgrade}
             data-test="upgrade-form"
-            style={{ marginTop: 16, border: '1px solid #d7dde5',
+            style={{ marginTop: 16, border: '1px solid var(--der-border)',
                      borderRadius: 6, padding: 12 }}
           >
             <div style={{ fontWeight: 600, marginBottom: 8 }}>
@@ -846,6 +763,122 @@ export function AppCatalogue(): JSX.Element {
           </form>
         )}
       </Panel>
+      ) : (
+      <Panel
+        title="DHIS2 App Hub"
+        action={
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button
+              type="button"
+              className="ea-btn ea-btn--ghost ea-btn--sm"
+              data-test="apphub-refresh-btn"
+              onClick={() => void reloadHub()}
+              disabled={hubLoading}
+            >
+              {hubLoading ? 'Refreshing...' : 'Refresh'}
+            </button>
+            <button
+              type="button"
+              className="ea-btn ea-btn--ghost ea-btn--sm"
+              onClick={() => setHubOpen(false)}
+            >
+              ← Installed apps
+            </button>
+          </div>
+        }
+      >
+        <div data-test="apphub-section">
+          <p className="ea-text-muted" style={{ marginTop: 0 }}>
+            Browse compatible apps from the public DHIS2 App Hub and install them onto this DER edge server.
+          </p>
+          {msg && (
+            <div
+              className={msg.kind === 'err' ? 'ea-notice ea-notice--error' : 'ea-notice ea-notice--ok'}
+              role="status"
+              data-test="app-catalogue-msg"
+              style={{ padding: '8px 12px', marginBottom: 12 }}
+            >
+              {msg.text}
+            </div>
+          )}
+          {hubError && (
+            <div
+              className="ea-callout ea-callout--danger"
+              role="alert"
+              data-test="apphub-error"
+              style={{ marginBottom: 10 }}
+            >
+              {hubError}
+            </div>
+          )}
+          {hubLoading && !hubError && (
+            <div className="ea-text-muted" data-test="apphub-loading">
+              Loading App Hub catalogue...
+            </div>
+          )}
+          {!hubLoading && !hubError && hubApps.length === 0 && (
+            <div className="ea-text-muted" data-test="apphub-empty">
+              No compatible apps from App Hub for this DHIS2 version.
+            </div>
+          )}
+          {hubApps.length > 0 && (
+            <div className="ea-table-wrap">
+              <table
+                className="ea-table ea-table--dense ea-table--nowrap"
+                data-test="apphub-table"
+                style={{ width: '100%' }}
+              >
+                <thead>
+                  <tr>
+                    <th>App name</th>
+                    <th className="ea-col-w-140">App key</th>
+                    <th className="ea-col-w-110">Available</th>
+                    <th className="ea-col-w-110">Installed</th>
+                    <th className="ea-col-w-140 ea-text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hubApps.map((row) => {
+                    const installing = hubInstallingKey === row.appKey;
+                    const alreadyAtThis = row.installedVersion === row.version;
+                    const label = row.installedVersion
+                      ? (alreadyAtThis ? 'Installed'
+                                        : `Upgrade to ${row.version}`)
+                      : 'Install';
+                    return (
+                      <tr key={row.appKey}
+                          data-test={`apphub-row-${row.appKey}`}>
+                        <td className="ea-fw-medium">
+                          {row.displayName}
+                        </td>
+                        <td className="ea-mono ea-text-xs ea-text-muted">
+                          {row.appKey}
+                        </td>
+                        <td className="ea-mono ea-text-xs">{row.version}</td>
+                        <td className="ea-mono ea-text-xs">
+                          {row.installedVersion ?? '—'}
+                        </td>
+                        <td className="ea-text-right">
+                          <button
+                            type="button"
+                            className="ea-btn ea-btn--primary ea-btn--sm"
+                            onClick={() => void onInstallFromHub(row)}
+                            disabled={installing || alreadyAtThis}
+                            data-test={`apphub-install-btn-${row.appKey}`}
+                          >
+                            {installing ? 'Installing…' : label}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </Panel>
+      )}
     </div>
   );
 }

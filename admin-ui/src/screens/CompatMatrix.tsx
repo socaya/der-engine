@@ -161,7 +161,7 @@ export function CompatMatrix(): JSX.Element {
                   <tr key={k}>
                     <td>
                       <div>{humaniseKey(k)}</div>
-                      <div className="ea-text-muted ea-mono" style={{ fontSize: 10 }}>{k}</div>
+                      <div className="ea-text-muted ea-mono" style={{ fontSize: 'var(--fs-xs)' }}>{k}</div>
                     </td>
                     <td>{renderCapability(v)}</td>
                   </tr>
@@ -333,7 +333,7 @@ function renderCapability(v: unknown): JSX.Element {
   if (typeof v === 'object') {
     return (
       <pre style={{
-        margin: 0, padding: '6px 8px', fontSize: 11, lineHeight: 1.4,
+        margin: 0, padding: '6px 8px', fontSize: 'var(--fs-xs)', lineHeight: 1.4,
         background: 'var(--der-raised)', borderRadius: 4,
         maxHeight: 240, overflow: 'auto', fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace',
       }}>

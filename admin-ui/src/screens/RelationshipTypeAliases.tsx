@@ -171,7 +171,7 @@ export function RelationshipTypeAliases(): JSX.Element {
                       style={{ borderBottom: '1px solid #ebeef3' }}>
                     <td style={{ padding: '8px 10px' }}>
                       <strong>{t.displayName}</strong>
-                      <div style={{ fontSize: 11, color: 'var(--der-text-muted)',
+                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--der-text-muted)',
                         fontFamily: 'ui-monospace, Menlo, monospace',
                         marginTop: 2 }}>
                         {t.relationshipTypeUid}

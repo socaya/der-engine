@@ -16,6 +16,13 @@ import {
 } from './screens/EARemainderScreens';
 import { SignIn } from './screens/SignIn';
 import { SyncPolicyScreen } from './screens/SyncPolicyScreen';
+import {
+  DerAnalyticsOverview,
+  DerAnalyticsMetrics,
+  DerAnalyticsSettings,
+} from './screens/analytics/DerAnalyticsEngine';
+import { ConflictHistory } from './screens/sync/ConflictHistory';
+import { ConflictPolicyScreen } from './screens/sync/ConflictPolicyScreen';
 import { DevicesScreen } from './screens/DevicesScreen';
 import { WorkflowForm } from './screens/workflow/WorkflowForm';
 import { WorkflowQueue } from './screens/workflow/WorkflowQueue';
@@ -71,7 +78,7 @@ import {
   DeviceDetail, ApprovalQueue, ApprovalDetail,
   ReferralInbox, ReferralDetail,
   BackupList, RestoreList,
-  AuditEvents, FacilityAnalytics, SupportBundle,
+  AuditEvents, SupportBundle,
   ConfigEditor, OperationalReport, UserScope,
   SiteConfig, Decommission, Dhis2Mappings,
   OperatorMetrics, SecurityAuditTrail,
@@ -85,16 +92,14 @@ import { DeviceMessaging } from './screens/DeviceMessaging';
 import { Compliance } from './screens/Compliance';
 import { MeshTopology } from './screens/MeshTopology';
 import { Hardware } from './screens/Hardware';
-import { Fleet } from './screens/Fleet';
 import { Testing } from './screens/Testing';
 import { Packaging } from './screens/Packaging';
 
-/** Legacy /conflicts/:id bookmarks forward to the rich
- *  /sync/attention/:operationId detail where the real resolution flow
- *  (strategy picker, rationale, preview) lives. */
-function ConflictBookmarkForward(): JSX.Element {
-  const { id = '' } = useParams();
-  return <Navigate to={`/sync/attention/${encodeURIComponent(id)}`} replace />;
+/** Legacy /sync/attention/:operationId bookmarks forward to the canonical
+ *  /conflicts/:operationId detail screen. */
+function AttentionLegacyRedirect(): JSX.Element {
+  const { operationId = '' } = useParams();
+  return <Navigate to={`/conflicts/${encodeURIComponent(operationId)}`} replace />;
 }
 
 function WorkflowDesignerRoute(): JSX.Element {
@@ -155,13 +160,19 @@ export default function App(): JSX.Element {
           <Route path="/sync/jobs/trigger"
                  element={<RequireAuth><EAJobTrigger /></RequireAuth>} />
           <Route path="/sync/drift" element={<Navigate to="/dhis2/metadata-drift" replace />} />
-          <Route path="/sync/attention"
+          <Route path="/conflicts"
                  element={<RequireAuth><ConflictList /></RequireAuth>} />
-          <Route path="/sync/attention/:operationId"
+          <Route path="/conflicts/history"
+                 element={<RequireAuth><ConflictHistory /></RequireAuth>} />
+          <Route path="/conflicts/policy"
+                 element={<RequireAuth><ConflictPolicyScreen /></RequireAuth>} />
+          <Route path="/conflicts/:operationId"
                  element={<RequireAuth><AttentionDetailScreen /></RequireAuth>} />
-          <Route path="/journal/conflicts" element={<Navigate to="/sync/attention" replace />} />
-          <Route path="/conflicts/:id"
-                 element={<ConflictBookmarkForward />} />
+          <Route path="/sync/attention"
+                 element={<Navigate to="/conflicts" replace />} />
+          <Route path="/sync/attention/:operationId"
+                 element={<AttentionLegacyRedirect />} />
+          <Route path="/journal/conflicts" element={<Navigate to="/conflicts" replace />} />
           <Route path="/sync/worker"
                  element={<RequireAuth><WorkerHealthScreen /></RequireAuth>} />
           <Route path="/journal/worker" element={<Navigate to="/sync/worker" replace />} />
@@ -208,7 +219,11 @@ export default function App(): JSX.Element {
           <Route path="/network/clients"
                  element={<Navigate to="/devices?source=LAN_CLIENT" replace />} />
           <Route path="/analytics"
-                 element={<RequireAuth><FacilityAnalytics /></RequireAuth>} />
+                 element={<RequireAuth><DerAnalyticsOverview /></RequireAuth>} />
+          <Route path="/analytics/metrics"
+                 element={<RequireAuth><DerAnalyticsMetrics /></RequireAuth>} />
+          <Route path="/analytics/settings"
+                 element={<RequireAuth><DerAnalyticsSettings /></RequireAuth>} />
           <Route path="/audit/verify"
                  element={<RequireAuth><EAAuditVerify /></RequireAuth>} />
           <Route path="/audit/trail"
@@ -268,7 +283,6 @@ export default function App(): JSX.Element {
           <Route path="/network/messaging" element={<RequireAuth><DeviceMessaging /></RequireAuth>} />
           <Route path="/network/mesh" element={<RequireAuth><MeshTopology /></RequireAuth>} />
           <Route path="/system/hardware" element={<RequireAuth><Hardware /></RequireAuth>} />
-          <Route path="/fleet" element={<RequireAuth><Fleet /></RequireAuth>} />
           <Route path="/testing" element={<RequireAuth><Testing /></RequireAuth>} />
           <Route path="/packaging" element={<RequireAuth><Packaging /></RequireAuth>} />
           <Route path="/compliance" element={<RequireAuth><Compliance /></RequireAuth>} />

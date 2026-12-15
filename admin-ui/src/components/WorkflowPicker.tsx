@@ -160,10 +160,10 @@ export function WorkflowPicker(
                 <span>{w.displayName}</span>
                 {!w.enabled && (
                   <span className="ea-chip ea-chip--neutral"
-                        style={{ fontSize: 10 }}>disabled</span>
+                        style={{ fontSize: 'var(--fs-xs)' }}>disabled</span>
                 )}
               </div>
-              <div className="ea-mono" style={{ fontSize: 10,
+              <div className="ea-mono" style={{ fontSize: 'var(--fs-xs)',
                                                  color: 'var(--der-ink-500)' }}>
                 {w.boundMetadataKind} · {w.boundMetadataId}
               </div>

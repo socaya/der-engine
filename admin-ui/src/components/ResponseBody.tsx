@@ -42,7 +42,7 @@ export function ResponseBody(
       style={{
         margin: 0,
         padding: '6px 8px',
-        fontSize: 11,
+        fontSize: 'var(--fs-xs)',
         lineHeight: 1.4,
         whiteSpace: 'pre-wrap',
         wordBreak: 'break-all',

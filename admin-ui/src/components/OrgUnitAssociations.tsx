@@ -132,12 +132,12 @@ export function OrgUnitAssociations(
               <span key={c.id}
                     className="ea-chip ea-chip--muted"
                     title={c.id}
-                    style={{ fontSize: 11 }}>
+                    style={{ fontSize: 'var(--fs-xs)' }}>
                 {c.name}
               </span>
             ))}
             {rows.children.length > 40 && (
-              <span className="ea-text-muted" style={{ fontSize: 11 }}>
+              <span className="ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                 … and {rows.children.length - 40} more
               </span>
             )}
@@ -171,7 +171,7 @@ function AssocCard(
         <UiIcon icon={icon} size={14} />
         <strong style={{ fontSize: 13 }}>{title}</strong>
         <span className="ea-chip ea-chip--muted"
-              style={{ fontSize: 11, marginLeft: 'auto' }}>
+              style={{ fontSize: 'var(--fs-xs)', marginLeft: 'auto' }}>
           {count}
         </span>
       </div>
@@ -196,7 +196,7 @@ function AssocCard(
                     title={it.id}>
                 {it.name}
               </Link>
-              <code style={{ fontSize: 10,
+              <code style={{ fontSize: 'var(--fs-xs)',
                               color: 'var(--der-text-muted, #6b7280)' }}>
                 {it.id}
               </code>

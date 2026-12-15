@@ -335,10 +335,10 @@ function InboxDiffBlock({ diff }: { diff: edgeApi.ImportInboxDiff }): JSX.Elemen
             {(diff.changed ?? []).map((c) => (
               <li key={c.ordinal}>
                 <strong>#{c.ordinal}</strong>{' '}
-                <code className="ea-mono ea-text-2xs">
+                <code className="ea-mono ea-text-xs">
                   {c.local.displayName} → {c.incoming.displayName}
                 </code>
-                <span className="ea-text-muted" style={{ marginLeft: 6, fontSize: 11 }}>
+                <span className="ea-text-muted" style={{ marginLeft: 6, fontSize: 'var(--fs-xs)' }}>
                   {c.local.stepKind}·{c.local.fieldCount}f → {c.incoming.stepKind}·{c.incoming.fieldCount}f
                 </span>
               </li>

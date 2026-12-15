@@ -109,11 +109,11 @@ export function PayloadLineageDrawer(
              borderLeft: '1px solid var(--der-border)',
              display: 'flex', flexDirection: 'column',
            }}>
-        <header style={{ padding: '12px 16px',
+        <header style={{ padding: '14px 18px',
                           borderBottom: '1px solid var(--der-border)',
                           display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h2 style={{ margin: 0, fontSize: 14 }}>{title}</h2>
-          <span className="ea-mono ea-text-muted" style={{ fontSize: 11 }}>
+          <h2 style={{ margin: 0, fontSize: 'var(--fs-lg)' }}>{title}</h2>
+          <span className="ea-mono ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
             {rowId}
           </span>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
@@ -134,10 +134,10 @@ export function PayloadLineageDrawer(
           </div>
         </header>
         {body?.endpoint && (
-          <div style={{ padding: '10px 16px',
-                         fontSize: 12,
+          <div style={{ padding: '12px 18px',
+                         fontSize: 'var(--fs-sm)',
                          color: 'var(--der-ink-500)' }}>
-            POST to <span className="ea-mono" style={{ fontSize: 11 }}>
+            POST to <span className="ea-mono" style={{ fontSize: 'var(--fs-xs)' }}>
               {body.endpoint}
             </span>
             {body.counts && (
@@ -162,18 +162,18 @@ export function PayloadLineageDrawer(
           )}
           {body && (
             <>
-              <h3 style={{ fontSize: 12,
+              <h3 style={{ fontSize: 'var(--fs-xs)',
                             textTransform: 'uppercase',
                             letterSpacing: 0.4,
                             color: 'var(--der-ink-500)',
-                            margin: '10px 0 6px' }}>
+                            margin: '12px 0 8px' }}>
                 DHIS2 payload
               </h3>
               <pre className="ea-mono"
                    data-test="payload-lineage-body"
-                   style={{ fontSize: 11, lineHeight: 1.45,
-                             background: 'var(--der-canvas, #f8fafc)',
-                             padding: 12, borderRadius: 6,
+                   style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.5,
+                             background: 'var(--der-canvas, #f4f6f9)',
+                             padding: 14, borderRadius: 'var(--r-sm, 6px)',
                              border: '1px solid var(--der-border)',
                              whiteSpace: 'pre-wrap',
                              wordBreak: 'break-word' }}>
@@ -308,10 +308,10 @@ function JournalGroup(
                               fontVariantNumeric: 'tabular-nums' }}>
                   {j.attemptCount}
                 </td>
-                <td className="ea-text-muted" style={{ fontSize: 11 }}>
+                <td className="ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
                   {j.updatedAt?.slice(0, 19).replace('T', ' ') ?? '—'}
                 </td>
-                <td style={{ fontSize: 11, maxWidth: 360 }}>
+                <td style={{ fontSize: 'var(--fs-xs)', maxWidth: 360 }}>
                   <ResponseCell state={j.state} lastError={j.lastError} />
                 </td>
               </tr>
@@ -364,16 +364,16 @@ function ResponseCell(
         {summary}
       </summary>
       <pre className="ea-mono"
-           style={{ marginTop: 6,
-                     padding: 8,
-                     background: 'var(--der-canvas, #f8fafc)',
+           style={{ marginTop: 8,
+                     padding: 10,
+                     background: 'var(--der-canvas, #f4f6f9)',
                      border: '1px solid var(--der-border)',
-                     borderRadius: 4,
-                     fontSize: 10, lineHeight: 1.4,
+                     borderRadius: 'var(--r-xs, 4px)',
+                     fontSize: 'var(--fs-xs)', lineHeight: 1.5,
                      whiteSpace: 'pre-wrap',
                      wordBreak: 'break-word',
                      maxWidth: 480,
-                     maxHeight: 220,
+                     maxHeight: 240,
                      overflow: 'auto' }}>
         {prettyJson(lastError)}
       </pre>

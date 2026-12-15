@@ -136,7 +136,7 @@ export function DeviceMessaging(): JSX.Element {
                       {(m as unknown as { encrypted?: boolean }).encrypted
                         && <Status tone="info">E2E</Status>}
                     </td>
-                    <td className="ea-mono" style={{ fontSize: 11, maxWidth: 320,
+                    <td className="ea-mono" style={{ fontSize: 'var(--fs-xs)', maxWidth: 320,
                                                       overflow: 'hidden', textOverflow: 'ellipsis',
                                                       whiteSpace: 'nowrap' }}
                         title={m.payload}>
@@ -218,12 +218,12 @@ export function DeviceMessaging(): JSX.Element {
                 {keys.map((k) => (
                   <tr key={k.deviceId}>
                     <td className="ea-mono">{k.deviceId}</td>
-                    <td className="ea-mono" style={{ fontSize: 11, maxWidth: 240,
+                    <td className="ea-mono" style={{ fontSize: 'var(--fs-xs)', maxWidth: 240,
                                                       overflow: 'hidden', textOverflow: 'ellipsis' }}
                         title={k.x25519PublicKeyBase64}>
                       {k.x25519PublicKeyBase64.slice(0, 20)}…
                     </td>
-                    <td className="ea-mono ea-text-2xs">
+                    <td className="ea-mono ea-text-xs">
                       {k.ed25519PublicKeyBase64
                         ? k.ed25519PublicKeyBase64.slice(0, 20) + '…'
                         : '—'}

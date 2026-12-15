@@ -1,9 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
 import { UiIcon, type UiIconId } from './UiIcon';
 
-/** UI-3 / UI-8 — pill-group sub-nav for the DHIS2 metadata cluster.
- *  Right-aligned, icon-prefixed, ea-btn primary/ghost. Lives inside
- *  the screen body so the module nav strip above remains visible. */
+/** Contextual sub-navigation for the Metadata sub-cluster (Catalogue,
+ *  Snapshots, Changes, Sync). Hidden on /dhis2/compat to avoid stacked
+ *  tab bars now that Compatibility is a top-level Central DHIS2 tab. */
 const TABS: ReadonlyArray<{
   to: string;
   label: string;
@@ -14,25 +14,23 @@ const TABS: ReadonlyArray<{
   { to: '/dhis2/metadata', label: 'Catalogue', icon: 'metadata',
     hint: 'Read-only mirror of DHIS2 reference metadata',
     matches: (p) => p === '/dhis2/metadata'
-      || (p.startsWith('/dhis2/metadata/') && !p.startsWith('/dhis2/metadata-'))
-      || p.startsWith('/dhis2/organisation-unit')
-      || p.startsWith('/dhis2/connection') },
+      || (p.startsWith('/dhis2/metadata/') && !p.startsWith('/dhis2/metadata-')) },
   { to: '/metadata/snapshots', label: 'Snapshots', icon: 'history',
     hint: 'Point-in-time snapshots of the DHIS2 metadata catalogue',
     matches: (p) => p.startsWith('/metadata/snapshots') },
-  { to: '/dhis2/metadata-drift', label: 'Changes', icon: 'drift',
+  { to: '/dhis2/metadata-drift', label: 'Drift & changes', icon: 'drift',
     hint: 'Delta between the two most recent snapshots',
     matches: (p) => p.startsWith('/dhis2/metadata-drift') },
-  { to: '/dhis2/metadata-sync', label: 'Sync', icon: 'pull',
+  { to: '/dhis2/metadata-sync', label: 'Pull metadata', icon: 'pull',
     hint: 'Pull latest metadata from DHIS2 central',
     matches: (p) => p.startsWith('/dhis2/metadata-sync') },
-  { to: '/dhis2/compat', label: 'Compatibility', icon: 'compat',
-    hint: 'Schema + feature compatibility probe',
-    matches: (p) => p === '/dhis2/compat' || p.startsWith('/dhis2/compat-') },
 ];
 
-export function MetadataTabBar(): JSX.Element {
+export function MetadataTabBar(): JSX.Element | null {
   const loc = useLocation();
+  if (loc.pathname === '/dhis2/compat' || loc.pathname.startsWith('/dhis2/compat-')) {
+    return null;
+  }
   return (
     <div className="der-pill-group"
          data-test="metadata-tabs"

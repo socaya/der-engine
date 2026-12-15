@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-11-25T19:00:55.299402+00:00",
+  "target": "http://localhost:8085",
+  "measures": {
+    "health_latency_ms": {
+      "samples": 10,
+      "p50": 1.95,
+      "p95": 10.61,
+      "p99": 10.61
+    }
+  },
+  "authError": "HTTP Error 401: "
+}

@@ -110,10 +110,10 @@ export function CronFieldPicker(
         ))}
       </div>
       <code data-test="cron-field-picker-output"
-            style={{ fontSize: 11, color: 'var(--der-text-muted, #6b7280)',
-                      padding: '4px 8px',
-                      background: 'var(--der-surface-subtle, #f5f7fb)',
-                      borderRadius: 4 }}>
+            style={{ fontSize: 'var(--fs-sm)', color: 'var(--der-ink-500)',
+                      padding: '6px 10px',
+                      background: 'var(--der-surface-subtle)',
+                      borderRadius: 'var(--r-xs)' }}>
         {composed}
       </code>
     </div>
@@ -138,14 +138,14 @@ function FieldEditor(
            background: 'var(--der-surface, #fff)',
          }}>
       <div style={{ display: 'flex', alignItems: 'center',
-                     justifyContent: 'space-between', marginBottom: 6 }}>
-        <strong style={{ fontSize: 12 }}>{def.label}</strong>
+                     justifyContent: 'space-between', marginBottom: 8, gap: 8 }}>
+        <strong style={{ fontSize: 'var(--fs-sm)' }}>{def.label}</strong>
         <select value={value.mode}
                 data-test={`cron-field-${def.key}-mode`}
                 onChange={(e) => onChange({ ...value, mode: e.target.value as FieldMode })}
                 className="ea-input"
-                style={{ fontSize: 11, padding: '2px 6px',
-                          height: 'auto' }}>
+                style={{ fontSize: 'var(--fs-xs)', padding: '4px 8px',
+                          height: 'auto', minHeight: 32, width: 'auto' }}>
           {availableModes.map((m) => (
             <option key={m} value={m}>{modeLabel(m)}</option>
           ))}
@@ -153,14 +153,14 @@ function FieldEditor(
       </div>
 
       {value.mode === 'ANY' && (
-        <span className="ea-text-muted" style={{ fontSize: 11 }}>
+        <span className="ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
           Matches any value ({def.min}–{def.max}).
         </span>
       )}
 
       {value.mode === 'EVERY_N' && (
         <label style={{ display: 'flex', gap: 6, alignItems: 'center',
-                         fontSize: 11 }}>
+                         fontSize: 'var(--fs-xs)' }}>
           <span>Every</span>
           <input type="number" min={1} max={def.max}
                  value={value.n}
@@ -168,14 +168,14 @@ function FieldEditor(
                  onChange={(e) => onChange({ ...value, n: Math.max(1,
                    Math.min(def.max, Number(e.target.value) || 1)) })}
                  className="ea-input"
-                 style={{ width: 60, fontSize: 11 }} />
+                 style={{ width: 68, fontSize: 'var(--fs-sm)', minHeight: 32, padding: '4px 8px' }} />
           <span>{def.label.toLowerCase()}</span>
         </label>
       )}
 
       {value.mode === 'SPECIFIC' && (
-        <label style={{ display: 'block', fontSize: 11 }}>
-          <span className="ea-text-muted" style={{ fontSize: 10,
+        <label style={{ display: 'block', fontSize: 'var(--fs-xs)' }}>
+          <span className="ea-text-muted" style={{ fontSize: 'var(--fs-xs)',
                                                      marginRight: 4 }}>
             Value(s), comma-separated
           </span>
@@ -185,20 +185,20 @@ function FieldEditor(
                    specific: sanitiseList(e.target.value, def) })}
                  placeholder={`${def.min}, ${Math.min(def.max, def.min + 5)}, …`}
                  className="ea-input ea-mono"
-                 style={{ width: '100%', fontSize: 11 }} />
+                 style={{ width: '100%', fontSize: 'var(--fs-sm)', minHeight: 34 }} />
         </label>
       )}
 
       {value.mode === 'RANGE' && (
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center',
-                       fontSize: 11 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center',
+                       fontSize: 'var(--fs-xs)' }}>
           <input type="number" min={def.min} max={def.max}
                  value={value.from}
                  data-test={`cron-field-${def.key}-from`}
                  onChange={(e) => onChange({ ...value,
                    from: clampStr(e.target.value, def) })}
                  className="ea-input ea-mono"
-                 style={{ width: 70, fontSize: 11 }} />
+                 style={{ width: 76, fontSize: 'var(--fs-sm)', minHeight: 32, padding: '4px 8px' }} />
           <span>to</span>
           <input type="number" min={def.min} max={def.max}
                  value={value.to}
@@ -206,19 +206,19 @@ function FieldEditor(
                  onChange={(e) => onChange({ ...value,
                    to: clampStr(e.target.value, def) })}
                  className="ea-input ea-mono"
-                 style={{ width: 70, fontSize: 11 }} />
+                 style={{ width: 76, fontSize: 'var(--fs-sm)', minHeight: 32, padding: '4px 8px' }} />
         </div>
       )}
 
       {value.mode === 'IGNORE' && (
-        <span className="ea-text-muted" style={{ fontSize: 11 }}>
+        <span className="ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
           Ignored (emits <code>?</code>).
         </span>
       )}
 
       {def.hint && value.mode !== 'IGNORE' && (
         <div className="ea-text-muted"
-             style={{ fontSize: 10, marginTop: 4 }}>
+             style={{ fontSize: 'var(--fs-xs)', marginTop: 6 }}>
           {def.hint}
         </div>
       )}

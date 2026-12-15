@@ -207,7 +207,7 @@ export function ReferralDetail(): JSX.Element {
           <div className="ea-def-row"><dt>Received</dt><dd className="ea-mono">{fmtDate(row.discoveredAt)}</dd></div>
           <div className="ea-def-row"><dt>Age</dt><dd>{fmtAgo(row.discoveredAt)}</dd></div>
           <div className="ea-def-row"><dt>Inbox ID</dt>
-            <dd className="ea-mono" style={{ fontSize: 10 }}>{row.inboxId}</dd></div>
+            <dd className="ea-mono" style={{ fontSize: 'var(--fs-xs)' }}>{row.inboxId}</dd></div>
         </dl>
       </Panel>
     </div>

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import * as edgeApi from '../api/edgeApi';
 import { Panel, SyncStatusBar, Status, fmtAgo } from './shared';
 import { UiIcon } from '../components/UiIcon';
 import { NetworkLegend } from '../components/network/NetworkLegend';
@@ -7,6 +9,14 @@ import { NetworkNodeDetails } from '../components/network/NetworkNodeDetails';
 import { TopologyCanvas } from '../components/network/TopologyCanvas';
 import { useMeshTopology } from '../components/network/useMeshTopology';
 import type { SelectedNode } from '../components/network/types';
+
+function isUnnamedDevice(d: { id: string; name?: string | null }): boolean {
+  const n = (d.name ?? '').trim();
+  if (!n) return true;
+  const lower = n.toLowerCase();
+  return lower === 'unnamed' || lower === 'unknown' || lower === 'unnamed device'
+    || n === d.id || /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(n);
+}
 
 interface AdjacencyRow {
   localPeerId: string;
@@ -23,6 +33,45 @@ export function MeshTopology(): JSX.Element {
   const { topology, loading, error, reload } = useMeshTopology(15000);
   const [selected, setSelected] = useState<SelectedNode | null>(null);
   const [adjacency, setAdjacency] = useState<AdjacencyRow[]>([]);
+  const [clearingUnnamed, setClearingUnnamed] = useState(false);
+  const [clearNotice, setClearNotice] = useState<string | null>(null);
+  const [hideUnnamed, setHideUnnamed] = useState(true);
+
+  const unnamedDevices = useMemo(
+    () => (topology?.devices ?? []).filter(isUnnamedDevice),
+    [topology],
+  );
+  const visibleDevices = useMemo(
+    () => hideUnnamed
+      ? (topology?.devices ?? []).filter((d) => !isUnnamedDevice(d))
+      : (topology?.devices ?? []),
+    [topology, hideUnnamed],
+  );
+
+  async function revokeUnnamedDevices(): Promise<void> {
+    if (unnamedDevices.length === 0) return;
+    if (!window.confirm(
+      `Revoke and remove ${unnamedDevices.length} unnamed device${unnamedDevices.length === 1 ? '' : 's'} from the mesh and device registry?`,
+    )) return;
+    setClearingUnnamed(true);
+    setClearNotice(null);
+    let removed = 0;
+    for (const d of unnamedDevices) {
+      try {
+        await edgeApi.networkDeviceDelete(d.id);
+        removed++;
+      } catch {
+        try {
+          await edgeApi.revokeDevice(d.id);
+          removed++;
+        } catch { /* ignore individual failures */ }
+      }
+    }
+    setSelected(null);
+    setClearNotice(`Revoked and removed ${removed} of ${unnamedDevices.length} unnamed device${unnamedDevices.length === 1 ? '' : 's'}.`);
+    setClearingUnnamed(false);
+    await reload();
+  }
 
   useEffect(() => {
     (async () => {
@@ -61,8 +110,27 @@ export function MeshTopology(): JSX.Element {
           ? `${summary.devicesOnline}/${summary.devices} devices · ${summary.peersConnected}/${summary.peers} peers · WAN ${summary.wanStatus}`
           : (loading ? 'loading…' : 'no topology data')}
         actions={
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <NetworkLegend />
+            {unnamedDevices.length > 0 && (
+              <>
+                <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
+                        data-test="mesh-toggle-unnamed"
+                        onClick={() => setHideUnnamed((v) => !v)}>
+                  {hideUnnamed
+                    ? `Show ${unnamedDevices.length} unnamed`
+                    : `Hide ${unnamedDevices.length} unnamed`}
+                </button>
+                <button type="button" className="ea-btn ea-btn--danger ea-btn--sm"
+                        disabled={clearingUnnamed}
+                        data-test="mesh-clear-unnamed"
+                        onClick={() => { void revokeUnnamedDevices(); }}>
+                  {clearingUnnamed
+                    ? 'Revoking…'
+                    : `Revoke ${unnamedDevices.length} unnamed`}
+                </button>
+              </>
+            )}
             <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
                     aria-label="Refresh topology"
                     onClick={() => { reload().catch(() => undefined); }}>
@@ -71,6 +139,12 @@ export function MeshTopology(): JSX.Element {
           </span>
         }
       />
+
+      {clearNotice && (
+        <div className="ea-callout ea-callout--success" role="status" data-test="mesh-clear-notice">
+          {clearNotice}
+        </div>
+      )}
 
       {error && (
         <Panel title="Network topology unavailable">
@@ -93,7 +167,7 @@ export function MeshTopology(): JSX.Element {
             <TopologyCanvas
               der={topology.der}
               wan={topology.wan}
-              devices={topology.devices}
+              devices={visibleDevices}
               peers={topology.peers}
               connections={topology.connections}
               selected={selected}
@@ -121,7 +195,7 @@ export function MeshTopology(): JSX.Element {
         <Panel title="No devices discovered">
           <p style={{ margin: 0, padding: 12 }}>
             DER is running, but no client devices are currently visible on the facility network.
-            Enrol a device at <strong>/devices</strong>.
+            Enrol a device under <Link to="/devices">Devices</Link>.
           </p>
         </Panel>
       )}
@@ -130,7 +204,7 @@ export function MeshTopology(): JSX.Element {
       <Panel title={`Direct peers · ${topology?.peers.length ?? 0}`}>
         {(topology?.peers.length ?? 0) === 0 ? (
           <p className="ea-text-muted" style={{ margin: 0, padding: 10 }}>
-            No peers configured. Add one via <strong>/network/peers</strong>.
+            No peers configured. Add one under <Link to="/network/peers">Peer exchange</Link>.
           </p>
         ) : (
           <div className="ea-table-wrap">
@@ -191,7 +265,7 @@ export function MeshTopology(): JSX.Element {
                 {adjacency.map((a) => (
                   <tr key={a.localPeerId + a.reachableEdge}>
                     <td className="ea-mono ea-text-xs">{a.localNodeId}</td>
-                    <td className="ea-mono ea-text-2xs" title={a.reachableEdge}>
+                    <td className="ea-mono ea-text-xs" title={a.reachableEdge}>
                       {a.reachableEdge.slice(0, 24)}…
                     </td>
                     <td className="ea-mono">{a.hops}</td>

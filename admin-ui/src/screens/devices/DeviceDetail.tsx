@@ -165,7 +165,7 @@ function DeviceRelatedActivity(
               <UiIcon icon={l.icon} size={18} />
               <span style={{ display: 'block' }}>
                 <strong style={{ display: 'block', fontSize: 13 }}>{l.label}</strong>
-                <span style={{ display: 'block', fontSize: 11,
+                <span style={{ display: 'block', fontSize: 'var(--fs-xs)',
                                  color: 'var(--der-ink-500)', marginTop: 2 }}>
                   {l.hint}
                 </span>
@@ -174,7 +174,7 @@ function DeviceRelatedActivity(
           </li>
         ))}
       </ul>
-      <p className="ea-text-muted" style={{ margin: '12px 0 0', fontSize: 11 }}>
+      <p className="ea-text-muted" style={{ margin: '12px 0 0', fontSize: 'var(--fs-xs)' }}>
         Device id: <span className="ea-mono">{device.deviceId}</span>
       </p>
     </Panel>

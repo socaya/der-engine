@@ -462,11 +462,11 @@ export function SecurityAuditTrail(): JSX.Element {
                             {e.outcome}
                           </Status>
                         </td>
-                        <td className="ea-mono ea-text-muted ea-text-2xs"
+                        <td className="ea-mono ea-text-muted ea-text-xs"
                             >
                           {e.actorUserId?.slice(0, 8) ?? '—'}
                         </td>
-                        <td className="ea-mono ea-text-muted ea-text-2xs"
+                        <td className="ea-mono ea-text-muted ea-text-xs"
                             >
                           {e.subjectUserId?.slice(0, 8) ?? '—'}
                         </td>

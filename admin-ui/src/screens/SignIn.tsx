@@ -136,6 +136,7 @@ export function SignIn(): JSX.Element {
               </label>
               <input
                 id="sign-in-username"
+                type="text"
                 className="ea-input"
                 name="username"
                 value={username}

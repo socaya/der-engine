@@ -460,6 +460,6 @@ describe('LocalVsCentralBadge (NFR-25)', () => {
   it('size=xs produces a smaller chip style', () => {
     render(<LocalVsCentralBadge state="CENTRAL_ACCEPTED" size="xs" />);
     const badge = screen.getByTestId('local-vs-central-central');
-    expect(badge).toHaveStyle({ fontSize: '10px' });
+    expect(badge).toHaveStyle({ fontSize: '12px' });
   });
 });

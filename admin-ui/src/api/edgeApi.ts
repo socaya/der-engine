@@ -174,12 +174,12 @@ export interface MetadataListResponse {
 }
 
 export function metadataList(resource: string,
-                              opts: { pageSize?: number; page?: number } = {})
+                              opts: { pageSize?: number; page?: number; fields?: string } = {})
     : Promise<MetadataListResponse> {
   const params = new URLSearchParams();
   // Full payload — the Metadata browser needs code / shortName /
   // lastUpdated / etc. without having to call back for details.
-  params.set('fields', 'id,displayName,shortName,code,lastUpdated');
+  params.set('fields', opts.fields ?? 'id,displayName,shortName,code,lastUpdated');
   if (opts.pageSize != null) {
     params.set('pageSize', String(opts.pageSize));
     params.set('page', String(opts.page ?? 1));
@@ -460,6 +460,40 @@ export interface ConflictRow {
 
 export function listConflicts(limit = 100): Promise<ConflictRow[]> {
   return request<ConflictRow[]>('GET', `/edge-api/v1/journal/conflicts?limit=${limit}`);
+}
+
+export interface ConflictHistoryRow {
+  source: 'SYNC' | 'WORKFLOW';
+  id: string;
+  runId?: string | null;
+  entityType: string;
+  entityRef: string;
+  resolutionOutcome: string;
+  rationale?: string | null;
+  resolvedBy?: string | null;
+  resolvedAt?: string | null;
+  followUpState?: string | null;
+  followUpOperationId?: string | null;
+}
+
+export function listConflictHistory(limit = 100): Promise<{ rows: ConflictHistoryRow[] }> {
+  return request<{ rows: ConflictHistoryRow[] }>(
+    'GET', `/edge-api/v1/journal/conflicts/history?limit=${limit}`);
+}
+
+export interface ConflictPolicyConfig {
+  domains: Record<string, string>;
+  autoRejournalOnResolve: boolean;
+  requireRationale: boolean;
+  maxRetriesBeforeReview: number;
+}
+
+export function getConflictPolicies(): Promise<ConflictPolicyConfig> {
+  return request<ConflictPolicyConfig>('GET', '/edge-api/v1/journal/conflicts/policies');
+}
+
+export function saveConflictPolicies(body: ConflictPolicyConfig): Promise<ConflictPolicyConfig> {
+  return request<ConflictPolicyConfig>('PUT', '/edge-api/v1/journal/conflicts/policies', body);
 }
 
 /** Phase 13.4 — central-side payload for one conflict row.
@@ -1502,8 +1536,18 @@ export interface BackupRow {
   runId: number;
   requestedAt: string;
   kind: 'AUDIT' | 'FULL';
-  status: 'REQUESTED' | 'QUEUED' | 'SUCCESS' | 'FAILED';
+  status: 'REQUESTED' | 'QUEUED' | 'RUNNING' | 'SUCCESS' | 'FAILED';
   message?: string;
+  archivePath?: string | null;
+  archiveBytes?: number | null;
+  remoteKey?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  pgDumpVersion?: string | null;
+}
+
+export function backupArchiveUrl(runId: number): string {
+  return `/edge-api/v1/backup/runs/${encodeURIComponent(String(runId))}/archive`;
 }
 
 export function listBackups(): Promise<BackupRow[]> {
@@ -1768,7 +1812,7 @@ export interface RestoreRow {
   runId: number;
   requestedAt: string;
   source: string;
-  status: 'REQUESTED' | 'QUEUED' | 'SUCCESS' | 'FAILED';
+  status: 'REQUESTED' | 'QUEUED' | 'RUNNING' | 'SUCCESS' | 'FAILED';
   message?: string;
   /** LOCAL = restore from a known backup run; UPLOAD = restore from an
    *  uploaded archive; REMOTE = restore from an operator-supplied URI. */
@@ -3163,6 +3207,36 @@ export interface FacilitySummaryResponse {
   lastRefreshedAt: string | null;
 }
 
+export interface ProcessedAnalyticsRow {
+  dataElementUid: string;
+  dataElementName: string;
+  disaggregationUid: string | null;
+  disaggregationName: string;
+  dxQueryToken: string;
+  period: string;
+  kind: AnalyticsKind;
+  records: number;
+  numericSum: number | null;
+  lastUpdatedAt: string | null;
+}
+
+export interface ProcessedAnalyticsResponse {
+  orgUnitId: string | null;
+  orgUnitName: string | null;
+  rows: ProcessedAnalyticsRow[];
+  lastRefreshedAt: string | null;
+}
+
+export function getProcessedAnalytics(kind?: AnalyticsKind, limit = 500):
+    Promise<ProcessedAnalyticsResponse> {
+  const q = new URLSearchParams();
+  if (kind) q.set('kind', kind);
+  if (limit) q.set('limit', String(limit));
+  const qs = q.toString();
+  return request('GET', '/edge-api/v1/analytics/processed'
+    + (qs ? '?' + qs : ''));
+}
+
 export function analyticsSummary(orgUnit?: string, kind?: AnalyticsKind):
     Promise<FacilitySummaryResponse> {
   const q = new URLSearchParams();
@@ -3179,6 +3253,150 @@ export function analyticsRejections(limit = 500): Promise<{ count: number }> {
 
 export function analyticsRefresh(): Promise<{ outcome: string; lastRefreshedAt?: string }> {
   return request('POST', '/edge-api/v1/analytics/refresh');
+}
+
+export interface AnalyticsStandardEndpoint {
+  endpoint: string;
+  domain: string;
+  scope: string;
+}
+
+export interface AnalyticsEngineSettings {
+  enabled: boolean;
+  scope: 'LOCAL_ONLY';
+  refreshCron: string;
+  columnarFlushMinutes: number;
+  minCellSize: number;
+  centralReconciliationEnabled: boolean;
+  updatedAt?: string;
+  standardEndpoints?: AnalyticsStandardEndpoint[];
+}
+
+export interface Dhis2AnalyticsResponse {
+  headers: Array<{ name: string; column: string; valueType?: string }>;
+  metaData?: {
+    items?: Record<string, { name?: string; code?: string }>;
+    dimensions?: Record<string, string[]>;
+  };
+  rows: Array<Array<string | number>>;
+  width: number;
+  height: number;
+}
+
+export interface AnalyticsMetricDef {
+  id: string;
+  sourceUid?: string | null;
+  code: string;
+  displayName: string;
+  analyticsType?: string | null;
+  aggregationType?: string | null;
+  supportState: string;
+  unsupportedReason?: string | null;
+}
+
+export interface AnalyticsQualitySummary {
+  qualityCounts?: Record<string, number>;
+  contributionsTotal?: number;
+  freshnessAt?: string | null;
+}
+
+export function getAnalyticsSettings(): Promise<AnalyticsEngineSettings> {
+  return request<AnalyticsEngineSettings>('GET', '/edge-api/v1/analytics/settings');
+}
+
+export function updateAnalyticsSettings(
+  body: Partial<AnalyticsEngineSettings>,
+): Promise<AnalyticsEngineSettings> {
+  return request<AnalyticsEngineSettings>('PUT', '/edge-api/v1/analytics/settings', body);
+}
+
+/** Standard DHIS2 analytics endpoint (local DER data only). */
+export function queryDhis2Analytics(params: {
+  dx: string[];
+  pe: string[];
+  ou: string[];
+  ouAsFilter?: boolean;
+  aggregationType?: string;
+  outputIdScheme?: 'UID' | 'NAME' | 'CODE';
+}): Promise<Dhis2AnalyticsResponse> {
+  const q = new URLSearchParams();
+  if (params.dx.length) q.append('dimension', `dx:${params.dx.join(';')}`);
+  if (params.pe.length) q.append('dimension', `pe:${params.pe.join(';')}`);
+  if (params.ou.length) {
+    q.append(params.ouAsFilter ? 'filter' : 'dimension', `ou:${params.ou.join(';')}`);
+  }
+  if (params.aggregationType) q.append('aggregationType', params.aggregationType);
+  if (params.outputIdScheme) q.append('outputIdScheme', params.outputIdScheme);
+  return request<Dhis2AnalyticsResponse>('GET', `/api/analytics?${q.toString()}`);
+}
+
+export function listAnalyticsMetrics(): Promise<{ metrics?: AnalyticsMetricDef[] }> {
+  return request('GET', '/edge-api/v1/analytics/v1/metrics');
+}
+
+export function getAnalyticsQuality(): Promise<AnalyticsQualitySummary> {
+  return request('GET', '/edge-api/v1/analytics/v1/quality');
+}
+
+export function recomputeAnalyticsEngine(): Promise<Record<string, unknown>> {
+  return request('POST', '/edge-api/v1/analytics/v1/admin/recompute', {});
+}
+
+export interface AnalyticsMetricSummary {
+  id: string;
+  code: string;
+  displayName: string;
+  sourceUid: string | null;
+  analyticsType: string | null;
+  aggregationType: string | null;
+  dateAnchor: string | null;
+  programName: string | null;
+  supportState: string;
+  unsupportedReason: string | null;
+  cellCount: number;
+  periodCount: number;
+  latestPeriod: string | null;
+  latestValue: number | string | null;
+  totalCount: number;
+  lastComputedAt: string | null;
+}
+
+export interface AnalyticsComputedCell {
+  metricId: string;
+  metricName: string;
+  analyticsType: string | null;
+  periodKey: string;
+  dimensionKey: string;
+  value: number | string | null;
+  countValue: number | null;
+  qualityState: string;
+  freshnessAt: string | null;
+}
+
+export interface AnalyticsMetricsSummaryResponse {
+  definitions: AnalyticsMetricSummary[];
+  cells: AnalyticsComputedCell[];
+  totalCells: number;
+}
+
+export function getAnalyticsMetricsSummary(): Promise<AnalyticsMetricsSummaryResponse> {
+  return request<AnalyticsMetricsSummaryResponse>('GET', '/edge-api/v1/analytics/metrics-summary');
+}
+
+export interface AnalyticsJobsStatus {
+  activeJobs?: Array<{ name: string; state: string }>;
+  columnar?: { state?: string; segmentsWritten?: number; lastRunAt?: string | null };
+  deadLetters?: number;
+  staleCells?: number;
+  reportedAt?: string;
+}
+
+export function getAnalyticsEngineJobs(): Promise<AnalyticsJobsStatus> {
+  return request<AnalyticsJobsStatus>('GET', '/edge-api/v1/analytics/v1/admin/jobs');
+}
+
+export function runColumnarFlush(): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>('POST', '/edge-api/v1/analytics/v1/admin/segments/run', {});
 }
 
 // EA-AUD-01 — ADR-0021 hash-chain verify.
@@ -3939,9 +4157,12 @@ export function deleteApp(appId: string): Promise<void> {
 // SM-2 — sync-policy (INSTANT / SCHEDULED / PAUSED, global + per-type).
 // --------------------------------------------------------------------
 
-export type SyncMode = 'INSTANT' | 'SCHEDULED' | 'PAUSED';
+export type SyncMode = 'INSTANT' | 'SCHEDULED' | 'MANUAL' | 'PAUSED';
 
 export type SyncPolicyKind = 'GLOBAL' | 'WRITE' | 'SCHEDULED';
+
+export type SyncDispatchMode = 'BULK' | 'SINGLE';
+export type SyncBulkAtomicMode = 'PARTIAL' | 'ALL';
 
 export interface SyncPolicyRow {
   scope: string;
@@ -3949,6 +4170,9 @@ export interface SyncPolicyRow {
   mode: SyncMode;
   cron: string | null;
   pausedReason: string | null;
+  dispatchMode?: SyncDispatchMode;
+  bulkMaxItems?: number;
+  bulkAtomicMode?: SyncBulkAtomicMode;
   updatedBy?: string | null;
   updatedAt?: string | null;
   inherited?: boolean;
@@ -3964,7 +4188,14 @@ export function listSyncPolicies(): Promise<{ policies: SyncPolicyRow[] }> {
 }
 
 export function upsertSyncPolicy(scope: string,
-  body: { mode: SyncMode; cron?: string | null; reason?: string | null }
+  body: {
+    mode: SyncMode;
+    cron?: string | null;
+    reason?: string | null;
+    dispatchMode?: SyncDispatchMode;
+    bulkMaxItems?: number;
+    bulkAtomicMode?: SyncBulkAtomicMode;
+  }
 ): Promise<SyncPolicyRow> {
   return request<SyncPolicyRow>('PUT',
     `/edge-api/v1/sync/policy/${encodeURIComponent(scope)}`, body);

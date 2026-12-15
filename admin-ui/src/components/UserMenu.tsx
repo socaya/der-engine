@@ -71,16 +71,16 @@ export function UserMenu(): JSX.Element | null {
         <span className="ea-user-avatar"
               aria-hidden="true"
               style={{
-                width: 32, height: 32,
+                width: 34, height: 34,
                 borderRadius: '50%',
-                background: 'var(--der-primary, #2563eb)',
+                background: 'var(--der-primary, #145ea8)',
                 color: '#fff',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 700,
-                letterSpacing: '0.05em',
+                letterSpacing: '0.04em',
               }}>
           {initials(name)}
         </span>
@@ -110,12 +110,12 @@ export function UserMenu(): JSX.Element | null {
                zIndex: 200,
                padding: 8,
              }}>
-          <div style={{ padding: '6px 10px 10px',
-                         borderBottom: '1px solid var(--der-border-soft, #edf0f5)',
+          <div style={{ padding: '8px 12px 10px',
+                         borderBottom: '1px solid var(--der-border-subtle, #eaeff5)',
                          marginBottom: 6 }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{name}</div>
+            <div style={{ fontWeight: 600, fontSize: 'var(--fs-md, 14.5px)', color: 'var(--der-ink-900)' }}>{name}</div>
             <div className="ea-text-muted"
-                 style={{ fontSize: 11, marginTop: 2 }}>
+                 style={{ fontSize: 'var(--fs-xs, 12.5px)', marginTop: 2 }}>
               {user.username}
               {roles ? ` · ${roles}` : ''}
             </div>
@@ -185,9 +185,9 @@ function menuItemStyle(): React.CSSProperties {
     display: 'flex',
     alignItems: 'center',
     gap: 10,
-    padding: '8px 10px',
-    fontSize: 13,
-    color: 'var(--der-text, #0f172a)',
+    padding: '9px 12px',
+    fontSize: 'var(--fs-sm, 13.5px)',
+    color: 'var(--der-ink-900, #111d2e)',
     textDecoration: 'none',
     borderRadius: 6,
   };

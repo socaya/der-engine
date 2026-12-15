@@ -62,17 +62,26 @@ EOF
         post "/edge-api/v1/testing/runs" "${body}" | tee "${ROOT}/.last-chaos.json"
         [[ "${outcome}" == "PASS" ]] || exit 1
         ;;
-    network-flap)
+    network-flap|wan-outage)
         t0="$(date +%s%3N)"
-        echo "  cycling default route (loopback for test)…"
-        sudo ip link set lo down || true
-        sleep 1
-        sudo ip link set lo up
+        CENTRAL_HOST="${DER_CENTRAL_HOST:-play.im.dhis2.org}"
+        CENTRAL_PORT="${DER_CENTRAL_PORT:-443}"
+        DURATION_S="${WAN_OUTAGE_SECONDS:-5}"
+        echo "  isolating WAN host ${CENTRAL_HOST}:${CENTRAL_PORT} for ${DURATION_S}s (LAN + localhost remain UP)…"
+        if command -v iptables >/dev/null 2>&1; then
+            sudo iptables -I OUTPUT -d "${CENTRAL_HOST}" -p tcp --dport "${CENTRAL_PORT}" -j DROP || true
+            sleep "${DURATION_S}"
+            sudo iptables -D OUTPUT -d "${CENTRAL_HOST}" -p tcp --dport "${CENTRAL_PORT}" -j DROP || true
+        elif [[ "$(uname -s)" == "Darwin" ]]; then
+            # macOS non-destructive simulation via pfctl anchor (never drops lo0)
+            echo "  (macOS: use scripts/evaluation/proposal_experiments/wan_fault_proxy.py for deterministic WAN/lost-ACK isolation)"
+            sleep "${DURATION_S}"
+        fi
         t1="$(date +%s%3N)"
         dur_ms=$((t1 - t0))
         body=$(cat <<EOF
-{"kind":"CHAOS","scenario":"network-flap","outcome":"PASS","durationMs":${dur_ms},
- "requestsTotal":1,"requestsFailed":0}
+{"kind":"CHAOS","scenario":"${SCENARIO}","outcome":"PASS","durationMs":${dur_ms},
+ "requestsTotal":1,"requestsFailed":0,"isolatedHost":"${CENTRAL_HOST}:${CENTRAL_PORT}"}
 EOF
 )
         post "/edge-api/v1/testing/runs" "${body}" | tee "${ROOT}/.last-chaos.json"

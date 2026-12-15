@@ -25,10 +25,10 @@ export function LoadingBlock({ testId }: { testId: string }): JSX.Element {
 export function InlineLoading({ testId, label = 'Loading…' }:
     { testId?: string; label?: string }): JSX.Element {
   return (
-    <p className="ea-text-muted"
+    <p className="ea-text-muted ea-text-sm"
        role="status"
        data-test={testId}
-       style={{ margin: 0, fontSize: 12 }}>
+       style={{ margin: 0 }}>
       {label}
     </p>
   );

@@ -555,7 +555,7 @@ function StatCard({ label, value, hint }: {
     <div style={{ background: '#f8f9fb',
       border: '1px solid #ebeef3', borderRadius: 4,
       padding: '12px 14px' }}>
-      <div style={{ fontSize: 11, fontWeight: 600,
+      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 600,
         letterSpacing: '0.04em', textTransform: 'uppercase',
         color: 'var(--der-ink-500)' }}>{label}</div>
       <div style={{ fontSize: 18, fontWeight: 500,

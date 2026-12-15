@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import * as edgeApi from '../api/edgeApi';
 import { ErrorBlock, LoadingBlock } from '../components/ScreenStates';
 import { PageHeader } from '../components/PageHeader';
+import { Dialog } from '../components/Dialog';
 import { Panel, RowMenu, type RowMenuItem, usePaged, TablePager } from './shared';
 
 /** UI-1 — unified devices view.
@@ -35,6 +36,11 @@ export function DevicesScreen(
   const [rows, setRows] = useState<edgeApi.UnifiedDevice[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    action: 'approve' | 'suspend' | 'revoke';
+    id: string;
+    name: string;
+  } | null>(null);
   const [filter, setFilter] = useState<FilterKey>(initialFilter);
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>(initialSource);
   const [search, setSearch] = useState<string>(initialSearch);
@@ -91,9 +97,6 @@ export function DevicesScreen(
 
   async function run(action: 'approve' | 'suspend' | 'revoke',
       id: string): Promise<void> {
-    if (!window.confirm(`${action[0].toUpperCase() + action.slice(1)} this device?`)) {
-      return;
-    }
     setBusy(id);
     try {
       if (action === 'approve') await api.approveDevice(id);
@@ -104,6 +107,7 @@ export function DevicesScreen(
       setErr((e as Error).message);
     } finally {
       setBusy(null);
+      setConfirmAction(null);
     }
   }
 
@@ -114,9 +118,18 @@ export function DevicesScreen(
 
   if (err && !rows) {
     return (
-      <ErrorBlock title="Could not load devices" testId="devices-error">
-        {err}
-      </ErrorBlock>
+      <div className="ea-screen">
+        <ErrorBlock title="Could not load devices" testId="devices-error">
+          <div>{err}</div>
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                    data-test="devices-retry"
+                    onClick={() => { void refetch(); }}>
+              Retry
+            </button>
+          </div>
+        </ErrorBlock>
+      </div>
     );
   }
   if (!rows) return <LoadingBlock testId="devices-loading" />;
@@ -185,7 +198,7 @@ export function DevicesScreen(
                       data-status={d.status}>
                     <td title={d.id}>
                       <span className="ea-fw-medium">{d.displayName}</span>{' '}
-                      <span className="ea-mono ea-text-muted ea-text-2xs">
+                      <span className="ea-mono ea-text-muted ea-text-xs">
                         {d.id.slice(0, 8)}
                       </span>
                     </td>
@@ -203,18 +216,22 @@ export function DevicesScreen(
                         </span>
                       ))}
                     </td>
-                    <td className="ea-mono ea-text-2xs"
+                    <td className="ea-mono ea-text-xs"
                         title={d.mac ?? ''}>
                       {d.ip ?? '—'}
                     </td>
-                    <td className="ea-mono ea-text-2xs ea-text-right">
+                    <td className="ea-mono ea-text-xs ea-text-right">
                       {d.lastSeenAt ? fmtRel(d.lastSeenAt) : '—'}
                     </td>
                     <td className="ea-text-right">
                       <RowActions
                         device={d}
                         busy={busy === d.id}
-                        onRun={(a) => run(a, d.fleetDeviceId ?? d.id)} />
+                        onRun={(a) => setConfirmAction({
+                          action: a,
+                          id: d.fleetDeviceId ?? d.id,
+                          name: d.displayName || d.id.slice(0, 8),
+                        })} />
                     </td>
                   </tr>
                 ))}
@@ -224,6 +241,41 @@ export function DevicesScreen(
           </div>
         )}
       </Panel>
+      <Dialog
+        open={confirmAction !== null}
+        onClose={() => { if (!busy) setConfirmAction(null); }}
+        title={confirmAction
+          ? `${confirmAction.action[0].toUpperCase() + confirmAction.action.slice(1)} device?`
+          : 'Confirm action'}
+        testId="device-confirm-dialog"
+        footer={confirmAction && (
+          <>
+            <button type="button" className="ea-btn ea-btn--ghost"
+                    disabled={Boolean(busy)}
+                    onClick={() => setConfirmAction(null)}>
+              Cancel
+            </button>
+            <button type="button"
+                    className={`ea-btn ${confirmAction.action === 'revoke' ? 'ea-btn--danger' : 'ea-btn--primary'}`}
+                    disabled={Boolean(busy)}
+                    data-test="device-confirm-submit"
+                    onClick={() => { void run(confirmAction.action, confirmAction.id); }}>
+              {busy ? 'Updating…'
+                : confirmAction.action[0].toUpperCase() + confirmAction.action.slice(1)}
+            </button>
+          </>
+        )}
+      >
+        {confirmAction && (
+          <p style={{ margin: 0 }}>
+            {confirmAction.action === 'approve'
+              ? `Allow "${confirmAction.name}" to access DER and submit captured data.`
+              : confirmAction.action === 'suspend'
+                ? `Temporarily pause access for "${confirmAction.name}". You can re-approve it later.`
+                : `Permanently revoke access for "${confirmAction.name}". The device will need to re-enrol.`}
+          </p>
+        )}
+      </Dialog>
     </div>
   );
 }

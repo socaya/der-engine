@@ -96,7 +96,7 @@ function Section({ title, tone, issues, testIdPrefix }: {
               </span>
             )}
             {i.suggestedValue != null && (
-              <span className="ea-mono" style={{ marginLeft: 8, fontSize: 11,
+              <span className="ea-mono" style={{ marginLeft: 8, fontSize: 'var(--fs-xs)',
                                                    color: '#2a7998' }}
                      data-test={`${testIdPrefix}-${i.code.toLowerCase()}-value`}>
                 → {i.suggestedValue}

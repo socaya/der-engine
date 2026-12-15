@@ -89,9 +89,10 @@ describe('App routing', () => {
   it('renders the admin nav + brand', async () => {
     await renderAt('/');
     expect(screen.getByTestId('sidebar')).toBeInTheDocument();
-    expect(screen.getByTestId('nav-access')).toBeInTheDocument();
-    // UI-2 — DHIS2 module id renamed from 'integration' to 'dhis2'.
+    expect(screen.getByTestId('nav-workflows')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-conflicts')).toBeInTheDocument();
     expect(screen.getByTestId('nav-dhis2')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-system')).toBeInTheDocument();
   });
 
   // UI-6 — legacy -legacy routes were retired after the one-release

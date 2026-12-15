@@ -149,7 +149,7 @@ export function SnapshotList({ api = edgeApi }:
                       <td title={s.fingerprint ?? ''}>
                         <strong>#{s.snapshotId}</strong>{' '}
                         {s.fingerprint && (
-                          <span className="ea-text-muted ea-mono ea-text-2xs">
+                          <span className="ea-text-muted ea-mono ea-text-xs">
                             {s.fingerprint.slice(0, 7)}
                           </span>
                         )}
@@ -208,7 +208,7 @@ export function SnapshotList({ api = edgeApi }:
                               }]
                         } />
                         {busyId === s.snapshotId && (
-                          <span className="ea-text-muted ea-text-2xs">…</span>
+                          <span className="ea-text-muted ea-text-xs">…</span>
                         )}
                       </td>
                     </tr>

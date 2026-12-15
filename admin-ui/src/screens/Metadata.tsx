@@ -514,13 +514,13 @@ function MetadataDetailTabs({ sel, tab, setTab }: {
                   const idCell = to ? (
                     <Link to={to} className="ea-mono"
                            title={`Open ${r.field} in Metadata browser`}
-                           style={{ fontSize: 11,
+                           style={{ fontSize: 'var(--fs-xs)',
                                      color: 'var(--der-primary-ink)',
                                      textDecoration: 'none' }}>
                       {r.id}
                     </Link>
                   ) : (
-                    <span className="ea-mono ea-text-2xs">
+                    <span className="ea-mono ea-text-xs">
                       {r.id}
                     </span>
                   );
@@ -539,7 +539,7 @@ function MetadataDetailTabs({ sel, tab, setTab }: {
                           <Link to={to}
                                  className="ea-link-btn"
                                  title="Open in Metadata browser"
-                                 style={{ fontSize: 10 }}>↗</Link>
+                                 style={{ fontSize: 'var(--fs-xs)' }}>↗</Link>
                         )}
                       </td>
                     </tr>
@@ -567,7 +567,7 @@ function MetadataDetailTabs({ sel, tab, setTab }: {
                 {rules.map((r, i) => (
                   <tr key={i}>
                     <td>
-                      <span className="ea-chip ea-chip--neutral ea-text-2xs"
+                      <span className="ea-chip ea-chip--neutral ea-text-xs"
                             >
                         {r.kind}
                       </span>
@@ -575,7 +575,7 @@ function MetadataDetailTabs({ sel, tab, setTab }: {
                     <td>
                       <pre className="ea-mono"
                            style={{ margin: 0,
-                                     fontSize: 11, lineHeight: 1.5,
+                                     fontSize: 'var(--fs-xs)', lineHeight: 1.5,
                                      whiteSpace: 'pre-wrap',
                                      wordBreak: 'break-word',
                                      background: 'var(--der-canvas, #f8fafc)',

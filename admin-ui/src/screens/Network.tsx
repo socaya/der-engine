@@ -43,8 +43,8 @@ function runAction(prompt: string, fn: () => Promise<unknown>, after?: () => voi
  */
 
 const UNAVAILABLE_HINT = (
-  <p className="ea-text-muted" style={{ margin: 0, fontSize: 13 }}>
-    The DER Network service isn't running on this edge yet. Once it's
+  <p className="ea-text-muted" style={{ margin: 0, fontSize: 'var(--fs-md)' }}>
+    The DER Network service isn&apos;t running on this edge yet. Once it&apos;s
     enabled this page will show live network signals.
   </p>
 );
@@ -547,7 +547,7 @@ function QrEnrolDialog({ onClose }: { onClose: () => void }): JSX.Element {
              dangerouslySetInnerHTML={{ __html: qr?.qrSvg ??
                 '<div style="color:#99a;font-size:12px;font-family:monospace">loading…</div>' }} />
         {qr && (
-          <div style={{ marginTop: 10, fontFamily: 'monospace', fontSize: 11,
+          <div style={{ marginTop: 10, fontFamily: 'monospace', fontSize: 'var(--fs-xs)',
                         color: 'var(--der-ink-500)', wordBreak: 'break-all' }}>
             {qr.payload}
           </div>
@@ -792,7 +792,7 @@ function EnrolTokensPanel(): JSX.Element {
                                     : { label: 'ACTIVE',   tone: 'success' };
                 return (
                   <tr key={t.tokenHash}>
-                    <td className="ea-mono ea-text-2xs">
+                    <td className="ea-mono ea-text-xs">
                       {t.tokenHash.slice(0, 20)}…
                     </td>
                     <td>{t.deviceIdHint ?? '—'}</td>
@@ -898,7 +898,7 @@ function DeviceCertDialog({ client, onClose }: {
             <dd className="ea-mono">{client.firstSeenAt ? fmtDate(client.firstSeenAt) : '—'}</dd></div>
           <div className="ea-def-row"><dt>Last seen</dt><dd className="ea-mono">{fmtDate(client.lastSeenAt)}</dd></div>
           <div className="ea-def-row"><dt>Attestation</dt>
-            <dd className="ea-mono" style={{ fontSize: 11, wordBreak: 'break-all' }}>
+            <dd className="ea-mono" style={{ fontSize: 'var(--fs-xs)', wordBreak: 'break-all' }}>
               {client.certificateFingerprint ?? '(none — device enrolled without a public key)'}
             </dd></div>
         </dl>
@@ -908,7 +908,7 @@ function DeviceCertDialog({ client, onClose }: {
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
               Signed by DER internal CA
             </div>
-            <div className="ea-mono" style={{ fontSize: 11, wordBreak: 'break-all',
+            <div className="ea-mono" style={{ fontSize: 'var(--fs-xs)', wordBreak: 'break-all',
                                               color: 'var(--der-ink-700)' }}>
               {ca.algorithm} · {ca.fingerprint}
             </div>
@@ -1419,7 +1419,7 @@ function PeerDialog({ mode, peer, onClose, onSaved }: {
           </label>
           <label className="ea-text-xs">WireGuard public key
             <textarea className="ea-input" rows={2}
-                      style={{ fontFamily: 'monospace', fontSize: 11, resize: 'vertical' }}
+                      style={{ fontFamily: 'monospace', fontSize: 'var(--fs-xs)', resize: 'vertical' }}
                       value={publicKey}
                       placeholder="base64 public key"
                       onChange={(e) => setPublicKey(e.target.value)} />
@@ -1626,7 +1626,7 @@ function TlsCertPanel(): JSX.Element {
           <div className="ea-def-row"><dt>Algorithm</dt>
             <dd className="ea-mono">{tls.algorithm}</dd></div>
           <div className="ea-def-row"><dt>Fingerprint</dt>
-            <dd className="ea-mono" style={{ fontSize: 11, wordBreak: 'break-all' }}>
+            <dd className="ea-mono" style={{ fontSize: 'var(--fs-xs)', wordBreak: 'break-all' }}>
               {tls.fingerprint}
             </dd></div>
           <div className="ea-def-row"><dt>SAN</dt>

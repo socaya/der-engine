@@ -98,12 +98,12 @@ export function CentralPayloadDrawer(
              borderLeft: '1px solid var(--der-border)',
              display: 'flex', flexDirection: 'column',
            }}>
-        <header style={{ padding: '12px 16px',
+        <header style={{ padding: '14px 18px',
                           borderBottom: '1px solid var(--der-border)',
                           display: 'flex', alignItems: 'center',
                           gap: 10 }}>
-          <h2 style={{ margin: 0, fontSize: 14 }}>{title}</h2>
-          <span className="ea-text-muted" style={{ fontSize: 11 }}>
+          <h2 style={{ margin: 0, fontSize: 'var(--fs-lg)' }}>{title}</h2>
+          <span className="ea-text-muted" style={{ fontSize: 'var(--fs-xs)' }}>
             {body ? `${body.count.toLocaleString()} ready to push`
                   : err ? 'load failed' : 'loading…'}
           </span>
@@ -124,13 +124,13 @@ export function CentralPayloadDrawer(
             </button>
           </div>
         </header>
-        <div style={{ padding: '10px 16px',
-                       fontSize: 12,
+        <div style={{ padding: '12px 18px',
+                       fontSize: 'var(--fs-sm)',
                        color: 'var(--der-ink-500)' }}>
           {body?.endpoint && (
             <>
               <span>Will POST to </span>
-              <span className="ea-mono" style={{ fontSize: 11 }}>
+              <span className="ea-mono" style={{ fontSize: 'var(--fs-xs)' }}>
                 {body.endpoint}
               </span>
             </>
@@ -165,9 +165,9 @@ export function CentralPayloadDrawer(
           {body && body.count > 0 && (
             <pre className="ea-mono"
                  data-test="central-payload-body"
-                 style={{ fontSize: 11, lineHeight: 1.45,
-                           background: 'var(--der-canvas, #f8fafc)',
-                           padding: 12, borderRadius: 6,
+                 style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.5,
+                           background: 'var(--der-canvas, #f4f6f9)',
+                           padding: 14, borderRadius: 'var(--r-sm, 6px)',
                            border: '1px solid var(--der-border)',
                            whiteSpace: 'pre-wrap',
                            wordBreak: 'break-word' }}>

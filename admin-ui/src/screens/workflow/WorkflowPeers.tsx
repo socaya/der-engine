@@ -254,7 +254,7 @@ export function WorkflowPeers({ api = edgeApi, embedded = false }:
                         </span>
                       )}
                       <details style={{ marginTop: 4 }}>
-                        <summary style={{ fontSize: 11, cursor: 'pointer',
+                        <summary style={{ fontSize: 'var(--fs-xs)', cursor: 'pointer',
                                            color: 'var(--der-ink-500)' }}>
                           Rotate credentials
                         </summary>

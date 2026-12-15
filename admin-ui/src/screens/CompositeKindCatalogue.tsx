@@ -374,7 +374,7 @@ function LabeledInput({ label, value, onChange, placeholder,
   return (
     <label style={{ display: 'flex', flexDirection: 'column',
                      gap: 4 }}>
-      <span style={{ fontSize: 11, fontWeight: 600,
+      <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600,
                       letterSpacing: '0.04em',
                       textTransform: 'uppercase',
                       color: 'var(--der-text-muted, #5b6478)' }}>

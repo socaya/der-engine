@@ -110,14 +110,14 @@ export function CronPicker(
       {preview && preview.length > 0 && (
         <div className="ea-text-muted"
              data-test="cron-picker-preview"
-             style={{ fontSize: 11,
+             style={{ fontSize: 'var(--fs-xs)',
                        display: 'flex', gap: 10, flexWrap: 'wrap',
                        alignItems: 'center' }}>
           <UiIcon icon="schedule" size={12} />
           <span>Next runs:</span>
           {preview.map((p, i) => (
             <code key={i}
-                  style={{ padding: '1px 4px', fontSize: 11 }}>
+                  style={{ padding: '1px 4px', fontSize: 'var(--fs-xs)' }}>
               {new Date(p).toLocaleString()}
             </code>
           ))}
@@ -127,7 +127,7 @@ export function CronPicker(
         <div className="ea-text-muted"
              role="alert"
              data-test="cron-picker-err"
-             style={{ fontSize: 11, color: 'var(--der-danger-ink)' }}>
+             style={{ fontSize: 'var(--fs-xs)', color: 'var(--der-danger-ink)' }}>
           {previewErr}
         </div>
       )}

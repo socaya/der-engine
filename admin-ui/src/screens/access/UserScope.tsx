@@ -146,7 +146,7 @@ export function UserScope(): JSX.Element {
                         <div className="ea-fw-medium">
                           {u.displayName || u.username}
                         </div>
-                        <div className="ea-text-muted ea-mono ea-text-2xs"
+                        <div className="ea-text-muted ea-mono ea-text-xs"
                              >
                           @{u.username}
                         </div>

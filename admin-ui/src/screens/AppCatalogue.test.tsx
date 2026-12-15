@@ -388,7 +388,7 @@ describe('AppCatalogue', () => {
     }]);
     renderWithProviders(<AppCatalogue />);
     await waitFor(() =>
-      expect(screen.getByTestId('apphub-section')).toBeInTheDocument());
+      expect(screen.getByTestId('apphub-toggle-btn')).toBeInTheDocument());
     // Not loaded yet — toggle button present, table absent.
     expect(screen.queryByTestId('apphub-table')).not.toBeInTheDocument();
     expect(hubSpy).not.toHaveBeenCalled();
@@ -411,7 +411,7 @@ describe('AppCatalogue', () => {
       .mockResolvedValue({});
     renderWithProviders(<AppCatalogue />);
     await waitFor(() =>
-      expect(screen.getByTestId('apphub-section')).toBeInTheDocument());
+      expect(screen.getByTestId('apphub-toggle-btn')).toBeInTheDocument());
     await userEvent.click(screen.getByTestId('apphub-toggle-btn'));
     await waitFor(() =>
       expect(screen.getByTestId('apphub-install-btn-capture')).toBeInTheDocument());
@@ -430,7 +430,7 @@ describe('AppCatalogue', () => {
     }]);
     renderWithProviders(<AppCatalogue />);
     await waitFor(() =>
-      expect(screen.getByTestId('apphub-section')).toBeInTheDocument());
+      expect(screen.getByTestId('apphub-toggle-btn')).toBeInTheDocument());
     await userEvent.click(screen.getByTestId('apphub-toggle-btn'));
     await waitFor(() =>
       expect(screen.getByTestId('apphub-install-btn-eregisters')).toBeInTheDocument());
@@ -444,7 +444,7 @@ describe('AppCatalogue', () => {
       new Error('App Hub unreachable'));
     renderWithProviders(<AppCatalogue />);
     await waitFor(() =>
-      expect(screen.getByTestId('apphub-section')).toBeInTheDocument());
+      expect(screen.getByTestId('apphub-toggle-btn')).toBeInTheDocument());
     await userEvent.click(screen.getByTestId('apphub-toggle-btn'));
     await waitFor(() =>
       expect(screen.getByTestId('apphub-error')).toBeInTheDocument());

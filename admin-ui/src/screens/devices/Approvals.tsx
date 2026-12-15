@@ -206,7 +206,7 @@ export function ApprovalDetail(): JSX.Element {
             <dd className="ea-mono">{row.createdAt ? fmtDate(row.createdAt) : '—'}</dd></div>
           {row.createdAt && <div className="ea-def-row"><dt>Age</dt><dd>{fmtAgo(row.createdAt)}</dd></div>}
           <div className="ea-def-row"><dt>Operation ID</dt>
-            <dd className="ea-mono" style={{ fontSize: 10 }}>{row.operationId}</dd></div>
+            <dd className="ea-mono" style={{ fontSize: 'var(--fs-xs)' }}>{row.operationId}</dd></div>
         </dl>
       </Panel>
       <Panel title="Rejection reason (required to reject)">

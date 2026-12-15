@@ -234,7 +234,7 @@ function DriftDetailColumn(
       <div className="ea-subheading">
         <Status tone={tone}>{title}</Status>
         <span className="ea-text-muted"
-              style={{ marginLeft: 6, fontSize: 11 }}>
+              style={{ marginLeft: 6, fontSize: 'var(--fs-xs)' }}>
           {ids.length}
         </span>
       </div>

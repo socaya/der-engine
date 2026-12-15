@@ -209,7 +209,7 @@ export function SystemApps(): JSX.Element {
                       data-test={`system-apps-row-${r.appKey}`}>
                     <td>
                       <div className="ea-fw-medium">{r.displayName}</div>
-                      <div className="ea-text-muted ea-mono ea-text-2xs">
+                      <div className="ea-text-muted ea-mono ea-text-xs">
                         {r.appKey} · v{r.version}
                       </div>
                     </td>

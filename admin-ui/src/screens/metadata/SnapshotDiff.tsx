@@ -169,7 +169,7 @@ function DiffGroup({ label, tone, items, testIdPrefix }:
             <span className="ea-fw-medium">
               {it.displayName ?? <em className="ea-text-muted">no mirror row</em>}
             </span>
-            <span className="ea-mono ea-text-muted" style={{ marginLeft: 6, fontSize: 11 }}>
+            <span className="ea-mono ea-text-muted" style={{ marginLeft: 6, fontSize: 'var(--fs-xs)' }}>
               {it.id}
             </span>
           </li>

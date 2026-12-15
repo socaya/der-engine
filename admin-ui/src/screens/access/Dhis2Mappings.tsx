@@ -184,7 +184,7 @@ export function Dhis2Mappings(): JSX.Element {
                       <td className="ea-fw-medium">
                         {u.displayName || u.username}
                       </td>
-                      <td className="ea-mono ea-text-2xs ea-text-muted">
+                      <td className="ea-mono ea-text-xs ea-text-muted">
                         @{u.username}
                       </td>
                       <td className="ea-mono ea-text-xs">
