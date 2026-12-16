@@ -130,7 +130,7 @@ describe('WorkflowQueue', () => {
       }),
     };
     vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({
-      devices: [{ deviceId: 'd-1', displayName: 'Clinic tablet' } as never],
+      devices: [{ deviceId: 'd-1', displayName: 'Clinic tablet', status: 'APPROVED' } as never],
     });
     vi.spyOn(edgeApi, 'readAllUserPrefs').mockResolvedValue({ prefs: {} });
     const write = vi.spyOn(edgeApi, 'writeUserPref').mockResolvedValue({});
@@ -150,7 +150,7 @@ describe('WorkflowQueue', () => {
       }),
     };
     vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({
-      devices: [{ deviceId: 'd-1', displayName: 'Clinic tablet' } as never],
+      devices: [{ deviceId: 'd-1', displayName: 'Clinic tablet', status: 'APPROVED' } as never],
     });
     // Pref initially set → "" change should delete.
     vi.spyOn(edgeApi, 'readAllUserPrefs').mockResolvedValue({

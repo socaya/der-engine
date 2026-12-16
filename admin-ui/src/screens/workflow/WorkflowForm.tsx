@@ -4,6 +4,7 @@ import * as edgeApi from '../../api/edgeApi';
 import { PageHeader } from '../../components/PageHeader';
 import { ErrorBlock, LoadingBlock } from '../../components/ScreenStates';
 import { UiIcon } from '../../components/UiIcon';
+import { canOwnWorkflowStep, deviceOptionLabel } from '../../components/ApprovalBadge';
 import * as md from './wizardMetadata';
 import type {
   Breakable, FieldCandidate, MetadataOption, WizardWorkflowType,
@@ -511,8 +512,12 @@ export function WorkflowForm({ api = edgeApi }:
                              : e.target.value })}>
                   <option value="">— none —</option>
                   {devices.map((d) => (
-                    <option key={d.deviceId} value={d.deviceId}>
-                      {d.displayName ?? d.deviceId.slice(0, 12)}
+                    <option key={d.deviceId} value={d.deviceId}
+                            disabled={!canOwnWorkflowStep(d.status)}
+                            title={canOwnWorkflowStep(d.status)
+                              ? undefined
+                              : 'Only approved devices can own workflow steps.'}>
+                      {deviceOptionLabel(d)}
                     </option>
                   ))}
                 </select>
@@ -697,6 +702,11 @@ function StepsTable({ rows, devices, onUpdate, onExpand, onField, onBulkField,
 }): JSX.Element {
   return (
     <div className="ea-table-wrap">
+      <div className="ea-text-muted ea-text-sm"
+           data-test="wf-form-approved-only-note"
+           style={{ marginBottom: 8 }}>
+        Only approved devices can own workflow steps.
+      </div>
       <table className="ea-table ea-table--dense ea-wf-steps-table"
              data-test="wf-form-steps">
         <thead>
@@ -1065,8 +1075,12 @@ function renderRow(args: {
                  })}>
           <option value="">Any</option>
           {devices.map((d) => (
-            <option key={d.deviceId} value={d.deviceId}>
-              {d.displayName ?? d.deviceId.slice(0, 12)}
+            <option key={d.deviceId} value={d.deviceId}
+                    disabled={!canOwnWorkflowStep(d.status)}
+                    title={canOwnWorkflowStep(d.status)
+                      ? undefined
+                      : 'Only approved devices can own workflow steps.'}>
+              {deviceOptionLabel(d)}
             </option>
           ))}
         </select>
@@ -1202,8 +1216,12 @@ function renderFieldsPanel(args: {
                                        ? null : e.target.value })}>
                           <option value="">Inherit</option>
                           {devices.map((d) => (
-                            <option key={d.deviceId} value={d.deviceId}>
-                              {d.displayName ?? d.deviceId.slice(0, 12)}
+                            <option key={d.deviceId} value={d.deviceId}
+                                    disabled={!canOwnWorkflowStep(d.status)}
+                                    title={canOwnWorkflowStep(d.status)
+                                      ? undefined
+                                      : 'Only approved devices can own workflow steps.'}>
+                              {deviceOptionLabel(d)}
                             </option>
                           ))}
                         </select>

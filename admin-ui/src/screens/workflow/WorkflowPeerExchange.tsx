@@ -4,6 +4,7 @@ import * as edgeApi from '../../api/edgeApi';
 import { Panel, Status, SyncStatusBar, fmtAgo } from '../shared';
 import { EmptyBlock, LoadingBlock } from '../../components/ScreenStates';
 import { UiIcon } from '../../components/UiIcon';
+import { canOwnWorkflowStep, deviceOptionLabel } from '../../components/ApprovalBadge';
 import { WorkflowImportInbox } from './WorkflowImportInbox';
 
 /**
@@ -63,9 +64,14 @@ export function WorkflowPeerExchange(): JSX.Element {
     return m;
   }, [devices]);
 
-  const approvedDevices = useMemo(() => {
-    const approved = devices.filter((d) => d.status === 'APPROVED');
-    return approved.length > 0 ? approved : devices;
+  /* Every device is visible in the filter; non-approved are disabled
+   * with a suffix so a handoff about to fail stays obvious. */
+  const pickerDevices = useMemo(() => {
+    return [...devices].sort((a, b) => {
+      if (a.status === 'APPROVED' && b.status !== 'APPROVED') return -1;
+      if (a.status !== 'APPROVED' && b.status === 'APPROVED') return 1;
+      return (a.displayName ?? a.deviceId).localeCompare(b.displayName ?? b.deviceId);
+    });
   }, [devices]);
 
   const handoffs = useMemo((): HandoffRecord[] => {
@@ -206,9 +212,13 @@ export function WorkflowPeerExchange(): JSX.Element {
                              value={deviceFilter}
                              onChange={(e) => setDeviceFilter(e.target.value)}>
                        <option value="ALL">All target devices</option>
-                       {approvedDevices.map((d) => (
-                         <option key={d.deviceId} value={d.deviceId}>
-                           {d.displayName ?? d.deviceId.slice(0, 12)}
+                       {pickerDevices.map((d) => (
+                         <option key={d.deviceId} value={d.deviceId}
+                                 disabled={!canOwnWorkflowStep(d.status)}
+                                 title={canOwnWorkflowStep(d.status)
+                                   ? undefined
+                                   : 'Only approved devices can own workflow steps.'}>
+                           {deviceOptionLabel(d)}
                          </option>
                        ))}
                      </select>

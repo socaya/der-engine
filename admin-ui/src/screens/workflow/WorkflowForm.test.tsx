@@ -492,4 +492,44 @@ describe('WorkflowForm — edit mode', () => {
     await userEvent.selectOptions(device, 'dev-2');
     expect(device.value).toBe('dev-2');
   });
+
+  it('non-approved devices appear in the default-device picker but are disabled', async () => {
+    stubEditFixtures();
+    const api = {
+      listDevices: vi.fn().mockResolvedValue({
+        devices: [
+          { deviceId: 'dev-a', displayName: 'Approved kiosk', status: 'APPROVED',
+            assignedUserId: null, enrolmentTokenHash: 'h', enrolledAt: 'now',
+            approvedBy: null, approvedAt: null, lastSeenAt: null,
+            userAgent: 'ua', firmwareVersion: null, formFactor: 'TABLET' },
+          { deviceId: 'dev-p', displayName: 'Pending kiosk', status: 'PENDING',
+            assignedUserId: null, enrolmentTokenHash: 'h', enrolledAt: 'now',
+            approvedBy: null, approvedAt: null, lastSeenAt: null,
+            userAgent: 'ua', firmwareVersion: null, formFactor: 'TABLET' },
+          { deviceId: 'dev-r', displayName: 'Revoked kiosk', status: 'REVOKED',
+            assignedUserId: null, enrolmentTokenHash: 'h', enrolledAt: 'now',
+            approvedBy: null, approvedAt: null, lastSeenAt: null,
+            userAgent: 'ua', firmwareVersion: null, formFactor: 'TABLET' },
+        ],
+      }),
+      getWorkflow: vi.fn().mockResolvedValue(existing),
+      saveWorkflow: vi.fn(),
+    };
+    renderAtEdit('wf-99', api);
+    const select = (await screen.findByTestId(
+      'wf-form-default-device')) as HTMLSelectElement;
+    const options = Array.from(select.querySelectorAll('option'));
+    const approved = options.find((o) => o.value === 'dev-a')!;
+    const pending = options.find((o) => o.value === 'dev-p')!;
+    const revoked = options.find((o) => o.value === 'dev-r')!;
+    expect(approved.disabled).toBe(false);
+    expect(approved.textContent).toBe('Approved kiosk');
+    expect(pending.disabled).toBe(true);
+    expect(pending.textContent).toBe('Pending kiosk — Pending approval');
+    expect(revoked.disabled).toBe(true);
+    expect(revoked.textContent).toBe('Revoked kiosk — Revoked');
+    // The "approved devices only" notice renders above the steps table.
+    expect(screen.getByTestId('wf-form-approved-only-note'))
+      .toHaveTextContent('Only approved devices can own workflow steps.');
+  });
 });
