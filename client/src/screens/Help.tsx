@@ -98,6 +98,28 @@ export function Help(): JSX.Element {
             <p style={CONTENT_SUMMARY}>{active.summary}</p>
           </header>
           <div style={CONTENT_BODY}>{active.body}</div>
+          {active.seeAlso && active.seeAlso.length > 0 && (
+            <footer style={CONTENT_SEEALSO}
+                    data-test="help-content-seealso">
+              <h3 style={SEEALSO_HEAD}>See also</h3>
+              <ul style={SEEALSO_LIST}>
+                {active.seeAlso
+                  .map((id) => TOPICS.find((t) => t.id === id))
+                  .filter((t): t is Topic => t != null)
+                  .map((t) => (
+                    <li key={t.id}>
+                      <button type="button"
+                              data-test={`help-seealso-${t.id}`}
+                              onClick={() => setActiveId(t.id)}
+                              style={SEEALSO_BTN}>
+                        {t.title}
+                        <span style={SEEALSO_GROUP}> · {t.group}</span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </footer>
+          )}
         </article>
       </div>
 
@@ -130,11 +152,103 @@ interface Topic {
   readonly summary: string;
   readonly keywords: readonly string[];
   readonly body: ReactNode;
+  /** IDs of related topics shown in a "See also" footer. */
+  readonly seeAlso?: readonly string[];
 }
 
 type TopicGroup = 'Start here' | 'Field capture' | 'Keep syncing'
   | 'Devices & peers' | 'Server & administration'
-  | 'DHIS2 integration' | 'Troubleshooting';
+  | 'DHIS2 integration' | 'Troubleshooting' | 'Reference';
+
+/** Inline callout box — Note / Tip / Warning / Example. Used sparingly
+ *  inside topic bodies to flag pointers that interrupt the reading
+ *  flow (preconditions, pitfalls, worked examples). */
+function Callout({
+  tone, title, children,
+}: {
+  tone: 'note' | 'tip' | 'warning' | 'example';
+  title?: string;
+  children: ReactNode;
+}): JSX.Element {
+  const palette = CALLOUT_PALETTE[tone];
+  const label = title ?? CALLOUT_LABEL[tone];
+  return (
+    <aside style={{
+      margin: '12px 0',
+      padding: '10px 14px',
+      borderLeft: `3px solid ${palette.bar}`,
+      background: palette.bg,
+      color: 'var(--der-ink-800)',
+      fontSize: 13.5,
+      lineHeight: 1.55,
+    }}>
+      <strong style={{
+        display: 'block',
+        marginBottom: 4,
+        fontSize: 11,
+        letterSpacing: '0.08em',
+        textTransform: 'uppercase',
+        color: palette.ink,
+      }}>{label}</strong>
+      {children}
+    </aside>
+  );
+}
+
+const CALLOUT_LABEL = {
+  note: 'Note',
+  tip: 'Tip',
+  warning: 'Warning',
+  example: 'Example',
+} as const;
+
+const CALLOUT_PALETTE: Record<
+  'note' | 'tip' | 'warning' | 'example',
+  { bar: string; bg: string; ink: string }
+> = {
+  note:    { bar: 'var(--der-primary-ink, #0b3d70)', bg: 'var(--der-primary-wash, #f0f6fd)', ink: 'var(--der-primary-ink, #0b3d70)' },
+  tip:     { bar: 'var(--der-success-ink, #126b42)', bg: 'var(--der-success-soft, #e7f6ee)', ink: 'var(--der-success-ink, #126b42)' },
+  warning: { bar: 'var(--der-warning-ink, #8f5708)', bg: 'var(--der-warning-wash, #fef8eb)', ink: 'var(--der-warning-ink, #8f5708)' },
+  example: { bar: 'var(--der-ink-500, #52627a)',     bg: 'var(--der-surface-muted, #edf1f7)', ink: 'var(--der-ink-700, #334561)' },
+};
+
+/* H3 helper — keeps every topic's in-body subheadings consistent. */
+function SubHeading({ children }: { children: ReactNode }): JSX.Element {
+  return (
+    <h3 style={{
+      margin: '20px 0 6px',
+      fontSize: 14,
+      fontWeight: 600,
+      letterSpacing: '0.01em',
+      color: 'var(--der-ink-900)',
+    }}>{children}</h3>
+  );
+}
+
+/* Table styles used by the Quick reference topic. Declared before
+ * TOPICS so the body JSX can reference them at module load. */
+const TABLE: React.CSSProperties = {
+  width: '100%',
+  borderCollapse: 'collapse',
+  marginTop: 8,
+  fontSize: 13,
+  background: 'var(--der-surface)',
+};
+const TH: React.CSSProperties = {
+  textAlign: 'left',
+  padding: '8px 10px',
+  background: 'var(--der-surface-muted, #edf1f7)',
+  borderBottom: '1px solid var(--der-border)',
+  color: 'var(--der-ink-800)',
+  fontSize: 12,
+  letterSpacing: '0.04em',
+};
+const TD: React.CSSProperties = {
+  padding: '7px 10px',
+  borderBottom: '1px solid var(--der-border-subtle)',
+  color: 'var(--der-ink-800)',
+  verticalAlign: 'top',
+};
 
 const TOPICS: readonly Topic[] = [
   /* ============ Start here ============ */
@@ -144,6 +258,7 @@ const TOPICS: readonly Topic[] = [
     title: 'What is DER?',
     summary: 'A conflict-aware DHIS2 Edge Runtime for offline-first execution of selected distributed workflows.',
     keywords: ['overview', 'edge', 'dhis2', 'offline', 'runtime', 'conflict-aware'],
+    seeAlso: ['distributed-workflows', 'der-architecture', 'synchronisation', 'glossary'],
     body: (
       <>
         <p>
@@ -152,22 +267,44 @@ const TOPICS: readonly Topic[] = [
           execution of selected distributed DHIS2 workflows within
           an organisational site, without modifying the DHIS2 core.
         </p>
+
+        <SubHeading>The problem DER addresses</SubHeading>
         <p>
-          The problem DER addresses is specific: distributed
-          workflows — where several authorised users at a site
-          contribute to a shared record over time — are interrupted
-          when access to central DHIS2 is lost. DER keeps those
-          workflows running during interruption, preserves DHIS2
-          semantics while doing so, and reconciles the work with
-          central DHIS2 when access returns.
+          Distributed workflows — where several authorised users at
+          a site contribute to a shared record over time — are
+          interrupted when access to central DHIS2 is lost. A clerk
+          captures a patient's demographics; a nurse captures the
+          clinical observations; a supervisor approves the result.
+          If any of those steps needs the central server to save,
+          the whole workflow stalls when the uplink drops.
         </p>
+        <p>
+          DER keeps the workflow running during the interruption,
+          preserves DHIS2 semantics while doing so, and reconciles
+          the work with central DHIS2 when access returns.
+        </p>
+
+        <SubHeading>Local completion vs central acceptance</SubHeading>
         <p>
           Central DHIS2 remains authoritative for consolidated
           records and centrally managed metadata. Local workflow
           completion is kept distinct from successful central
           synchronisation — these are reported as separate outcomes
-          (accepted, rejected, pending or requiring review).
+          on every write:
         </p>
+        <ul>
+          <li><strong>accepted</strong> — central DHIS2 took the contribution.</li>
+          <li><strong>rejected</strong> — central refused it (with the server-provided reason).</li>
+          <li><strong>pending</strong> — queued locally, not yet pushed.</li>
+          <li><strong>requiring review</strong> — central replied but the outcome needs a human decision (typically a conflict).</li>
+        </ul>
+
+        <Callout tone="note">
+          A workflow can be <em>complete at the site</em> while the
+          corresponding writes are still <em>pending</em> upstream.
+          Teams who need upstream acceptance before closing a shift
+          should check Sync status before signing off.
+        </Callout>
       </>
     ),
   },
@@ -177,6 +314,7 @@ const TOPICS: readonly Topic[] = [
     title: 'DER Server, DER Clients and central DHIS2',
     summary: 'A site-level server with a shared local database, per-site client sessions, and recoverable sync to central DHIS2.',
     keywords: ['architecture', 'client', 'server', 'edge', 'components', 'site'],
+    seeAlso: ['what-is-der', 'distributed-workflows', 'peer-mesh', 'admin-console'],
     body: (
       <>
         <p>
@@ -234,6 +372,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Signing in',
     summary: 'DER uses your DHIS2 credentials. First sign-in enrols the device; status gates writes.',
     keywords: ['login', 'auth', 'password', 'device enrolment', 'enrolment'],
+    seeAlso: ['device-approval', 'welcome-page', 'ts-edge-unreachable'],
     body: (
       <>
         <p>
@@ -270,6 +409,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Distributed workflows — DER\'s central capability',
     summary: 'Multiple authorised users at the same site contributing to a shared workflow record.',
     keywords: ['distributed', 'workflow', 'capability', 'contributions', 'representative'],
+    seeAlso: ['workflow-runs', 'aggregate', 'programme-events', 'tracker-capture'],
     body: (
       <>
         <p>
@@ -320,6 +460,7 @@ const TOPICS: readonly Topic[] = [
     title: 'The welcome page',
     summary: 'A status strip for you at a glance: bound site, pending work, quick starts.',
     keywords: ['home', 'dashboard', 'welcome', 'start'],
+    seeAlso: ['drafts-and-resume', 'offline-mode', 'synchronisation'],
     body: (
       <>
         <p>
@@ -351,6 +492,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Capture an aggregate report',
     summary: 'Pick a dataset + period, fill the fields, submit. DER auto-saves drafts as you go.',
     keywords: ['aggregate', 'dataset', 'period', 'data entry'],
+    seeAlso: ['drafts-and-resume', 'validation-on-client', 'synchronisation'],
     body: (
       <>
         <ol>
@@ -455,6 +597,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Workflow runs and step ownership',
     summary: 'Multi-step records route through specific devices or roles. Operators see only their step.',
     keywords: ['workflow', 'handoff', 'step', 'ownership', 'reassignment', 'run'],
+    seeAlso: ['distributed-workflows', 'device-approval', 'ts-reassignment'],
     body: (
       <>
         <p>
@@ -559,6 +702,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Working offline',
     summary: 'DER captures locally whenever the browser, edge, or central link drops. Writes queue and drain.',
     keywords: ['offline', 'queue', 'drain', 'pwa'],
+    seeAlso: ['reachability-signals', 'drafts-queue-review', 'der-storage-vault'],
     body: (
       <>
         <p>
@@ -622,6 +766,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Recoverable synchronisation',
     summary: 'DER reconciles with central DHIS2 on an administrator-chosen cadence, with recovery for uncertain outcomes.',
     keywords: ['sync', 'recoverable synchronisation', 'journal', 'batch', 'policy', 'reconciliation'],
+    seeAlso: ['admin-sync-policy', 'offline-mode', 'ts-writes-failing'],
     body: (
       <>
         <p>
@@ -736,6 +881,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Device enrolment and approval',
     summary: 'Every DER device has a lifecycle: pending → approved → suspended / revoked.',
     keywords: ['device', 'enrolment', 'approval', 'revoked', 'suspended', 'pending'],
+    seeAlso: ['signing-in', 'workflow-runs', 'ts-reassignment'],
     body: (
       <>
         <p>
@@ -766,6 +912,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Authorised peer communication',
     summary: 'LAN-only days: authorised peers exchange journal contributions directly for bounded continuity.',
     keywords: ['peer', 'mesh', 'p2p', 'pairing', 'lan', 'dpp', 'authorised'],
+    seeAlso: ['manual-pairing', 'peer-crypto', 'ts-pairing-failed'],
     body: (
       <>
         <p>
@@ -1252,6 +1399,7 @@ const TOPICS: readonly Topic[] = [
     title: 'The edge is unreachable',
     summary: 'If you see the DER edge-offline screen, check the local server and NGINX routing first.',
     keywords: ['troubleshooting', 'edge', 'offline', 'unreachable'],
+    seeAlso: ['reachability-signals', 'offline-mode', 'der-architecture'],
     body: (
       <>
         <p>
@@ -1282,6 +1430,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Writes keep failing',
     summary: 'If a submission never leaves the queue, check device approval first, then central reachability.',
     keywords: ['writes', 'failing', 'reject', 'approval', 'conflicts'],
+    seeAlso: ['device-approval', 'reachability-signals', 'synchronisation'],
     body: (
       <>
         <ol>
@@ -1318,6 +1467,7 @@ const TOPICS: readonly Topic[] = [
     title: 'A run says "Needs reassignment"',
     summary: 'The current step is assigned to a revoked device. An administrator must pick a new owner.',
     keywords: ['reassignment', 'revoked', 'workflow'],
+    seeAlso: ['device-approval', 'workflow-runs', 'admin-workflows'],
     body: (
       <>
         <p>
@@ -1376,6 +1526,7 @@ const TOPICS: readonly Topic[] = [
     id: 'ts-degraded-storage',
     group: 'Troubleshooting',
     title: 'The storage is degraded',
+    seeAlso: ['der-storage-vault', 'offline-mode'],
     summary: "When OPFS or persistent storage isn't available, the client surfaces a banner and falls back.",
     keywords: ['storage', 'degraded', 'opfs', 'persistent', 'quota'],
     body: (
@@ -1400,6 +1551,260 @@ const TOPICS: readonly Topic[] = [
           (which backend is active, quota remaining, last health
           check) and send the output to the edge administrator.
         </p>
+      </>
+    ),
+  },
+
+  /* ============ Reference ============ */
+  {
+    id: 'glossary',
+    group: 'Reference',
+    title: 'Glossary',
+    summary: 'Defined terms used throughout DER, aligned to the proposal\'s vocabulary.',
+    keywords: ['glossary', 'terms', 'definitions', 'vocabulary'],
+    seeAlso: ['what-is-der', 'der-architecture', 'distributed-workflows'],
+    body: (
+      <>
+        <p>
+          DER follows the DER proposal&apos;s vocabulary. Terms
+          below are defined once; other topics use them as marked.
+        </p>
+        <dl style={{ margin: 0, display: 'grid',
+                     gridTemplateColumns: 'minmax(170px, 220px) 1fr',
+                     columnGap: 24, rowGap: 8,
+                     fontSize: 13.5, lineHeight: 1.55 }}>
+          <dt><strong>DHIS2 Edge Runtime (DER)</strong></dt>
+          <dd>
+            The conflict-aware edge runtime that supports
+            offline-first execution of selected distributed DHIS2
+            workflows at an organisational site.
+          </dd>
+
+          <dt><strong>Organisational site</strong></dt>
+          <dd>
+            The unit of deployment — a facility, clinic or
+            fieldwork post that runs one DER Server. Sites do not
+            replicate directly to each other.
+          </dd>
+
+          <dt><strong>DER Server</strong></dt>
+          <dd>
+            The site-level service that holds the shared local
+            database and the synchronisation journal, and runs
+            workflow coordination, authorisation, validation and
+            conflict management.
+          </dd>
+
+          <dt><strong>DER Client</strong></dt>
+          <dd>
+            This browser-based progressive web app. Hosts
+            authorised-user sessions for capture; connects to the
+            DER Server over LAN or a supported access point.
+          </dd>
+
+          <dt><strong>Authorised user</strong></dt>
+          <dd>
+            A user who has signed in and whose roles grant them the
+            permission required by a given operation. DER never
+            treats network reachability as authorisation.
+          </dd>
+
+          <dt><strong>Distributed workflow</strong></dt>
+          <dd>
+            A DHIS2 workflow — aggregate, event or Tracker — whose
+            record is contributed to by more than one authorised user
+            at the same site, usually over time.
+          </dd>
+
+          <dt><strong>Contribution</strong></dt>
+          <dd>
+            A single user&apos;s portion of a distributed workflow
+            record — an aggregate section, an event&apos;s field
+            values, a program-stage event&apos;s data values.
+          </dd>
+
+          <dt><strong>Durable operation journal</strong></dt>
+          <dd>
+            The append-only local record of operations and their
+            lifecycle: commits, pending submissions, transmission
+            attempts, acknowledgements, rejections, and unresolved
+            operations.
+          </dd>
+
+          <dt><strong>Operation</strong></dt>
+          <dd>
+            A unit of work in the journal. Each retains a unique
+            identifier, originating user and device, target object,
+            base revision, and applicable metadata context.
+          </dd>
+
+          <dt><strong>Base revision</strong></dt>
+          <dd>
+            The version of the target record the operation was
+            composed against. Used to detect competing updates
+            during reconciliation.
+          </dd>
+
+          <dt><strong>Outcome</strong></dt>
+          <dd>
+            How central DHIS2 responded to an operation. One of:
+            <em> accepted</em>, <em> rejected</em>,{' '}
+            <em> pending</em>, or <em> requiring review</em>.
+          </dd>
+
+          <dt><strong>Recoverable synchronisation</strong></dt>
+          <dd>
+            DER&apos;s reconciliation model: operations retain enough
+            provenance that uncertain acknowledgements can be
+            checked before retrying, preventing duplicate submissions.
+          </dd>
+
+          <dt><strong>Authorised peer communication</strong></dt>
+          <dd>
+            Direct LAN exchange of journal contributions between
+            authorised DER Clients when the DER Server is
+            temporarily unavailable. A <em>bounded</em> continuity
+            mechanism — not unrestricted server-independent operation.
+          </dd>
+
+          <dt><strong>DPP/1</strong></dt>
+          <dd>
+            The DER peer protocol used by authorised peer
+            communication, carried over WebRTC data channels.
+          </dd>
+
+          <dt><strong>Device state</strong></dt>
+          <dd>
+            One of <code>PENDING</code>, <code>APPROVED</code>,{' '}
+            <code>SUSPENDED</code>, <code>REVOKED</code>. Only
+            APPROVED devices can own workflow steps.
+          </dd>
+
+          <dt><strong>Metadata snapshot</strong></dt>
+          <dd>
+            A pinned copy of the DHIS2 metadata subset a workflow
+            uses. Workflows pin to a snapshot so upstream metadata
+            changes don&apos;t silently reshape in-flight runs.
+          </dd>
+
+          <dt><strong>Conflict management subsystem</strong></dt>
+          <dd>
+            The server component that performs version-aware
+            comparisons, applies defined resolution rules, and
+            escalates conflicts that cannot be resolved automatically
+            for authorised review.
+          </dd>
+        </dl>
+      </>
+    ),
+  },
+  {
+    id: 'quick-reference',
+    group: 'Reference',
+    title: 'Quick reference',
+    summary: 'One-page cheatsheet of screens, keyboard shortcuts, and reachability states.',
+    keywords: ['quick', 'reference', 'cheatsheet', 'shortcuts', 'summary'],
+    seeAlso: ['welcome-page', 'reachability-signals', 'device-approval'],
+    body: (
+      <>
+        <SubHeading>Screens at a glance</SubHeading>
+        <table style={TABLE}>
+          <thead>
+            <tr><th style={TH}>What you want to do</th><th style={TH}>Where to go</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style={TD}>Aggregate report</td><td style={TD}>Welcome → Open Aggregate entry</td></tr>
+            <tr><td style={TD}>Programme event / Tracker</td><td style={TD}>Welcome → Open Capture</td></tr>
+            <tr><td style={TD}>Workflow run</td><td style={TD}>Welcome → Workflow capture</td></tr>
+            <tr><td style={TD}>Resume a saved form</td><td style={TD}>Launcher → Data → Drafts</td></tr>
+            <tr><td style={TD}>Inspect queued writes</td><td style={TD}>Topbar queued chip, or Launcher → Offline queue</td></tr>
+            <tr><td style={TD}>Review submitted writes</td><td style={TD}>Launcher → Submitted review</td></tr>
+            <tr><td style={TD}>Check DHIS2 reachability</td><td style={TD}>Launcher → DHIS2 status</td></tr>
+            <tr><td style={TD}>Check sync worker</td><td style={TD}>Launcher → Sync status</td></tr>
+            <tr><td style={TD}>Pair / inspect peers</td><td style={TD}>Launcher → Peer devices</td></tr>
+            <tr><td style={TD}>Manage local vault</td><td style={TD}>Launcher → DER Storage</td></tr>
+            <tr><td style={TD}>Change password</td><td style={TD}>User menu (top right) → Change password</td></tr>
+            <tr><td style={TD}>Session details</td><td style={TD}>User menu → Session details</td></tr>
+          </tbody>
+        </table>
+
+        <SubHeading>Reachability chip states</SubHeading>
+        <table style={TABLE}>
+          <thead>
+            <tr>
+              <th style={TH}>Chip</th>
+              <th style={TH}>Meaning</th>
+              <th style={TH}>What still works</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style={TD}><em>(hidden)</em></td>
+              <td style={TD}>Online — browser, edge and central all green</td>
+              <td style={TD}>Everything</td>
+            </tr>
+            <tr>
+              <td style={TD}>Offline</td>
+              <td style={TD}>Browser has no network interface</td>
+              <td style={TD}>Local capture, drafts, vault</td>
+            </tr>
+            <tr>
+              <td style={TD}>DER edge offline</td>
+              <td style={TD}>Edge server not responding</td>
+              <td style={TD}>Local capture via cached shell; peers if paired</td>
+            </tr>
+            <tr>
+              <td style={TD}>Central offline</td>
+              <td style={TD}>Edge up; central DHIS2 not integrated</td>
+              <td style={TD}>Capture, local analytics; outbox backfills on return</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <SubHeading>Device states</SubHeading>
+        <table style={TABLE}>
+          <thead>
+            <tr><th style={TH}>State</th><th style={TH}>Can read?</th><th style={TH}>Can write?</th><th style={TH}>Can own a workflow step?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style={TD}><code>APPROVED</code></td><td style={TD}>yes</td><td style={TD}>yes</td><td style={TD}>yes</td></tr>
+            <tr><td style={TD}><code>PENDING</code></td><td style={TD}>yes</td><td style={TD}>policy-gated</td><td style={TD}>no</td></tr>
+            <tr><td style={TD}><code>SUSPENDED</code></td><td style={TD}>yes</td><td style={TD}>no</td><td style={TD}>no</td></tr>
+            <tr><td style={TD}><code>REVOKED</code></td><td style={TD}>no</td><td style={TD}>no</td><td style={TD}>no — reassignment required</td></tr>
+          </tbody>
+        </table>
+
+        <SubHeading>Sync modes</SubHeading>
+        <table style={TABLE}>
+          <thead>
+            <tr><th style={TH}>Mode</th><th style={TH}>When it reconciles</th><th style={TH}>Best for</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style={TD}>Scheduled</td><td style={TD}>On cron (default every 5 min)</td><td style={TD}>Steady-state, high write volume</td></tr>
+            <tr><td style={TD}>Instant</td><td style={TD}>On every write</td><td style={TD}>Reliable link, low volume, low-latency needs</td></tr>
+            <tr><td style={TD}>Manual</td><td style={TD}>When an authorised user triggers drain</td><td style={TD}>Review-and-release workflows</td></tr>
+            <tr><td style={TD}>Paused</td><td style={TD}>Never, until released</td><td style={TD}>Planned outages, migrations</td></tr>
+          </tbody>
+        </table>
+
+        <SubHeading>Keyboard shortcuts</SubHeading>
+        <table style={TABLE}>
+          <thead>
+            <tr><th style={TH}>Context</th><th style={TH}>Key</th><th style={TH}>Action</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style={TD}>Any modal</td><td style={TD}><kbd>Esc</kbd></td><td style={TD}>Close / dismiss</td></tr>
+            <tr><td style={TD}>App launcher</td><td style={TD}><kbd>↑ ↓ ← →</kbd></td><td style={TD}>Move between tiles</td></tr>
+            <tr><td style={TD}>Capture forms</td><td style={TD}><kbd>Tab</kbd></td><td style={TD}>Next field (auto-saves on blur)</td></tr>
+            <tr><td style={TD}>Help</td><td style={TD}>Click a topic</td><td style={TD}>Content pane swaps in place</td></tr>
+          </tbody>
+        </table>
+
+        <Callout tone="tip">
+          Print this page (Ctrl/Cmd + P) for a wall-pinned cheat
+          sheet. Everything above is static text — no dynamic data
+          to wait on.
+        </Callout>
       </>
     ),
   },
@@ -1560,6 +1965,49 @@ const CONTENT_SUMMARY: React.CSSProperties = {
 
 const CONTENT_BODY: React.CSSProperties = {
   fontSize: 14,
+  maxWidth: 760,
+  lineHeight: 1.65,
+};
+
+const CONTENT_SEEALSO: React.CSSProperties = {
+  marginTop: 32,
+  paddingTop: 16,
+  borderTop: '1px solid var(--der-border-subtle)',
+  maxWidth: 760,
+};
+
+const SEEALSO_HEAD: React.CSSProperties = {
+  margin: '0 0 10px',
+  fontSize: 11,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  fontWeight: 600,
+  color: 'var(--der-ink-500)',
+};
+
+const SEEALSO_LIST: React.CSSProperties = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
+};
+
+const SEEALSO_BTN: React.CSSProperties = {
+  background: 'transparent',
+  border: 0,
+  padding: '4px 0',
+  color: 'var(--der-brand-500)',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: 13.5,
+  textAlign: 'left',
+};
+
+const SEEALSO_GROUP: React.CSSProperties = {
+  color: 'var(--der-ink-500)',
+  fontWeight: 400,
 };
 
 const FOOTER: React.CSSProperties = {
