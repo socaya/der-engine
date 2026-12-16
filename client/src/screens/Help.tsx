@@ -133,39 +133,90 @@ interface Topic {
 }
 
 type TopicGroup = 'Start here' | 'Field capture' | 'Keep syncing'
-  | 'Devices & peers' | 'Server & administration' | 'Troubleshooting';
+  | 'Devices & peers' | 'Server & administration'
+  | 'DHIS2 integration' | 'Troubleshooting';
 
 const TOPICS: readonly Topic[] = [
+  /* ============ Start here ============ */
   {
     id: 'what-is-der',
     group: 'Start here',
     title: 'What is DER?',
     summary: 'DHIS2 Edge Runtime — an offline-first facility edge for DHIS2 capture and sync.',
-    keywords: ['overview', 'edge', 'dhis2', 'offline'],
+    keywords: ['overview', 'edge', 'dhis2', 'offline', 'runtime'],
     body: (
       <>
         <p>
-          DER is an edge runtime for DHIS2. It runs at a facility (or on
-          a fieldworker's device) and takes care of two jobs:
+          DER — the DHIS2 Edge Runtime — is an edge-tier counterpart
+          to central DHIS2. It runs at a facility (or on a
+          fieldworker's device) and takes responsibility for two
+          things that routine health information systems most often
+          mishandle in the field:
         </p>
         <ol>
           <li>
-            <strong>Capture</strong> routine and case-level data locally —
-            aggregate reports, programme events, tracker enrolments and
-            multi-step workflow runs — regardless of whether central
-            DHIS2 is reachable.
+            <strong>Reliable local capture</strong> of aggregate
+            reports, programme events, tracked-entity enrolments and
+            multi-step workflow runs, regardless of whether the
+            network to central DHIS2 is reachable.
           </li>
           <li>
-            <strong>Reconcile</strong> that work with central DHIS2 on a
-            controlled schedule — manual, instant, or batched — with
-            conflict review and audit trail.
+            <strong>Orderly reconciliation</strong> of that work with
+            central DHIS2 on a controlled schedule — manual, instant,
+            or batched — with conflict review, audit trail and
+            device-level provenance.
           </li>
         </ol>
         <p>
-          You interact with DER through this web app (<em>DER Client</em>).
-          Behind the scenes a per-facility server (<em>DER Server</em>)
-          persists the journal and talks to central DHIS2. The two sides
-          are designed so capture never blocks on the uplink.
+          You interact with DER through this web app, the{' '}
+          <em>DER Client</em>. Behind the scenes a per-facility
+          server, the <em>DER Server</em>, persists the journal,
+          enforces the workflow model, and talks to central DHIS2.
+          The two sides are designed so capture never blocks on the
+          uplink.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'der-architecture',
+    group: 'Start here',
+    title: 'DER Client vs DER Server',
+    summary: 'Two co-located pieces: the PWA you use for capture, and the per-facility server behind it.',
+    keywords: ['architecture', 'client', 'server', 'edge', 'components'],
+    body: (
+      <>
+        <p>
+          A DER installation has two deployed components, usually
+          sitting on the same local network:
+        </p>
+        <ul>
+          <li>
+            <strong>DER Client</strong> — a progressive web app
+            served by the edge server. It installs to a tablet or
+            laptop like a native app and handles every operator-facing
+            capture surface (aggregate entry, programme events,
+            tracker, workflow runs, drafts, offline queue, peers,
+            session management).
+          </li>
+          <li>
+            <strong>DER Server</strong> — a Java service that runs on
+            the edge host. It owns the operation journal, the
+            workflow engine, the device and user registry, the
+            metadata mirror from central DHIS2, the local analytics
+            store, and the background worker that drains the outbox
+            to central DHIS2 on the configured cadence. The server
+            exposes a DHIS2-compatible API surface so DHIS2's own
+            apps (Capture, Data Entry, Maintenance) can run against
+            it unchanged.
+          </li>
+        </ul>
+        <p>
+          Administrators configure the edge through a separate{' '}
+          <strong>admin console</strong> that the DER Server also
+          serves; see <em>Where the admin console lives</em> below
+          for what that owns. The client you're reading this in is
+          strictly for capture.
         </p>
       </>
     ),
@@ -174,27 +225,34 @@ const TOPICS: readonly Topic[] = [
     id: 'signing-in',
     group: 'Start here',
     title: 'Signing in',
-    summary: 'DER uses your DHIS2 username and password. First sign-in enrols the device.',
-    keywords: ['login', 'auth', 'password', 'device enrolment'],
+    summary: 'DER uses your DHIS2 credentials. First sign-in enrols the device; status gates writes.',
+    keywords: ['login', 'auth', 'password', 'device enrolment', 'enrolment'],
     body: (
       <>
         <p>
-          Enter your DHIS2 username and password on the sign-in screen.
-          If the facility's org-unit binding is already set, DER puts
-          you straight on the welcome page; otherwise an administrator
-          needs to bind the edge to its organisation unit first.
+          Enter your DHIS2 username and password on the sign-in
+          screen. If the facility's org-unit binding is already set,
+          DER puts you straight on the welcome page; otherwise an
+          administrator needs to bind the edge to its organisation
+          unit before you can capture.
         </p>
         <p>
-          The first time you sign in on a device, DER enrols it.
-          Depending on the facility's device-approval policy the
-          administrator may need to approve it before writes go through.
-          Your current device status is visible in the top-right
-          user menu → <strong>Session details</strong>.
+          The first time you sign in on a device, DER enrols it with
+          a one-shot token kept only as a server-side hash. Depending
+          on the facility's device-approval policy the administrator
+          may need to move the device from <strong>PENDING</strong>{' '}
+          to <strong>APPROVED</strong> before writes go through. Your
+          current device state is visible in the top-right user menu
+          under <strong>Session details</strong>.
         </p>
         <p>
-          To change your password, open the top-right user menu →
-          <strong> Change password</strong>. The password policy
-          (minimum length, required characters) is shown as helper text.
+          Sessions have server-side TTLs. If a session expires
+          mid-use the client redirects to the sign-in screen the
+          next time you perform a protected action, rather than
+          silently failing. To change your password, open the
+          top-right user menu → <strong>Change password</strong>; the
+          policy (minimum length, required characters) appears as
+          helper text under the new-password field.
         </p>
       </>
     ),
@@ -204,26 +262,32 @@ const TOPICS: readonly Topic[] = [
     group: 'Start here',
     title: 'The welcome page',
     summary: 'A status strip for you at a glance: bound facility, pending work, quick starts.',
-    keywords: ['home', 'dashboard', 'welcome'],
+    keywords: ['home', 'dashboard', 'welcome', 'start'],
     body: (
       <>
-        <p>The welcome page has five cards and a Start-capture row:</p>
+        <p>
+          The welcome page has five status cards and a primary
+          Start-capture row. Each card is a signal, not a destination:
+        </p>
         <ul>
-          <li><strong>Bound to</strong> — which facility / org unit this edge serves.</li>
-          <li><strong>Queued offline</strong> — writes waiting to leave this device.</li>
-          <li><strong>Local drafts</strong> — saved-but-not-submitted forms you can resume.</li>
-          <li><strong>Conflicts (needs me)</strong> — DHIS2 import conflicts awaiting operator review.</li>
-          <li><strong>Retrying</strong> — writes the journal worker is replaying automatically.</li>
+          <li><strong>Bound to</strong> — which facility / org unit this edge serves. Shown with the DHIS2 UID and org-unit path for admins.</li>
+          <li><strong>Queued offline</strong> — writes waiting to leave this device. Click to inspect the Offline queue.</li>
+          <li><strong>Local drafts</strong> — saved-but-not-submitted forms you can resume. Click to open Drafts.</li>
+          <li><strong>Conflicts (needs me)</strong> — DHIS2 import conflicts awaiting operator review. These are the ones you must act on.</li>
+          <li><strong>Retrying</strong> — writes the journal worker is replaying automatically. These usually resolve on their own.</li>
         </ul>
         <p>
-          The <strong>Start capture</strong> row holds the three primary
-          flows — events &amp; tracker, aggregate entry, and workflow
-          capture. Everything else — status, storage, peers, admin —
-          is in the app launcher (grid icon, top-right).
+          The <strong>Start capture</strong> row holds the three
+          primary flows: events &amp; tracker, aggregate entry, and
+          workflow capture. Everything else — status, storage,
+          peers, DHIS2 integration — lives in the app launcher
+          (grid icon, top-right).
         </p>
       </>
     ),
   },
+
+  /* ============ Field capture ============ */
   {
     id: 'aggregate',
     group: 'Field capture',
@@ -237,58 +301,94 @@ const TOPICS: readonly Topic[] = [
           <li>Pick a dataset the facility reports on.</li>
           <li>
             Choose a reporting period. DER limits the picker to the
-            dataset's supported period types (weekly, monthly, quarterly,
-            yearly, financial-year variants).
+            dataset's supported period types (daily, weekly,
+            weekly-Wednesday, bi-weekly, monthly, bi-monthly,
+            quarterly, six-monthly, yearly, financial-year variants).
           </li>
           <li>
-            Fill the fields. Validation runs inline — mandatory fields,
-            min/max constraints, option sets.
+            Fill the fields. Validation runs inline — mandatory
+            fields, min/max constraints, option sets, category
+            option combinations. Values persist to a draft on blur
+            so a browser crash doesn't lose work.
           </li>
           <li>
-            Press <strong>Submit</strong>. The write goes to the local
-            journal first; if central is reachable it's forwarded there
-            too. If not, it queues and drains when connectivity returns.
+            Press <strong>Submit</strong>. The write lands in the
+            local journal first; if central is reachable it's
+            forwarded there too. If not, it queues and drains when
+            connectivity returns.
           </li>
         </ol>
         <p>
-          Drafts auto-save on blur. If you close the tab or lose power,
-          open <strong>Drafts</strong> from the app launcher and press
-          <em> Resume</em> on the row.
+          Multi-attribute datasets (finance / funder splits by
+          attribute option combination) are supported; the client
+          surfaces the AOC picker when the dataset's category combo
+          requires one.
         </p>
       </>
     ),
   },
   {
-    id: 'events-tracker',
+    id: 'programme-events',
     group: 'Field capture',
-    title: 'Capture events and tracker records',
-    summary: 'Program events, enrolments and tracker follow-ups run inside the Capture app.',
-    keywords: ['event', 'tracker', 'enrolment', 'tei', 'program'],
+    title: 'Capture programme events',
+    summary: 'Standalone events — vaccinations, visits, sessions — recorded against your org unit.',
+    keywords: ['event', 'program', 'programme', 'session', 'single-event'],
     body: (
       <>
         <p>
-          Programme and tracker capture happen inside the DER{' '}
-          <strong>Capture</strong> app. Open it from the welcome page
-          or the launcher; the app loads with your bound org unit in
-          scope.
+          Programme events live inside the DER <strong>Capture</strong>{' '}
+          app. Open it from the welcome page or the launcher; the app
+          loads with your bound organisation unit in scope so you
+          don't have to re-pick it on every record.
         </p>
-        <ul>
-          <li>
-            <strong>Programs</strong> — for standalone events (vaccination
-            session, visit, etc.) pick a program and record the event
-            against the org unit.
-          </li>
-          <li>
-            <strong>Tracker</strong> — for longitudinal cases, search for
-            an existing tracked entity instance or enrol a new one, then
-            record stage events against the enrolment.
-          </li>
-          <li>
-            <strong>Workflow-bound capture</strong> — if the record is
-            the current step of a workflow run, submitting it advances
-            the run. The Capture app shows which step you own.
-          </li>
-        </ul>
+        <p>
+          Pick a program, then a program stage, then an event date.
+          Required fields are enforced before submit; program rules
+          evaluated server-side decide which fields show, hide, or
+          become compulsory. Submissions follow the same journal →
+          outbox path as aggregate writes, so events captured during
+          an outage queue locally and drain to central on reconnect.
+        </p>
+        <p>
+          If the program is <em>workflow-bound</em> (an administrator
+          has defined a capture-workflow for it), the Capture app
+          opens the current step's form directly; you won't see a
+          generic "new event" button. Who owns the next step is
+          shown at the top of the form.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'tracker-capture',
+    group: 'Field capture',
+    title: 'Enrol and follow up tracked entities',
+    summary: 'Longitudinal cases — mother/child, index/contact, chronic patients — across visits.',
+    keywords: ['tracker', 'tei', 'enrolment', 'follow-up', 'program'],
+    body: (
+      <>
+        <p>
+          Tracker is for records that live across multiple visits:
+          mother-and-child pairs, index/contact relationships,
+          chronic-care follow-ups. Open the Capture app, switch to
+          the tracker program you need, and either search for an
+          existing tracked-entity instance or enrol a new one.
+        </p>
+        <p>
+          Once enrolled, the TEI dashboard lists the program stages
+          (ANC visit 1, visit 2, …). Adding a stage event opens a
+          form for that visit; completing it moves the TEI forward
+          in the programme. Relationships between tracked entities
+          (RelationshipType) attach at the TEI level, not the event
+          level.
+        </p>
+        <p>
+          Everything you capture queues locally first. The worker
+          drains tracker writes through the DHIS2 Tracker API
+          (<code>/api/tracker</code>) in batches, with partial-import
+          conflict isolation so one bad TEI in a batch doesn't block
+          the rest.
+        </p>
       </>
     ),
   },
@@ -297,30 +397,105 @@ const TOPICS: readonly Topic[] = [
     group: 'Field capture',
     title: 'Workflow runs and step ownership',
     summary: 'Multi-step records route through specific devices or roles. Operators see only their step.',
-    keywords: ['workflow', 'handoff', 'step', 'ownership', 'reassignment'],
+    keywords: ['workflow', 'handoff', 'step', 'ownership', 'reassignment', 'run'],
     body: (
       <>
         <p>
-          A <strong>workflow run</strong> is a single case (an ANC visit,
-          a referral, an audit cycle) walked through a series of steps.
-          Each step is owned by a role or a specific device.
+          A <strong>workflow run</strong> is a single case — an ANC
+          visit, a referral, an audit cycle, a procurement order —
+          walked through a defined series of steps. Each step is
+          owned by a role (operator, reviewer, admin) and optionally
+          pinned to a specific device.
         </p>
         <p>
-          When it's your step, the capture form opens editable. When a
-          later step is someone else's, the form opens read-only with
-          an explanation so you know who's next. If the current step's
-          owner device has been revoked, the form shows{' '}
-          <strong>Needs reassignment</strong> — an administrator must
-          pick a new owner before the run can advance.
+          When it is your step, the capture form opens editable.
+          When it is someone else's, the form opens read-only with
+          an explanation banner naming the owning role and device so
+          you can see who to wait on. Submitting your step advances
+          the run; the next owner sees it in their queue.
         </p>
         <p>
-          Administrators configure workflows and step-ownership in the
-          admin console under <em>Workflows → Templates</em>. Only
-          approved devices can own workflow steps.
+          If the current step's owner device has been revoked, the
+          form shows a <strong>Needs reassignment</strong> banner
+          and inputs stay disabled until an administrator picks a
+          new owner. Reassignment happens in the admin console, not
+          the client. Only APPROVED devices can own workflow steps —
+          this is a server-enforced invariant, not a UI convenience.
         </p>
       </>
     ),
   },
+  {
+    id: 'drafts-and-resume',
+    group: 'Field capture',
+    title: 'Drafts and resume',
+    summary: 'Every capture form auto-saves. Reopen Drafts to resume mid-form.',
+    keywords: ['draft', 'resume', 'autosave', 'incomplete', 'save'],
+    body: (
+      <>
+        <p>
+          DER auto-saves a draft every time a capture field loses
+          focus. The draft carries enough state to reopen the form
+          with the values pre-filled, the chosen dataset/period/
+          program/stage, and the current validation state.
+        </p>
+        <p>
+          Open <strong>Drafts</strong> from the app launcher to see
+          every saved form keyed to your user. Each row shows the
+          draft title, kind (aggregate / event / tracker), and when
+          it was last updated. The <em>Resume</em> link opens the
+          relevant capture app with the draft loaded; <em>Discard</em>{' '}
+          removes it after a confirm prompt.
+        </p>
+        <p>
+          Drafts live in the local DER Storage vault — they survive
+          tab closes, browser restarts, and even device reboots.
+          They do <strong>not</strong> leave this device until you
+          submit them, so a lost tablet means lost drafts. For
+          anything long-lived, submit; the journal is the system of
+          record.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'validation-on-client',
+    group: 'Field capture',
+    title: 'Validation: program rules and validation rules',
+    summary: 'Inline field-level validation + run-level progressive validation before submit.',
+    keywords: ['validation', 'program rules', 'validation rules', 'progressive', 'inline'],
+    body: (
+      <>
+        <p>
+          DER evaluates two kinds of rules on capture:
+        </p>
+        <ul>
+          <li>
+            <strong>Program rules</strong> (per-field, per-event) —
+            standard DHIS2 program-rule actions: show / hide / assign
+            value / display error or warning / set mandatory. These
+            run inline while you type.
+          </li>
+          <li>
+            <strong>Validation rules</strong> (cross-field,
+            cross-period) — the DHIS2 <code>/api/validationRules</code>{' '}
+            semantics. These run at submit-time and compare operands
+            (data elements with category and attribute option combos)
+            over a period.
+          </li>
+        </ul>
+        <p>
+          For workflow runs, DER additionally runs{' '}
+          <strong>progressive validation</strong> — rules can scope
+          to a step or a subset of steps, so a validation error in a
+          later step doesn't block capture of an earlier one. Errors
+          surface per step in the run detail.
+        </p>
+      </>
+    ),
+  },
+
+  /* ============ Keep syncing ============ */
   {
     id: 'offline-mode',
     group: 'Keep syncing',
@@ -330,26 +505,57 @@ const TOPICS: readonly Topic[] = [
     body: (
       <>
         <p>
-          DER is a progressive web app. When the browser goes offline
-          (no interface, airplane mode, bad Wi-Fi), writes are
-          intercepted and stored in the local offline queue. The
-          top-right queued chip shows how many are waiting.
+          DER is a progressive web app (PWA). When the browser goes
+          offline (no interface, airplane mode, bad Wi-Fi), writes
+          are intercepted by the service worker and stored in the
+          local offline queue. The top-right <em>queued</em> chip
+          shows how many are waiting.
         </p>
         <p>
           As soon as connectivity returns the queue drains
-          automatically. You'll see the number count down; successful
-          submissions move into <strong>Submitted review</strong> and,
-          if central is integrated, land in central DHIS2.
+          automatically. You'll see the number count down;
+          successful submissions move into <strong>Submitted
+          review</strong> and, if central is integrated, land in
+          central DHIS2. A failed drain stays in the queue with the
+          last error message attached — read the error before
+          contacting support, it usually names the central API's
+          rejection reason.
         </p>
         <p>
-          The top-right reachability chip distinguishes three failure
-          modes:
+          The PWA installs to the device home screen if the admin
+          has enabled it. Once installed, DER works even when
+          launched from the home icon without a network — the shell,
+          the capture surfaces, and the local vault are fully
+          offline-ready.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'reachability-signals',
+    group: 'Keep syncing',
+    title: 'Reachability signals',
+    summary: 'A three-state chip in the topbar separates browser, edge, and central reachability.',
+    keywords: ['reachability', 'online', 'offline', 'chip', 'network', 'status'],
+    body: (
+      <>
+        <p>
+          <code>navigator.onLine</code> alone conflates three
+          distinct things. DER polls the edge every 15 seconds and
+          surfaces one of four states in the topbar:
         </p>
         <ul>
-          <li><strong>Offline</strong> — this device has no network interface.</li>
-          <li><strong>DER edge offline</strong> — DER server not responding.</li>
-          <li><strong>Central offline</strong> — DER is up; central DHIS2 isn't integrated. Local capture still works.</li>
+          <li><strong>Online</strong> (chip hidden) — browser, edge, and central all healthy.</li>
+          <li><strong>Offline</strong> — this device has no network interface. Local capture works; nothing goes out.</li>
+          <li><strong>DER edge offline</strong> — browser has a network, but the edge server isn't responding. Open <em>Sync status</em> or ask the admin to check the service.</li>
+          <li><strong>Central offline</strong> — DER is up; central DHIS2 isn't integrated. Capture still works; the outbox will drain when central is back.</li>
         </ul>
+        <p>
+          The chip is informational, not a block. Captures never
+          fail because of a reachability state — they queue. The
+          chip just tells you <em>where</em> the problem is so you
+          know who to call.
+        </p>
       </>
     ),
   },
@@ -357,26 +563,28 @@ const TOPICS: readonly Topic[] = [
     id: 'synchronisation',
     group: 'Keep syncing',
     title: 'Controlled synchronisation',
-    summary: 'The edge chooses when to push writes to central. Manual, instant, or scheduled.',
-    keywords: ['sync', 'controlled synchronisation', 'journal', 'batch'],
+    summary: 'The edge chooses when to push writes to central. Manual, instant, scheduled, or paused.',
+    keywords: ['sync', 'controlled synchronisation', 'journal', 'batch', 'policy'],
     body: (
       <>
         <p>
           DER doesn't push to central DHIS2 on every keystroke. The
           edge batches writes in its journal and sends them on a
-          cadence the administrator sets:
+          cadence the administrator sets — per domain (data values,
+          tracker, metadata), not system-wide. Four modes:
         </p>
         <ul>
-          <li><strong>Scheduled</strong> — batched runs on a cron (e.g. every 5 minutes).</li>
-          <li><strong>Instant</strong> — one write, one upstream call. Best when central is reliable.</li>
-          <li><strong>Manual</strong> — operator triggers the drain on demand.</li>
-          <li><strong>Paused</strong> — hold writes locally until explicitly released.</li>
+          <li><strong>Scheduled</strong> — batched runs on a cron (default: every 5 minutes, bulk, partial-conflict isolation). The default for calmer operations.</li>
+          <li><strong>Instant</strong> — one write, one upstream call. Best when central is reliable and latency matters.</li>
+          <li><strong>Manual</strong> — operator triggers the drain on demand. Useful for review-and-release workflows.</li>
+          <li><strong>Paused</strong> — hold writes locally until explicitly released. For planned outages or migrations.</li>
         </ul>
         <p>
-          The <em>Sync status</em> screen in the launcher shows the
-          worker state, backlog counts, last tick, and recent scheduled
-          runs. Journal rows that failed with a conflict land in{' '}
-          <strong>Conflicts (needs me)</strong> on the welcome page.
+          Within each mode, administrators also pick dispatch shape:
+          bulk vs. single-request, and PARTIAL vs. ALL conflict
+          isolation on bulk posts. PARTIAL isolation means one bad
+          record in a 200-row post doesn't reject the other 199.
+          See <strong>Admin: sync policy</strong>.
         </p>
       </>
     ),
@@ -386,9 +594,12 @@ const TOPICS: readonly Topic[] = [
     group: 'Keep syncing',
     title: 'Drafts, queue, and submitted review',
     summary: 'Three screens for three states of your work: unsaved, queued, and submitted.',
-    keywords: ['drafts', 'queue', 'review', 'submitted'],
+    keywords: ['drafts', 'queue', 'review', 'submitted', 'states'],
     body: (
       <>
+        <p>
+          Three screens, three states of your work:
+        </p>
         <ul>
           <li>
             <strong>Drafts</strong> holds in-progress forms you paused.
@@ -396,43 +607,87 @@ const TOPICS: readonly Topic[] = [
             screen with the fields pre-filled.
           </li>
           <li>
-            <strong>Offline queue</strong> holds submissions this device
-            has intercepted. Rows carry the attempt count and last
-            error. Drains happen automatically on reconnect.
+            <strong>Offline queue</strong> holds submissions this
+            device has intercepted. Rows carry the attempt count and
+            last error. Drains happen automatically on reconnect; the
+            queue screen also lets you inspect the vault folder it
+            persists to and (for admins) link / unlink an external
+            vault.
           </li>
           <li>
             <strong>Submitted review</strong> lists writes that have
             been committed — locally or pushed to central — with the
-            outcome. Useful for day-end reconciliation.
+            outcome tagged <em>locally-committed</em> or{' '}
+            <em>pending-central</em>. Useful for day-end
+            reconciliation before closing a shift.
           </li>
         </ul>
       </>
     ),
   },
   {
+    id: 'der-storage-vault',
+    group: 'Keep syncing',
+    title: 'DER Storage vault',
+    summary: 'The local-first data store behind drafts, offline queue, metadata cache, and peer state.',
+    keywords: ['storage', 'vault', 'opfs', 'encrypted', 'sealed envelope'],
+    body: (
+      <>
+        <p>
+          Everything DER keeps on the device — drafts, the offline
+          queue, the metadata snapshot cache, device enrolment keys,
+          and peer session material — lives in the DER Storage
+          vault. The vault uses the browser's Origin Private File
+          System (OPFS) by default and falls back to IndexedDB (and
+          finally to in-memory) on older browsers.
+        </p>
+        <p>
+          When the DER Server's <code>DER_SECURITY_SECRET_KEY</code>{' '}
+          is set, sensitive vault entries are sealed with an
+          envelope-encryption scheme at rest; when unset (the
+          default in local development), the sealing layer is a
+          pass-through. Either way, nothing leaves the device until
+          you submit — the vault is strictly local.
+        </p>
+        <p>
+          Open <strong>DER Storage</strong> from the app launcher
+          to see vault health, link or unlink an external vault
+          folder, export a <code>.dervault</code> bundle for
+          transfer, inspect browser storage quota, and review the
+          container inventory. Admins see additional diagnostics for
+          continuity and recovery.
+        </p>
+      </>
+    ),
+  },
+
+  /* ============ Devices & peers ============ */
+  {
     id: 'device-approval',
     group: 'Devices & peers',
     title: 'Device enrolment and approval',
     summary: 'Every DER device has a lifecycle: pending → approved → suspended / revoked.',
-    keywords: ['device', 'enrolment', 'approval', 'revoked', 'suspended'],
+    keywords: ['device', 'enrolment', 'approval', 'revoked', 'suspended', 'pending'],
     body: (
       <>
         <p>
-          When you first sign in on a tablet, DER enrols the device in{' '}
-          <strong>PENDING</strong>. If the facility's policy requires
-          approval, an administrator in the admin console moves it to{' '}
-          <strong>APPROVED</strong>.
+          When you first sign in on a tablet, DER enrols the device
+          in <strong>PENDING</strong>. If the facility's policy
+          requires approval, an administrator in the admin console
+          moves it to <strong>APPROVED</strong>. Device states:
         </p>
-        <p>Device states:</p>
         <ul>
-          <li><strong>APPROVED</strong> — writes accepted. Can own workflow steps.</li>
-          <li><strong>PENDING</strong> — enrolled but not yet trusted. Can read; writes gated.</li>
-          <li><strong>SUSPENDED</strong> — temporarily paused. Operator-visible warning; no writes.</li>
-          <li><strong>REVOKED</strong> — terminal. Owned workflow runs flag for reassignment.</li>
+          <li><strong>APPROVED</strong> — writes accepted. Can own workflow steps and participate in peer mesh.</li>
+          <li><strong>PENDING</strong> — enrolled but not yet trusted. Reads allowed; writes gated by the admin's policy toggle.</li>
+          <li><strong>SUSPENDED</strong> — temporarily paused. Operator sees a warning banner; writes blocked; status reversible.</li>
+          <li><strong>REVOKED</strong> — terminal. Owned workflow runs flip to the <em>needs reassignment</em> state; peer sessions tear down.</li>
         </ul>
         <p>
-          Your current device state is shown next to the device id on
-          the <strong>Session details</strong> screen.
+          Status transitions publish a server-side event the
+          workflow reconciler listens for: a revoke flips its owned
+          runs to <code>DEVICE_REVOKED</code> inside one event cycle,
+          and a re-approval clears the block. This is a
+          server-enforced invariant, not a UI check.
         </p>
       </>
     ),
@@ -442,46 +697,138 @@ const TOPICS: readonly Topic[] = [
     group: 'Devices & peers',
     title: 'Peer-to-peer mesh',
     summary: 'LAN-only days: devices exchange journal records directly without the edge server.',
-    keywords: ['peer', 'mesh', 'p2p', 'pairing', 'lan'],
+    keywords: ['peer', 'mesh', 'p2p', 'pairing', 'lan', 'dpp'],
     body: (
       <>
         <p>
-          When the uplink to the edge is down but two DER devices can
-          still see each other on the LAN, they can exchange journal
-          records directly. This keeps workflow handoffs moving in
-          partial outages.
+          When the uplink to the edge is down but two DER devices
+          can still see each other on the LAN, they exchange journal
+          records directly over WebRTC (DPP/1, the DER peer
+          protocol). This keeps workflow handoffs moving in partial
+          outages — a referrer and a receiver can still coordinate
+          even if the edge server is unreachable.
         </p>
         <p>
-          Open <strong>Peers</strong> from the launcher to see
-          incoming offers, active peer sessions, and enrolled devices.
-          First-time pairing is manual: scan a QR code (or paste the
-          pairing payload) from the device you want to trust.
+          Open <strong>Peer devices</strong> from the launcher to
+          see incoming pairing offers, active peer sessions, and
+          enrolled devices. Active sessions carry the current
+          replicator state (journal, metadata, workflow handoff)
+          and expose a <em>Flush</em> / <em>Close</em> affordance
+          per session.
+        </p>
+        <p>
+          Peer sync replicates three things: operation-journal rows
+          (idempotent, carrier-tracked), the metadata snapshot
+          needed to project forms, and workflow-handoff frames that
+          advance a run across devices. The edge still holds the
+          canonical journal — peer sync converges when the edge
+          comes back.
         </p>
       </>
     ),
   },
   {
+    id: 'manual-pairing',
+    group: 'Devices & peers',
+    title: 'Manual peer pairing',
+    summary: "First-time pairing with a QR code or copy-paste payload when the edge can't broker it.",
+    keywords: ['pairing', 'qr', 'manual', 'peer', 'trust'],
+    body: (
+      <>
+        <p>
+          DER prefers brokered pairing: devices enrol through the
+          edge, which hands out a mutual trust token. When the edge
+          isn't reachable but two devices need to start collaborating
+          immediately, they can pair manually.
+        </p>
+        <ol>
+          <li>
+            On the device initiating the session, open{' '}
+            <strong>Peer devices → Manual pairing</strong> and
+            display the pairing payload as a QR code.
+          </li>
+          <li>
+            On the other device, scan the QR code or paste the
+            payload. The device computes a challenge-response from
+            the shared payload.
+          </li>
+          <li>
+            Accept the incoming session on the initiator. Both
+            devices derive a session key and begin DPP/1.
+          </li>
+        </ol>
+        <p>
+          Manual pairings are recorded locally so the edge can
+          reconcile them (and revoke them) on reconnect. If a
+          pairing was obtained from a compromised device, revoking
+          that device at the edge tears down the session the next
+          time the edge is reachable.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'peer-crypto',
+    group: 'Devices & peers',
+    title: 'How peers authenticate',
+    summary: 'Each enrolled device has a long-lived key-pair; peer sessions ride on a per-session derived key.',
+    keywords: ['crypto', 'peer', 'authentication', 'keys', 'challenge', 'response'],
+    body: (
+      <>
+        <p>
+          Device enrolment generates a long-lived key-pair stored in
+          the local vault. The public key registers with the edge;
+          the private key never leaves the device.
+        </p>
+        <p>
+          When two devices open a peer session, they exchange a
+          challenge-response signed with their long-lived keys and
+          derive a per-session symmetric key from the exchange. All
+          DPP/1 frames in that session are authenticated with the
+          per-session key.
+        </p>
+        <p>
+          Journal records replicated over a peer session carry a
+          <code>carrier_device_id</code> alongside the originating
+          device's id, so on reconciliation the edge can distinguish
+          "captured here and arrived directly" from "captured on
+          another device and relayed via peer X." That provenance is
+          surfaced in the admin audit log and in per-run drill-downs.
+        </p>
+      </>
+    ),
+  },
+
+  /* ============ Server & administration ============ */
+  {
     id: 'admin-console',
     group: 'Server & administration',
     title: 'Where the admin console lives',
-    summary: 'DER Server has its own admin UI for workflows, users, devices, backups and audit.',
+    summary: 'DER Server has its own admin UI for workflows, users, devices, sync, backups and audit.',
     keywords: ['admin', 'server', 'console', 'management'],
     body: (
       <>
         <p>
-          The DER Client (this app) is for capture. Everything
-          administrative — workflow templates, user management, device
-          approval, sync policy, backup &amp; restore, audit — lives in
-          the separate <strong>DER admin console</strong> that an
-          administrator opens directly on the edge server.
+          The DER Client (this app) is strictly for capture.
+          Everything administrative lives in the separate{' '}
+          <strong>DER admin console</strong> that an administrator
+          opens directly on the edge server.
         </p>
         <p>
-          The admin console is organised into eight top-level modules:
-          Home, Workflows, Local Data, Sync &amp; Outbox, Conflicts
-          &amp; Review, Devices &amp; Peers, Central DHIS2, Settings
-          &amp; System. If you need something changed — a workflow
-          template, a device approved, a backup restored — ask your
-          administrator.
+          The admin console is organised into eight top-level
+          modules, aligned to the proposal: Home, Workflows, Local
+          Data, Sync &amp; Outbox, Conflicts &amp; Review, Devices
+          &amp; Peers, Central DHIS2, Settings &amp; System. Each
+          module caps at five visible tabs; deeper tools (All runs,
+          Import inbox, Assignments, Audit) are reachable via
+          in-screen drill-down or direct URL.
+        </p>
+        <p>
+          If you need something changed — a workflow template
+          edited, a device approved, a sync policy flipped, a
+          backup restored, a user role reassigned — ask your
+          administrator. The client surfaces the <em>result</em> of
+          those decisions, not the decisions themselves.
         </p>
       </>
     ),
@@ -502,14 +849,71 @@ const TOPICS: readonly Topic[] = [
         </p>
         <ul>
           <li>An owner role (operator, reviewer, admin).</li>
-          <li>An optional owner device — only APPROVED devices can own steps.</li>
-          <li>A selection of the bound metadata's fields.</li>
+          <li>
+            An optional owner device. Only APPROVED devices can own
+            steps — the server rejects non-approved assignments with
+            HTTP 422 <code>INVALID_DEVICE_ASSIGNMENT</code>, listing
+            the offending device ids so the admin can re-pick in one
+            attempt.
+          </li>
+          <li>A selection of the bound metadata's fields with per-field owner overrides.</li>
         </ul>
         <p>
-          When a device is revoked, runs whose current step points at
-          it are flagged with <code>DEVICE_REVOKED</code>. The admin
-          opens the run detail and uses <em>Reassign</em> to pick a
-          new approved device; the run resumes.
+          When a device is revoked, runs whose current step points
+          at it are flagged with <code>DEVICE_REVOKED</code> by the
+          workflow-assignment reconciler. The admin opens the run
+          detail and uses <strong>Reassign</strong> to pick a new
+          approved device; the run resumes immediately.
+        </p>
+        <p>
+          The <em>Monitoring</em> tab exposes prefetch readiness
+          per device, bulk-dispatch state, blockages, open issues,
+          and pending conflicts — enough signal to see where work
+          is piling up.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'admin-sync-policy',
+    group: 'Server & administration',
+    title: 'Sync policy and dispatch',
+    summary: 'Per-domain cadence, bulk shape, and conflict-isolation strategy configured per edge.',
+    keywords: ['sync policy', 'dispatch', 'bulk', 'cadence', 'manual', 'instant'],
+    body: (
+      <>
+        <p>
+          Administrators configure sync behaviour per domain (data
+          values, tracker, metadata, GLOBAL fallback) in{' '}
+          <strong>Sync &amp; Outbox → Sync policy</strong>. Each
+          policy row carries:
+        </p>
+        <ul>
+          <li>
+            <strong>Mode</strong> — SCHEDULED, INSTANT, MANUAL, or PAUSED.
+          </li>
+          <li>
+            <strong>Schedule cron</strong> — when mode is SCHEDULED
+            (default <code>0 */5 * * * ?</code> — every 5 minutes).
+          </li>
+          <li>
+            <strong>Dispatch mode</strong> — BULK (POST a batch of
+            up to <code>bulk_max_items</code> records per HTTP call)
+            or SINGLE (one record per call, for legacy central
+            instances that struggle with batches).
+          </li>
+          <li>
+            <strong>Bulk atomic mode</strong> — PARTIAL (import
+            report rolls up per-record outcomes, one bad record
+            doesn't block the batch) or ALL (whole batch rolls back
+            on any error).
+          </li>
+        </ul>
+        <p>
+          Changing a policy takes effect on the next scheduler tick.
+          Pausing a policy stops its drain immediately; MANUAL mode
+          surfaces a <em>Drain now</em> affordance in the Sync
+          overview.
         </p>
       </>
     ),
@@ -523,19 +927,250 @@ const TOPICS: readonly Topic[] = [
     body: (
       <>
         <p>
-          DER Server takes scheduled backups of the journal and
+          DER Server takes scheduled backups of the journal and the
           metadata snapshot. Administrators can trigger an ad-hoc
           backup from the admin console and verify integrity
           (checksum + WAL archive).
         </p>
         <p>
+          Backup kinds:
+        </p>
+        <ul>
+          <li>
+            <strong>FULL</strong> — journal + metadata snapshot +
+            audit log + sync policy. Restorable to a fresh edge.
+          </li>
+          <li>
+            <strong>AUDIT</strong> — hash-chain audit log only, for
+            compliance transfers.
+          </li>
+        </ul>
+        <p>
           Restore is operator-gated: it requires an administrator
           sign-off and locks the journal while running so no writes
-          interleave with the restore window.
+          interleave with the restore window. After restore, the
+          hash-chain verifier confirms the audit tail is intact.
         </p>
       </>
     ),
   },
+  {
+    id: 'admin-audit',
+    group: 'Server & administration',
+    title: 'Audit log and hash-chain verifier',
+    summary: 'Every operation appends a hash-chained row. The verifier proves the log is unbroken.',
+    keywords: ['audit', 'hash chain', 'tamper', 'compliance', 'verifier'],
+    body: (
+      <>
+        <p>
+          Every server-side state-changing operation — enrolment,
+          approval, revocation, workflow save, journal transition,
+          sync policy edit, backup — appends a row to the audit log
+          with a hash of the previous row's payload.
+        </p>
+        <p>
+          The <strong>hash-chain verifier</strong> in the admin
+          console walks the log and confirms every row's hash
+          matches the prior row's. A broken link means the log has
+          been tampered with (or a bug corrupted a row) and the
+          verifier names the first broken offset so an admin can
+          investigate.
+        </p>
+        <p>
+          The audit log is exported as part of the <em>AUDIT</em>{' '}
+          backup kind; compliance transfers typically ship it
+          separately from the operational journal so the two can be
+          handled under different retention policies.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'admin-apps-catalogue',
+    group: 'Server & administration',
+    title: 'The DER app catalogue',
+    summary: 'DER-dispatched apps and DHIS2 iframe apps that run inside the shell.',
+    keywords: ['apps', 'catalogue', 'install', 'esm', 'iframe', 'dhis2 app'],
+    body: (
+      <>
+        <p>
+          The client's app launcher shows two kinds of entries:
+        </p>
+        <ul>
+          <li>
+            <strong>Server modules</strong> — built-in DER screens
+            (Sync, Peers, Storage, Data, DHIS2 status). Not
+            installable; they ship with the client.
+          </li>
+          <li>
+            <strong>Apps</strong> — the dispatched applications
+            (Capture, Data Entry, Workflow Capture, Analytics, plus
+            any custom DHIS2 apps the administrator has installed).
+          </li>
+        </ul>
+        <p>
+          Dispatched apps have two host kinds:
+        </p>
+        <ul>
+          <li>
+            <strong>DER_ESM</strong> — a signed ES-module bundle
+            dynamically imported inside the shell. Native-feeling
+            performance; shares the DER cache and session.
+          </li>
+          <li>
+            <strong>DHIS2_IFRAME</strong> — a DHIS2 .zip app mounted
+            at <code>/dhis-web-&lt;key&gt;/</code> inside a
+            sandboxed iframe. Lets existing DHIS2 apps run against
+            the edge without modification.
+          </li>
+        </ul>
+        <p>
+          Administrators install, enable, disable and sign apps from
+          the admin console's apps catalogue. Devices preinstall the
+          enabled set on first reconnect so operators find them in
+          the launcher without an explicit install step.
+        </p>
+      </>
+    ),
+  },
+
+  /* ============ DHIS2 integration ============ */
+  {
+    id: 'dhis2-emulator',
+    group: 'DHIS2 integration',
+    title: 'DHIS2-compatible API surface',
+    summary: 'DER emulates the DHIS2 Web API so existing DHIS2 apps work unchanged.',
+    keywords: ['dhis2', 'emulator', 'api', 'compatibility', 'tracker', 'datavalueset'],
+    body: (
+      <>
+        <p>
+          DER Server exposes a subset of the DHIS2 Web API under its
+          own <code>/api/</code> path so DHIS2's own apps — Capture,
+          Data Entry, Maintenance, Dashboard — can run against it
+          with no code changes. Everything an app reads or writes
+          through the emulator path hits the local journal first,
+          not central DHIS2 directly.
+        </p>
+        <p>
+          Current coverage spans DHIS2 2.41 through 2.44 and
+          includes the endpoints apps actually hit: account /
+          session management, metadata browse, data-value-sets,
+          tracker, events, analytics raw / dimensions / outliers,
+          validation rules, program rules, drafts, users, roles,
+          authorities, apps, and system info.
+        </p>
+        <p>
+          When a DHIS2 app posts through the emulator, DER applies
+          its own invariants (idempotency via
+          <code>client_operation_id</code>, device-owner enforcement,
+          progressive validation) and then forwards or batches
+          upstream per the sync policy. The app never has to know
+          whether central is reachable.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'metadata-mirror',
+    group: 'DHIS2 integration',
+    title: 'Metadata mirror and drift',
+    summary: 'DER keeps a local metadata copy pinned per workflow; drift detection flags upstream changes.',
+    keywords: ['metadata', 'mirror', 'drift', 'snapshot', 'pin'],
+    body: (
+      <>
+        <p>
+          Capture forms depend on DHIS2 metadata (data sets, data
+          elements, option sets, programs, program stages, program
+          rules, attribute-option combos). DER mirrors the subset
+          each workflow actually uses into its local store, keyed to
+          a pinned snapshot id.
+        </p>
+        <p>
+          Workflows pin to a snapshot so upstream metadata changes
+          don't silently reshape in-flight runs. When central
+          DHIS2's metadata changes, the <strong>drift detector</strong>{' '}
+          compares the live metadata against each pinned snapshot
+          and reports diffs — added / removed / changed elements —
+          in the admin console's drift inspector.
+        </p>
+        <p>
+          Administrators can bump a workflow to a newer snapshot
+          when they're ready. In-flight runs stay on their pinned
+          version until completion, so a mid-cycle metadata change
+          doesn't invalidate work already captured.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'analytics-store',
+    group: 'DHIS2 integration',
+    title: 'Local analytics columnar store',
+    summary: 'DER answers /api/analytics locally from a columnar store built from the journal.',
+    keywords: ['analytics', 'columnar', 'query', 'facility', 'local', 'reports'],
+    body: (
+      <>
+        <p>
+          Central DHIS2's analytics run on a dedicated analytics
+          schema populated by a scheduled job. In the field, waiting
+          for that job (and for the uplink) breaks facility-level
+          decision making. DER ships a local columnar store that
+          answers the subset of <code>/api/analytics</code> a
+          facility actually asks for — totals, splits by org unit,
+          splits by period, outlier detection, raw data queries.
+        </p>
+        <p>
+          The columnar store is built from the local journal and
+          refreshed by a publication-drain worker. It supports the
+          same query grammar as central analytics (dimension and
+          filter) and its own query engine with explain output, so
+          an admin can trace why a query returned the numbers it
+          did.
+        </p>
+        <p>
+          When central analytics has the authoritative figure (for
+          QA, audit, or cross-facility rollup), DER reconciles the
+          local store against central via the analytics
+          reconciliation fetcher and surfaces any divergences.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'validation-rules-server',
+    group: 'DHIS2 integration',
+    title: 'Server-side validation rules',
+    summary: 'DER evaluates DHIS2 validation-rule expressions locally and surfaces violations before submit.',
+    keywords: ['validation', 'rules', 'expression', 'operand', 'constraint'],
+    body: (
+      <>
+        <p>
+          DHIS2's validation rules compare operand expressions
+          (data-element combinations with category / attribute
+          option combos) over a period. They flag inconsistencies
+          like "under-5 immunisations &lt; total immunisations" or
+          "stockout days &gt; days in period."
+        </p>
+        <p>
+          DER runs these rules locally via its validation-rule
+          evaluator before submit, so an operator sees violations
+          immediately rather than after a round-trip to central.
+          The evaluator honours the full DHIS2 operand grammar:
+          sum, min, max, avg, stddev, reference to another period,
+          nested expressions.
+        </p>
+        <p>
+          A submit that violates validation rules is either blocked
+          (hard violation) or accepted with a warning (soft
+          violation) depending on the rule's importance level. Both
+          cases land in the run's issues list for the operator's
+          reviewer to confirm later.
+        </p>
+      </>
+    ),
+  },
+
+  /* ============ Troubleshooting ============ */
   {
     id: 'ts-edge-unreachable',
     group: 'Troubleshooting',
@@ -550,7 +1185,7 @@ const TOPICS: readonly Topic[] = [
           edge-error screen with an auto-retry timer.
         </p>
         <ol>
-          <li>Confirm the DER server is running on the edge host.</li>
+          <li>Confirm the DER server is running on the edge host (<code>systemctl status der</code>).</li>
           <li>
             Confirm NGINX (or the dev proxy) is routing{' '}
             <code>/edge-api/v1</code> to the DER server port.
@@ -558,9 +1193,10 @@ const TOPICS: readonly Topic[] = [
           <li>Ask the edge administrator to check systemd + <code>/var/log/der</code>.</li>
         </ol>
         <p>
-          The screen keeps retrying with exponential backoff (5 s → 10
-          → 20 → 40 → 60 s). Capture queued before the outage drains
-          automatically when the edge is back.
+          The screen keeps retrying with exponential backoff (5 s →
+          10 → 20 → 40 → 60 s). Capture queued before the outage
+          drains automatically when the edge is back; no operator
+          action required.
         </p>
       </>
     ),
@@ -588,14 +1224,14 @@ const TOPICS: readonly Topic[] = [
           </li>
           <li>
             Open <strong>Offline queue</strong>. Rows carry the last
-            error from the journal worker — read it before contacting
-            support; it usually tells you what the central API
-            rejected.
+            error from the journal worker — read it before
+            contacting support; it usually tells you what the
+            central API rejected.
           </li>
           <li>
-            If a row has <strong>Conflicts (needs me)</strong> state,
-            open <em>Sync status</em> to resolve (keep local, overwrite
-            central, discard).
+            If a row has <strong>Conflicts (needs me)</strong>{' '}
+            state, open <em>Sync status</em> to resolve (keep local,
+            overwrite central, discard).
           </li>
         </ol>
       </>
@@ -620,6 +1256,74 @@ const TOPICS: readonly Topic[] = [
           administrator — they open the run detail in the admin
           console and use <strong>Reassign</strong> to pick an
           approved device. The run resumes immediately after.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'ts-pairing-failed',
+    group: 'Troubleshooting',
+    title: 'Peer pairing keeps failing',
+    summary: 'Pairing depends on both devices being APPROVED and on the LAN seeing each other.',
+    keywords: ['peer', 'pairing', 'manual', 'qr', 'failed'],
+    body: (
+      <>
+        <p>
+          If a manual pairing or an automatic peer-session attempt
+          fails, work through these in order:
+        </p>
+        <ol>
+          <li>
+            Confirm both devices are in <strong>APPROVED</strong>{' '}
+            state (Session details on each). A revoked device
+            refuses pairing even manually.
+          </li>
+          <li>
+            Confirm both devices see each other on the same LAN.
+            DER uses mDNS to discover peers; a guest-Wi-Fi isolation
+            policy will break this.
+          </li>
+          <li>
+            On the device displaying the QR, refresh the pairing
+            payload — it's time-bound and expires after a few
+            minutes to prevent replay.
+          </li>
+          <li>
+            If pairing still fails, open <strong>Peer devices</strong>{' '}
+            and check the signalling-relay log on either device for
+            a specific error.
+          </li>
+        </ol>
+      </>
+    ),
+  },
+  {
+    id: 'ts-degraded-storage',
+    group: 'Troubleshooting',
+    title: 'The storage is degraded',
+    summary: "When OPFS or persistent storage isn't available, the client surfaces a banner and falls back.",
+    keywords: ['storage', 'degraded', 'opfs', 'persistent', 'quota'],
+    body: (
+      <>
+        <p>
+          DER's local store runs on three tiers in preference order:
+          Origin Private File System (OPFS), IndexedDB, and finally
+          in-memory. When the preferred tier isn't available or the
+          browser hasn't granted persistent storage, the client
+          shows a <strong>Degraded storage</strong> banner.
+        </p>
+        <p>
+          In-memory mode is dangerous: a tab close loses every
+          draft, queued write, and cached snapshot. The banner
+          offers a <em>Request persistent storage</em> button that
+          prompts the browser for permission. Granting it elevates
+          the tier back to OPFS on supported browsers.
+        </p>
+        <p>
+          If the banner persists after granting permission, open{' '}
+          <strong>DER Storage</strong> for a detailed tier report
+          (which backend is active, quota remaining, last health
+          check) and send the output to the edge administrator.
         </p>
       </>
     ),

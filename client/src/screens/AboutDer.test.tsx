@@ -33,20 +33,29 @@ describe('AboutDer', () => {
       .toBeInTheDocument());
   });
 
-  it('renders the four prose sections and the Help cross-link', async () => {
+  it('renders the five prose sections, the aside cards, and the Help cross-link', async () => {
     renderWithProviders(<AboutDer api={{ health: vi.fn().mockResolvedValue(h) }} />);
     await waitFor(() => expect(screen.getByTestId('about-der-heading'))
       .toBeInTheDocument());
     /* Prose sections are plain <h2>s — exercise them by heading text
      * so the test is tied to the user-visible content, not a styling
      * data-test marker. */
-    expect(screen.getByRole('heading', { level: 2, name: /What it does/i }))
+    expect(screen.getByRole('heading', { level: 2, name: /Mission/i }))
       .toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Why it exists/i }))
+    expect(screen.getByRole('heading', { level: 2, name: /Design philosophy/i }))
       .toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /What it is not/i }))
+    expect(screen.getByRole('heading', { level: 2, name: /^Scope$/i }))
       .toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Project/i }))
+    expect(screen.getByRole('heading', { level: 2, name: /Users and operators/i }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Interoperability/i }))
+      .toBeInTheDocument();
+    /* The aside carries three cards: This edge, Project, Support. */
+    expect(screen.getByRole('heading', { level: 2, name: /This edge/i }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /^Project$/i }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /^Support$/i }))
       .toBeInTheDocument();
     expect(screen.getByTestId('about-der-help-link'))
       .toHaveAttribute('href', '/help');
