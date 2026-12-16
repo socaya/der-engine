@@ -67,6 +67,32 @@ describe('DerTopbar', () => {
     expect(screen.queryByTestId('der-topbar-queue')).toBeNull();
   });
 
+  it('reachability chip is hidden when state is online', () => {
+    renderWithProviders(<DerTopbar reachability="online" />);
+    expect(screen.queryByTestId('der-topbar-reachability')).toBeNull();
+  });
+
+  it('reachability chip renders edge-offline distinctly from central-offline', () => {
+    const { unmount } = renderWithProviders(
+      <DerTopbar reachability="edge-offline" />);
+    const edgeChip = screen.getByTestId('der-topbar-reachability');
+    expect(edgeChip.getAttribute('data-state')).toBe('edge-offline');
+    expect(edgeChip).toHaveTextContent(/DER edge offline/i);
+    unmount();
+
+    renderWithProviders(<DerTopbar reachability="central-offline" />);
+    const centralChip = screen.getByTestId('der-topbar-reachability');
+    expect(centralChip.getAttribute('data-state')).toBe('central-offline');
+    expect(centralChip).toHaveTextContent(/Central offline/i);
+  });
+
+  it('reachability chip renders browser-offline when the browser has no network', () => {
+    renderWithProviders(<DerTopbar reachability="browser-offline" />);
+    const chip = screen.getByTestId('der-topbar-reachability');
+    expect(chip.getAttribute('data-state')).toBe('browser-offline');
+    expect(chip).toHaveTextContent(/Offline/i);
+  });
+
   it('user tile fires onUserMenuToggle + reflects aria-expanded', async () => {
     const onUserMenuToggle = vi.fn();
     renderWithProviders(

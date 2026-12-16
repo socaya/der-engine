@@ -3,6 +3,7 @@ import { DerAppLauncher } from './DerAppLauncher';
 import { DerBreadcrumb } from './DerBreadcrumb';
 import { DerTopbar } from './DerTopbar';
 import { useOnlineStatus } from '../offline/useOnlineStatus';
+import { useReachability } from '../offline/useReachability';
 import { count as queueCount } from '../offline/queue';
 import { drainOfflineQueue } from '../offline/replay';
 import { fetchAppCatalogue } from '../apps/catalogue';
@@ -27,6 +28,7 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [queued, setQueued] = useState<number>(0);
   const online = useOnlineStatus();
+  const reachability = useReachability();
 
   // Shell-level offline-queue plumbing. Two reasons to live here:
   //   1. One auto-drain for every dispatched app — the drain used
@@ -83,7 +85,8 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
                   onUserMenuToggle={toggleUserMenu}
                   onUserMenuClose={closeUserMenu}
                   queuedCount={queued}
-                  online={online} />
+                  online={online}
+                  reachability={reachability} />
       <DerBreadcrumb />
       <RecoveryBanner />
       <main className="der-shell__main" data-test="der-shell-main">

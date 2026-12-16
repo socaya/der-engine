@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useOrgUnitBinding } from '../orgunit/OrgUnitBindingContext';
 import { UserMenu } from './UserMenu';
+import type { Reachability } from '../offline/useReachability';
 
 export interface DerTopbarProps {
   readonly onLauncherClick?: () => void;
@@ -15,6 +16,11 @@ export interface DerTopbarProps {
    *  tell "queued because we're offline" apart from "queued but
    *  the drain's already running". */
   readonly online?: boolean;
+  /** Three-state reachability signal (browser → edge → central).
+   *  When provided, renders a small coloured chip next to the OU
+   *  binding that distinguishes "edge offline" from "central
+   *  offline" so the operator knows *where* the problem is. */
+  readonly reachability?: Reachability;
 }
 
 /* v8 ignore next 7 — defensive branches on edge inputs (empty / single-word
@@ -46,6 +52,7 @@ export function DerTopbar(
     onUserMenuClose,
     queuedCount = 0,
     online = true,
+    reachability,
   }: DerTopbarProps = {},
 ): JSX.Element {
   const { state } = useAuth();
@@ -76,6 +83,10 @@ export function DerTopbar(
                data-test="der-topbar-unbound">
           Not bound to an organisation unit
         </span>
+      )}
+
+      {reachability && reachability !== 'online' && (
+        <ReachabilityChip state={reachability} />
       )}
 
       {queuedCount > 0 && (
@@ -121,5 +132,46 @@ export function DerTopbar(
         </span>
       )}
     </header>
+  );
+}
+
+const CHIP_LABEL: Record<Exclude<Reachability, 'online'>, { label: string; title: string; bg: string; fg: string }> = {
+  'browser-offline': {
+    label: 'Offline',
+    title: 'This browser has no network. Capture still works; queued writes drain when connectivity returns.',
+    bg: 'rgba(185, 28, 28, 0.08)',
+    fg: '#b91c1c',
+  },
+  'edge-offline': {
+    label: 'DER edge offline',
+    title: 'The DER edge server is not responding. Open Sync status or ask the edge admin to check the service.',
+    bg: 'rgba(185, 28, 28, 0.08)',
+    fg: '#b91c1c',
+  },
+  'central-offline': {
+    label: 'Central offline',
+    title: 'DER is up; central DHIS2 is not integrated. Local capture works, outbox will drain when central is back.',
+    bg: 'rgba(143, 87, 8, 0.10)',
+    fg: '#8f5708',
+  },
+};
+
+function ReachabilityChip({ state }: { state: Exclude<Reachability, 'online'> }): JSX.Element {
+  const { label, title, bg, fg } = CHIP_LABEL[state];
+  return (
+    <span className="der-topbar__reach"
+          data-test="der-topbar-reachability"
+          data-state={state}
+          title={title}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            padding: '2px 8px', borderRadius: 10,
+            background: bg, color: fg,
+            fontSize: 12, fontWeight: 600, letterSpacing: 0.2,
+          }}>
+      <span aria-hidden="true"
+            style={{ width: 6, height: 6, borderRadius: '50%', background: fg }} />
+      {label}
+    </span>
   );
 }
