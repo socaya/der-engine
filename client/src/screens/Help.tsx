@@ -142,38 +142,31 @@ const TOPICS: readonly Topic[] = [
     id: 'what-is-der',
     group: 'Start here',
     title: 'What is DER?',
-    summary: 'DHIS2 Edge Runtime — an offline-first facility edge for DHIS2 capture and sync.',
-    keywords: ['overview', 'edge', 'dhis2', 'offline', 'runtime'],
+    summary: 'A conflict-aware DHIS2 Edge Runtime for offline-first execution of selected distributed workflows.',
+    keywords: ['overview', 'edge', 'dhis2', 'offline', 'runtime', 'conflict-aware'],
     body: (
       <>
         <p>
-          DER — the DHIS2 Edge Runtime — is an edge-tier counterpart
-          to central DHIS2. It runs at a facility (or on a
-          fieldworker's device) and takes responsibility for two
-          things that routine health information systems most often
-          mishandle in the field:
+          DER — the <strong>DHIS2 Edge Runtime</strong> — is a
+          conflict-aware edge runtime that supports offline-first
+          execution of selected distributed DHIS2 workflows within
+          an organisational site, without modifying the DHIS2 core.
         </p>
-        <ol>
-          <li>
-            <strong>Reliable local capture</strong> of aggregate
-            reports, programme events, tracked-entity enrolments and
-            multi-step workflow runs, regardless of whether the
-            network to central DHIS2 is reachable.
-          </li>
-          <li>
-            <strong>Orderly reconciliation</strong> of that work with
-            central DHIS2 on a controlled schedule — manual, instant,
-            or batched — with conflict review, audit trail and
-            device-level provenance.
-          </li>
-        </ol>
         <p>
-          You interact with DER through this web app, the{' '}
-          <em>DER Client</em>. Behind the scenes a per-facility
-          server, the <em>DER Server</em>, persists the journal,
-          enforces the workflow model, and talks to central DHIS2.
-          The two sides are designed so capture never blocks on the
-          uplink.
+          The problem DER addresses is specific: distributed
+          workflows — where several authorised users at a site
+          contribute to a shared record over time — are interrupted
+          when access to central DHIS2 is lost. DER keeps those
+          workflows running during interruption, preserves DHIS2
+          semantics while doing so, and reconciles the work with
+          central DHIS2 when access returns.
+        </p>
+        <p>
+          Central DHIS2 remains authoritative for consolidated
+          records and centrally managed metadata. Local workflow
+          completion is kept distinct from successful central
+          synchronisation — these are reported as separate outcomes
+          (accepted, rejected, pending or requiring review).
         </p>
       </>
     ),
@@ -181,42 +174,56 @@ const TOPICS: readonly Topic[] = [
   {
     id: 'der-architecture',
     group: 'Start here',
-    title: 'DER Client vs DER Server',
-    summary: 'Two co-located pieces: the PWA you use for capture, and the per-facility server behind it.',
-    keywords: ['architecture', 'client', 'server', 'edge', 'components'],
+    title: 'DER Server, DER Clients and central DHIS2',
+    summary: 'A site-level server with a shared local database, per-site client sessions, and recoverable sync to central DHIS2.',
+    keywords: ['architecture', 'client', 'server', 'edge', 'components', 'site'],
     body: (
       <>
         <p>
-          A DER installation has two deployed components, usually
-          sitting on the same local network:
+          A DER deployment at an organisational site has three
+          interacting tiers:
         </p>
         <ul>
           <li>
-            <strong>DER Client</strong> — a progressive web app
-            served by the edge server. It installs to a tablet or
-            laptop like a native app and handles every operator-facing
-            capture surface (aggregate entry, programme events,
-            tracker, workflow runs, drafts, offline queue, peers,
-            session management).
+            <strong>DER Server</strong> — the site-level component.
+            It holds a shared local database and a synchronisation
+            journal; runs workflow coordination, data processing,
+            authorisation, validation and conflict management
+            locally. It is the system of record for in-progress
+            work until contributions are accepted centrally.
           </li>
           <li>
-            <strong>DER Server</strong> — a Java service that runs on
-            the edge host. It owns the operation journal, the
-            workflow engine, the device and user registry, the
-            metadata mirror from central DHIS2, the local analytics
-            store, and the background worker that drains the outbox
-            to central DHIS2 on the configured cadence. The server
-            exposes a DHIS2-compatible API surface so DHIS2's own
-            apps (Capture, Data Entry, Maintenance) can run against
-            it unchanged.
+            <strong>DER Clients</strong> — client devices connect to
+            the DER Server over LAN or a supported access point and
+            host multiple concurrent authorised-user sessions.
+            Previously provisioned clients retain application
+            resources, metadata and queued operations, and can
+            continue selected operations during temporary DER-Server
+            unavailability.
+          </li>
+          <li>
+            <strong>Central DHIS2</strong> — the authoritative
+            upstream. DER exchanges validated records with central
+            DHIS2 through supported Web APIs when connectivity is
+            available. Each site synchronises independently; direct
+            inter-site replication is not assumed.
           </li>
         </ul>
         <p>
-          Administrators configure the edge through a separate{' '}
-          <strong>admin console</strong> that the DER Server also
-          serves; see <em>Where the admin console lives</em> below
-          for what that owns. The client you're reading this in is
-          strictly for capture.
+          The DER Server's major subsystems are the{' '}
+          <strong>configurable workflow engine</strong> (coordinates
+          activities, dependencies and states), the{' '}
+          <strong>shared local data services</strong> (make
+          contributions by one user available to other authorised
+          users within the site without prior central sync), the{' '}
+          <strong>durable operation journal</strong> (local commits,
+          pending submissions, transmission attempts,
+          acknowledgements, rejections, unresolved operations), and
+          the <strong>conflict management subsystem</strong>
+          (version-aware comparisons with defined resolution rules).
+          A separate administrator surface runs on the DER Server
+          for configuration; the client app you&apos;re reading this
+          in is for authorised users to capture.
         </p>
       </>
     ),
@@ -231,7 +238,7 @@ const TOPICS: readonly Topic[] = [
       <>
         <p>
           Enter your DHIS2 username and password on the sign-in
-          screen. If the facility's org-unit binding is already set,
+          screen. If the site's org-unit binding is already set,
           DER puts you straight on the welcome page; otherwise an
           administrator needs to bind the edge to its organisation
           unit before you can capture.
@@ -239,7 +246,7 @@ const TOPICS: readonly Topic[] = [
         <p>
           The first time you sign in on a device, DER enrols it with
           a one-shot token kept only as a server-side hash. Depending
-          on the facility's device-approval policy the administrator
+          on the site's device-approval policy the administrator
           may need to move the device from <strong>PENDING</strong>{' '}
           to <strong>APPROVED</strong> before writes go through. Your
           current device state is visible in the top-right user menu
@@ -258,10 +265,60 @@ const TOPICS: readonly Topic[] = [
     ),
   },
   {
+    id: 'distributed-workflows',
+    group: 'Start here',
+    title: 'Distributed workflows — DER\'s central capability',
+    summary: 'Multiple authorised users at the same site contributing to a shared workflow record.',
+    keywords: ['distributed', 'workflow', 'capability', 'contributions', 'representative'],
+    body: (
+      <>
+        <p>
+          The capability DER is proposed to add to DHIS2 is
+          <strong> continuity of distributed workflows</strong> — a
+          workflow where several authorised users at the same
+          organisational site contribute to a shared record over
+          time (e.g. one user records demographics, another records
+          measurements, a third approves the result). These
+          workflows are the ones most disrupted when access to the
+          central server is lost, and are the first-class concern of
+          both the DER Server and the DER Client.
+        </p>
+        <p>
+          DER demonstrates distributed-workflow continuity on three
+          representative DHIS2 shapes:
+        </p>
+        <ol>
+          <li>
+            <strong>Aggregate reporting</strong> — a shared data
+            set whose sections are completed by different users
+            within the site.
+          </li>
+          <li>
+            <strong>Event capture</strong> — a programme event
+            with partial contributions from different users,
+            assembled into one event.
+          </li>
+          <li>
+            <strong>Tracker follow-up</strong> — a tracked entity
+            linked to an enrolment and at least three program-stage
+            events, contributed to by users at different roles.
+          </li>
+        </ol>
+        <p>
+          Everything else DER provides — the operation journal, the
+          offline queue, the vault, peer communication, the sync
+          policies, the admin surfaces — exists to keep these
+          distributed workflows correct and recoverable. See the
+          topics below for how each feature supports that goal.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'welcome-page',
     group: 'Start here',
     title: 'The welcome page',
-    summary: 'A status strip for you at a glance: bound facility, pending work, quick starts.',
+    summary: 'A status strip for you at a glance: bound site, pending work, quick starts.',
     keywords: ['home', 'dashboard', 'welcome', 'start'],
     body: (
       <>
@@ -270,7 +327,7 @@ const TOPICS: readonly Topic[] = [
           Start-capture row. Each card is a signal, not a destination:
         </p>
         <ul>
-          <li><strong>Bound to</strong> — which facility / org unit this edge serves. Shown with the DHIS2 UID and org-unit path for admins.</li>
+          <li><strong>Bound to</strong> — which site / org unit this edge serves. Shown with the DHIS2 UID and org-unit path for admins.</li>
           <li><strong>Queued offline</strong> — writes waiting to leave this device. Click to inspect the Offline queue.</li>
           <li><strong>Local drafts</strong> — saved-but-not-submitted forms you can resume. Click to open Drafts.</li>
           <li><strong>Conflicts (needs me)</strong> — DHIS2 import conflicts awaiting operator review. These are the ones you must act on.</li>
@@ -298,7 +355,7 @@ const TOPICS: readonly Topic[] = [
       <>
         <ol>
           <li>Open <strong>Aggregate entry</strong> (welcome page or app launcher).</li>
-          <li>Pick a dataset the facility reports on.</li>
+          <li>Pick a dataset the site reports on.</li>
           <li>
             Choose a reporting period. DER limits the picker to the
             dataset's supported period types (daily, weekly,
@@ -562,29 +619,40 @@ const TOPICS: readonly Topic[] = [
   {
     id: 'synchronisation',
     group: 'Keep syncing',
-    title: 'Controlled synchronisation',
-    summary: 'The edge chooses when to push writes to central. Manual, instant, scheduled, or paused.',
-    keywords: ['sync', 'controlled synchronisation', 'journal', 'batch', 'policy'],
+    title: 'Recoverable synchronisation',
+    summary: 'DER reconciles with central DHIS2 on an administrator-chosen cadence, with recovery for uncertain outcomes.',
+    keywords: ['sync', 'recoverable synchronisation', 'journal', 'batch', 'policy', 'reconciliation'],
     body: (
       <>
         <p>
-          DER doesn't push to central DHIS2 on every keystroke. The
-          edge batches writes in its journal and sends them on a
-          cadence the administrator sets — per domain (data values,
-          tracker, metadata), not system-wide. Four modes:
+          Local workflow completion is kept distinct from successful
+          central synchronisation. DER&apos;s journal batches validated
+          contributions and reconciles them with central DHIS2 through
+          supported Web APIs when connectivity is available, reporting
+          outcomes as <em>accepted</em>, <em>rejected</em>,{' '}
+          <em>pending</em>, or <em>requiring review</em>.
+        </p>
+        <p>
+          Administrators choose the cadence per domain (aggregate
+          data values, tracker, metadata), not system-wide. Four
+          modes are supported:
         </p>
         <ul>
-          <li><strong>Scheduled</strong> — batched runs on a cron (default: every 5 minutes, bulk, partial-conflict isolation). The default for calmer operations.</li>
-          <li><strong>Instant</strong> — one write, one upstream call. Best when central is reliable and latency matters.</li>
-          <li><strong>Manual</strong> — operator triggers the drain on demand. Useful for review-and-release workflows.</li>
+          <li><strong>Scheduled</strong> — batched reconciliation on a cron (default: every 5 minutes, bulk, partial-conflict isolation). The calmest option.</li>
+          <li><strong>Instant</strong> — one contribution, one upstream call. Best when central is reliable and latency matters.</li>
+          <li><strong>Manual</strong> — authorised user triggers the drain on demand. Useful for review-and-release workflows.</li>
           <li><strong>Paused</strong> — hold writes locally until explicitly released. For planned outages or migrations.</li>
         </ul>
         <p>
-          Within each mode, administrators also pick dispatch shape:
-          bulk vs. single-request, and PARTIAL vs. ALL conflict
-          isolation on bulk posts. PARTIAL isolation means one bad
-          record in a 200-row post doesn't reject the other 199.
-          See <strong>Admin: sync policy</strong>.
+          Every operation retains a unique identifier, originating
+          user and device, target object, base revision and
+          applicable metadata context, so uncertain acknowledgements
+          can be checked before retrying (preventing duplicate
+          submissions). Within each mode, administrators also pick
+          dispatch shape (bulk vs. single-request) and conflict
+          isolation (PARTIAL vs. ALL) on bulk posts. PARTIAL means
+          one bad record in a 200-row post doesn't reject the other
+          199. See <strong>Admin: sync policy</strong>.
         </p>
       </>
     ),
@@ -672,7 +740,7 @@ const TOPICS: readonly Topic[] = [
       <>
         <p>
           When you first sign in on a tablet, DER enrols the device
-          in <strong>PENDING</strong>. If the facility's policy
+          in <strong>PENDING</strong>. If the site's policy
           requires approval, an administrator in the admin console
           moves it to <strong>APPROVED</strong>. Device states:
         </p>
@@ -695,18 +763,28 @@ const TOPICS: readonly Topic[] = [
   {
     id: 'peer-mesh',
     group: 'Devices & peers',
-    title: 'Peer-to-peer mesh',
-    summary: 'LAN-only days: devices exchange journal records directly without the edge server.',
-    keywords: ['peer', 'mesh', 'p2p', 'pairing', 'lan', 'dpp'],
+    title: 'Authorised peer communication',
+    summary: 'LAN-only days: authorised peers exchange journal contributions directly for bounded continuity.',
+    keywords: ['peer', 'mesh', 'p2p', 'pairing', 'lan', 'dpp', 'authorised'],
     body: (
       <>
         <p>
-          When the uplink to the edge is down but two DER devices
-          can still see each other on the LAN, they exchange journal
-          records directly over WebRTC (DPP/1, the DER peer
-          protocol). This keeps workflow handoffs moving in partial
-          outages — a referrer and a receiver can still coordinate
-          even if the edge server is unreachable.
+          When the uplink to the DER Server is temporarily
+          unavailable but two authorised DER Clients can still see
+          each other on the LAN, they exchange operation-journal
+          contributions directly over WebRTC (DPP/1, the DER peer
+          protocol). This provides a <em>bounded continuity
+          mechanism</em> so distributed workflows can keep moving
+          during temporary server unavailability — not unrestricted
+          server-independent operation.
+        </p>
+        <p>
+          Service discovery inside the site uses Multicast DNS
+          (RFC&nbsp;6762) and DNS-based Service Discovery
+          (RFC&nbsp;6763). Discovery and connectivity alone do not
+          establish permission: authorisation, data protection and
+          operation traceability are enforced at the application
+          layer on every exchanged contribution.
         </p>
         <p>
           Open <strong>Peer devices</strong> from the launcher to
@@ -714,15 +792,9 @@ const TOPICS: readonly Topic[] = [
           enrolled devices. Active sessions carry the current
           replicator state (journal, metadata, workflow handoff)
           and expose a <em>Flush</em> / <em>Close</em> affordance
-          per session.
-        </p>
-        <p>
-          Peer sync replicates three things: operation-journal rows
-          (idempotent, carrier-tracked), the metadata snapshot
-          needed to project forms, and workflow-handoff frames that
-          advance a run across devices. The edge still holds the
-          canonical journal — peer sync converges when the edge
-          comes back.
+          per session. The DER Server still holds the canonical
+          journal — peer-exchanged contributions reconcile back to
+          it when the server returns.
         </p>
       </>
     ),
@@ -1052,12 +1124,15 @@ const TOPICS: readonly Topic[] = [
           not central DHIS2 directly.
         </p>
         <p>
-          Current coverage spans DHIS2 2.41 through 2.44 and
-          includes the endpoints apps actually hit: account /
-          session management, metadata browse, data-value-sets,
-          tracker, events, analytics raw / dimensions / outliers,
-          validation rules, program rules, drafts, users, roles,
-          authorities, apps, and system info.
+          The proposal's reference release is DHIS2 <strong>2.43</strong>{' '}
+          (the Web API and User Guides it cites). Current coverage
+          includes the endpoints DHIS2 apps actually hit against
+          that release: account / session management, metadata
+          browse, data-value-sets, tracker, events, validation
+          rules, program rules, drafts, users, roles, authorities,
+          apps, and system info. The analytics subset answered
+          locally (raw data, dimensions, outliers) is scoped to the
+          queries facilities actually use at the site level.
         </p>
         <p>
           When a DHIS2 app posts through the emulator, DER applies
@@ -1107,16 +1182,16 @@ const TOPICS: readonly Topic[] = [
     group: 'DHIS2 integration',
     title: 'Local analytics columnar store',
     summary: 'DER answers /api/analytics locally from a columnar store built from the journal.',
-    keywords: ['analytics', 'columnar', 'query', 'facility', 'local', 'reports'],
+    keywords: ['analytics', 'columnar', 'query', 'site', 'local', 'reports'],
     body: (
       <>
         <p>
           Central DHIS2's analytics run on a dedicated analytics
           schema populated by a scheduled job. In the field, waiting
-          for that job (and for the uplink) breaks facility-level
+          for that job (and for the uplink) breaks site-level
           decision making. DER ships a local columnar store that
           answers the subset of <code>/api/analytics</code> a
-          facility actually asks for — totals, splits by org unit,
+          site actually asks for — totals, splits by org unit,
           splits by period, outlier detection, raw data queries.
         </p>
         <p>
@@ -1129,7 +1204,7 @@ const TOPICS: readonly Topic[] = [
         </p>
         <p>
           When central analytics has the authoritative figure (for
-          QA, audit, or cross-facility rollup), DER reconciles the
+          QA, audit, or cross-site rollup), DER reconciles the
           local store against central via the analytics
           reconciliation fetcher and surfaces any divergences.
         </p>

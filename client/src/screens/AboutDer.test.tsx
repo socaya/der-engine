@@ -33,20 +33,22 @@ describe('AboutDer', () => {
       .toBeInTheDocument());
   });
 
-  it('renders the five prose sections, the aside cards, and the Help cross-link', async () => {
+  it('renders the proposal-aligned sections, the aside cards, and the Help cross-link', async () => {
     renderWithProviders(<AboutDer api={{ health: vi.fn().mockResolvedValue(h) }} />);
     await waitFor(() => expect(screen.getByTestId('about-der-heading'))
       .toBeInTheDocument());
-    /* Prose sections are plain <h2>s — exercise them by heading text
-     * so the test is tied to the user-visible content, not a styling
-     * data-test marker. */
-    expect(screen.getByRole('heading', { level: 2, name: /Mission/i }))
+    /* Section titles follow the DER proposal's organisation —
+     * Purpose, Design principles, Representative workflows, Scope,
+     * Evaluation dimensions, Interoperability. */
+    expect(screen.getByRole('heading', { level: 2, name: /^Purpose$/i }))
       .toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Design philosophy/i }))
+    expect(screen.getByRole('heading', { level: 2, name: /Design principles/i }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Representative workflows/i }))
       .toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: /^Scope$/i }))
       .toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Users and operators/i }))
+    expect(screen.getByRole('heading', { level: 2, name: /Evaluation dimensions/i }))
       .toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: /Interoperability/i }))
       .toBeInTheDocument();
@@ -59,5 +61,17 @@ describe('AboutDer', () => {
       .toBeInTheDocument();
     expect(screen.getByTestId('about-der-help-link'))
       .toHaveAttribute('href', '/help');
+  });
+
+  it('project aside carries the proposal provenance', async () => {
+    renderWithProviders(<AboutDer api={{ health: vi.fn().mockResolvedValue(h) }} />);
+    await waitFor(() => expect(screen.getByTestId('about-der-heading'))
+      .toBeInTheDocument());
+    const body = document.body.textContent ?? '';
+    expect(body).toMatch(/Stephen Ocaya/);
+    expect(body).toMatch(/MSDCSE/);
+    expect(body).toMatch(/Makerere/);
+    /* DHIS2 2.43 is the proposal's reference release — not 2.44. */
+    expect(body).toMatch(/2\.43/);
   });
 });
