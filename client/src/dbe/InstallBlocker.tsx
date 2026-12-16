@@ -73,6 +73,24 @@ export function InstallBlocker(): JSX.Element | null {
 
   const platform = useMemo(() => detectPlatform(), []);
 
+  useEffect(() => {
+    /* Escape dismisses the blocker — many operators hit this modal
+     * on first load and need to get past it without hunting for the
+     * "Continue without installing" link buried below the diagnose
+     * panel. The ack is still persisted so the next load respects it.
+     * Must sit above the early-return gates so React sees the same
+     * hook-call order on every render. */
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        writeAcknowledged();
+        setAcknowledged(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); };
+  }, []);
+
   if (!status) return null;
   // Once an OS Vault folder is linked, all offline captures, metadata,
   // session, and device state are persisted outside browser storage.
@@ -180,18 +198,6 @@ export function InstallBlocker(): JSX.Element | null {
     writeAcknowledged();
     setAcknowledged(true);
   };
-
-  useEffect(() => {
-    /* Escape dismisses the blocker — many operators hit this modal
-     * on first load and need to get past it without hunting for the
-     * "Continue without installing" link buried below the diagnose
-     * panel. The ack is still persisted so the next load respects it. */
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') { e.preventDefault(); handleAcknowledge(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); };
-  }, []);
 
   return (
     <div className="der-install-scrim" role="dialog"
