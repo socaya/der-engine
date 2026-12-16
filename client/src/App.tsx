@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { DeviceBoot } from './device/DeviceBoot';
 import { RequireAuth } from './components/RequireAuth';
@@ -47,6 +47,16 @@ export default function App(): JSX.Element {
       </OrgUnitBindingProvider>
     </AuthProvider>
   );
+}
+
+/** Redirect helper that preserves the current URL's search string so
+ *  legacy /aggregate/entry?dataSet=X deep-links don't lose their
+ *  query params when hopping to the /apps/<appKey> deep-link app.
+ *  Route-level :params are not forwarded — the destination app owns
+ *  its own path shape — but ?query= carries through. */
+function ForwardToApp({ to }: { to: string }): JSX.Element {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
 }
 
 function InnerRoutes(): JSX.Element {
@@ -101,22 +111,22 @@ function InnerRoutes(): JSX.Element {
             <RequireAuth><AggregateDatasetPicker /></RequireAuth>
           } />
           <Route path="/aggregate/entry"
-                 element={<Navigate to="/apps/data-entry" replace />} />
+                 element={<ForwardToApp to="/apps/data-entry" />} />
           <Route path="/programs" element={
             <RequireAuth><ProgramPicker /></RequireAuth>
           } />
           <Route path="/programs/:program/events"
-                 element={<Navigate to="/apps/capture" replace />} />
+                 element={<ForwardToApp to="/apps/capture" />} />
           <Route path="/programs/:program/events/new"
-                 element={<Navigate to="/apps/capture" replace />} />
+                 element={<ForwardToApp to="/apps/capture" />} />
           <Route path="/tracker/:program/search"
-                 element={<Navigate to="/apps/capture" replace />} />
+                 element={<ForwardToApp to="/apps/capture" />} />
           <Route path="/tracker/:program/tei/:tei"
-                 element={<Navigate to="/apps/capture" replace />} />
+                 element={<ForwardToApp to="/apps/capture" />} />
           <Route path="/tracker/:program/enroll"
-                 element={<Navigate to="/apps/capture" replace />} />
+                 element={<ForwardToApp to="/apps/capture" />} />
           <Route path="/tracker/:program/stage/:stage/new"
-                 element={<Navigate to="/apps/capture" replace />} />
+                 element={<ForwardToApp to="/apps/capture" />} />
           <Route path="/scheduled" element={
             <RequireAuth><ScheduledEvents /></RequireAuth>
           } />
@@ -128,9 +138,9 @@ function InnerRoutes(): JSX.Element {
           } />
           {/* ADR-0036 — workflow-scoped capture (now via dispatched app) */}
           <Route path="/capture/runs"
-                 element={<Navigate to="/apps/workflow-capture" replace />} />
+                 element={<ForwardToApp to="/apps/workflow-capture" />} />
           <Route path="/capture/runs/:id/form"
-                 element={<Navigate to="/apps/workflow-capture" replace />} />
+                 element={<ForwardToApp to="/apps/workflow-capture" />} />
           {/* Server-Module status surfaces */}
           <Route path="/dhis2/status" element={
             <RequireAuth><Dhis2Status /></RequireAuth>
