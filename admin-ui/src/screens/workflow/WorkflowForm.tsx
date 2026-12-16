@@ -500,7 +500,7 @@ export function WorkflowForm({ api = edgeApi }:
                          onChange={(e) => setWfLevel({ ...wfLevel,
                            requiresApproval: e.target.value === 'YES' })}>
                   <option value="NO">No sign-off</option>
-                  <option value="YES">Reviewer sign-off before submission</option>
+                  <option value="YES">Reviewer sign-off</option>
                 </select>
               </label>
               <label className="ea-field">
