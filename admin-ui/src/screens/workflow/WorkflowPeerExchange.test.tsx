@@ -1,5 +1,4 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import * as edgeApi from '../../api/edgeApi';
@@ -28,7 +27,7 @@ beforeAll(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('WorkflowPeerExchange shell', () => {
-  it('renders the status bar + tab strip + outbound tab by default', async () => {
+  it('renders the status bar and the handoffs table shell', async () => {
     vi.spyOn(edgeApi, 'listOutboundHandoffs').mockResolvedValue({ rows: [] });
     vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
 
@@ -37,26 +36,11 @@ describe('WorkflowPeerExchange shell', () => {
       expect(screen.getByTestId('peer-exchange-root')).toBeInTheDocument());
 
     expect(document.body.textContent ?? '').toMatch(/active handoff/i);
-    expect(screen.getByTestId('peer-exchange-tab-outbound'))
-      .toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('peer-exchange-tab-inbound'))
-      .toHaveAttribute('aria-selected', 'false');
-  });
-
-  it('switches to the inbound tab on click and flips the status label', async () => {
-    vi.spyOn(edgeApi, 'listOutboundHandoffs').mockResolvedValue({ rows: [] });
-    vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
-    vi.spyOn(edgeApi, 'listImportInbox').mockResolvedValue({ entries: [] });
-
-    renderWithProviders(<WorkflowPeerExchange />);
-    await waitFor(() =>
-      expect(screen.getByTestId('peer-exchange-root')).toBeInTheDocument());
-
-    const user = userEvent.setup();
-    await user.click(screen.getByTestId('peer-exchange-tab-inbound'));
-    expect(screen.getByTestId('peer-exchange-tab-inbound'))
-      .toHaveAttribute('aria-selected', 'true');
-    expect(document.body.textContent ?? '').toMatch(/Inbound inbox/);
+    /* IA cleanup (step 9): the inbound tab is gone; inbound inbox is a
+     * cross-link in the action bar pointing at /workflows/import-inbox. */
+    expect(screen.queryByTestId('peer-exchange-tab-inbound')).toBeNull();
+    expect(screen.getByTestId('peer-exchange-open-import-inbox'))
+      .toHaveAttribute('href', '/workflows/import-inbox');
   });
 
   it('cross-link buttons point at the right routes', async () => {

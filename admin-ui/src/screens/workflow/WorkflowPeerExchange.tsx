@@ -5,18 +5,15 @@ import { Panel, Status, SyncStatusBar, fmtAgo } from '../shared';
 import { EmptyBlock, LoadingBlock } from '../../components/ScreenStates';
 import { UiIcon } from '../../components/UiIcon';
 import { canOwnWorkflowStep, deviceOptionLabel } from '../../components/ApprovalBadge';
-import { WorkflowImportInbox } from './WorkflowImportInbox';
 
 /**
  * `/admin/workflows/peer-exchange` — Peer Device Handoffs.
  *
  * Peer registration and network links live under Devices & Network
- * (`/devices`, `/network/peers`, `/network/mesh`). Inside Workflows,
- * this screen tracks actual workflow records being handed off from one
- * device/service point to the next, plus inbound peer bundles.
+ * (`/devices`, `/network/peers`, `/network/mesh`). Inbound peer
+ * bundles live at `/workflows/import-inbox` — this screen tracks only
+ * the active outbound handoffs between devices/service points.
  */
-
-type Tab = 'outbound' | 'inbound';
 
 interface HandoffRecord {
   runId: string;
@@ -36,7 +33,6 @@ interface HandoffRecord {
 
 export function WorkflowPeerExchange(): JSX.Element {
   const navigate = useNavigate();
-  const [active, setActive] = useState<Tab>('outbound');
   const [rawHandoffs, setRawHandoffs] = useState<edgeApi.OutboundHandoffRow[] | null>(null);
   const [devices, setDevices] = useState<edgeApi.EdgeDeviceRow[]>([]);
   const [query, setQuery] = useState('');
@@ -117,11 +113,7 @@ export function WorkflowPeerExchange(): JSX.Element {
       <SyncStatusBar
         tone="info"
         title="Peer handoff"
-        statusLabel={
-          active === 'outbound'
-            ? `${handoffs.length} active handoff${handoffs.length === 1 ? '' : 's'}`
-            : 'Inbound inbox'
-        }
+        statusLabel={`${handoffs.length} active handoff${handoffs.length === 1 ? '' : 's'}`}
         subtitle={
           <span>Workflow records routed between peer devices · Manage peer registrations under Devices &amp; Network</span>
         }
@@ -152,6 +144,12 @@ export function WorkflowPeerExchange(): JSX.Element {
               <UiIcon icon="peer" size={14} />
               <span>Network peers</span>
             </Link>
+            <Link to="/workflows/import-inbox"
+                  className="ea-btn ea-btn--ghost ea-btn--sm"
+                  data-test="peer-exchange-open-import-inbox">
+              <UiIcon icon="activity" size={14} />
+              <span>Inbound inbox</span>
+            </Link>
           </>
         }
       />
@@ -159,23 +157,7 @@ export function WorkflowPeerExchange(): JSX.Element {
         Peer handoff
       </h1>
 
-      <div className="ea-tabs" role="tablist"
-           aria-label="Workflow handoff views" style={{ marginBottom: 16 }}>
-        <button type="button" role="tab" aria-selected={active === 'outbound'}
-                 className={'ea-tab' + (active === 'outbound' ? ' ea-tab--active' : '')}
-                 data-test="peer-exchange-tab-outbound"
-                 onClick={() => setActive('outbound')}>
-          Device handoffs
-        </button>
-        <button type="button" role="tab" aria-selected={active === 'inbound'}
-                 className={'ea-tab' + (active === 'inbound' ? ' ea-tab--active' : '')}
-                 data-test="peer-exchange-tab-inbound"
-                 onClick={() => setActive('inbound')}>
-          Inbound bundles
-        </button>
-      </div>
-
-      <div hidden={active !== 'outbound'}>
+      <div>
         {rawHandoffs == null ? (
           <LoadingBlock testId="peer-handoffs-loading" />
         ) : (
@@ -263,9 +245,6 @@ export function WorkflowPeerExchange(): JSX.Element {
         )}
       </div>
 
-      <div hidden={active !== 'inbound'}>
-        <WorkflowImportInbox embedded />
-      </div>
     </div>
   );
 }

@@ -30,7 +30,7 @@ describe('WorkflowActivity', () => {
   it('renders empty-state table body and status bar when all empty', async () => {
     const api = baseApi();
     renderWithProviders(<WorkflowActivity api={api as never} />);
-    await waitFor(() => expect(screen.getByTestId('wf-activity-catalogue'))
+    await waitFor(() => expect(screen.getByTestId('wf-activity-recent'))
       .toBeInTheDocument());
     expect(screen.getByTestId('wf-activity-root')).toHaveTextContent('All clear');
     expect(screen.getByText(/No workflows defined/i)).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe('WorkflowActivity', () => {
     };
     renderWithProviders(<WorkflowActivity api={api as never} />);
     await waitFor(() =>
-      expect(screen.getByTestId('wf-activity-catalogue'))
+      expect(screen.getByTestId('wf-activity-recent'))
         .toBeInTheDocument());
     /* No error block — allSettled caught the rejection. */
     expect(screen.queryByTestId('wf-activity-error')).toBeNull();
@@ -163,7 +163,10 @@ describe('WorkflowActivity', () => {
         .toBeInTheDocument());
   });
 
-  it('more than 8 workflows are truncated via slice(0, 8)', async () => {
+  it('Recent workflows shows at most 5 rows, newest-first', async () => {
+    /* Step 9 IA cleanup: Overview no longer duplicates the full Templates
+     * catalogue — it shows a compact Recent workflows preview capped at 5
+     * rows, sorted by updatedAt DESC with a link to All workflows. */
     const api = {
       ...baseApi(),
       listWorkflows: vi.fn().mockResolvedValue({
@@ -171,18 +174,18 @@ describe('WorkflowActivity', () => {
           workflowId: `wf-${i}`, displayName: `WF ${i}`,
           boundMetadataKind: 'PROGRAM', enabled: true,
           steps: [], dependencies: [],
-          updatedAt: '2026-11-03T12:00:00Z',
+          /* Later i → more recent updatedAt so the top 5 are wf-11..wf-7. */
+          updatedAt: `2026-11-${String(10 + i).padStart(2, '0')}T12:00:00Z`,
           version: 1, boundMetadataId: `p-${i}`,
         }) as never),
       }),
     };
     renderWithProviders(<WorkflowActivity api={api as never} />);
     await waitFor(() =>
-      expect(screen.getByTestId('wf-activity-row-wf-0'))
+      expect(screen.getByTestId('wf-activity-row-wf-11'))
         .toBeInTheDocument());
-    /* First 8 rows surface, rest are truncated. */
-    expect(screen.getByTestId('wf-activity-row-wf-7'))
-      .toBeInTheDocument();
-    expect(screen.queryByTestId('wf-activity-row-wf-8')).toBeNull();
+    expect(screen.getByTestId('wf-activity-row-wf-7')).toBeInTheDocument();
+    expect(screen.queryByTestId('wf-activity-row-wf-6')).toBeNull();
+    expect(screen.queryByTestId('wf-activity-row-wf-0')).toBeNull();
   });
 });

@@ -34,12 +34,6 @@ export interface WorkflowActivityProps {
     & Partial<Pick<typeof edgeApi, 'getWorkflowActivitySummary' | 'getWorkflowDrafts'>>;
 }
 
-function dhis2TargetLabel(kind: string): { label: string; tone: 'info' | 'success' | 'muted' } {
-  if (kind === 'DATA_SET') return { label: 'Aggregate DataSet', tone: 'info' };
-  if (kind === 'PROGRAM') return { label: 'DHIS2 Program', tone: 'success' };
-  return { label: kind, tone: 'muted' };
-}
-
 export function WorkflowActivity({ api = edgeApi }:
     WorkflowActivityProps = {}): JSX.Element {
   const [c, setC] = useState<Counts | null>(null);
@@ -332,59 +326,45 @@ export function WorkflowActivity({ api = edgeApi }:
             </div>
           </Panel>
 
-          {/* DHIS2-Bound Workflow Catalogue */}
-          <Panel title="Workflow catalogue (DHIS2 compilation templates)"
-                 action={<Link to="/workflows/manage" className="ea-link-btn">Manage →</Link>}>
+          {/* Recent workflows — compact preview. The full catalogue lives
+           *  on /workflows/manage (Templates) so Overview doesn't duplicate
+           *  a table operators already see in two other places. */}
+          <Panel title="Recent workflows"
+                 action={<Link to="/workflows/manage" className="ea-link-btn">All workflows →</Link>}>
             <div className="ea-table-wrap">
-              <table className="ea-table ea-table--dense ea-table--nowrap" data-test="wf-activity-catalogue">
+              <table className="ea-table ea-table--dense ea-table--nowrap" data-test="wf-activity-recent">
                 <thead>
                   <tr>
                     <th>Workflow</th>
-                    <th className="ea-col-w-160">DHIS2 target</th>
-                    <th className="ea-col-w-90">Steps</th>
                     <th className="ea-col-w-100">Status</th>
                     <th className="ea-col-w-120">Updated</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {workflows.slice(0, 8).map((w) => {
-                    const target = dhis2TargetLabel(w.boundMetadataKind);
-                    const depsCount = w.dependencies?.length ?? 0;
-                    return (
+                  {[...workflows]
+                    .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
+                    .slice(0, 5)
+                    .map((w) => (
                       <tr key={w.workflowId}
                            data-test={`wf-activity-row-${w.workflowId}`}>
                         <td className="ea-fw-medium">
                           <Link to={`/workflows/${w.workflowId}`}>{w.displayName}</Link>
-                          <div className="ea-text-muted ea-text-xs">
-                            v{w.version}
-                            {depsCount > 0 ? ` · ${depsCount} handoff rule${depsCount === 1 ? '' : 's'}` : ''}
-                            {w.requiresApproval ? ' · Approval gate' : ''}
-                          </div>
                         </td>
-                        <td>
-                          <Status tone={target.tone}>{target.label}</Status>
-                          <div className="ea-text-muted ea-mono ea-text-xs" style={{ marginTop: 2 }}>
-                            {w.boundMetadataKind}
-                          </div>
-                        </td>
-                        <td className="ea-text-muted">{w.steps?.length ?? 0}</td>
                         <td>
                           <Status tone={w.enabled ? 'success' : 'muted'}>
                             {w.enabled ? 'Enabled' : 'Disabled'}
                           </Status>
                         </td>
-                        <td className="ea-text-muted"
-                            title={w.updatedAt}>
+                        <td className="ea-text-muted" title={w.updatedAt}>
                           {w.updatedAt ? fmtAgo(w.updatedAt) : '—'}
                         </td>
                       </tr>
-                    );
-                  })}
+                    ))}
                   {workflows.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="ea-text-muted"
+                      <td colSpan={3} className="ea-text-muted"
                            style={{ textAlign: 'center', padding: 16 }}>
-                        No workflows defined. Create one from the <Link to="/workflows/manage">Manage</Link> screen.
+                        No workflows defined. <Link to="/workflows/new">Create one →</Link>
                       </td>
                     </tr>
                   )}
