@@ -21,6 +21,10 @@ import { NetworkStatus } from './screens/NetworkStatus';
 import { OfflineQueue } from './screens/OfflineQueue';
 import { DerStorage } from './screens/DerStorage';
 import { AppDispatcher } from './apps/AppDispatcher';
+import { ChangePassword } from './screens/ChangePassword';
+import { AccountPreferences } from './screens/AccountPreferences';
+import { Help } from './screens/Help';
+import { AboutDer } from './screens/AboutDer';
 
 /**
  * DER device-client router. The device client is a capture + view
@@ -75,6 +79,38 @@ function InnerRoutes(): JSX.Element {
             element={
               <RequireAuth>
                 <SessionDetails />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/session/preferences"
+            element={
+              <RequireAuth>
+                <AccountPreferences />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/session/password"
+            element={
+              <RequireAuth>
+                <ChangePassword />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/help"
+            element={
+              <RequireAuth>
+                <Help />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/help/about"
+            element={
+              <RequireAuth>
+                <AboutDer />
               </RequireAuth>
             }
           />

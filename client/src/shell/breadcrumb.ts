@@ -51,7 +51,19 @@ const ROUTES: readonly Route[] = [
     trail: [{ label: 'Data' }, { label: 'Drafts' }] },
 
   { pattern: '/session', trail: [{ label: 'Administration' }, { label: 'Session' }] },
+  { pattern: '/session/preferences',
+    trail: [{ label: 'Administration' },
+            { label: 'Session', to: '/session' },
+            { label: 'Preferences' }] },
+  { pattern: '/session/password',
+    trail: [{ label: 'Administration' },
+            { label: 'Session', to: '/session' },
+            { label: 'Change password' }] },
   { pattern: '/recent',  trail: [{ label: 'Administration' }, { label: 'Recent work' }] },
+
+  { pattern: '/help',       trail: [{ label: 'Help' }] },
+  { pattern: '/help/about',
+    trail: [{ label: 'Help', to: '/help' }, { label: 'About DER' }] },
 ];
 
 export function trailFor(pathname: string): readonly BreadcrumbTrail[] {

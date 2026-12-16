@@ -512,7 +512,7 @@ body {
 .der-card {
   background: var(--der-surface);
   border: 1px solid var(--der-border-subtle);
-  border-radius: var(--der-radius-lg);
+  border-radius: 0;
   padding: 20px 22px;
   box-shadow: var(--el-1);
 }

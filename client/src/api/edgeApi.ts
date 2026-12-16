@@ -1066,6 +1066,26 @@ export function listDrafts(): Promise<{ drafts: DraftRow[] }> {
   return request<{ drafts: DraftRow[] }>('GET', '/edge-api/v1/drafts');
 }
 
+/** DER emulates DHIS2's /api/account/password endpoints:
+ *   GET  → current password policy constraints
+ *   POST → change the signed-in user's password. */
+export interface PasswordPolicy {
+  minLength: number;
+  maxLength: number;
+  requiresDigit: boolean;
+  requiresUpper: boolean;
+  requiresSpecial: boolean;
+}
+
+export function getPasswordPolicy(): Promise<PasswordPolicy> {
+  return request<PasswordPolicy>('GET', '/api/account/password');
+}
+
+export function changePassword(oldPassword: string, newPassword: string): Promise<{ message: string }> {
+  return request<{ message: string }>('POST', '/api/account/password',
+    { oldPassword, newPassword });
+}
+
 export function saveDraft(draft: Omit<DraftRow, 'draftId' | 'updatedAt'>): Promise<DraftRow> {
   return request<DraftRow>('POST', '/edge-api/v1/drafts', draft);
 }
