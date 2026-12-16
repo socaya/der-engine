@@ -19,6 +19,13 @@ interface Tile {
    *  inline SVG glyph — used by DER-dispatched apps that ship an
    *  icon inside their DHIS2-style zip manifest (C-UI-5c). */
   readonly iconImageUrl?: string | null;
+  readonly group: 'modules' | 'apps';
+}
+
+interface TileGroup {
+  readonly id: 'modules' | 'apps';
+  readonly label: string;
+  readonly tiles: readonly Tile[];
 }
 
 /**
@@ -53,6 +60,7 @@ export function DerAppLauncher(
       label: m.label,
       testId: m.testId,
       iconPath: m.icon,
+      group: 'modules',
     }));
     const extra: Tile[] = apps.map((a: CatalogueApp) => ({
       id: `app-${a.appKey}`,
@@ -61,6 +69,7 @@ export function DerAppLauncher(
       testId: `der-launcher-app-${a.appKey}`,
       iconRects: true,
       iconImageUrl: a.iconUrl,
+      group: 'apps',
     }));
     return [...mods, ...extra];
   }, [apps]);
@@ -69,6 +78,23 @@ export function DerAppLauncher(
   const visible = q === ''
     ? tiles
     : tiles.filter((t) => t.label.toLowerCase().includes(q));
+
+  /* Group the visible tiles into Server Modules vs Apps so operators
+   * can tell the two halves of the launcher apart. When the filter is
+   * active, empty groups just don't render — the search still
+   * behaves as a single pane. */
+  const groups: readonly TileGroup[] = useMemo(() => [
+    {
+      id: 'modules',
+      label: 'Server modules',
+      tiles: visible.filter((t) => t.group === 'modules'),
+    },
+    {
+      id: 'apps',
+      label: 'Apps',
+      tiles: visible.filter((t) => t.group === 'apps'),
+    },
+  ], [visible]);
 
   useEffect(() => {
     if (open) filterRef.current?.focus();
@@ -153,33 +179,50 @@ export function DerAppLauncher(
               No apps match “{filter}”.
             </div>
           ) : (
-            visible.map((t) => (
-              <Link key={t.id}
-                    to={t.to}
-                    className="der-launcher__tile"
-                    data-test={t.testId}
-                    onClick={onClose}>
-                <span className="der-launcher__tile-glyph" aria-hidden="true">
-                  {t.iconImageUrl ? (
-                    <img src={t.iconImageUrl} alt=""
-                         className="der-launcher__tile-img" />
-                  ) : (
-                    <svg viewBox="0 0 24 24">
-                      {t.iconRects ? (
-                        <>
-                          <rect x="4" y="4" width="7" height="7" rx="1" />
-                          <rect x="13" y="4" width="7" height="7" rx="1" />
-                          <rect x="4" y="13" width="7" height="7" rx="1" />
-                          <rect x="13" y="13" width="7" height="7" rx="1" />
-                        </>
-                      ) : (
-                        <path d={t.iconPath} />
-                      )}
-                    </svg>
-                  )}
-                </span>
-                <span className="der-launcher__tile-label">{t.label}</span>
-              </Link>
+            groups.map((g) => g.tiles.length === 0 ? null : (
+              <div key={g.id} className="der-launcher__group"
+                   data-test={`der-launcher-group-${g.id}`}>
+                <h3 className="der-launcher__group-label"
+                    style={{
+                      margin: '4px 4px 8px',
+                      fontSize: 11, fontWeight: 600,
+                      letterSpacing: 0.5, textTransform: 'uppercase',
+                      opacity: 0.7,
+                    }}>
+                  {g.label}
+                </h3>
+                <div className="der-launcher__group-grid"
+                     style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {g.tiles.map((t) => (
+                    <Link key={t.id}
+                          to={t.to}
+                          className="der-launcher__tile"
+                          data-test={t.testId}
+                          onClick={onClose}>
+                      <span className="der-launcher__tile-glyph" aria-hidden="true">
+                        {t.iconImageUrl ? (
+                          <img src={t.iconImageUrl} alt=""
+                               className="der-launcher__tile-img" />
+                        ) : (
+                          <svg viewBox="0 0 24 24">
+                            {t.iconRects ? (
+                              <>
+                                <rect x="4" y="4" width="7" height="7" rx="1" />
+                                <rect x="13" y="4" width="7" height="7" rx="1" />
+                                <rect x="4" y="13" width="7" height="7" rx="1" />
+                                <rect x="13" y="13" width="7" height="7" rx="1" />
+                              </>
+                            ) : (
+                              <path d={t.iconPath} />
+                            )}
+                          </svg>
+                        )}
+                      </span>
+                      <span className="der-launcher__tile-label">{t.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
             ))
           )}
         </div>

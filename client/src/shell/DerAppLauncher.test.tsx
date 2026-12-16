@@ -128,4 +128,36 @@ describe('DerAppLauncher', () => {
     fireEvent.keyDown(grid, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(screen.getByTestId(MODULES[Math.max(0, MODULES.length - 4)].testId));
   });
+
+  it('groups Server Modules + Apps under labelled sections when both are present', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      { ok: true, json: () => Promise.resolve({
+        apps: [{
+          appId: 'a1', appKey: 'hello', displayName: 'Hello DER',
+          module: null, version: '1.0.0', bundleUrl: '/b',
+          bundleSha256: 'ab', signatureB64: 'si',
+          requiresDerApi: '1.0.0',
+        }],
+      }) } as unknown as Response);
+    renderWithProviders(<DerAppLauncher open onClose={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId('der-launcher-app-hello'))
+      .toBeInTheDocument());
+    const modulesGroup = screen.getByTestId('der-launcher-group-modules');
+    const appsGroup = screen.getByTestId('der-launcher-group-apps');
+    expect(modulesGroup).toHaveTextContent(/Server modules/i);
+    expect(modulesGroup).toContainElement(screen.getByTestId(MODULES[0].testId));
+    expect(appsGroup).toHaveTextContent(/Apps/);
+    expect(appsGroup).toContainElement(screen.getByTestId('der-launcher-app-hello'));
+  });
+
+  it('hides a group entirely when the filter excludes everything in it', async () => {
+    renderWithProviders(<DerAppLauncher open onClose={() => undefined} />);
+    const filter = screen.getByTestId('der-launcher-filter') as HTMLInputElement;
+    /* With the default MODULES list, "Synchronisation" is a module and
+     * there are no catalogue apps — the Apps group should be absent. */
+    fireEvent.change(filter, { target: { value: 'Synchronisation' } });
+    await waitFor(() => expect(screen.getByTestId('der-launcher-group-modules'))
+      .toBeInTheDocument());
+    expect(screen.queryByTestId('der-launcher-group-apps')).toBeNull();
+  });
 });
