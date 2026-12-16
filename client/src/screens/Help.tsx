@@ -156,7 +156,7 @@ interface Topic {
   readonly seeAlso?: readonly string[];
 }
 
-type TopicGroup = 'Start here' | 'Architecture' | 'Site advantages'
+type TopicGroup = 'Overview' | 'Architecture' | 'Site advantages'
   | 'Field capture' | 'Keep syncing'
   | 'Devices & peers' | 'Server & administration'
   | 'DHIS2 integration' | 'Troubleshooting' | 'Reference';
@@ -254,326 +254,432 @@ function Figure({
  *  Inline SVGs rendered at 100% width, scaled via viewBox. Monochrome
  *  with the brand blue as accent. No external assets or fonts. */
 
+/* Shared SVG filter + marker defs so every diagram picks up a
+ * consistent drop shadow and arrow head. */
+function DiagramDefs(): JSX.Element {
+  return (
+    <defs>
+      <filter id="d-shadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="2" stdDeviation="2"
+                      floodColor="#0b1f3a" floodOpacity="0.08" />
+      </filter>
+      <marker id="d-arrow" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--der-ink-500)" />
+      </marker>
+      <marker id="d-arrow-brand" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--der-brand-500)" />
+      </marker>
+    </defs>
+  );
+}
+
+/* Container icon — C4-style "system" glyph. 24×24 viewBox. */
+function IconServer({ cx, cy }: { cx: number; cy: number }): JSX.Element {
+  return (
+    <g transform={`translate(${cx - 10}, ${cy - 10})`}
+       fill="none" stroke="currentColor" strokeWidth="1.3"
+       strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="3" width="16" height="4" rx="1" />
+      <rect x="2" y="9" width="16" height="4" rx="1" />
+      <rect x="2" y="15" width="16" height="4" rx="1" />
+      <circle cx="5" cy="5" r="0.6" fill="currentColor" />
+      <circle cx="5" cy="11" r="0.6" fill="currentColor" />
+      <circle cx="5" cy="17" r="0.6" fill="currentColor" />
+    </g>
+  );
+}
+function IconDevice({ cx, cy }: { cx: number; cy: number }): JSX.Element {
+  return (
+    <g transform={`translate(${cx - 10}, ${cy - 10})`}
+       fill="none" stroke="currentColor" strokeWidth="1.3"
+       strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="2" width="12" height="18" rx="2" />
+      <line x1="10" y1="17" x2="10" y2="17" strokeWidth="1.8" />
+    </g>
+  );
+}
+function IconCloud({ cx, cy }: { cx: number; cy: number }): JSX.Element {
+  return (
+    <g transform={`translate(${cx - 11}, ${cy - 8})`}
+       fill="none" stroke="currentColor" strokeWidth="1.3"
+       strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 15h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.7-1.2A3.8 3.8 0 0 0 6 15z" />
+    </g>
+  );
+}
+
 function SiteArchitectureDiagram(): JSX.Element {
   return (
-    <svg viewBox="0 0 680 320" width="100%" role="img"
+    <svg viewBox="0 0 720 340" width="100%" role="img"
          aria-label="DER site architecture"
          style={{ background: 'var(--der-surface)' }}>
-      <defs>
-        <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5"
-                markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-ink-500)" />
-        </marker>
-      </defs>
-      {/* Site boundary */}
-      <rect x="20" y="40" width="440" height="260"
-            fill="none" stroke="var(--der-border, #d7dfe9)"
-            strokeDasharray="6 4" rx="8" />
-      <text x="40" y="60" fill="var(--der-ink-500)" fontSize="11"
-            letterSpacing="1">ORGANISATIONAL SITE</text>
+      <DiagramDefs />
 
-      {/* DER Server */}
-      <rect x="180" y="100" width="140" height="80" rx="4"
+      {/* ORGANISATIONAL SITE zone */}
+      <rect x="20" y="36" width="490" height="286" rx="10"
             fill="var(--der-primary-wash, #f0f6fd)"
-            stroke="var(--der-brand-500, #2c6693)" strokeWidth="2" />
-      <text x="250" y="130" textAnchor="middle" fontSize="13"
-            fontWeight="600" fill="var(--der-ink-900)">DER Server</text>
-      <text x="250" y="150" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">journal · workflow engine</text>
-      <text x="250" y="166" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">conflict management · auth</text>
+            fillOpacity="0.5"
+            stroke="var(--der-brand-300, #6fa6de)" strokeWidth="1"
+            strokeDasharray="6 4" />
+      <text x="40" y="56" fill="var(--der-brand-500)" fontSize="10"
+            fontWeight="700" letterSpacing="2">ORGANISATIONAL SITE</text>
 
-      {/* DER Client A */}
-      <rect x="40" y="220" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="95" y="245" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">DER Client</text>
-      <text x="95" y="261" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">clerk</text>
+      {/* DER Server — primary container */}
+      <g filter="url(#d-shadow)">
+        <rect x="190" y="102" width="150" height="86" rx="6"
+              fill="var(--der-surface)"
+              stroke="var(--der-brand-500)" strokeWidth="2" />
+      </g>
+      <g color="var(--der-brand-500)">
+        <IconServer cx={212} cy={124} />
+      </g>
+      <text x="232" y="128" fontSize="13" fontWeight="600"
+            fill="var(--der-ink-900)">DER Server</text>
+      <text x="205" y="150" fontSize="10.5" fill="var(--der-ink-700)">
+        journal · workflow engine
+      </text>
+      <text x="205" y="166" fontSize="10.5" fill="var(--der-ink-700)">
+        conflict management · auth
+      </text>
+      <text x="205" y="182" fontSize="10.5" fill="var(--der-ink-500)">
+        [Container: Spring Boot · JDBC]
+      </text>
 
-      {/* DER Client B */}
-      <rect x="195" y="220" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="250" y="245" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">DER Client</text>
-      <text x="250" y="261" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">nurse</text>
+      {/* DER Clients row */}
+      {[
+        { x: 40,  label: 'DER Client', role: 'clerk' },
+        { x: 195, label: 'DER Client', role: 'nurse' },
+        { x: 350, label: 'DER Client', role: 'supervisor' },
+      ].map((c, i) => (
+        <g key={i}>
+          <g filter="url(#d-shadow)">
+            <rect x={c.x} y="230" width="120" height="70" rx="6"
+                  fill="var(--der-surface)"
+                  stroke="var(--der-ink-500)" strokeWidth="1.3" />
+          </g>
+          <g color="var(--der-ink-500)">
+            <IconDevice cx={c.x + 20} cy={255} />
+          </g>
+          <text x={c.x + 40} y="258" fontSize="12.5" fontWeight="600"
+                fill="var(--der-ink-900)">{c.label}</text>
+          <text x={c.x + 40} y="275" fontSize="11"
+                fill="var(--der-ink-700)">{c.role}</text>
+          <text x={c.x + 40} y="289" fontSize="9.5"
+                fill="var(--der-ink-500)">[PWA · DHIS2 UI]</text>
+        </g>
+      ))}
 
-      {/* DER Client C */}
-      <rect x="350" y="220" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="405" y="245" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">DER Client</text>
-      <text x="405" y="261" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">supervisor</text>
+      {/* LAN links (clients → server) with "LAN" label */}
+      {[
+        { x1: 100, y1: 230, x2: 240, y2: 188 },
+        { x1: 255, y1: 230, x2: 265, y2: 188 },
+        { x1: 410, y1: 230, x2: 290, y2: 188 },
+      ].map((l, i) => (
+        <line key={i} {...l}
+              stroke="var(--der-ink-500)" strokeWidth="1.2"
+              markerEnd="url(#d-arrow)" />
+      ))}
+      <text x="265" y="213" textAnchor="middle" fontSize="9.5"
+            fill="var(--der-ink-500)">LAN · HTTPS</text>
 
-      {/* LAN links */}
-      <line x1="95" y1="220" x2="220" y2="180"
-            stroke="var(--der-ink-500)" markerEnd="url(#arr)" />
-      <line x1="250" y1="220" x2="250" y2="185"
-            stroke="var(--der-ink-500)" markerEnd="url(#arr)" />
-      <line x1="405" y1="220" x2="280" y2="180"
-            stroke="var(--der-ink-500)" markerEnd="url(#arr)" />
-
-      {/* Peer link */}
-      <path d="M 150 250 Q 172 290 195 250" fill="none"
+      {/* Authorised peer link (between client A and B) */}
+      <path d="M 160 265 Q 177 320 195 265" fill="none"
             stroke="var(--der-brand-500)" strokeDasharray="4 3"
-            strokeWidth="1.5" />
-      <text x="172" y="298" textAnchor="middle" fontSize="10"
-            fill="var(--der-brand-500)">authorised peer</text>
+            strokeWidth="1.6" markerEnd="url(#d-arrow-brand)" />
+      <text x="177" y="332" textAnchor="middle" fontSize="10"
+            fontWeight="600" fill="var(--der-brand-500)">
+        authorised peer (DPP/1)
+      </text>
 
-      {/* WAN gap */}
-      <line x1="460" y1="140" x2="520" y2="140"
-            stroke="var(--der-ink-500)" strokeWidth="1.5"
-            markerEnd="url(#arr)" />
-      <line x1="460" y1="140" x2="520" y2="140"
-            stroke="var(--der-ink-500)" strokeWidth="1.5"
-            strokeDasharray="4 3" />
-      <text x="490" y="128" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">WAN</text>
+      {/* WAN link to central */}
+      <line x1="510" y1="145" x2="570" y2="145"
+            stroke="var(--der-ink-500)" strokeWidth="1.2"
+            strokeDasharray="3 3" markerEnd="url(#d-arrow)" />
+      <text x="540" y="132" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">WAN · HTTPS</text>
 
-      {/* Central DHIS2 */}
-      <rect x="530" y="100" width="130" height="80" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-700)"
-            strokeWidth="2" />
-      <text x="595" y="130" textAnchor="middle" fontSize="13"
-            fontWeight="600" fill="var(--der-ink-900)">Central DHIS2</text>
-      <text x="595" y="150" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">authoritative</text>
-      <text x="595" y="166" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">Web API</text>
+      {/* Central DHIS2 — external container */}
+      <g filter="url(#d-shadow)">
+        <rect x="575" y="102" width="130" height="86" rx="6"
+              fill="var(--der-surface)"
+              stroke="var(--der-ink-700)" strokeWidth="2" />
+      </g>
+      <g color="var(--der-ink-700)">
+        <IconCloud cx={596} cy={124} />
+      </g>
+      <text x="612" y="128" fontSize="13" fontWeight="600"
+            fill="var(--der-ink-900)">Central DHIS2</text>
+      <text x="590" y="150" fontSize="10.5" fill="var(--der-ink-700)">
+        authoritative · Web API
+      </text>
+      <text x="590" y="166" fontSize="10.5" fill="var(--der-ink-500)">
+        [System · external]
+      </text>
     </svg>
   );
 }
 
 function OperationJournalFlowDiagram(): JSX.Element {
+  /* BPMN-ish horizontal pipeline with labelled transitions and a
+   *  feedback edge from Central back to the journal carrying the
+   *  outcome vocabulary. */
+  const stages: Array<{ x: number; label: string; sub: string; brand?: boolean }> = [
+    { x: 20,  label: 'Capture',          sub: 'DER Client' },
+    { x: 180, label: 'Operation journal', sub: 'DER Server', brand: true },
+    { x: 360, label: 'Outbox',            sub: 'batched / instant' },
+    { x: 530, label: 'Central DHIS2',    sub: 'Web API' },
+  ];
   return (
-    <svg viewBox="0 0 680 220" width="100%" role="img"
+    <svg viewBox="0 0 720 240" width="100%" role="img"
          aria-label="Operation journal flow"
          style={{ background: 'var(--der-surface)' }}>
-      <defs>
-        <marker id="arr2" viewBox="0 0 10 10" refX="10" refY="5"
-                markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-ink-500)" />
-        </marker>
-      </defs>
+      <DiagramDefs />
 
-      {/* Capture */}
-      <rect x="20" y="80" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="75" y="105" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">Capture</text>
-      <text x="75" y="122" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">on DER Client</text>
+      {/* Site vs upstream zones */}
+      <rect x="10" y="30" width="490" height="130" rx="8"
+            fill="var(--der-primary-wash)" fillOpacity="0.5"
+            stroke="var(--der-brand-300)" strokeDasharray="6 4" />
+      <text x="22" y="48" fontSize="10" fontWeight="700"
+            letterSpacing="2" fill="var(--der-brand-500)">
+        AT THE SITE
+      </text>
+      <rect x="520" y="30" width="190" height="130" rx="8"
+            fill="var(--der-surface-muted)" fillOpacity="0.6"
+            stroke="var(--der-ink-300)" strokeDasharray="6 4" />
+      <text x="534" y="48" fontSize="10" fontWeight="700"
+            letterSpacing="2" fill="var(--der-ink-500)">
+        UPSTREAM
+      </text>
 
-      {/* Journal */}
-      <rect x="170" y="80" width="140" height="60" rx="4"
-            fill="var(--der-primary-wash, #f0f6fd)"
-            stroke="var(--der-brand-500)" strokeWidth="2" />
-      <text x="240" y="105" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">Operation journal</text>
-      <text x="240" y="122" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">on DER Server</text>
+      {/* Stage boxes */}
+      {stages.map((s, i) => (
+        <g key={i} filter="url(#d-shadow)">
+          <rect x={s.x} y="72" width="140" height="68" rx="6"
+                fill="var(--der-surface)"
+                stroke={s.brand ? 'var(--der-brand-500)' : 'var(--der-ink-500)'}
+                strokeWidth={s.brand ? 2 : 1.3} />
+          <text x={s.x + 70} y="102" textAnchor="middle"
+                fontSize="13" fontWeight="600"
+                fill="var(--der-ink-900)">{s.label}</text>
+          <text x={s.x + 70} y="120" textAnchor="middle" fontSize="11"
+                fill="var(--der-ink-700)">{s.sub}</text>
+        </g>
+      ))}
 
-      {/* Outbox */}
-      <rect x="350" y="80" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="405" y="105" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">Outbox</text>
-      <text x="405" y="122" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">batched / instant</text>
+      {/* Flow arrows with labels */}
+      {[
+        { x1: 160, x2: 180, label: 'write' },
+        { x1: 320, x2: 360, label: 'drain' },
+        { x1: 500, x2: 530, label: 'POST' },
+      ].map((a, i) => (
+        <g key={i}>
+          <line x1={a.x1} y1="106" x2={a.x2} y2="106"
+                stroke="var(--der-ink-500)" strokeWidth="1.3"
+                markerEnd="url(#d-arrow)" />
+          <text x={(a.x1 + a.x2) / 2} y="98" textAnchor="middle"
+                fontSize="10" fill="var(--der-ink-500)">{a.label}</text>
+        </g>
+      ))}
 
-      {/* Central */}
-      <rect x="500" y="80" width="150" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-700)"
-            strokeWidth="2" />
-      <text x="575" y="105" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">Central DHIS2</text>
-      <text x="575" y="122" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">Web API</text>
-
-      {/* Arrows */}
-      <line x1="130" y1="110" x2="170" y2="110"
-            stroke="var(--der-ink-500)" markerEnd="url(#arr2)" />
-      <line x1="310" y1="110" x2="350" y2="110"
-            stroke="var(--der-ink-500)" markerEnd="url(#arr2)" />
-      <line x1="460" y1="110" x2="500" y2="110"
-            stroke="var(--der-ink-500)" markerEnd="url(#arr2)" />
-
-      {/* Outcomes */}
-      <text x="340" y="180" fontSize="11" fill="var(--der-ink-500)"
-            textAnchor="middle">
+      {/* Feedback edge — Central → Journal carrying outcome */}
+      <path d="M 600 140 C 600 200, 250 220, 250 150" fill="none"
+            stroke="var(--der-brand-500)" strokeWidth="1.3"
+            strokeDasharray="3 3" markerEnd="url(#d-arrow-brand)" />
+      <text x="425" y="213" textAnchor="middle" fontSize="11"
+            fontWeight="600" fill="var(--der-brand-500)">
         outcome →  accepted · rejected · pending · requiring review
       </text>
-      <line x1="575" y1="140" x2="340" y2="170" stroke="var(--der-ink-500)"
-            strokeDasharray="3 3" />
     </svg>
   );
 }
 
 function PeerFallbackDiagram(): JSX.Element {
   return (
-    <svg viewBox="0 0 680 300" width="100%" role="img"
+    <svg viewBox="0 0 720 320" width="100%" role="img"
          aria-label="Peer fallback when DER Server is unreachable"
          style={{ background: 'var(--der-surface)' }}>
-      <defs>
-        <marker id="arrP" viewBox="0 0 10 10" refX="10" refY="5"
-                markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-brand-500)" />
-        </marker>
-      </defs>
-      {/* Site boundary */}
-      <rect x="20" y="40" width="440" height="240"
-            fill="none" stroke="var(--der-border, #d7dfe9)"
-            strokeDasharray="6 4" rx="8" />
-      <text x="40" y="60" fill="var(--der-ink-500)" fontSize="11"
-            letterSpacing="1">ORGANISATIONAL SITE</text>
+      <DiagramDefs />
 
-      {/* DER Server — greyed-out = unreachable */}
-      <rect x="180" y="90" width="140" height="70" rx="4"
-            fill="var(--der-surface-muted, #edf1f7)"
-            stroke="var(--der-ink-300, #8b9ab0)"
-            strokeDasharray="5 3" strokeWidth="2" />
-      <text x="250" y="118" textAnchor="middle" fontSize="13"
-            fontWeight="600" fill="var(--der-ink-500)">DER Server</text>
-      <text x="250" y="137" textAnchor="middle" fontSize="11"
+      {/* Site zone */}
+      <rect x="20" y="36" width="490" height="266" rx="10"
+            fill="var(--der-primary-wash)" fillOpacity="0.5"
+            stroke="var(--der-brand-300)" strokeDasharray="6 4" />
+      <text x="40" y="56" fill="var(--der-brand-500)" fontSize="10"
+            fontWeight="700" letterSpacing="2">ORGANISATIONAL SITE</text>
+
+      {/* DER Server — unreachable */}
+      <g filter="url(#d-shadow)">
+        <rect x="190" y="92" width="150" height="80" rx="6"
+              fill="var(--der-surface-muted, #edf1f7)"
+              stroke="var(--der-ink-300)" strokeDasharray="5 3"
+              strokeWidth="1.8" />
+      </g>
+      <g color="var(--der-ink-300)">
+        <IconServer cx={212} cy={116} />
+      </g>
+      <text x="232" y="120" fontSize="13" fontWeight="600"
+            fill="var(--der-ink-500)">DER Server</text>
+      <text x="205" y="142" fontSize="10.5"
             fill="var(--der-ink-500)">temporarily unreachable</text>
-      {/* Red X */}
-      <line x1="200" y1="100" x2="300" y2="150"
-            stroke="var(--der-danger, #c03b33)" strokeWidth="2"
-            opacity="0.6" />
-      <line x1="300" y1="100" x2="200" y2="150"
-            stroke="var(--der-danger, #c03b33)" strokeWidth="2"
-            opacity="0.6" />
+      {/* × */}
+      <line x1="210" y1="100" x2="320" y2="162"
+            stroke="var(--der-danger)" strokeWidth="2.2" opacity="0.7" />
+      <line x1="320" y1="100" x2="210" y2="162"
+            stroke="var(--der-danger)" strokeWidth="2.2" opacity="0.7" />
 
       {/* Clients */}
-      <rect x="40" y="200" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="95" y="225" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">DER Client A</text>
-      <text x="95" y="241" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">clerk</text>
-
-      <rect x="195" y="200" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="250" y="225" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">DER Client B</text>
-      <text x="250" y="241" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">nurse</text>
-
-      <rect x="350" y="200" width="110" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="405" y="225" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">DER Client C</text>
-      <text x="405" y="241" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">supervisor</text>
+      {[
+        { x: 40,  role: 'clerk' },
+        { x: 195, role: 'nurse' },
+        { x: 350, role: 'supervisor' },
+      ].map((c, i) => (
+        <g key={i}>
+          <g filter="url(#d-shadow)">
+            <rect x={c.x} y="220" width="120" height="68" rx="6"
+                  fill="var(--der-surface)"
+                  stroke="var(--der-ink-500)" strokeWidth="1.3" />
+          </g>
+          <g color="var(--der-ink-500)">
+            <IconDevice cx={c.x + 20} cy={246} />
+          </g>
+          <text x={c.x + 40} y="247" fontSize="12.5" fontWeight="600"
+                fill="var(--der-ink-900)">DER Client</text>
+          <text x={c.x + 40} y="265" fontSize="11"
+                fill="var(--der-ink-700)">{c.role}</text>
+          <text x={c.x + 40} y="279" fontSize="9.5"
+                fill="var(--der-ink-500)">[cached shell]</text>
+        </g>
+      ))}
 
       {/* Dead LAN links to server */}
-      <line x1="95" y1="200" x2="220" y2="160"
-            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
-      <line x1="250" y1="200" x2="250" y2="162"
-            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
-      <line x1="405" y1="200" x2="280" y2="160"
-            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
+      {[
+        { x1: 100, y1: 220, x2: 240, y2: 172 },
+        { x1: 255, y1: 220, x2: 265, y2: 172 },
+        { x1: 410, y1: 220, x2: 290, y2: 172 },
+      ].map((l, i) => (
+        <line key={i} {...l}
+              stroke="var(--der-ink-300)"
+              strokeDasharray="4 4" strokeWidth="1.1" />
+      ))}
 
       {/* Live peer links between clients */}
-      <path d="M 150 230 Q 172 275 195 230" fill="none"
+      <path d="M 160 253 Q 177 300 195 253" fill="none"
             stroke="var(--der-brand-500)" strokeWidth="2"
-            markerEnd="url(#arrP)" />
-      <path d="M 305 230 Q 327 275 350 230" fill="none"
+            markerEnd="url(#d-arrow-brand)" />
+      <path d="M 315 253 Q 332 300 350 253" fill="none"
             stroke="var(--der-brand-500)" strokeWidth="2"
-            markerEnd="url(#arrP)" />
-      <path d="M 150 215 Q 250 185 350 215" fill="none"
+            markerEnd="url(#d-arrow-brand)" />
+      <path d="M 160 235 Q 265 200 350 235" fill="none"
             stroke="var(--der-brand-500)" strokeWidth="2"
-            strokeDasharray="4 2" markerEnd="url(#arrP)" />
-
-      <text x="250" y="178" textAnchor="middle" fontSize="11"
-            fontWeight="600" fill="var(--der-brand-500)">
-        authorised peer links (DPP/1)
+            strokeDasharray="4 2" markerEnd="url(#d-arrow-brand)" />
+      <text x="265" y="195" textAnchor="middle" fontSize="11"
+            fontWeight="700" fill="var(--der-brand-500)">
+        authorised peer links · DPP/1
       </text>
 
-      {/* WAN link (also down since we can't reach central without server) */}
-      <line x1="460" y1="130" x2="520" y2="130"
+      {/* WAN dead */}
+      <line x1="510" y1="135" x2="570" y2="135"
             stroke="var(--der-ink-300)" strokeDasharray="4 4" />
-      <text x="490" y="118" textAnchor="middle" fontSize="10"
+      <text x="540" y="123" textAnchor="middle" fontSize="10"
             fill="var(--der-ink-500)">WAN</text>
 
-      {/* Central */}
-      <rect x="530" y="90" width="130" height="70" rx="4"
-            fill="var(--der-surface-muted)" stroke="var(--der-ink-300)"
-            strokeDasharray="5 3" strokeWidth="2" />
-      <text x="595" y="118" textAnchor="middle" fontSize="13"
-            fontWeight="600" fill="var(--der-ink-500)">Central DHIS2</text>
-      <text x="595" y="137" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-500)">unreachable (no server)</text>
+      {/* Central unreachable */}
+      <g filter="url(#d-shadow)">
+        <rect x="575" y="92" width="130" height="80" rx="6"
+              fill="var(--der-surface-muted)"
+              stroke="var(--der-ink-300)" strokeDasharray="5 3"
+              strokeWidth="1.8" />
+      </g>
+      <g color="var(--der-ink-300)">
+        <IconCloud cx={596} cy={116} />
+      </g>
+      <text x="612" y="120" fontSize="13" fontWeight="600"
+            fill="var(--der-ink-500)">Central DHIS2</text>
+      <text x="590" y="142" fontSize="10.5"
+            fill="var(--der-ink-500)">unreachable</text>
     </svg>
   );
 }
 
 function WorkflowContributionDiagram(): JSX.Element {
+  /* BPMN-style horizontal flow:
+   *   ●-start → [task]→[task]→[task] → ◆-gateway → ●-end
+   *  with the assembled record shown as the downstream artefact. */
+  const steps = [
+    { x: 100, title: 'Step 1', role: 'clerk',      sub: 'demographics section' },
+    { x: 280, title: 'Step 2', role: 'nurse',      sub: 'clinical measurements' },
+    { x: 460, title: 'Step 3', role: 'supervisor', sub: 'review & approve' },
+  ];
   return (
-    <svg viewBox="0 0 680 240" width="100%" role="img"
+    <svg viewBox="0 0 720 270" width="100%" role="img"
          aria-label="Distributed workflow contribution flow"
          style={{ background: 'var(--der-surface)' }}>
-      <defs>
-        <marker id="arr3" viewBox="0 0 10 10" refX="10" refY="5"
-                markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-brand-500)" />
-        </marker>
-      </defs>
+      <DiagramDefs />
 
-      {/* Step 1 */}
-      <rect x="30" y="40" width="160" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="110" y="62" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">Step 1 — clerk</text>
-      <text x="110" y="80" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">demographics section</text>
+      {/* Start event */}
+      <circle cx="40" cy="80" r="14" fill="var(--der-surface)"
+              stroke="var(--der-ink-700)" strokeWidth="1.5" />
+      <text x="40" y="112" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">start</text>
 
-      {/* Step 2 */}
-      <rect x="260" y="40" width="160" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="340" y="62" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">Step 2 — nurse</text>
-      <text x="340" y="80" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">clinical measurements</text>
+      {/* Tasks */}
+      {steps.map((s, i) => (
+        <g key={i} filter="url(#d-shadow)">
+          <rect x={s.x} y="52" width="150" height="56" rx="12"
+                fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+          <text x={s.x + 75} y="76" textAnchor="middle" fontSize="12"
+                fontWeight="600" fill="var(--der-ink-900)">
+            {s.title} · {s.role}
+          </text>
+          <text x={s.x + 75} y="94" textAnchor="middle" fontSize="11"
+                fill="var(--der-ink-700)">{s.sub}</text>
+        </g>
+      ))}
 
-      {/* Step 3 */}
-      <rect x="490" y="40" width="160" height="60" rx="4"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-      <text x="570" y="62" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">Step 3 — supervisor</text>
-      <text x="570" y="80" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">review &amp; approve</text>
+      {/* Sequence flow */}
+      <line x1="54" y1="80" x2="100" y2="80"
+            stroke="var(--der-ink-500)" strokeWidth="1.5"
+            markerEnd="url(#d-arrow)" />
+      <line x1="250" y1="80" x2="280" y2="80"
+            stroke="var(--der-brand-500)" strokeWidth="1.8"
+            markerEnd="url(#d-arrow-brand)" />
+      <line x1="430" y1="80" x2="460" y2="80"
+            stroke="var(--der-brand-500)" strokeWidth="1.8"
+            markerEnd="url(#d-arrow-brand)" />
 
-      {/* Handoffs */}
-      <line x1="190" y1="70" x2="260" y2="70"
-            stroke="var(--der-brand-500)" strokeWidth="2"
-            markerEnd="url(#arr3)" />
-      <line x1="420" y1="70" x2="490" y2="70"
-            stroke="var(--der-brand-500)" strokeWidth="2"
-            markerEnd="url(#arr3)" />
+      {/* Gateway (assembly) */}
+      <g transform="translate(640, 80) rotate(45)" filter="url(#d-shadow)">
+        <rect x="-18" y="-18" width="36" height="36"
+              fill="var(--der-surface)" stroke="var(--der-brand-500)"
+              strokeWidth="1.8" />
+      </g>
+      <text x="640" y="112" textAnchor="middle" fontSize="10"
+            fill="var(--der-brand-500)">assemble</text>
+      <line x1="610" y1="80" x2="622" y2="80"
+            stroke="var(--der-brand-500)" strokeWidth="1.8"
+            markerEnd="url(#d-arrow-brand)" />
 
-      {/* Assembly */}
-      <rect x="130" y="150" width="420" height="60" rx="4"
-            fill="var(--der-primary-wash, #f0f6fd)"
-            stroke="var(--der-brand-500)" strokeWidth="2" />
-      <text x="340" y="175" textAnchor="middle" fontSize="12"
+      {/* Downstream artefact */}
+      <g filter="url(#d-shadow)">
+        <rect x="120" y="180" width="480" height="64" rx="8"
+              fill="var(--der-primary-wash)"
+              stroke="var(--der-brand-500)" strokeWidth="1.8" />
+      </g>
+      <text x="360" y="205" textAnchor="middle" fontSize="12.5"
             fontWeight="600" fill="var(--der-ink-900)">
         Assembled DHIS2-compatible record
       </text>
-      <text x="340" y="193" textAnchor="middle" fontSize="11"
+      <text x="360" y="225" textAnchor="middle" fontSize="11"
             fill="var(--der-ink-700)">
-        one dataValueSet / event / enrolment, three authorised contributions
+        one dataValueSet · event · enrolment  —  three authorised contributions
       </text>
 
-      {/* Arrows down */}
-      <line x1="110" y1="100" x2="300" y2="150"
-            stroke="var(--der-ink-500)" strokeDasharray="3 3" />
-      <line x1="340" y1="100" x2="340" y2="150"
-            stroke="var(--der-ink-500)" strokeDasharray="3 3" />
-      <line x1="570" y1="100" x2="380" y2="150"
-            stroke="var(--der-ink-500)" strokeDasharray="3 3" />
+      {/* Gateway → artefact */}
+      <path d="M 640 102 C 640 150, 440 160, 360 180" fill="none"
+            stroke="var(--der-brand-500)" strokeWidth="1.5"
+            strokeDasharray="3 3" markerEnd="url(#d-arrow-brand)" />
     </svg>
   );
 }
@@ -607,7 +713,7 @@ const TOPICS: readonly Topic[] = [
   /* ============ Start here ============ */
   {
     id: 'what-is-der',
-    group: 'Start here',
+    group: 'Overview',
     title: 'What is DER?',
     summary: 'A conflict-aware DHIS2 Edge Runtime for offline-first execution of selected distributed workflows.',
     keywords: ['overview', 'edge', 'dhis2', 'offline', 'runtime', 'conflict-aware'],
@@ -663,7 +769,7 @@ const TOPICS: readonly Topic[] = [
   },
   {
     id: 'der-architecture',
-    group: 'Start here',
+    group: 'Overview',
     title: 'DER Server, DER Clients and central DHIS2',
     summary: 'A site-level server with a shared local database, per-site client sessions, and recoverable sync to central DHIS2.',
     keywords: ['architecture', 'client', 'server', 'edge', 'components', 'site'],
@@ -725,7 +831,7 @@ const TOPICS: readonly Topic[] = [
   },
   {
     id: 'signing-in',
-    group: 'Start here',
+    group: 'Overview',
     title: 'Signing in',
     summary: 'DER uses your DHIS2 credentials. First sign-in enrols the device; status gates writes.',
     keywords: ['login', 'auth', 'password', 'device enrolment', 'enrolment'],
@@ -762,7 +868,7 @@ const TOPICS: readonly Topic[] = [
   },
   {
     id: 'distributed-workflows',
-    group: 'Start here',
+    group: 'Overview',
     title: 'Distributed workflows — DER\'s central capability',
     summary: 'Multiple authorised users at the same site contributing to a shared workflow record.',
     keywords: ['distributed', 'workflow', 'capability', 'contributions', 'representative'],
@@ -813,7 +919,7 @@ const TOPICS: readonly Topic[] = [
   },
   {
     id: 'welcome-page',
-    group: 'Start here',
+    group: 'Overview',
     title: 'The welcome page',
     summary: 'A status strip for you at a glance: bound site, pending work, quick starts.',
     keywords: ['home', 'dashboard', 'welcome', 'start'],
@@ -1123,7 +1229,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Recoverable synchronisation',
     summary: 'DER reconciles with central DHIS2 on an administrator-chosen cadence, with recovery for uncertain outcomes.',
     keywords: ['sync', 'recoverable synchronisation', 'journal', 'batch', 'policy', 'reconciliation'],
-    seeAlso: ['admin-sync-policy', 'offline-mode', 'ts-writes-failing'],
+    seeAlso: ['admin-console', 'offline-mode', 'ts-writes-failing'],
     body: (
       <>
         <p>
@@ -1150,48 +1256,42 @@ const TOPICS: readonly Topic[] = [
           user and device, target object, base revision and
           applicable metadata context, so uncertain acknowledgements
           can be checked before retrying (preventing duplicate
-          submissions). Within each mode, administrators also pick
-          dispatch shape (bulk vs. single-request) and conflict
-          isolation (PARTIAL vs. ALL) on bulk posts. PARTIAL means
-          one bad record in a 200-row post doesn't reject the other
-          199. See <strong>Admin: sync policy</strong>.
+          submissions).
         </p>
-      </>
-    ),
-  },
-  {
-    id: 'drafts-queue-review',
-    group: 'Keep syncing',
-    title: 'Drafts, queue, and submitted review',
-    summary: 'Three screens for three states of your work: unsaved, queued, and submitted.',
-    keywords: ['drafts', 'queue', 'review', 'submitted', 'states'],
-    body: (
-      <>
+
+        <SubHeading>Dispatch shape</SubHeading>
         <p>
-          Three screens, three states of your work:
+          Within each mode, administrators also pick dispatch shape
+          and conflict isolation per domain in the admin console
+          (<strong>Sync &amp; Outbox → Sync policy</strong>):
         </p>
         <ul>
           <li>
-            <strong>Drafts</strong> holds in-progress forms you paused.
-            Each row has a <em>Resume</em> link that reopens the capture
-            screen with the fields pre-filled.
+            <strong>BULK</strong> — POST a batch of up to{' '}
+            <code>bulk_max_items</code> records per HTTP call.
+            Default and recommended for steady-state volume.
           </li>
           <li>
-            <strong>Offline queue</strong> holds submissions this
-            device has intercepted. Rows carry the attempt count and
-            last error. Drains happen automatically on reconnect; the
-            queue screen also lets you inspect the vault folder it
-            persists to and (for admins) link / unlink an external
-            vault.
+            <strong>SINGLE</strong> — one record per HTTP call. For
+            legacy central instances that struggle with batches.
           </li>
           <li>
-            <strong>Submitted review</strong> lists writes that have
-            been committed — locally or pushed to central — with the
-            outcome tagged <em>locally-committed</em> or{' '}
-            <em>pending-central</em>. Useful for day-end
-            reconciliation before closing a shift.
+            <strong>PARTIAL</strong> conflict isolation — the import
+            report rolls up per-record outcomes, one bad record in
+            a 200-row post doesn&apos;t reject the other 199.
+          </li>
+          <li>
+            <strong>ALL</strong> — the whole batch rolls back on any
+            error. For domains where partial acceptance would corrupt
+            downstream reporting.
           </li>
         </ul>
+        <p>
+          Policy changes take effect on the next scheduler tick.
+          Pausing a policy stops its drain immediately; MANUAL mode
+          surfaces a <em>Drain now</em> affordance in the Sync
+          overview.
+        </p>
       </>
     ),
   },
@@ -1570,50 +1670,6 @@ const TOPICS: readonly Topic[] = [
     ),
   },
   {
-    id: 'admin-sync-policy',
-    group: 'Server & administration',
-    title: 'Sync policy and dispatch',
-    summary: 'Per-domain cadence, bulk shape, and conflict-isolation strategy configured per edge.',
-    keywords: ['sync policy', 'dispatch', 'bulk', 'cadence', 'manual', 'instant'],
-    body: (
-      <>
-        <p>
-          Administrators configure sync behaviour per domain (data
-          values, tracker, metadata, GLOBAL fallback) in{' '}
-          <strong>Sync &amp; Outbox → Sync policy</strong>. Each
-          policy row carries:
-        </p>
-        <ul>
-          <li>
-            <strong>Mode</strong> — SCHEDULED, INSTANT, MANUAL, or PAUSED.
-          </li>
-          <li>
-            <strong>Schedule cron</strong> — when mode is SCHEDULED
-            (default <code>0 */5 * * * ?</code> — every 5 minutes).
-          </li>
-          <li>
-            <strong>Dispatch mode</strong> — BULK (POST a batch of
-            up to <code>bulk_max_items</code> records per HTTP call)
-            or SINGLE (one record per call, for legacy central
-            instances that struggle with batches).
-          </li>
-          <li>
-            <strong>Bulk atomic mode</strong> — PARTIAL (import
-            report rolls up per-record outcomes, one bad record
-            doesn't block the batch) or ALL (whole batch rolls back
-            on any error).
-          </li>
-        </ul>
-        <p>
-          Changing a policy takes effect on the next scheduler tick.
-          Pausing a policy stops its drain immediately; MANUAL mode
-          surfaces a <em>Drain now</em> affordance in the Sync
-          overview.
-        </p>
-      </>
-    ),
-  },
-  {
     id: 'admin-backups',
     group: 'Server & administration',
     title: 'Backups and restore',
@@ -1796,40 +1852,6 @@ const TOPICS: readonly Topic[] = [
           when they're ready. In-flight runs stay on their pinned
           version until completion, so a mid-cycle metadata change
           doesn't invalidate work already captured.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'analytics-store',
-    group: 'DHIS2 integration',
-    title: 'Local analytics columnar store',
-    summary: 'DER answers /api/analytics locally from a columnar store built from the journal.',
-    keywords: ['analytics', 'columnar', 'query', 'site', 'local', 'reports'],
-    body: (
-      <>
-        <p>
-          Central DHIS2's analytics run on a dedicated analytics
-          schema populated by a scheduled job. In the field, waiting
-          for that job (and for the uplink) breaks site-level
-          decision making. DER ships a local columnar store that
-          answers the subset of <code>/api/analytics</code> a
-          site actually asks for — totals, splits by org unit,
-          splits by period, outlier detection, raw data queries.
-        </p>
-        <p>
-          The columnar store is built from the local journal and
-          refreshed by a publication-drain worker. It supports the
-          same query grammar as central analytics (dimension and
-          filter) and its own query engine with explain output, so
-          an admin can trace why a query returned the numbers it
-          did.
-        </p>
-        <p>
-          When central analytics has the authoritative figure (for
-          QA, audit, or cross-site rollup), DER reconciles the
-          local store against central via the analytics
-          reconciliation fetcher and surfaces any divergences.
         </p>
       </>
     ),
@@ -2482,7 +2504,7 @@ const TOPICS: readonly Topic[] = [
   /* ============ Reference ============ */
   {
     id: 'glossary',
-    group: 'Reference',
+    group: 'Overview',
     title: 'Glossary',
     summary: 'Defined terms used throughout DER, aligned to the proposal\'s vocabulary.',
     keywords: ['glossary', 'terms', 'definitions', 'vocabulary'],
@@ -2784,8 +2806,8 @@ const SEARCH: React.CSSProperties = {
 
 const BODY: React.CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: '280px 1fr',
-  gap: 16,
+  gridTemplateColumns: '240px 1fr',
+  gap: 20,
   padding: '0 24px',
   minHeight: 0,
 };
@@ -2848,10 +2870,10 @@ const RAIL_BTN_ACTIVE: React.CSSProperties = {
 const CONTENT: React.CSSProperties = {
   background: 'var(--der-surface)',
   border: '1px solid var(--der-border-subtle)',
-  padding: '20px 28px',
+  padding: '28px 40px',
   overflowY: 'auto',
   minHeight: 0,
-  lineHeight: 1.6,
+  lineHeight: 1.7,
   color: 'var(--der-ink-800)',
 };
 
@@ -2875,29 +2897,31 @@ const CONTENT_EYEBROW: React.CSSProperties = {
 
 const CONTENT_TITLE: React.CSSProperties = {
   margin: 0,
-  fontSize: 22,
+  fontSize: 26,
   fontWeight: 600,
   color: 'var(--der-ink-900)',
-  letterSpacing: '-0.01em',
+  letterSpacing: '-0.015em',
+  lineHeight: 1.2,
 };
 
 const CONTENT_SUMMARY: React.CSSProperties = {
-  margin: '4px 0 0',
-  fontSize: 14,
+  margin: '6px 0 0',
+  fontSize: 15,
   color: 'var(--der-ink-700)',
+  lineHeight: 1.5,
 };
 
 const CONTENT_BODY: React.CSSProperties = {
-  fontSize: 14,
-  maxWidth: 760,
-  lineHeight: 1.65,
+  fontSize: 15,
+  maxWidth: 820,
+  lineHeight: 1.72,
 };
 
 const CONTENT_SEEALSO: React.CSSProperties = {
-  marginTop: 32,
-  paddingTop: 16,
+  marginTop: 36,
+  paddingTop: 18,
   borderTop: '1px solid var(--der-border-subtle)',
-  maxWidth: 760,
+  maxWidth: 820,
 };
 
 const SEEALSO_HEAD: React.CSSProperties = {

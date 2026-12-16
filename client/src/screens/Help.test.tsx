@@ -39,7 +39,7 @@ describe('Help', () => {
 
   it('groups topics into labelled sections', () => {
     renderWithProviders(<Help />);
-    expect(screen.getByTestId('help-group-start-here')).toBeInTheDocument();
+    expect(screen.getByTestId('help-group-overview')).toBeInTheDocument();
     expect(screen.getByTestId('help-group-field-capture')).toBeInTheDocument();
     expect(screen.getByTestId('help-group-keep-syncing')).toBeInTheDocument();
     expect(screen.getByTestId('help-group-devices-peers')).toBeInTheDocument();
