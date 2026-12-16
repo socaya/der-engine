@@ -51,6 +51,7 @@ class CaptureWorkflowControllerTest {
     @MockBean org.springframework.jdbc.core.JdbcTemplate jdbcForInbox;
     @MockBean ug.ac.mak.der.workflow.WorkflowInboxStream inboxStream;
     @MockBean ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo;
+    @MockBean ug.ac.mak.der.workflow.CaptureWorkflowStepTransitionRepository transitions;
 
     private final Instant NOW = Instant.parse("2026-10-22T00:00:00Z");
 
@@ -92,6 +93,26 @@ class CaptureWorkflowControllerTest {
         mockMvc.perform(get("/edge-api/v1/workflows/" + id).with(as(EdgeRole.ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workflowId").value(id.toString()));
+    }
+
+    @Test
+    void outboundHandoffsReturnsRowsFromTransitionsRepo() throws Exception {
+        org.mockito.Mockito.when(transitions.findOutboundHandoffs(org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(List.of(
+                        new ug.ac.mak.der.workflow.CaptureWorkflowStepTransitionRepository
+                                .OutboundHandoffRow(
+                                UUID.randomUUID(), "BK-42",
+                                UUID.randomUUID(), "ANC visit",
+                                UUID.randomUUID(), 2, "Review",
+                                "REVIEWER",
+                                UUID.randomUUID(), UUID.randomUUID(),
+                                "READY", NOW)));
+        mockMvc.perform(get("/edge-api/v1/workflows/handoffs/outbound")
+                        .with(as(EdgeRole.ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].businessKey").value("BK-42"))
+                .andExpect(jsonPath("$.rows[0].workflowName").value("ANC visit"))
+                .andExpect(jsonPath("$.rows[0].readiness").value("READY"));
     }
 
     @Test

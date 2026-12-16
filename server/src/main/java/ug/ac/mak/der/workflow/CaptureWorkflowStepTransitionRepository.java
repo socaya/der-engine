@@ -54,6 +54,74 @@ public class CaptureWorkflowStepTransitionRepository {
                 t.actorDeviceId(), t.actorUserId());
     }
 
+    /** Workflow-UI step 8: outbound handoff feed. Returns one row per
+     *  in-flight (run, step) whose latest transition landed in READY or
+     *  BLOCKED, joined with the next step's owner device and the actor
+     *  of the most recent COMPLETE transition in the same run (the
+     *  "from device" the handoff originated at). Replaces the
+     *  client-side join of queue + drafts + devices that the admin UI
+     *  was doing. */
+    public List<OutboundHandoffRow> findOutboundHandoffs(final int limit) {
+        final String sql =
+                "WITH latest_queue AS ("
+              + "  SELECT DISTINCT ON (t.run_id, t.step_id) "
+              + "         t.run_id, t.step_id, t.to_state AS readiness, "
+              + "         t.transitioned_at "
+              + "    FROM der.capture_workflow_step_transition t "
+              + "    JOIN der.capture_workflow_run r ON r.run_id = t.run_id "
+              + "   WHERE r.state IN ('OPEN', 'AWAITING') "
+              + "     AND t.to_state IN ('READY', 'BLOCKED') "
+              + "   ORDER BY t.run_id, t.step_id, t.transitioned_at DESC), "
+              + "prev_actor AS ("
+              + "  SELECT DISTINCT ON (t.run_id) "
+              + "         t.run_id, t.actor_device_id AS from_device_id "
+              + "    FROM der.capture_workflow_step_transition t "
+              + "   WHERE t.to_state = 'COMPLETE' "
+              + "   ORDER BY t.run_id, t.transitioned_at DESC) "
+              + "SELECT lq.run_id, lq.step_id, lq.readiness, lq.transitioned_at, "
+              + "       r.business_key, "
+              + "       w.workflow_id, w.display_name AS workflow_name, "
+              + "       s.ordinal AS step_ordinal, s.display_name AS step_name, "
+              + "       s.owner_role, s.owner_device_id AS next_device_id, "
+              + "       pa.from_device_id "
+              + "  FROM latest_queue lq "
+              + "  JOIN der.capture_workflow_run r ON r.run_id = lq.run_id "
+              + "  JOIN der.capture_workflow w ON w.workflow_id = r.workflow_id "
+              + "  JOIN der.capture_workflow_step s ON s.step_id = lq.step_id "
+              + "  LEFT JOIN prev_actor pa ON pa.run_id = lq.run_id "
+              + " ORDER BY lq.transitioned_at DESC "
+              + " LIMIT ?";
+        final int capped = Math.max(1, Math.min(limit, 500));
+        return jdbc.query(sql, (rs, i) -> new OutboundHandoffRow(
+                (UUID) rs.getObject("run_id"),
+                rs.getString("business_key"),
+                (UUID) rs.getObject("workflow_id"),
+                rs.getString("workflow_name"),
+                (UUID) rs.getObject("step_id"),
+                rs.getInt("step_ordinal"),
+                rs.getString("step_name"),
+                rs.getString("owner_role"),
+                (UUID) rs.getObject("next_device_id"),
+                (UUID) rs.getObject("from_device_id"),
+                rs.getString("readiness"),
+                rs.getTimestamp("transitioned_at").toInstant()),
+            capped);
+    }
+
+    public record OutboundHandoffRow(
+            UUID runId,
+            String businessKey,
+            UUID workflowId,
+            String workflowName,
+            UUID stepId,
+            int stepOrdinal,
+            String stepName,
+            String ownerRole,
+            UUID nextDeviceId,
+            UUID fromDeviceId,
+            String readiness,
+            Instant transitionedAt) { }
+
     /** Per-step metrics over a trailing window.
      *
      *  <p>For each step that has at least one transition in the window:

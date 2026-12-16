@@ -28,6 +28,7 @@ import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflow.CaptureWorkflow;
 import ug.ac.mak.der.workflow.CaptureWorkflowContribution;
 import ug.ac.mak.der.workflow.CaptureWorkflowContributionRepository;
+import ug.ac.mak.der.workflow.CaptureWorkflowStepTransitionRepository;
 import ug.ac.mak.der.workflow.CaptureWorkflowDependency;
 import ug.ac.mak.der.workflow.CaptureWorkflowField;
 import ug.ac.mak.der.workflow.CaptureWorkflowImportService;
@@ -57,6 +58,7 @@ public class CaptureWorkflowController {
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final WorkflowInboxStream inboxStream;
     private final EdgeDeviceRepository devices;
+    private final CaptureWorkflowStepTransitionRepository transitions;
     private final com.fasterxml.jackson.databind.ObjectMapper mapper
             = new com.fasterxml.jackson.databind.ObjectMapper();
     /** §2.3.31 — pref key for the operator's preferred device.
@@ -74,7 +76,8 @@ public class CaptureWorkflowController {
                                        final UserPreferenceService prefs,
                                        final org.springframework.jdbc.core.JdbcTemplate jdbc,
                                        final WorkflowInboxStream inboxStream,
-                                       final EdgeDeviceRepository devices) {
+                                       final EdgeDeviceRepository devices,
+                                       final CaptureWorkflowStepTransitionRepository transitions) {
         this.svc = Objects.requireNonNull(svc, "svc");
         this.importer = Objects.requireNonNull(importer, "importer");
         this.contributions = Objects.requireNonNull(contributions, "contributions");
@@ -86,6 +89,7 @@ public class CaptureWorkflowController {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.inboxStream = Objects.requireNonNull(inboxStream, "inboxStream");
         this.devices = Objects.requireNonNull(devices, "devices");
+        this.transitions = Objects.requireNonNull(transitions, "transitions");
     }
 
     /** §2.3.41 — inbox SSE endpoint. */
@@ -234,6 +238,42 @@ public class CaptureWorkflowController {
     }
 
     public record ReassignRequest(@JsonProperty("ownerDeviceId") UUID ownerDeviceId) { }
+
+    /** Workflow-UI step 8: server-vetted outbound handoff feed. Replaces
+     *  the client-side join of /queue + /drafts + /devices that the
+     *  admin UI's Peer-handoff screen was doing. Each row carries the
+     *  previous actor device (fromDeviceId) and the current step's
+     *  owner device (nextDeviceId) so the UI can render fromDevice →
+     *  nextDevice without an extra device-registry fetch; display
+     *  names are resolved client-side via listDevices. */
+    @GetMapping("/handoffs/outbound")
+    public ResponseEntity<Map<String, Object>> outboundHandoffs(
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "limit", required = false,
+                    defaultValue = "200") final int limit) {
+        final var rows = transitions.findOutboundHandoffs(limit).stream()
+                .map(CaptureWorkflowController::handoffToJson)
+                .toList();
+        return ResponseEntity.ok(Map.of("rows", rows));
+    }
+
+    private static Map<String, Object> handoffToJson(
+            final CaptureWorkflowStepTransitionRepository.OutboundHandoffRow r) {
+        final Map<String, Object> m = new LinkedHashMap<>();
+        m.put("runId", r.runId().toString());
+        m.put("businessKey", r.businessKey());
+        m.put("workflowId", r.workflowId().toString());
+        m.put("workflowName", r.workflowName());
+        m.put("stepId", r.stepId().toString());
+        m.put("stepOrdinal", r.stepOrdinal());
+        m.put("stepName", r.stepName());
+        m.put("ownerRole", r.ownerRole());
+        m.put("nextDeviceId", r.nextDeviceId() == null ? null : r.nextDeviceId().toString());
+        m.put("fromDeviceId", r.fromDeviceId() == null ? null : r.fromDeviceId().toString());
+        m.put("readiness", r.readiness());
+        m.put("updatedAt", r.transitionedAt().toString());
+        return m;
+    }
 
     @GetMapping("/{id}/runs")
     public ResponseEntity<Map<String, Object>> runs(@PathVariable("id") final UUID id) {

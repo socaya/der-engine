@@ -37,22 +37,22 @@ interface HandoffRecord {
 export function WorkflowPeerExchange(): JSX.Element {
   const navigate = useNavigate();
   const [active, setActive] = useState<Tab>('outbound');
-  const [queueRows, setQueueRows] = useState<edgeApi.WorkflowQueueRow[] | null>(null);
-  const [drafts, setDrafts] = useState<edgeApi.WorkflowDraftRow[]>([]);
+  const [rawHandoffs, setRawHandoffs] = useState<edgeApi.OutboundHandoffRow[] | null>(null);
   const [devices, setDevices] = useState<edgeApi.EdgeDeviceRow[]>([]);
   const [query, setQuery] = useState('');
   const [readinessFilter, setReadinessFilter] = useState<'ALL' | 'READY' | 'BLOCKED'>('ALL');
   const [deviceFilter, setDeviceFilter] = useState<string>('ALL');
 
   async function reload(): Promise<void> {
-    const [qRes, dRes, devRes] = await Promise.allSettled([
-      edgeApi.workflowQueue({ allDevices: true }),
-      edgeApi.getWorkflowDrafts(100),
+    /* Workflow-UI step 8: outbound feed is now a single server-vetted
+     * endpoint. Devices still come separately so display names and
+     * approval badges can be looked up without a join on the server. */
+    const [hRes, devRes] = await Promise.allSettled([
+      edgeApi.listOutboundHandoffs(200),
       edgeApi.listDevices(),
     ]);
-    if (qRes.status === 'fulfilled') setQueueRows(qRes.value.rows);
-    else setQueueRows([]);
-    if (dRes.status === 'fulfilled') setDrafts(dRes.value.rows);
+    if (hRes.status === 'fulfilled') setRawHandoffs(hRes.value.rows);
+    else setRawHandoffs([]);
     if (devRes.status === 'fulfilled') setDevices(devRes.value.devices ?? []);
   }
 
@@ -75,39 +75,26 @@ export function WorkflowPeerExchange(): JSX.Element {
   }, [devices]);
 
   const handoffs = useMemo((): HandoffRecord[] => {
-    const latestContribByRun = new Map<string, edgeApi.WorkflowDraftRow>();
-    for (const d of drafts) {
-      const prev = latestContribByRun.get(d.runId);
-      if (!prev || d.submittedAt > prev.submittedAt) {
-        latestContribByRun.set(d.runId, d);
-      }
-    }
-    return (queueRows ?? []).map((r) => {
-      const prev = latestContribByRun.get(r.runId);
-      const fromDevice = prev?.submittedDeviceName
-        ?? (prev?.submittedDeviceId
-          ? (deviceNameById.get(prev.submittedDeviceId) ?? prev.submittedDeviceId.slice(0, 10))
-          : 'Initial intake');
-      const nextDevice = r.ownerDeviceId
-        ? (deviceNameById.get(r.ownerDeviceId) ?? r.ownerDeviceId.slice(0, 10))
-        : 'Any eligible device';
-      return {
-        runId: r.runId,
-        businessKey: r.businessKey,
-        workflowId: r.workflowId,
-        workflowName: r.workflowName,
-        stepId: r.stepId,
-        stepName: r.stepName,
-        stepOrdinal: r.stepOrdinal,
-        fromDevice,
-        nextDevice,
-        nextDeviceId: r.ownerDeviceId,
-        ownerRole: r.ownerRole,
-        readiness: r.readiness,
-        updatedAt: r.runUpdatedAt,
-      };
-    });
-  }, [queueRows, drafts, deviceNameById]);
+    return (rawHandoffs ?? []).map((r) => ({
+      runId: r.runId,
+      businessKey: r.businessKey,
+      workflowId: r.workflowId,
+      workflowName: r.workflowName,
+      stepId: r.stepId,
+      stepName: r.stepName,
+      stepOrdinal: r.stepOrdinal,
+      fromDevice: r.fromDeviceId
+        ? (deviceNameById.get(r.fromDeviceId) ?? r.fromDeviceId.slice(0, 10))
+        : 'Initial intake',
+      nextDevice: r.nextDeviceId
+        ? (deviceNameById.get(r.nextDeviceId) ?? r.nextDeviceId.slice(0, 10))
+        : 'Any eligible device',
+      nextDeviceId: r.nextDeviceId,
+      ownerRole: r.ownerRole,
+      readiness: r.readiness,
+      updatedAt: r.updatedAt,
+    }));
+  }, [rawHandoffs, deviceNameById]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -189,7 +176,7 @@ export function WorkflowPeerExchange(): JSX.Element {
       </div>
 
       <div hidden={active !== 'outbound'}>
-        {queueRows == null ? (
+        {rawHandoffs == null ? (
           <LoadingBlock testId="peer-handoffs-loading" />
         ) : (
           <Panel title={`Records in handoff · ${filtered.length}`}

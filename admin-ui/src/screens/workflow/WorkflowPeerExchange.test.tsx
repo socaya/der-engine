@@ -29,10 +29,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('WorkflowPeerExchange shell', () => {
   it('renders the status bar + tab strip + outbound tab by default', async () => {
-    vi.spyOn(edgeApi, 'workflowQueue').mockResolvedValue({
-      rows: [], appliedDeviceId: null, deviceScopeSource: 'NONE',
-    });
-    vi.spyOn(edgeApi, 'getWorkflowDrafts').mockResolvedValue({ rows: [] });
+    vi.spyOn(edgeApi, 'listOutboundHandoffs').mockResolvedValue({ rows: [] });
     vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
 
     renderWithProviders(<WorkflowPeerExchange />);
@@ -47,10 +44,7 @@ describe('WorkflowPeerExchange shell', () => {
   });
 
   it('switches to the inbound tab on click and flips the status label', async () => {
-    vi.spyOn(edgeApi, 'workflowQueue').mockResolvedValue({
-      rows: [], appliedDeviceId: null, deviceScopeSource: 'NONE',
-    });
-    vi.spyOn(edgeApi, 'getWorkflowDrafts').mockResolvedValue({ rows: [] });
+    vi.spyOn(edgeApi, 'listOutboundHandoffs').mockResolvedValue({ rows: [] });
     vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
     vi.spyOn(edgeApi, 'listImportInbox').mockResolvedValue({ entries: [] });
 
@@ -66,6 +60,8 @@ describe('WorkflowPeerExchange shell', () => {
   });
 
   it('cross-link buttons point at the right routes', async () => {
+    vi.spyOn(edgeApi, 'listOutboundHandoffs').mockResolvedValue({ rows: [] });
+    vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
     vi.spyOn(edgeApi, 'listWorkflowPeers').mockResolvedValue({ peers: [] });
     vi.spyOn(edgeApi, 'listWorkflows').mockResolvedValue({ workflows: [] });
     renderWithProviders(<WorkflowPeerExchange />);
@@ -76,5 +72,33 @@ describe('WorkflowPeerExchange shell', () => {
       .toHaveAttribute('href', '/workflows/manage');
     expect(screen.getByTestId('peer-exchange-open-wg-peers'))
       .toHaveAttribute('href', '/network/peers');
+  });
+
+  it('renders server-vetted handoff rows from listOutboundHandoffs', async () => {
+    vi.spyOn(edgeApi, 'listOutboundHandoffs').mockResolvedValue({
+      rows: [{
+        runId: 'r-1', businessKey: 'BK-1',
+        workflowId: 'wf-1', workflowName: 'ANC visit',
+        stepId: 's-2', stepOrdinal: 2, stepName: 'Review',
+        ownerRole: 'REVIEWER',
+        nextDeviceId: 'dev-ok', fromDeviceId: 'dev-src',
+        readiness: 'READY',
+        updatedAt: '2026-11-01T10:30:00Z',
+      }],
+    });
+    vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({
+      devices: [
+        { deviceId: 'dev-ok', displayName: 'Supervisor kiosk', status: 'APPROVED' } as never,
+        { deviceId: 'dev-src', displayName: 'Clinic tablet', status: 'APPROVED' } as never,
+      ],
+    });
+    renderWithProviders(<WorkflowPeerExchange />);
+    await waitFor(() => expect(
+      screen.getByTestId('peer-handoffs-table')).toBeInTheDocument());
+    const body = document.body.textContent ?? '';
+    expect(body).toMatch(/ANC visit/);
+    expect(body).toMatch(/Review/);
+    expect(body).toMatch(/Supervisor kiosk/);
+    expect(body).toMatch(/Clinic tablet/);
   });
 });

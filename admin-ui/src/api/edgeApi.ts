@@ -3065,6 +3065,30 @@ export function getEligibleDevices(workflowId: string): Promise<{ devices: EdgeD
     'GET', `/edge-api/v1/workflows/${encodeURIComponent(workflowId)}/eligible-devices`);
 }
 
+/** Workflow-UI step 8: server-vetted outbound handoff feed. Each row
+ *  carries the originating device (fromDeviceId) and the next step's
+ *  owner (nextDeviceId); display names are resolved client-side via
+ *  listDevices. */
+export interface OutboundHandoffRow {
+  runId: string;
+  businessKey: string;
+  workflowId: string;
+  workflowName: string;
+  stepId: string;
+  stepOrdinal: number;
+  stepName: string;
+  ownerRole: string;
+  nextDeviceId: string | null;
+  fromDeviceId: string | null;
+  readiness: 'READY' | 'BLOCKED';
+  updatedAt: string;
+}
+
+export function listOutboundHandoffs(limit = 200): Promise<{ rows: OutboundHandoffRow[] }> {
+  return request<{ rows: OutboundHandoffRow[] }>(
+    'GET', `/edge-api/v1/workflows/handoffs/outbound?limit=${limit}`);
+}
+
 /** Workflow-UI step 7: swap the owner device on the run's current step.
  *  Server returns the refreshed run; 422 INVALID_DEVICE_ASSIGNMENT when
  *  the chosen device isn't APPROVED. */
