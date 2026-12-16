@@ -238,6 +238,7 @@ describe('CapStepAssignments (loaded)', () => {
         },
       ],
     } as unknown as { workflows: edgeApi.CaptureWorkflowSummary[] });
+    vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({ devices: [] });
     renderWithProviders(<CapStepAssignments />, { authApi });
     await waitFor(() =>
       expect(screen.getByTestId('cap-assignments')).toBeInTheDocument());
@@ -245,6 +246,32 @@ describe('CapStepAssignments (loaded)', () => {
     expect(body).toMatch(/Register/);
     expect(body).toMatch(/Review/);
     expect(body).toMatch(/dev-abcd/);
+  });
+
+  it('owner device approval state renders as an ApprovalBadge next to the device name', async () => {
+    vi.spyOn(edgeApi, 'listWorkflows').mockResolvedValue({
+      workflows: [
+        { workflowId: 'wf-a', displayName: 'ANC visit',
+          boundMetadataKind: 'DATA_SET', boundMetadataId: 'ds-a',
+          enabled: true, version: 1, createdAt: 'now', updatedAt: 'now',
+          createdBy: null, requiresApproval: false, defaultDeviceId: null,
+          dependencies: [],
+          steps: [
+            { ordinal: 1, displayName: 'Register',
+              ownerRole: 'DATA_ENTRY', stepKind: 'CAPTURE',
+              ownerDeviceId: 'dev-revoked' },
+          ],
+        },
+      ],
+    } as unknown as { workflows: edgeApi.CaptureWorkflowSummary[] });
+    vi.spyOn(edgeApi, 'listDevices').mockResolvedValue({
+      devices: [{ deviceId: 'dev-revoked', displayName: 'Old kiosk',
+        status: 'REVOKED' } as never],
+    });
+    renderWithProviders(<CapStepAssignments />, { authApi });
+    await waitFor(() =>
+      expect(screen.getByTestId('approval-badge-revoked')).toBeInTheDocument());
+    expect(screen.getByText('Old kiosk')).toBeInTheDocument();
   });
 
   it('empty workflow list surfaces the \'No steps defined\' empty-state', async () => {

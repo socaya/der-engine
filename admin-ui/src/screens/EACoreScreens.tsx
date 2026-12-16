@@ -1597,7 +1597,7 @@ export function EACaptureWorkflowList({ api = edgeApi }:
                       </td>
                       <td className="ea-mono">v{w.version}</td>
                       <td>
-                        <Link to={`/workflows/${w.workflowId}#assignments`}
+                        <Link to={`/workflows/assignments?workflow=${w.workflowId}`}
                               className="ea-link-btn ea-text-xs">
                           {stepCount.toLocaleString()} step{stepCount === 1 ? '' : 's'}
                         </Link>
@@ -1623,6 +1623,8 @@ export function EACaptureWorkflowList({ api = edgeApi }:
                           { label: 'Open designer', to: `/workflows/${w.workflowId}` },
                           { label: 'View runs',
                             to: `/workflows/runs?workflow=${w.workflowId}` },
+                          { label: 'View assignments',
+                            to: `/workflows/assignments?workflow=${w.workflowId}` },
                           { label: w.enabled ? 'Disable' : 'Enable',
                             onSelect: () => { void toggleEnabled(w); } },
                           { label: 'Duplicate',

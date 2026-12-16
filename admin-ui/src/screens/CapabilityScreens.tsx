@@ -9,6 +9,7 @@ import { HealthTabBar } from '../components/HealthTabBar';
 import { OrgUnitAssociations } from '../components/OrgUnitAssociations';
 import { usePaged, TablePager, describeCron, Panel, humaniseState, humaniseTrigger, ScopedFilterChip, SyncStatusBar, Spinner, useTriggerAndWatch, RowMenu, confirmThenRun, Status, useCentralReachable, RelatedMenu, LocalVsCentralBadge } from './shared';
 import { UiIcon } from '../components/UiIcon';
+import { ApprovalBadge } from '../components/ApprovalBadge';
 
 /**
  * CapabilityScreens — the 29 nav items that previously showed the
@@ -2413,6 +2414,7 @@ function WorkflowRunsTable(
 
 export function CapStepAssignments(): JSX.Element {
   const [wfs, setWfs] = useState<edgeApi.CaptureWorkflowSummary[] | null>(null);
+  const [devices, setDevices] = useState<Map<string, edgeApi.EdgeDeviceRow>>(new Map());
   const [err, setErr] = useState<string | null>(null);
 
   const workflowFilter = typeof window !== 'undefined'
@@ -2422,6 +2424,15 @@ export function CapStepAssignments(): JSX.Element {
   useEffect(() => {
     edgeApi.listWorkflows().then((r) => setWfs(r.workflows))
       .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
+    /* Device lookup is best-effort — if it fails, the device column
+     * falls back to the truncated UUID the screen used to show. */
+    edgeApi.listDevices()
+      .then((r) => {
+        const m = new Map<string, edgeApi.EdgeDeviceRow>();
+        for (const d of r.devices ?? []) m.set(d.deviceId, d);
+        setDevices(m);
+      })
+      .catch(() => undefined);
   }, []);
   if (err) return <ErrorBlock title="Workflow load failed" testId="err-workflow-load-failed">{err}</ErrorBlock>;
   if (!wfs) return <LoadingBlock testId="loading" />;
@@ -2477,9 +2488,18 @@ export function CapStepAssignments(): JSX.Element {
                   <td>{s.displayName}</td>
                   <td><span className="ea-chip ea-chip--info" title={s.ownerRole}>{humaniseState(s.ownerRole)}</span></td>
                   <td><span className="ea-chip ea-chip--neutral" title={s.stepKind}>{humaniseState(s.stepKind)}</span></td>
-                  <td className="ea-mono ea-text-xs">
+                  <td className="ea-text-xs">
                     {s.ownerDeviceId
-                      ? s.ownerDeviceId.slice(0, 8) + '…'
+                      ? (() => {
+                          const d = devices.get(s.ownerDeviceId);
+                          const label = d?.displayName ?? s.ownerDeviceId.slice(0, 8) + '…';
+                          return (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                              <span className="ea-mono">{label}</span>
+                              {d && <ApprovalBadge status={d.status} size="xs" />}
+                            </span>
+                          );
+                        })()
                       : <span className="ea-text-muted">any</span>}
                   </td>
                   <td>
