@@ -13,7 +13,7 @@ describe('DerShell', () => {
   it('composes topbar + breadcrumb + main children slot', () => {
     renderWithProviders(
       <DerShell><div data-test="screen-slot">child</div></DerShell>,
-      { route: '/capture/runs' },
+      { route: '/aggregate/entry' },
     );
     expect(screen.getByTestId('der-shell')).toBeInTheDocument();
     expect(screen.getByTestId('der-topbar')).toBeInTheDocument();

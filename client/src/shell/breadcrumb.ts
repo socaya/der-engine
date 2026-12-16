@@ -31,11 +31,10 @@ const ROUTES: readonly Route[] = [
 
   { pattern: '/network/status', trail: [{ label: 'Network' }, { label: 'Status' }] },
 
-  { pattern: '/capture/runs',   trail: [{ label: 'Workflows' }, { label: 'Capture runs' }] },
-  { pattern: '/capture/runs/:id/form',
-    trail: [{ label: 'Workflows' },
-            { label: 'Capture runs', to: '/capture/runs' },
-            { label: 'Run' }] },
+  /* Capture flows (program events, tracker, workflow runs) now live
+   * under /apps/<appKey> deep-link apps; their legacy /capture/*,
+   * /programs/:p/*, /tracker/* breadcrumbs were pruned when the stub
+   * screens were deleted. /apps/:appKey carries its own in-app chrome. */
 
   { pattern: '/aggregate/datasets',
     trail: [{ label: 'Data' }, { label: 'Aggregate' }] },
@@ -45,22 +44,6 @@ const ROUTES: readonly Route[] = [
             { label: 'Entry' }] },
   { pattern: '/programs',
     trail: [{ label: 'Data' }, { label: 'Programs' }] },
-  { pattern: '/programs/:program/events',
-    trail: [{ label: 'Data' },
-            { label: 'Programs', to: '/programs' },
-            { label: 'Events' }] },
-  { pattern: '/programs/:program/events/new',
-    trail: [{ label: 'Data' },
-            { label: 'Programs', to: '/programs' },
-            { label: 'New event' }] },
-  { pattern: '/tracker/:program/search',
-    trail: [{ label: 'Data' }, { label: 'Tracker' }, { label: 'Search' }] },
-  { pattern: '/tracker/:program/tei/:tei',
-    trail: [{ label: 'Data' }, { label: 'Tracker' }, { label: 'TEI' }] },
-  { pattern: '/tracker/:program/enroll',
-    trail: [{ label: 'Data' }, { label: 'Tracker' }, { label: 'Enrol' }] },
-  { pattern: '/tracker/:program/stage/:stage/new',
-    trail: [{ label: 'Data' }, { label: 'Tracker' }, { label: 'New event' }] },
   { pattern: '/scheduled',
     trail: [{ label: 'Data' }, { label: 'Scheduled' }] },
   { pattern: '/review',
@@ -70,8 +53,6 @@ const ROUTES: readonly Route[] = [
 
   { pattern: '/session', trail: [{ label: 'Administration' }, { label: 'Session' }] },
   { pattern: '/recent',  trail: [{ label: 'Administration' }, { label: 'Recent work' }] },
-
-  { pattern: '/metadata/*', trail: [{ label: 'DHIS2' }, { label: 'Metadata' }] },
 ];
 
 export function trailFor(pathname: string): readonly BreadcrumbTrail[] {

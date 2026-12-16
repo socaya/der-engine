@@ -9,19 +9,6 @@ describe('trailFor', () => {
     expect(trailFor('/')).toEqual([]);
   });
 
-  it('maps /capture/runs to Workflows › Capture runs', () => {
-    expect(trailFor('/capture/runs').map((c) => c.label))
-      .toEqual(['Workflows', 'Capture runs']);
-  });
-
-  it('maps the dynamic run-form path', () => {
-    const trail = trailFor('/capture/runs/abc-123/form');
-    expect(trail.map((c) => c.label))
-      .toEqual(['Workflows', 'Capture runs', 'Run']);
-    // The middle crumb is a back-link.
-    expect(trail[1]?.to).toBe('/capture/runs');
-  });
-
   it('maps /aggregate/entry', () => {
     expect(trailFor('/aggregate/entry').map((c) => c.label))
       .toEqual(['Data', 'Aggregate', 'Entry']);
@@ -38,10 +25,6 @@ describe('trailFor', () => {
     expect(trailFor('/totally/unknown/path')).toEqual([]);
   });
 
-  it('matches the metadata wildcard pattern', () => {
-    expect(trailFor('/metadata/foo/bar').map((c) => c.label))
-      .toEqual(['DHIS2', 'Metadata']);
-  });
 });
 
 describe('DerBreadcrumb', () => {
@@ -51,18 +34,18 @@ describe('DerBreadcrumb', () => {
   });
 
   it('renders the trail + marks the last crumb aria-current', () => {
-    renderWithProviders(<DerBreadcrumb />, { route: '/capture/runs' });
+    renderWithProviders(<DerBreadcrumb />, { route: '/aggregate/entry' });
     expect(screen.getByTestId('der-breadcrumb')).toBeInTheDocument();
     expect(screen.getByTestId('der-breadcrumb-home')).toHaveTextContent('Home');
     expect(screen.getByTestId('der-breadcrumb-current'))
-      .toHaveTextContent('Capture runs');
+      .toHaveTextContent('Entry');
   });
 
   it('renders middle crumb as a link when it declares a `to`', () => {
     renderWithProviders(<DerBreadcrumb />,
-      { route: '/capture/runs/abc-123/form' });
-    const el = screen.getByText('Capture runs');
+      { route: '/aggregate/entry' });
+    const el = screen.getByText('Aggregate');
     expect(el.tagName).toBe('A');
-    expect(el).toHaveAttribute('href', '/capture/runs');
+    expect(el).toHaveAttribute('href', '/aggregate/datasets');
   });
 });
