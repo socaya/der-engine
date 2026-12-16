@@ -1171,6 +1171,11 @@ export interface CaptureFormAssembly {
     ownerRole: string | null;
     ownerDeviceId: string | null;
     isMyStep: boolean;
+    /** V135 — non-null when the server-side reconciler has flagged the
+     *  owning step's device (e.g. DEVICE_REVOKED). The capture form
+     *  reads this to render a DHIS2-parity "Needs reassignment" banner
+     *  instead of the generic read-only notice. */
+    blockingReason?: string | null;
   };
   sections: CaptureFormSection[];
   upstreamContext: CaptureFormUpstreamContext[];

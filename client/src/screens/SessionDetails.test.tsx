@@ -36,7 +36,11 @@ describe('SessionDetails', () => {
     await waitFor(() => expect(screen.getByTestId('session-heading')).toBeInTheDocument());
     const device = screen.getByTestId('session-device');
     expect(device.textContent).toContain('11111111');
-    expect(device.textContent).toContain('APPROVED');
+    /* The device status now renders through <ApprovalBadge> which
+     * labels APPROVED as "Approved" (title-case). The banner's
+     * data-test marker is still visible for integration checks. */
+    expect(device.textContent).toContain('Approved');
+    expect(screen.getByTestId('approval-badge-approved')).toBeInTheDocument();
     expect(screen.queryByTestId('session-device-missing')).toBeNull();
   });
 

@@ -51,7 +51,17 @@ export function CaptureFormRenderer(
         <p data-test="capture-form-binding">
           {form.formType} · {form.bindingKind} · {form.bindingUid}
         </p>
-        {!form.ownership.isMyStep && (
+        {!form.ownership.isMyStep && form.ownership.blockingReason === 'DEVICE_REVOKED' ? (
+          <NoticeBox
+            warning
+            title="Needs reassignment"
+            dataTest="capture-form-needs-reassignment"
+          >
+            This step is assigned to a revoked device and won't advance
+            until an administrator picks a new owner. Inputs stay
+            read-only here until then.
+          </NoticeBox>
+        ) : !form.ownership.isMyStep ? (
           <NoticeBox
             warning
             title="Read-only — step not owned by this user/device"
@@ -61,7 +71,7 @@ export function CaptureFormRenderer(
             role={form.ownership.ownerRole ?? '—'}, device=
             {form.ownership.ownerDeviceId ?? '—'}.
           </NoticeBox>
-        )}
+        ) : null}
       </header>
 
       {form.upstreamContext.length > 0 && (

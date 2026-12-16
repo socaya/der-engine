@@ -1,6 +1,7 @@
 import { Card, Tag } from '@dhis2/ui';
 import { useAuth } from '../auth/AuthContext';
 import { getStoredDeviceId, getStoredDeviceStatus } from '../device/DeviceEnrollment';
+import { ApprovalBadge } from '../components/ApprovalBadge';
 
 /** DC-02 Session details. Phase 03c read-only projection of the current session. */
 export function SessionDetails(): JSX.Element {
@@ -38,9 +39,13 @@ export function SessionDetails(): JSX.Element {
               ? <>
                   <code>{deviceId.slice(0, 8)}</code>
                   {' '}
-                  <Tag className="der-device-tag" data-test="session-device-status">
-                    {deviceStatus ?? 'UNKNOWN'}
-                  </Tag>
+                  {deviceStatus
+                    ? <span data-test="session-device-status">
+                        <ApprovalBadge status={deviceStatus} />
+                      </span>
+                    : <Tag className="der-device-tag" data-test="session-device-status">
+                        UNKNOWN
+                      </Tag>}
                 </>
               : <span data-test="session-device-missing">
                   not enrolled yet (see Launcher)

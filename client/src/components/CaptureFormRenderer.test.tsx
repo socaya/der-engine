@@ -70,6 +70,32 @@ describe('CaptureFormRenderer', () => {
     expect(input).toBeDisabled();
   });
 
+  it('shows the needs-reassignment banner when blockingReason=DEVICE_REVOKED', () => {
+    render(
+      <CaptureFormRenderer
+        form={assembly({
+          ownership: {
+            ownerRole: 'OPERATOR',
+            ownerDeviceId: 'dev-revoked',
+            isMyStep: false,
+            blockingReason: 'DEVICE_REVOKED',
+          },
+        })}
+        values={{}}
+        onChange={() => undefined}
+      />,
+    );
+    const banner = screen.getByTestId('capture-form-needs-reassignment');
+    expect(banner).toBeInTheDocument();
+    expect(banner).toHaveTextContent(/Needs reassignment/i);
+    expect(banner).toHaveTextContent(/revoked device/i);
+    /* Only one banner shows — reassignment supersedes the generic
+     * not-owned notice. */
+    expect(screen.queryByTestId('capture-form-not-owned')).toBeNull();
+    const input = screen.getByTestId('capture-field-de1').querySelector('input')!;
+    expect(input).toBeDisabled();
+  });
+
   it('respects READONLY requirement even when the step is owned', () => {
     render(
       <CaptureFormRenderer
