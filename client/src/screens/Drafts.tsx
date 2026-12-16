@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, DataTable, DataTableBody, DataTableCell, DataTableColumnHeader, DataTableHead, DataTableRow } from '@dhis2/ui';
 import * as edgeApi from '../api/edgeApi';
 import type { DraftRow } from '../api/edgeApi';
 import { EmptyBlock, ErrorBlock, LoadingBlock, OfflineBanner } from '../components/ScreenStates';
+
+/** Resolves the deep-link app that owns a given draft kind. ForwardToApp
+ *  already preserves the ?draftId= query across the /apps/* redirect,
+ *  so these targets land in the app with the draft id in search. */
+function resumeHref(kind: string, draftId: string): string {
+  const q = `?draftId=${encodeURIComponent(draftId)}`;
+  if (kind === 'aggregate') return `/apps/data-entry${q}`;
+  return `/apps/capture${q}`;
+}
 
 export interface DraftsProps {
   readonly api?: Pick<typeof edgeApi, 'listDrafts' | 'deleteDraft'>;
@@ -67,14 +77,27 @@ export function Drafts({ api = edgeApi }: DraftsProps = {}): JSX.Element {
                 <DataTableCell>{d.kind}</DataTableCell>
                 <DataTableCell>{d.updatedAt}</DataTableCell>
                 <DataTableCell>
-                  <Button
-                    small
-                    destructive
-                    dataTest={`draft-delete-${d.draftId}`}
-                    onClick={() => { remove(d.draftId).catch(() => undefined); }}
-                  >
-                    Discard
-                  </Button>
+                  <span style={{ display: 'inline-flex', gap: 8 }}>
+                    <Link to={resumeHref(d.kind, d.draftId)}
+                          data-test={`draft-resume-${d.draftId}`}
+                          style={{
+                            display: 'inline-flex', alignItems: 'center',
+                            padding: '4px 10px', borderRadius: 4,
+                            background: 'var(--dhis2-primary, #2c6693)',
+                            color: '#fff', fontWeight: 600, fontSize: 13,
+                            textDecoration: 'none',
+                          }}>
+                      Resume
+                    </Link>
+                    <Button
+                      small
+                      destructive
+                      dataTest={`draft-delete-${d.draftId}`}
+                      onClick={() => { remove(d.draftId).catch(() => undefined); }}
+                    >
+                      Discard
+                    </Button>
+                  </span>
                 </DataTableCell>
               </DataTableRow>
             ))}

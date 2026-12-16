@@ -28,7 +28,13 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
 
   const [queued, setQueued] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<number | null>(null);
-  const [attention, setAttention] = useState<number | null>(null);
+  /* Journal-attention is now split into two chips:
+   *  - conflicts  = CONFLICT_REVIEW only (operator must resolve).
+   *  - retrying   = PENDING + RETRYABLE + UNKNOWN_OUTCOME (self-healing).
+   * A single "attention" number rolled all four together and the
+   * operator couldn't tell "do I need to act" from "give it time." */
+  const [conflicts, setConflicts] = useState<number | null>(null);
+  const [retrying, setRetrying] = useState<number | null>(null);
 
   // Offline-queue count from IndexedDB.
   useEffect(() => {
@@ -48,18 +54,21 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
     return () => { cancelled = true; };
   }, [api]);
 
-  // Attention count — PENDING + RETRYABLE + CONFLICT_REVIEW backlog
-  // from the journal worker. Rolled into one chip for the operator.
+  // Attention counts — operator-split per the comment on setConflicts.
   useEffect(() => {
     let cancelled = false;
     api.journalWorkerHealth()
       .then((h) => {
         if (cancelled) return;
-        const total = ['PENDING', 'RETRYABLE', 'CONFLICT_REVIEW', 'UNKNOWN_OUTCOME']
-          .reduce((n, k) => n + (h.backlog[k] ?? 0), 0);
-        setAttention(total);
+        setConflicts(h.backlog.CONFLICT_REVIEW ?? 0);
+        setRetrying(['PENDING', 'RETRYABLE', 'UNKNOWN_OUTCOME']
+          .reduce((n, k) => n + (h.backlog[k] ?? 0), 0));
       })
-      .catch(() => { if (!cancelled) setAttention(0); });
+      .catch(() => {
+        if (cancelled) return;
+        setConflicts(0);
+        setRetrying(0);
+      });
     return () => { cancelled = true; };
   }, [api]);
 
@@ -122,14 +131,27 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
           </Link>
         </section>
 
-        <section className="der-card" data-test="der-home-attention">
-          <div className="der-card__title">Journal attention</div>
-          <div className="der-card__value">{attention ?? '—'}</div>
+        <section className="der-card" data-test="der-home-conflicts">
+          <div className="der-card__title">Conflicts (needs me)</div>
+          <div className="der-card__value">{conflicts ?? '—'}</div>
           <div className="der-card__meta">
-            Pending + retryable + conflict-review rows on this edge.
+            Central import conflicts awaiting operator review.
           </div>
           <Link to="/sync/status" className="der-card__link"
-                data-test="der-home-attention-link">
+                data-test="der-home-conflicts-link">
+            Open sync status →
+          </Link>
+        </section>
+
+        <section className="der-card" data-test="der-home-retrying">
+          <div className="der-card__title">Retrying</div>
+          <div className="der-card__value">{retrying ?? '—'}</div>
+          <div className="der-card__meta">
+            Pending + retryable journal rows — the worker drains these
+            automatically.
+          </div>
+          <Link to="/sync/status" className="der-card__link"
+                data-test="der-home-retrying-link">
             Open sync status →
           </Link>
         </section>

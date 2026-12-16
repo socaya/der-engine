@@ -39,11 +39,25 @@ describe('DerHome', () => {
       expect(screen.getByTestId('der-home-drafts')).toHaveTextContent('2'));
   });
 
-  it('renders attention count as the PENDING+RETRYABLE+CONFLICT+UNKNOWN sum', async () => {
-    // The journalWorkerHealth stub returns PENDING:3 + RETRYABLE:1 → 4.
+  it('splits attention: CONFLICT_REVIEW stays in the conflicts card, PENDING+RETRYABLE+UNKNOWN go to retrying', async () => {
+    /* The default stub returns PENDING:3 + RETRYABLE:1 + CONFLICT_REVIEW:0,
+     * so conflicts should be 0 and retrying should be 4. */
     renderWithProviders(<DerHome api={stubApi()} />);
     await waitFor(() =>
-      expect(screen.getByTestId('der-home-attention')).toHaveTextContent('4'));
+      expect(screen.getByTestId('der-home-conflicts')).toHaveTextContent('0'));
+    expect(screen.getByTestId('der-home-retrying')).toHaveTextContent('4');
+  });
+
+  it('conflicts card picks up CONFLICT_REVIEW only, not retrying', async () => {
+    renderWithProviders(<DerHome api={stubApi({
+      journalWorkerHealth: vi.fn().mockResolvedValue({
+        enabled: true, lastTick: 'x', lastBatchSize: 0,
+        backlog: { PENDING: 0, RETRYABLE: 0, CONFLICT_REVIEW: 7, UNKNOWN_OUTCOME: 0 },
+      }),
+    })} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('der-home-conflicts')).toHaveTextContent('7'));
+    expect(screen.getByTestId('der-home-retrying')).toHaveTextContent('0');
   });
 
   it('shows 0 on listDrafts failure', async () => {
@@ -59,7 +73,8 @@ describe('DerHome', () => {
       journalWorkerHealth: vi.fn().mockRejectedValue(new Error('boom')),
     })} />);
     await waitFor(() =>
-      expect(screen.getByTestId('der-home-attention')).toHaveTextContent('0'));
+      expect(screen.getByTestId('der-home-conflicts')).toHaveTextContent('0'));
+    expect(screen.getByTestId('der-home-retrying')).toHaveTextContent('0');
   });
 
   it('exposes links to drafts / sync-status / review', async () => {
@@ -67,7 +82,9 @@ describe('DerHome', () => {
     await waitFor(() =>
       expect(screen.getByTestId('der-home-drafts-link'))
         .toHaveAttribute('href', '/drafts'));
-    expect(screen.getByTestId('der-home-attention-link'))
+    expect(screen.getByTestId('der-home-conflicts-link'))
+      .toHaveAttribute('href', '/sync/status');
+    expect(screen.getByTestId('der-home-retrying-link'))
       .toHaveAttribute('href', '/sync/status');
     expect(screen.getByTestId('der-home-queued-link'))
       .toHaveAttribute('href', '/review');
