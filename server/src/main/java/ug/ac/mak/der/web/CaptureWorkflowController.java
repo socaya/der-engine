@@ -863,6 +863,13 @@ public class CaptureWorkflowController {
                     Instant.now(), Instant.now(), principal.userId(), steps, deps,
                     body.requiresApproval(), body.defaultDeviceId());
             return ResponseEntity.ok(toJson(svc.save(incoming, principal.userId())));
+        } catch (ug.ac.mak.der.workflow.InvalidDeviceAssignmentException ex) {
+            final Map<String, Object> err = new LinkedHashMap<>();
+            err.put("code", "INVALID_DEVICE_ASSIGNMENT");
+            err.put("message", ex.getMessage());
+            err.put("offendingDeviceIds", ex.offendingDeviceIds().stream()
+                    .map(UUID::toString).toList());
+            return ResponseEntity.unprocessableEntity().body(err);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of(
                     "code", "WORKFLOW_INVALID", "message", ex.getMessage()));

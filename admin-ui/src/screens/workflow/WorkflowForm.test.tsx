@@ -173,6 +173,39 @@ describe('WorkflowForm — new mode', () => {
     await waitFor(() => expect(screen.getByTestId('wf-form-save-error'))
       .toBeInTheDocument());
   });
+
+  it('server 422 INVALID_DEVICE_ASSIGNMENT surfaces its message on the save-error toast', async () => {
+    vi.spyOn(md, 'listDataSets').mockResolvedValue([
+      { id: 'ds-1', displayName: 'Weekly report' },
+    ]);
+    vi.spyOn(md, 'listDataSetSections').mockResolvedValue([
+      { id: 'sec-1', displayName: 'Births', sectionKind: 'DATASET_SECTION' },
+    ]);
+    vi.spyOn(md, 'listFieldCandidates').mockResolvedValue([]);
+    const api = {
+      listDevices: vi.fn().mockResolvedValue({ devices: [] }),
+      getWorkflow: vi.fn(),
+      saveWorkflow: vi.fn().mockRejectedValue(new edgeApi.EdgeApiError(
+        422, 'INVALID_DEVICE_ASSIGNMENT',
+        'Only approved devices can own workflow steps.')),
+    };
+    renderAtNew(api);
+    await screen.findByTestId('wf-form-root');
+    await userEvent.type(screen.getByTestId('wf-form-name'), 'X');
+    await userEvent.selectOptions(screen.getByTestId('wf-form-type'), 'AGGREGATE');
+    await userEvent.click(screen.getByTestId('wf-form-metadata-search'));
+    await waitFor(() => expect(
+      screen.getByTestId('wf-form-metadata-list')).toBeInTheDocument());
+    await userEvent.click(within(
+      screen.getByTestId('wf-form-metadata-list')).getByText('Weekly report'));
+    await waitFor(() => expect(screen.getByTestId('wf-form-steps'))
+      .toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('wf-form-save'))
+      .not.toBeDisabled());
+    await userEvent.click(screen.getByTestId('wf-form-save'));
+    const err = await screen.findByTestId('wf-form-save-error');
+    expect(err).toHaveTextContent('Only approved devices can own workflow steps.');
+  });
 });
 
 describe('WorkflowForm — edit mode', () => {

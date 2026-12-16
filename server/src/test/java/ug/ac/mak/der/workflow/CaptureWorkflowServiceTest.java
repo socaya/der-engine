@@ -258,6 +258,105 @@ class CaptureWorkflowServiceTest {
     }
 
     @Test
+    void saveRejectsNonApprovedOwnerDeviceWhenDeviceRepoWired() {
+        final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
+        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final UUID pendingId = UUID.randomUUID();
+        when(deviceRepo.findById(pendingId)).thenReturn(Optional.of(
+                new ug.ac.mak.der.device.EdgeDevice(pendingId, null, "h", NOW, null, null, null,
+                        "ua", null,
+                        ug.ac.mak.der.device.EdgeDevice.Status.PENDING,
+                        "Kiosk P",
+                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE)));
+        final UUID wfId = UUID.randomUUID();
+        final CaptureWorkflow incoming = new CaptureWorkflow(wfId, "wf",
+                CaptureWorkflow.BindingKind.DATA_SET, "ds1", true, 1, NOW, NOW, null,
+                List.of(new CaptureWorkflowStep(UUID.randomUUID(), wfId, 0, "s0",
+                        CaptureWorkflowStep.OwnerRole.OPERATOR, pendingId,
+                        CaptureWorkflowStep.StepKind.CAPTURE, List.of(),
+                        CaptureWorkflowStep.SectionKind.AD_HOC, null)),
+                List.of(),
+                false, null);
+        final CaptureWorkflowService svc = new CaptureWorkflowService(repo, null, deviceRepo);
+        assertThatThrownBy(() -> svc.save(incoming, UUID.randomUUID()))
+                .isInstanceOf(InvalidDeviceAssignmentException.class)
+                .satisfies(ex -> assertThat(
+                        ((InvalidDeviceAssignmentException) ex).offendingDeviceIds())
+                        .containsExactly(pendingId));
+        verify(repo, org.mockito.Mockito.never()).upsert(any());
+    }
+
+    @Test
+    void saveAcceptsApprovedOwnerDeviceAndDefaultDevice() {
+        final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
+        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final UUID approvedId = UUID.randomUUID();
+        when(deviceRepo.findById(approvedId)).thenReturn(Optional.of(
+                new ug.ac.mak.der.device.EdgeDevice(approvedId, null, "h", NOW, null, NOW, NOW,
+                        "ua", null,
+                        ug.ac.mak.der.device.EdgeDevice.Status.APPROVED,
+                        "Kiosk A",
+                        ug.ac.mak.der.device.EdgeDevice.FormFactor.TABLET)));
+        when(repo.findById(any())).thenReturn(Optional.empty());
+        when(repo.upsert(any())).thenAnswer(inv -> inv.getArgument(0));
+        final UUID wfId = UUID.randomUUID();
+        final CaptureWorkflow incoming = new CaptureWorkflow(wfId, "wf",
+                CaptureWorkflow.BindingKind.DATA_SET, "ds1", true, 1, NOW, NOW, null,
+                List.of(new CaptureWorkflowStep(UUID.randomUUID(), wfId, 0, "s0",
+                        CaptureWorkflowStep.OwnerRole.OPERATOR, approvedId,
+                        CaptureWorkflowStep.StepKind.CAPTURE, List.of(),
+                        CaptureWorkflowStep.SectionKind.AD_HOC, null)),
+                List.of(),
+                false, approvedId);
+        new CaptureWorkflowService(repo, null, deviceRepo).save(incoming, UUID.randomUUID());
+        verify(repo).upsert(any());
+    }
+
+    @Test
+    void saveRejectsNonApprovedPerFieldOwnerDevice() {
+        final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
+        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final UUID revokedId = UUID.randomUUID();
+        when(deviceRepo.findById(revokedId)).thenReturn(Optional.of(
+                new ug.ac.mak.der.device.EdgeDevice(revokedId, null, "h", NOW, null, null, null,
+                        "ua", null,
+                        ug.ac.mak.der.device.EdgeDevice.Status.REVOKED,
+                        "Kiosk R",
+                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE)));
+        final UUID wfId = UUID.randomUUID();
+        final UUID stepId = UUID.randomUUID();
+        final CaptureWorkflow incoming = new CaptureWorkflow(wfId, "wf",
+                CaptureWorkflow.BindingKind.DATA_SET, "ds1", true, 1, NOW, NOW, null,
+                List.of(new CaptureWorkflowStep(stepId, wfId, 0, "s0",
+                        CaptureWorkflowStep.OwnerRole.OPERATOR, null,
+                        CaptureWorkflowStep.StepKind.CAPTURE,
+                        List.of(new CaptureWorkflowField(stepId, "de-1",
+                                CaptureWorkflowField.Requirement.REQUIRED,
+                                null, revokedId)),
+                        CaptureWorkflowStep.SectionKind.AD_HOC, null)),
+                List.of(),
+                false, null);
+        assertThatThrownBy(() -> new CaptureWorkflowService(repo, null, deviceRepo)
+                .save(incoming, UUID.randomUUID()))
+                .isInstanceOf(InvalidDeviceAssignmentException.class);
+    }
+
+    @Test
+    void saveSkipsDeviceInvariantWhenRepoNotWired() {
+        /* Legacy ctor keeps working so service tests that don't care about
+         * device state don't have to grow a mock. */
+        final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
+        when(repo.findById(any())).thenReturn(Optional.empty());
+        when(repo.upsert(any())).thenAnswer(inv -> inv.getArgument(0));
+        final CaptureWorkflow w = sample(UUID.randomUUID(), 1, 1);
+        new CaptureWorkflowService(repo).save(w, UUID.randomUUID());
+        verify(repo).upsert(any());
+    }
+
+    @Test
     void shapeChangedDetectsOwnerRoleAndFieldCount() {
         final UUID id = UUID.randomUUID();
         final CaptureWorkflow a = sample(id, 1, 1);

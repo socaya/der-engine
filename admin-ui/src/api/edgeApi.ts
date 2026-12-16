@@ -18,7 +18,12 @@ export interface SignInResponse {
 
 export class EdgeApiError extends Error {
   public readonly status: number;
-  public readonly code: 'INVALID_CREDENTIALS' | 'RATE_LIMITED' | 'EDGE_UNREACHABLE' | 'UNKNOWN';
+  /** Open union: well-known transport codes above, plus any server-supplied
+   *  business-invariant code surfaced via 422 (e.g. INVALID_DEVICE_ASSIGNMENT). */
+  public readonly code:
+    | 'INVALID_CREDENTIALS' | 'RATE_LIMITED' | 'EDGE_UNREACHABLE'
+    | 'UNKNOWN' | 'UNPROCESSABLE'
+    | (string & {});
 
   constructor(status: number, code: EdgeApiError['code'], message: string) {
     super(message);
@@ -102,6 +107,29 @@ async function request<T>(
   }
   if (response.status === 0 || response.status >= 500) {
     throw new EdgeApiError(response.status, 'EDGE_UNREACHABLE', `edge responded ${response.status}`);
+  }
+  if (response.status === 422) {
+    /* Workflow-UI step 4: 422 is used for business-invariant rejections
+     * (e.g. INVALID_DEVICE_ASSIGNMENT) that the operator needs to see as
+     * a specific toast, not a generic "unexpected status". Preserve the
+     * server's {code, message} payload when present. */
+    try {
+      const text = await response.text();
+      const parsed = text ? JSON.parse(text) : null;
+      if (parsed && typeof parsed === 'object'
+          && typeof (parsed as { message?: unknown }).message === 'string') {
+        const code = typeof (parsed as { code?: unknown }).code === 'string'
+          ? (parsed as { code: string }).code
+          : 'UNPROCESSABLE';
+        throw new EdgeApiError(422, code,
+          (parsed as { message: string }).message);
+      }
+    } catch (err) {
+      if (err instanceof EdgeApiError) {
+        throw err;
+      }
+      /* fall through to UNKNOWN on parse errors */
+    }
   }
   throw new EdgeApiError(response.status, 'UNKNOWN', `unexpected status ${response.status}`);
 }

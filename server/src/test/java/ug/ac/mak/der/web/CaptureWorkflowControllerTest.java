@@ -168,6 +168,26 @@ class CaptureWorkflowControllerTest {
     }
 
     @Test
+    void createNonApprovedOwnerDeviceReturns422WithOffendingIds() throws Exception {
+        final UUID offending = UUID.randomUUID();
+        when(svc.save(any(CaptureWorkflow.class), any(UUID.class)))
+                .thenThrow(new ug.ac.mak.der.workflow.InvalidDeviceAssignmentException(
+                        "Only approved devices can own workflow steps.",
+                        List.of(offending)));
+        mockMvc.perform(post("/edge-api/v1/workflows").with(as(EdgeRole.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"wf\",\"boundMetadataKind\":\"DATA_SET\","
+                                + "\"boundMetadataId\":\"ds1\",\"enabled\":true,"
+                                + "\"steps\":[{\"ordinal\":0,\"displayName\":\"s\","
+                                + "\"ownerRole\":\"OPERATOR\",\"stepKind\":\"CAPTURE\","
+                                + "\"ownerDeviceId\":\"" + offending + "\","
+                                + "\"fields\":[]}]}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_DEVICE_ASSIGNMENT"))
+                .andExpect(jsonPath("$.offendingDeviceIds[0]").value(offending.toString()));
+    }
+
+    @Test
     void createBadEnum() throws Exception {
         mockMvc.perform(post("/edge-api/v1/workflows").with(as(EdgeRole.ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)

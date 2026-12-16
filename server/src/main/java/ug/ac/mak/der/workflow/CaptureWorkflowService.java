@@ -1,14 +1,20 @@
 package ug.ac.mak.der.workflow;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Service;
+
+import ug.ac.mak.der.device.EdgeDevice;
+import ug.ac.mak.der.device.EdgeDeviceRepository;
 
 /**
  * ADR-0018 slice A: catalogue + CRUD + first-step hand-off semantics.
@@ -23,12 +29,25 @@ public class CaptureWorkflowService {
 
     private final CaptureWorkflowRepository repo;
     private final CaptureWorkflowContributionRepository contributions;
+    /** Nullable: when wired by Spring, {@link #save} enforces the
+     *  "owner devices must be APPROVED" invariant (workflow-ui step 4).
+     *  When null (older test constructors), save proceeds without the
+     *  check. */
+    private final EdgeDeviceRepository devices;
 
     @Autowired
     public CaptureWorkflowService(final CaptureWorkflowRepository repo,
-                                    final CaptureWorkflowContributionRepository contributions) {
+                                    final CaptureWorkflowContributionRepository contributions,
+                                    final EdgeDeviceRepository devices) {
         this.repo = Objects.requireNonNull(repo, "repo");
         this.contributions = contributions;
+        this.devices = devices;
+    }
+
+    /** Pre-step-4 two-arg ctor — the device-approval invariant is skipped. */
+    public CaptureWorkflowService(final CaptureWorkflowRepository repo,
+                                    final CaptureWorkflowContributionRepository contributions) {
+        this(repo, contributions, null);
     }
 
     /** Legacy single-arg ctor kept for tests that predate 2.3.11 and
@@ -36,7 +55,7 @@ public class CaptureWorkflowService {
      *  contributionsForRun} already null-guards the field, so a null
      *  value here is safe for every method except that one lookup. */
     public CaptureWorkflowService(final CaptureWorkflowRepository repo) {
-        this(repo, null);
+        this(repo, null, null);
     }
 
     public List<CaptureWorkflow> list() {
@@ -65,6 +84,7 @@ public class CaptureWorkflowService {
      */
     public CaptureWorkflow save(final CaptureWorkflow incoming, final UUID actor) {
         Objects.requireNonNull(incoming, "incoming");
+        validateDeviceAssignments(incoming);
         final Optional<CaptureWorkflow> existing = repo.findById(incoming.workflowId());
         final int version;
         final Instant createdAt;
@@ -166,6 +186,46 @@ public class CaptureWorkflowService {
             repo.updateRunState(runId, CaptureWorkflowRun.State.AWAITING, now);
         }
         return false;
+    }
+
+    /** Walks every ownerDeviceId reference in the incoming workflow
+     *  ({@code defaultDeviceId}, each step's {@code ownerDeviceId}, and
+     *  each per-field {@code ownerDeviceId}) and rejects the save if any
+     *  of them points at a device that isn't APPROVED. A null repository
+     *  (legacy test constructors) skips the check. */
+    private void validateDeviceAssignments(final CaptureWorkflow incoming) {
+        if (devices == null) {
+            return;
+        }
+        final Set<UUID> referenced = new LinkedHashSet<>();
+        if (incoming.defaultDeviceId() != null) {
+            referenced.add(incoming.defaultDeviceId());
+        }
+        for (final CaptureWorkflowStep s : incoming.steps()) {
+            if (s.ownerDeviceId() != null) {
+                referenced.add(s.ownerDeviceId());
+            }
+            for (final CaptureWorkflowField f : s.fields()) {
+                if (f.ownerDeviceId() != null) {
+                    referenced.add(f.ownerDeviceId());
+                }
+            }
+        }
+        if (referenced.isEmpty()) {
+            return;
+        }
+        final List<UUID> offending = new ArrayList<>();
+        for (final UUID id : referenced) {
+            final Optional<EdgeDevice> d = devices.findById(id);
+            if (d.isEmpty() || d.get().status() != EdgeDevice.Status.APPROVED) {
+                offending.add(id);
+            }
+        }
+        if (!offending.isEmpty()) {
+            throw new InvalidDeviceAssignmentException(
+                    "Only approved devices can own workflow steps.",
+                    offending);
+        }
     }
 
     static boolean shapeChanged(final CaptureWorkflow a, final CaptureWorkflow b) {
