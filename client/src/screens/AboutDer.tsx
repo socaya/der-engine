@@ -179,6 +179,9 @@ const PAGE: React.CSSProperties = {
 };
 
 const HEADER: React.CSSProperties = {
+  width: '100%',
+  maxWidth: 760,
+  margin: '0 auto',
   padding: '12px 24px 10px',
   borderBottom: '1px solid var(--der-border-subtle)',
 };
@@ -202,7 +205,9 @@ const TITLE: React.CSSProperties = {
 };
 
 const PROSE: React.CSSProperties = {
+  width: '100%',
   maxWidth: 760,
+  margin: '0 auto',
   padding: '4px 24px 0',
   color: 'var(--der-ink-800)',
   fontSize: 14.5,
@@ -235,8 +240,10 @@ const SECTION_TITLE: React.CSSProperties = {
 };
 
 const BUILD_STRIP: React.CSSProperties = {
-  margin: '0 24px',
-  padding: '12px 16px',
+  width: '100%',
+  maxWidth: 760,
+  margin: '0 auto',
+  padding: '12px 24px',
   borderTop: '1px solid var(--der-border-subtle)',
   color: 'var(--der-ink-800)',
 };
