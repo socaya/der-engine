@@ -3022,6 +3022,19 @@ export function listDevices(): Promise<{ devices: EdgeDeviceRow[] }> {
   return request<{ devices: EdgeDeviceRow[] }>('GET', '/edge-api/v1/devices');
 }
 
+/** Workflow-UI Step 1 (client-side stub): the set of devices allowed to
+ *  own a step in a given workflow — today, approved devices only.
+ *  Step 3 will replace the call site with
+ *  GET /edge-api/v1/workflows/{id}/eligible-devices which additionally
+ *  filters by the workflow's org-unit scope on the server. The
+ *  workflowId parameter is already accepted so consumers don't have to
+ *  change when the server endpoint lands. */
+export function getEligibleDevices(_workflowId: string): Promise<{ devices: EdgeDeviceRow[] }> {
+  return listDevices().then(({ devices }) => ({
+    devices: devices.filter(d => d.status === 'APPROVED'),
+  }));
+}
+
 /** DER-APPS-DHIS2-001 FR-DIAG-001 — admin diagnostic listing of every
  *  installed app with Phase 2a provenance (hostKind, source, trustLevel,
  *  installedAt, lastOpenedAt). Enabled vs disabled both surfaced.
