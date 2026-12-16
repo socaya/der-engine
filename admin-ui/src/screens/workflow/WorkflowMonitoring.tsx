@@ -37,19 +37,28 @@ function PrefetchReadinessTable({ devices }: {
 
   useEffect(() => {
     let cancelled = false;
+    /* Chunked parallel fetch — the old serial for-loop made the whole
+     *  Monitoring panel hitch on fleets > 20 devices while waiting for
+     *  listPrefetchPending to resolve in order. Chunks of 8 keep the
+     *  concurrency bounded (dev laptops throttle > 16 open sockets per
+     *  origin) while cutting wall time by Nx for a 20+ device fleet. */
+    const CHUNK = 8;
     async function load(): Promise<void> {
       const next = new Map<string, number>();
       const oldest = new Map<string, string>();
-      for (const d of devices) {
-        try {
-          const r = await edgeApi.listPrefetchPending(d.deviceId);
-          if (cancelled) return;
-          next.set(d.deviceId, r.rows.length);
-          if (r.rows.length > 0) {
-            oldest.set(d.deviceId,
-              r.rows[0].notifiedAt);
-          }
-        } catch { /* ignore per-device */ }
+      for (let i = 0; i < devices.length; i += CHUNK) {
+        if (cancelled) return;
+        const slice = devices.slice(i, i + CHUNK);
+        const results = await Promise.allSettled(
+          slice.map((d) => edgeApi.listPrefetchPending(d.deviceId)
+            .then((r) => ({ deviceId: d.deviceId, rows: r.rows }))));
+        if (cancelled) return;
+        for (const res of results) {
+          if (res.status !== 'fulfilled') continue;
+          const { deviceId, rows } = res.value;
+          next.set(deviceId, rows.length);
+          if (rows.length > 0) oldest.set(deviceId, rows[0].notifiedAt);
+        }
       }
       if (!cancelled) {
         setPendingByDevice(next);
