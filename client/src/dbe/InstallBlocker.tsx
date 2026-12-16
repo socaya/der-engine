@@ -181,10 +181,37 @@ export function InstallBlocker(): JSX.Element | null {
     setAcknowledged(true);
   };
 
+  useEffect(() => {
+    /* Escape dismisses the blocker — many operators hit this modal
+     * on first load and need to get past it without hunting for the
+     * "Continue without installing" link buried below the diagnose
+     * panel. The ack is still persisted so the next load respects it. */
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') { e.preventDefault(); handleAcknowledge(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); };
+  }, []);
+
   return (
     <div className="der-install-scrim" role="dialog"
       aria-modal="true" aria-labelledby="der-install-title">
-      <div className="der-install-modal">
+      <div className="der-install-modal" style={{ position: 'relative' }}>
+        <button type="button"
+                aria-label="Dismiss — continue without installing"
+                data-test="der-install-close"
+                onClick={handleAcknowledge}
+                style={{
+                  position: 'absolute', top: 12, right: 12,
+                  width: 32, height: 32,
+                  display: 'inline-flex', alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'transparent', border: 0,
+                  color: 'var(--der-ink-500)',
+                  fontSize: 18, cursor: 'pointer', lineHeight: 1,
+                }}>
+          ✕
+        </button>
         <div className="der-install-hero">
           <InstallIcon />
           <h1 id="der-install-title" className="der-install-title">
