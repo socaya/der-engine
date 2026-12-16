@@ -14,7 +14,7 @@ const h: HealthResponse = {
 afterEach(() => vi.restoreAllMocks());
 
 describe('AboutDer', () => {
-  it('renders the health probe fields', async () => {
+  it('renders the health probe fields in the "This edge" strip', async () => {
     renderWithProviders(<AboutDer api={{ health: vi.fn().mockResolvedValue(h) }} />);
     await waitFor(() => expect(screen.getByTestId('about-der-version'))
       .toHaveTextContent('2.3.125'));
@@ -33,18 +33,21 @@ describe('AboutDer', () => {
       .toBeInTheDocument());
   });
 
-  it('renders the four "what DER achieves" pillars and the Help cross-link', async () => {
+  it('renders the four prose sections and the Help cross-link', async () => {
     renderWithProviders(<AboutDer api={{ health: vi.fn().mockResolvedValue(h) }} />);
-    await waitFor(() => expect(screen.getByTestId('about-der-pillar-offline'))
+    await waitFor(() => expect(screen.getByTestId('about-der-heading'))
       .toBeInTheDocument());
-    expect(screen.getByTestId('about-der-pillar-offline'))
-      .toHaveTextContent(/offline-first capture/i);
-    expect(screen.getByTestId('about-der-pillar-controlled-sync'))
-      .toHaveTextContent(/controlled synchronisation/i);
-    expect(screen.getByTestId('about-der-pillar-workflow'))
-      .toHaveTextContent(/device-aware workflow/i);
-    expect(screen.getByTestId('about-der-pillar-mesh'))
-      .toHaveTextContent(/peer-to-peer mesh/i);
+    /* Prose sections are plain <h2>s — exercise them by heading text
+     * so the test is tied to the user-visible content, not a styling
+     * data-test marker. */
+    expect(screen.getByRole('heading', { level: 2, name: /What it does/i }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Why it exists/i }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /What it is not/i }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Project/i }))
+      .toBeInTheDocument();
     expect(screen.getByTestId('about-der-help-link'))
       .toHaveAttribute('href', '/help');
   });
