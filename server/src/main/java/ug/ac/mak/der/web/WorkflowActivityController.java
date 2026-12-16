@@ -227,7 +227,7 @@ public class WorkflowActivityController {
 
         final List<Map<String, Object>> runRows = jdbc.query(
                 "SELECT run_id, workflow_id, workflow_version, business_key, "
-              + "       state, created_at, updated_at, created_by "
+              + "       state, created_at, updated_at, created_by, blocking_reason "
               + "  FROM der.capture_workflow_run WHERE run_id = ?",
                 (rs, i) -> {
                     final UUID workflowId = (UUID) rs.getObject("workflow_id");
@@ -242,6 +242,7 @@ public class WorkflowActivityController {
                     m.put("updatedAt", rs.getTimestamp("updated_at").toInstant().toString());
                     final UUID createdBy = (UUID) rs.getObject("created_by");
                     m.put("createdBy", createdBy == null ? null : createdBy.toString());
+                    m.put("blockingReason", rs.getString("blocking_reason"));
                     return m;
                 }, runId);
         if (runRows.isEmpty()) {

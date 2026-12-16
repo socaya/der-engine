@@ -205,6 +205,36 @@ public class CaptureWorkflowController {
         return rows == 0 ? ResponseEntity.notFound().build() : ResponseEntity.noContent().build();
     }
 
+    /** Workflow-UI step 7: reassign the current step of a run to a new
+     *  owner device. 422 when the device isn't APPROVED (reuses the
+     *  INVALID_DEVICE_ASSIGNMENT contract), 404 when the run/step is
+     *  missing, 200 with the refreshed run JSON on success. */
+    @PostMapping(path = "/runs/{runId}/reassign", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> reassignRunOwner(
+            @PathVariable("runId") final UUID runId,
+            @RequestBody final ReassignRequest body) {
+        if (body == null || body.ownerDeviceId() == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "code", "WORKFLOW_INVALID",
+                    "message", "ownerDeviceId is required"));
+        }
+        try {
+            final CaptureWorkflowRun updated = svc.reassignRunOwner(runId, body.ownerDeviceId());
+            return ResponseEntity.ok(runToJson(updated));
+        } catch (ug.ac.mak.der.workflow.InvalidDeviceAssignmentException ex) {
+            final Map<String, Object> err = new LinkedHashMap<>();
+            err.put("code", "INVALID_DEVICE_ASSIGNMENT");
+            err.put("message", ex.getMessage());
+            err.put("offendingDeviceIds", ex.offendingDeviceIds().stream()
+                    .map(UUID::toString).toList());
+            return ResponseEntity.unprocessableEntity().body(err);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    public record ReassignRequest(@JsonProperty("ownerDeviceId") UUID ownerDeviceId) { }
+
     @GetMapping("/{id}/runs")
     public ResponseEntity<Map<String, Object>> runs(@PathVariable("id") final UUID id) {
         return ResponseEntity.ok(Map.of("runs",

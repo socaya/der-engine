@@ -357,6 +357,62 @@ class CaptureWorkflowServiceTest {
     }
 
     @Test
+    void reassignRunOwnerSwapsStepOwnerAndClearsBlocking() {
+        final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
+        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final UUID approvedId = UUID.randomUUID();
+        when(deviceRepo.findById(approvedId)).thenReturn(Optional.of(
+                new ug.ac.mak.der.device.EdgeDevice(approvedId, null, "h", NOW, null, NOW, NOW,
+                        "ua", null,
+                        ug.ac.mak.der.device.EdgeDevice.Status.APPROVED,
+                        "Backup kiosk",
+                        ug.ac.mak.der.device.EdgeDevice.FormFactor.TABLET)));
+        final UUID runId = UUID.randomUUID();
+        final UUID stepId = UUID.randomUUID();
+        final CaptureWorkflowRun run = new CaptureWorkflowRun(runId, UUID.randomUUID(),
+                1, "bk", stepId, CaptureWorkflowRun.State.AWAITING,
+                NOW, NOW, null, null, null, "DEVICE_REVOKED");
+        when(repo.findRun(runId)).thenReturn(Optional.of(run));
+        new CaptureWorkflowService(repo, null, deviceRepo)
+                .reassignRunOwner(runId, approvedId);
+        verify(repo).updateStepOwnerDevice(eq(stepId), eq(approvedId));
+        verify(repo).clearRunBlockingReason(eq(runId), any());
+    }
+
+    @Test
+    void reassignRunOwnerRejectsNonApprovedDevice() {
+        final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
+        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final UUID pendingId = UUID.randomUUID();
+        when(deviceRepo.findById(pendingId)).thenReturn(Optional.of(
+                new ug.ac.mak.der.device.EdgeDevice(pendingId, null, "h", NOW, null, null, null,
+                        "ua", null,
+                        ug.ac.mak.der.device.EdgeDevice.Status.PENDING,
+                        "Kiosk P",
+                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE)));
+        final UUID runId = UUID.randomUUID();
+        final CaptureWorkflowRun run = new CaptureWorkflowRun(runId, UUID.randomUUID(),
+                1, "bk", UUID.randomUUID(), CaptureWorkflowRun.State.AWAITING,
+                NOW, NOW, null);
+        when(repo.findRun(runId)).thenReturn(Optional.of(run));
+        assertThatThrownBy(() -> new CaptureWorkflowService(repo, null, deviceRepo)
+                .reassignRunOwner(runId, pendingId))
+                .isInstanceOf(InvalidDeviceAssignmentException.class);
+        verify(repo, org.mockito.Mockito.never()).updateStepOwnerDevice(any(), any());
+    }
+
+    @Test
+    void reassignRunOwnerThrowsWhenRunMissing() {
+        final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
+        when(repo.findRun(any())).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> new CaptureWorkflowService(repo)
+                .reassignRunOwner(UUID.randomUUID(), UUID.randomUUID()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void shapeChangedDetectsOwnerRoleAndFieldCount() {
         final UUID id = UUID.randomUUID();
         final CaptureWorkflow a = sample(id, 1, 1);

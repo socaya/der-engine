@@ -113,6 +113,33 @@ public class CaptureWorkflowService {
         return repo.delete(workflowId);
     }
 
+    /** Workflow-UI step 7: swap the owner device on the run's current
+     *  step, validate the new device is APPROVED, and clear any
+     *  blocking_reason the reconciler put on the run. Throws
+     *  {@link InvalidDeviceAssignmentException} if the new device is
+     *  non-APPROVED, or {@link IllegalArgumentException} if the run or
+     *  its current step can't be resolved. */
+    public CaptureWorkflowRun reassignRunOwner(final UUID runId, final UUID newOwnerDeviceId) {
+        Objects.requireNonNull(runId, "runId");
+        Objects.requireNonNull(newOwnerDeviceId, "newOwnerDeviceId");
+        final CaptureWorkflowRun run = repo.findRun(runId)
+                .orElseThrow(() -> new IllegalArgumentException("run " + runId + " not found"));
+        if (run.currentStepId() == null) {
+            throw new IllegalArgumentException("run " + runId + " has no current step");
+        }
+        if (devices != null) {
+            final Optional<EdgeDevice> d = devices.findById(newOwnerDeviceId);
+            if (d.isEmpty() || d.get().status() != EdgeDevice.Status.APPROVED) {
+                throw new InvalidDeviceAssignmentException(
+                        "Only approved devices can own workflow steps.",
+                        List.of(newOwnerDeviceId));
+            }
+        }
+        repo.updateStepOwnerDevice(run.currentStepId(), newOwnerDeviceId);
+        repo.clearRunBlockingReason(runId, Instant.now());
+        return repo.findRun(runId).orElse(run);
+    }
+
     public Optional<CaptureWorkflow> resolveForDataSet(final String dataSetId) {
         return repo.findEnabledForBinding(CaptureWorkflow.BindingKind.DATA_SET, dataSetId);
     }

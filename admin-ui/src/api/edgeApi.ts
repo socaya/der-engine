@@ -2676,6 +2676,8 @@ export interface AdminRunDetail {
     state: 'OPEN' | 'AWAITING' | 'COMPLETED' | 'REJECTED';
     createdAt: string; updatedAt: string;
     createdBy: string | null;
+    /** V135 — e.g. DEVICE_REVOKED when the current step's owner was revoked. */
+    blockingReason?: string | null;
   };
   steps: AdminRunStep[];
   issues: AdminRunIssue[];
@@ -3061,6 +3063,15 @@ export function listDevices(): Promise<{ devices: EdgeDeviceRow[] }> {
 export function getEligibleDevices(workflowId: string): Promise<{ devices: EdgeDeviceRow[] }> {
   return request<{ devices: EdgeDeviceRow[] }>(
     'GET', `/edge-api/v1/workflows/${encodeURIComponent(workflowId)}/eligible-devices`);
+}
+
+/** Workflow-UI step 7: swap the owner device on the run's current step.
+ *  Server returns the refreshed run; 422 INVALID_DEVICE_ASSIGNMENT when
+ *  the chosen device isn't APPROVED. */
+export function reassignRunOwner(runId: string, ownerDeviceId: string): Promise<CaptureWorkflowRun> {
+  return request<CaptureWorkflowRun>(
+    'POST', `/edge-api/v1/workflows/runs/${encodeURIComponent(runId)}/reassign`,
+    { ownerDeviceId });
 }
 
 /** DER-APPS-DHIS2-001 FR-DIAG-001 — admin diagnostic listing of every

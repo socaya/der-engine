@@ -258,4 +258,66 @@ describe('WorkflowRunDetail', () => {
     await userEvent.click(screen.getByTestId('wf-run-manifest-retry-all'));
     expect(bulk).not.toHaveBeenCalled();
   });
+
+  it('blockingReason=DEVICE_REVOKED surfaces the needs-reassignment banner', async () => {
+    vi.spyOn(edgeApi, 'getAdminRunDetail').mockResolvedValue(detail({
+      run: {
+        runId: 'r-1', workflowId: 'wf-1', workflowName: 'ANC v1',
+        workflowVersion: 1, businessKey: 'bk-1', state: 'OPEN',
+        createdAt: '2026-11-01T10:00:00Z',
+        updatedAt: '2026-11-01T12:00:00Z',
+        createdBy: null,
+        blockingReason: 'DEVICE_REVOKED',
+      },
+    }));
+    vi.spyOn(edgeApi, 'workflowRunManifest').mockResolvedValue(emptyManifest());
+    renderAt('r-1');
+    await waitFor(() => expect(
+      screen.getByTestId('wf-run-detail-needs-reassignment')).toBeInTheDocument());
+    expect(screen.getByTestId('wf-run-detail-reassign-open'))
+      .toHaveTextContent('Reassign');
+  });
+
+  it('runs with no blockingReason do not show the banner', async () => {
+    vi.spyOn(edgeApi, 'getAdminRunDetail').mockResolvedValue(detail());
+    vi.spyOn(edgeApi, 'workflowRunManifest').mockResolvedValue(emptyManifest());
+    renderAt('r-1');
+    await waitFor(() => expect(screen.getByTestId('wf-run-detail-root'))
+      .toBeInTheDocument());
+    expect(screen.queryByTestId('wf-run-detail-needs-reassignment'))
+      .toBeNull();
+  });
+
+  it('Reassign opens the modal and submitting calls reassignRunOwner', async () => {
+    vi.spyOn(edgeApi, 'getAdminRunDetail').mockResolvedValue(detail({
+      run: {
+        runId: 'r-1', workflowId: 'wf-1', workflowName: 'ANC v1',
+        workflowVersion: 1, businessKey: 'bk-1', state: 'OPEN',
+        createdAt: '2026-11-01T10:00:00Z',
+        updatedAt: '2026-11-01T12:00:00Z',
+        createdBy: null,
+        blockingReason: 'DEVICE_REVOKED',
+      },
+    }));
+    vi.spyOn(edgeApi, 'workflowRunManifest').mockResolvedValue(emptyManifest());
+    vi.spyOn(edgeApi, 'getEligibleDevices').mockResolvedValue({
+      devices: [
+        { deviceId: 'dev-ok', displayName: 'Backup kiosk',
+          status: 'APPROVED' } as never,
+      ],
+    });
+    const reassign = vi.spyOn(edgeApi, 'reassignRunOwner')
+      .mockResolvedValue({} as never);
+    renderAt('r-1');
+    await waitFor(() => expect(
+      screen.getByTestId('wf-run-detail-needs-reassignment')).toBeInTheDocument());
+    await userEvent.click(screen.getByTestId('wf-run-detail-reassign-open'));
+    await waitFor(() => expect(screen.getByTestId('reassign-modal'))
+      .toBeInTheDocument());
+    await waitFor(() => expect(
+      screen.getByTestId('reassign-modal-option-dev-ok')).toBeInTheDocument());
+    await userEvent.click(screen.getByTestId('reassign-modal-option-dev-ok'));
+    await userEvent.click(screen.getByTestId('reassign-modal-submit'));
+    await waitFor(() => expect(reassign).toHaveBeenCalledWith('r-1', 'dev-ok'));
+  });
 });

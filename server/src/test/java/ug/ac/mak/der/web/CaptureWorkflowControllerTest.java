@@ -95,6 +95,63 @@ class CaptureWorkflowControllerTest {
     }
 
     @Test
+    void reassignRunOwner200OnSuccess() throws Exception {
+        final UUID runId = UUID.randomUUID();
+        final UUID deviceId = UUID.randomUUID();
+        final CaptureWorkflowRun updated = new CaptureWorkflowRun(runId, UUID.randomUUID(),
+                1, "bk", UUID.randomUUID(), CaptureWorkflowRun.State.AWAITING,
+                NOW, NOW, null, null, null, null);
+        org.mockito.Mockito.when(svc.reassignRunOwner(runId, deviceId))
+                .thenReturn(updated);
+        mockMvc.perform(post("/edge-api/v1/workflows/runs/" + runId + "/reassign")
+                        .with(as(EdgeRole.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ownerDeviceId\":\"" + deviceId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.blockingReason").isEmpty());
+    }
+
+    @Test
+    void reassignRunOwner422OnInvalidDevice() throws Exception {
+        final UUID offending = UUID.randomUUID();
+        org.mockito.Mockito.when(svc.reassignRunOwner(any(), any()))
+                .thenThrow(new ug.ac.mak.der.workflow.InvalidDeviceAssignmentException(
+                        "Only approved devices can own workflow steps.",
+                        List.of(offending)));
+        mockMvc.perform(post("/edge-api/v1/workflows/runs/"
+                        + UUID.randomUUID() + "/reassign")
+                        .with(as(EdgeRole.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ownerDeviceId\":\"" + offending + "\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_DEVICE_ASSIGNMENT"))
+                .andExpect(jsonPath("$.offendingDeviceIds[0]").value(offending.toString()));
+    }
+
+    @Test
+    void reassignRunOwner404WhenRunMissing() throws Exception {
+        org.mockito.Mockito.when(svc.reassignRunOwner(any(), any()))
+                .thenThrow(new IllegalArgumentException("run not found"));
+        mockMvc.perform(post("/edge-api/v1/workflows/runs/"
+                        + UUID.randomUUID() + "/reassign")
+                        .with(as(EdgeRole.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ownerDeviceId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reassignRunOwner400OnMissingBody() throws Exception {
+        mockMvc.perform(post("/edge-api/v1/workflows/runs/"
+                        + UUID.randomUUID() + "/reassign")
+                        .with(as(EdgeRole.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("WORKFLOW_INVALID"));
+    }
+
+    @Test
     void eligibleDevicesNotFoundWhenWorkflowMissing() throws Exception {
         when(svc.get(any(UUID.class))).thenReturn(Optional.empty());
         mockMvc.perform(get("/edge-api/v1/workflows/"

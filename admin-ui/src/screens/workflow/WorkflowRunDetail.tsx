@@ -5,6 +5,7 @@ import { Breadcrumbs, Panel, SyncStatusBar, Status, fmtAgo,
          type SyncStatusTone } from '../shared';
 import { ErrorBlock, LoadingBlock } from '../../components/ScreenStates';
 import { UiIcon } from '../../components/UiIcon';
+import { ReassignDeviceModal } from './ReassignDeviceModal';
 
 /**
  * §2.3.66 — admin-side read-only run detail. Drill target from the
@@ -24,12 +25,14 @@ export function WorkflowRunDetail(): JSX.Element {
   const { runId = '' } = useParams();
   const [detail, setDetail] = useState<edgeApi.AdminRunDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [reassignOpen, setReassignOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     edgeApi.getAdminRunDetail(runId)
       .then((d) => { setDetail(d); setErr(null); })
       .catch((e) => setErr(e instanceof Error ? e.message : String(e)));
-  }, [runId]);
+  }, [runId, reloadKey]);
 
   if (err) {
     return (
@@ -143,6 +146,42 @@ export function WorkflowRunDetail(): JSX.Element {
           </>
         }
       />
+
+      {r.blockingReason === 'DEVICE_REVOKED' && (
+        <div data-test="wf-run-detail-needs-reassignment"
+             style={{ display: 'flex', alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12, padding: '12px 16px', marginBottom: 12,
+                      borderRadius: 'var(--r-md, 8px)',
+                      background: 'var(--der-warning-wash, #fef8eb)',
+                      border: '1px solid var(--der-warning-ink, #8f5708)',
+                      color: 'var(--der-ink-900)',
+                      fontSize: 'var(--fs-sm)', lineHeight: 1.5 }}>
+          <div>
+            <strong>Needs reassignment.</strong>{' '}
+            This run's current step is assigned to a revoked device and
+            won't advance until an admin picks a new owner.
+          </div>
+          <button type="button"
+                  className="ea-btn ea-btn--primary ea-btn--sm"
+                  data-test="wf-run-detail-reassign-open"
+                  onClick={() => setReassignOpen(true)}>Reassign</button>
+        </div>
+      )}
+      {reassignOpen && (
+        <ReassignDeviceModal
+          runId={runId}
+          workflowId={r.workflowId}
+          currentOwnerDeviceId={
+            detail.steps.find((s) => s.state !== 'COMPLETE' && s.ownerDeviceId)?.ownerDeviceId ?? null
+          }
+          onClose={() => setReassignOpen(false)}
+          onReassigned={() => {
+            setReassignOpen(false);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      )}
 
       <Panel title="Steps">
         <div className="ea-table-wrap">

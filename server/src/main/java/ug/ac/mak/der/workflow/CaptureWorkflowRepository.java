@@ -337,6 +337,28 @@ public class CaptureWorkflowRepository {
                 reason, Timestamp.from(now), deviceId);
     }
 
+    /** V135 — swap the owner device on a single step. Returns the row
+     *  count (0 if the step doesn't exist). The caller (reassign flow)
+     *  is responsible for the APPROVED invariant + clearing any
+     *  blocking_reason on affected runs. */
+    public int updateStepOwnerDevice(final UUID stepId, final UUID newOwnerDeviceId) {
+        Objects.requireNonNull(stepId, "stepId");
+        return jdbc.update(
+                "UPDATE der.capture_workflow_step SET owner_device_id = ? "
+                        + "WHERE step_id = ?",
+                newOwnerDeviceId, stepId);
+    }
+
+    /** V135 — clear the blocking reason on a single run. Used by the
+     *  reassign flow after the step's owner is swapped. */
+    public int clearRunBlockingReason(final UUID runId, final Instant now) {
+        Objects.requireNonNull(runId, "runId");
+        return jdbc.update(
+                "UPDATE der.capture_workflow_run SET blocking_reason = NULL, "
+                        + "updated_at = ? WHERE run_id = ?",
+                Timestamp.from(now), runId);
+    }
+
     /** V135 — clears {@code DEVICE_REVOKED} blocking_reason on runs
      *  whose current step points at {@code deviceId}. Called when the
      *  device is re-approved or the step is reassigned via the admin
