@@ -411,6 +411,105 @@ function OperationJournalFlowDiagram(): JSX.Element {
   );
 }
 
+function PeerFallbackDiagram(): JSX.Element {
+  return (
+    <svg viewBox="0 0 680 300" width="100%" role="img"
+         aria-label="Peer fallback when DER Server is unreachable"
+         style={{ background: 'var(--der-surface)' }}>
+      <defs>
+        <marker id="arrP" viewBox="0 0 10 10" refX="10" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-brand-500)" />
+        </marker>
+      </defs>
+      {/* Site boundary */}
+      <rect x="20" y="40" width="440" height="240"
+            fill="none" stroke="var(--der-border, #d7dfe9)"
+            strokeDasharray="6 4" rx="8" />
+      <text x="40" y="60" fill="var(--der-ink-500)" fontSize="11"
+            letterSpacing="1">ORGANISATIONAL SITE</text>
+
+      {/* DER Server — greyed-out = unreachable */}
+      <rect x="180" y="90" width="140" height="70" rx="4"
+            fill="var(--der-surface-muted, #edf1f7)"
+            stroke="var(--der-ink-300, #8b9ab0)"
+            strokeDasharray="5 3" strokeWidth="2" />
+      <text x="250" y="118" textAnchor="middle" fontSize="13"
+            fontWeight="600" fill="var(--der-ink-500)">DER Server</text>
+      <text x="250" y="137" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-500)">temporarily unreachable</text>
+      {/* Red X */}
+      <line x1="200" y1="100" x2="300" y2="150"
+            stroke="var(--der-danger, #c03b33)" strokeWidth="2"
+            opacity="0.6" />
+      <line x1="300" y1="100" x2="200" y2="150"
+            stroke="var(--der-danger, #c03b33)" strokeWidth="2"
+            opacity="0.6" />
+
+      {/* Clients */}
+      <rect x="40" y="200" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="95" y="225" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">DER Client A</text>
+      <text x="95" y="241" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">clerk</text>
+
+      <rect x="195" y="200" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="250" y="225" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">DER Client B</text>
+      <text x="250" y="241" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">nurse</text>
+
+      <rect x="350" y="200" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="405" y="225" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">DER Client C</text>
+      <text x="405" y="241" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">supervisor</text>
+
+      {/* Dead LAN links to server */}
+      <line x1="95" y1="200" x2="220" y2="160"
+            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
+      <line x1="250" y1="200" x2="250" y2="162"
+            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
+      <line x1="405" y1="200" x2="280" y2="160"
+            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
+
+      {/* Live peer links between clients */}
+      <path d="M 150 230 Q 172 275 195 230" fill="none"
+            stroke="var(--der-brand-500)" strokeWidth="2"
+            markerEnd="url(#arrP)" />
+      <path d="M 305 230 Q 327 275 350 230" fill="none"
+            stroke="var(--der-brand-500)" strokeWidth="2"
+            markerEnd="url(#arrP)" />
+      <path d="M 150 215 Q 250 185 350 215" fill="none"
+            stroke="var(--der-brand-500)" strokeWidth="2"
+            strokeDasharray="4 2" markerEnd="url(#arrP)" />
+
+      <text x="250" y="178" textAnchor="middle" fontSize="11"
+            fontWeight="600" fill="var(--der-brand-500)">
+        authorised peer links (DPP/1)
+      </text>
+
+      {/* WAN link (also down since we can't reach central without server) */}
+      <line x1="460" y1="130" x2="520" y2="130"
+            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
+      <text x="490" y="118" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">WAN</text>
+
+      {/* Central */}
+      <rect x="530" y="90" width="130" height="70" rx="4"
+            fill="var(--der-surface-muted)" stroke="var(--der-ink-300)"
+            strokeDasharray="5 3" strokeWidth="2" />
+      <text x="595" y="118" textAnchor="middle" fontSize="13"
+            fontWeight="600" fill="var(--der-ink-500)">Central DHIS2</text>
+      <text x="595" y="137" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-500)">unreachable (no server)</text>
+    </svg>
+  );
+}
+
 function WorkflowContributionDiagram(): JSX.Element {
   return (
     <svg viewBox="0 0 680 240" width="100%" role="img"
@@ -1170,7 +1269,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Authorised peer communication',
     summary: 'LAN-only days: authorised peers exchange journal contributions directly for bounded continuity.',
     keywords: ['peer', 'mesh', 'p2p', 'pairing', 'lan', 'dpp', 'authorised'],
-    seeAlso: ['manual-pairing', 'peer-crypto', 'ts-pairing-failed'],
+    seeAlso: ['peer-when-server-down', 'manual-pairing', 'peer-crypto', 'ts-pairing-failed'],
     body: (
       <>
         <p>
@@ -1201,6 +1300,125 @@ const TOPICS: readonly Topic[] = [
           journal — peer-exchanged contributions reconcile back to
           it when the server returns.
         </p>
+      </>
+    ),
+  },
+  {
+    id: 'peer-when-server-down',
+    group: 'Devices & peers',
+    title: 'When the DER Server is briefly unreachable',
+    summary: 'Previously provisioned DER Clients fall back to authorised peer communication so distributed workflows keep moving.',
+    keywords: ['server down', 'offline server', 'peer fallback', 'unreachable', 'continuity', 'bounded'],
+    seeAlso: ['peer-mesh', 'manual-pairing', 'peer-crypto', 'edge-availability'],
+    body: (
+      <>
+        <p>
+          When the DER Server itself is temporarily unreachable —
+          a restart, a brief power outage on the server host, a
+          switch between Wi-Fi networks that drops the LAN route —
+          authorised DER Clients that have talked to each other
+          before can continue to make progress on distributed
+          workflows by exchanging contributions directly over the
+          LAN. This is <strong>peer fallback</strong>, and it is
+          the central reason DER Clients can keep working during a
+          temporary DER Server outage.
+        </p>
+
+        <Figure caption="Figure 4 — DER Server unreachable (dashed outline + ✕). Authorised peers exchange journal contributions directly over DPP/1. Central DHIS2 is also unreachable in this topology because the DER Server is the only path to the WAN.">
+          <PeerFallbackDiagram />
+        </Figure>
+
+        <SubHeading>What is preserved</SubHeading>
+        <ul>
+          <li>
+            <strong>Capture</strong> — forms open from the local
+            vault, program-rule and validation-rule evaluation runs
+            on the DER Client, drafts auto-save, and new
+            contributions enter the local journal copy on the
+            device.
+          </li>
+          <li>
+            <strong>Workflow handoff between peers</strong> — if
+            your step completes, and the next step&apos;s owner
+            device is reachable as a peer, the DER Client forwards
+            the contribution directly to it over DPP/1 so the next
+            authorised user can pick up the run.
+          </li>
+          <li>
+            <strong>Metadata reads</strong> — the pinned metadata
+            snapshot each workflow uses is already on the device,
+            so lookups (option sets, data elements, organisation
+            unit, category combos) don&apos;t need the server.
+          </li>
+          <li>
+            <strong>Session continuity</strong> — the signed-in
+            session stays valid for its remaining TTL; you are not
+            signed out just because the server is unreachable.
+          </li>
+        </ul>
+
+        <SubHeading>What is paused</SubHeading>
+        <ul>
+          <li>
+            <strong>Shared local database writes</strong> can&apos;t
+            be reconciled to the server&apos;s canonical journal
+            until the server returns. Peers hold contributions
+            locally; the server merges them on reconnect.
+          </li>
+          <li>
+            <strong>Central DHIS2 synchronisation</strong> is on
+            hold — the server is the only path to the WAN.
+          </li>
+          <li>
+            <strong>Admin operations</strong> — approvals,
+            revocations, workflow template changes — pause until
+            the server is back.
+          </li>
+          <li>
+            <strong>Access to users who weren&apos;t previously
+            provisioned</strong> is not possible: a brand-new
+            device can&apos;t enrol while the server is down.
+          </li>
+        </ul>
+
+        <SubHeading>Preconditions</SubHeading>
+        <p>
+          Peer fallback is a <em>bounded</em> continuity mechanism,
+          not a general-purpose server-independent operation. It
+          only works when:
+        </p>
+        <ul>
+          <li>Both devices are APPROVED and have signed in at least once since enrolment.</li>
+          <li>Both devices have paired previously (either brokered by the server before it went down, or <em>Manual peer pairing</em> while the server is down).</li>
+          <li>Both devices can discover each other on the same LAN (mDNS / DNS-SD; guest-Wi-Fi isolation breaks this).</li>
+          <li>The DER Client shell and the needed metadata snapshot were cached before the outage.</li>
+        </ul>
+
+        <SubHeading>Reconnect behaviour</SubHeading>
+        <p>
+          When the DER Server returns, peer-held contributions
+          reconcile back to the canonical journal with their
+          originating device id and the carrier device id that
+          relayed them preserved. The conflict management subsystem
+          applies defined resolution rules to anything that
+          competes with server-side state recorded during the
+          outage; unresolvable conflicts queue for authorised
+          review.
+        </p>
+
+        <Callout tone="warning">
+          Peer fallback does <strong>not</strong> survive a full
+          site power loss: the local vault and peer-session state
+          depend on the device being on. For that failure mode,
+          rely on the DER Server&apos;s backup / restore flow.
+        </Callout>
+
+        <Callout tone="note">
+          Deliberate non-goal: DER does not do automatic edge-node
+          failover between DER Servers. A failed DER Server is
+          restored by its site administrator, not by another
+          DER Server taking over.
+        </Callout>
       </>
     ),
   },
@@ -2086,7 +2304,7 @@ const TOPICS: readonly Topic[] = [
     title: 'Keeps working when central doesn\'t',
     summary: 'WAN interruptions, central maintenance windows and degraded upstream all stop blocking the site.',
     keywords: ['availability', 'resilience', 'wan', 'maintenance', 'outage', 'degraded'],
-    seeAlso: ['offline-mode', 'reachability-signals', 'ts-edge-unreachable'],
+    seeAlso: ['peer-when-server-down', 'offline-mode', 'reachability-signals', 'ts-edge-unreachable'],
     body: (
       <>
         <p>
