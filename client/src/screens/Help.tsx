@@ -156,7 +156,8 @@ interface Topic {
   readonly seeAlso?: readonly string[];
 }
 
-type TopicGroup = 'Start here' | 'Field capture' | 'Keep syncing'
+type TopicGroup = 'Start here' | 'Architecture' | 'Site advantages'
+  | 'Field capture' | 'Keep syncing'
   | 'Devices & peers' | 'Server & administration'
   | 'DHIS2 integration' | 'Troubleshooting' | 'Reference';
 
@@ -222,6 +223,259 @@ function SubHeading({ children }: { children: ReactNode }): JSX.Element {
       letterSpacing: '0.01em',
       color: 'var(--der-ink-900)',
     }}>{children}</h3>
+  );
+}
+
+/* Figure wrapper — centres an inline SVG diagram and attaches a
+ * numbered caption below it. All diagrams follow the same style so
+ * the documentation reads consistently. */
+function Figure({
+  caption, children,
+}: { caption: ReactNode; children: ReactNode }): JSX.Element {
+  return (
+    <figure style={{
+      margin: '16px 0',
+      padding: '14px 16px',
+      background: 'var(--der-surface-muted, #edf1f7)',
+      border: '1px solid var(--der-border-subtle)',
+      display: 'flex', flexDirection: 'column', alignItems: 'center',
+      gap: 10,
+    }}>
+      <div style={{ width: '100%', maxWidth: 680 }}>{children}</div>
+      <figcaption style={{
+        fontSize: 12, color: 'var(--der-ink-500)',
+        letterSpacing: '0.02em', textAlign: 'center',
+      }}>{caption}</figcaption>
+    </figure>
+  );
+}
+
+/* --- SVG diagrams --------------------------------------------------
+ *  Inline SVGs rendered at 100% width, scaled via viewBox. Monochrome
+ *  with the brand blue as accent. No external assets or fonts. */
+
+function SiteArchitectureDiagram(): JSX.Element {
+  return (
+    <svg viewBox="0 0 680 320" width="100%" role="img"
+         aria-label="DER site architecture"
+         style={{ background: 'var(--der-surface)' }}>
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-ink-500)" />
+        </marker>
+      </defs>
+      {/* Site boundary */}
+      <rect x="20" y="40" width="440" height="260"
+            fill="none" stroke="var(--der-border, #d7dfe9)"
+            strokeDasharray="6 4" rx="8" />
+      <text x="40" y="60" fill="var(--der-ink-500)" fontSize="11"
+            letterSpacing="1">ORGANISATIONAL SITE</text>
+
+      {/* DER Server */}
+      <rect x="180" y="100" width="140" height="80" rx="4"
+            fill="var(--der-primary-wash, #f0f6fd)"
+            stroke="var(--der-brand-500, #2c6693)" strokeWidth="2" />
+      <text x="250" y="130" textAnchor="middle" fontSize="13"
+            fontWeight="600" fill="var(--der-ink-900)">DER Server</text>
+      <text x="250" y="150" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">journal · workflow engine</text>
+      <text x="250" y="166" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">conflict management · auth</text>
+
+      {/* DER Client A */}
+      <rect x="40" y="220" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="95" y="245" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">DER Client</text>
+      <text x="95" y="261" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">clerk</text>
+
+      {/* DER Client B */}
+      <rect x="195" y="220" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="250" y="245" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">DER Client</text>
+      <text x="250" y="261" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">nurse</text>
+
+      {/* DER Client C */}
+      <rect x="350" y="220" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="405" y="245" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">DER Client</text>
+      <text x="405" y="261" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">supervisor</text>
+
+      {/* LAN links */}
+      <line x1="95" y1="220" x2="220" y2="180"
+            stroke="var(--der-ink-500)" markerEnd="url(#arr)" />
+      <line x1="250" y1="220" x2="250" y2="185"
+            stroke="var(--der-ink-500)" markerEnd="url(#arr)" />
+      <line x1="405" y1="220" x2="280" y2="180"
+            stroke="var(--der-ink-500)" markerEnd="url(#arr)" />
+
+      {/* Peer link */}
+      <path d="M 150 250 Q 172 290 195 250" fill="none"
+            stroke="var(--der-brand-500)" strokeDasharray="4 3"
+            strokeWidth="1.5" />
+      <text x="172" y="298" textAnchor="middle" fontSize="10"
+            fill="var(--der-brand-500)">authorised peer</text>
+
+      {/* WAN gap */}
+      <line x1="460" y1="140" x2="520" y2="140"
+            stroke="var(--der-ink-500)" strokeWidth="1.5"
+            markerEnd="url(#arr)" />
+      <line x1="460" y1="140" x2="520" y2="140"
+            stroke="var(--der-ink-500)" strokeWidth="1.5"
+            strokeDasharray="4 3" />
+      <text x="490" y="128" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">WAN</text>
+
+      {/* Central DHIS2 */}
+      <rect x="530" y="100" width="130" height="80" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-700)"
+            strokeWidth="2" />
+      <text x="595" y="130" textAnchor="middle" fontSize="13"
+            fontWeight="600" fill="var(--der-ink-900)">Central DHIS2</text>
+      <text x="595" y="150" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">authoritative</text>
+      <text x="595" y="166" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">Web API</text>
+    </svg>
+  );
+}
+
+function OperationJournalFlowDiagram(): JSX.Element {
+  return (
+    <svg viewBox="0 0 680 220" width="100%" role="img"
+         aria-label="Operation journal flow"
+         style={{ background: 'var(--der-surface)' }}>
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="10" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-ink-500)" />
+        </marker>
+      </defs>
+
+      {/* Capture */}
+      <rect x="20" y="80" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="75" y="105" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">Capture</text>
+      <text x="75" y="122" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">on DER Client</text>
+
+      {/* Journal */}
+      <rect x="170" y="80" width="140" height="60" rx="4"
+            fill="var(--der-primary-wash, #f0f6fd)"
+            stroke="var(--der-brand-500)" strokeWidth="2" />
+      <text x="240" y="105" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">Operation journal</text>
+      <text x="240" y="122" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">on DER Server</text>
+
+      {/* Outbox */}
+      <rect x="350" y="80" width="110" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="405" y="105" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">Outbox</text>
+      <text x="405" y="122" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">batched / instant</text>
+
+      {/* Central */}
+      <rect x="500" y="80" width="150" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-700)"
+            strokeWidth="2" />
+      <text x="575" y="105" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">Central DHIS2</text>
+      <text x="575" y="122" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">Web API</text>
+
+      {/* Arrows */}
+      <line x1="130" y1="110" x2="170" y2="110"
+            stroke="var(--der-ink-500)" markerEnd="url(#arr2)" />
+      <line x1="310" y1="110" x2="350" y2="110"
+            stroke="var(--der-ink-500)" markerEnd="url(#arr2)" />
+      <line x1="460" y1="110" x2="500" y2="110"
+            stroke="var(--der-ink-500)" markerEnd="url(#arr2)" />
+
+      {/* Outcomes */}
+      <text x="340" y="180" fontSize="11" fill="var(--der-ink-500)"
+            textAnchor="middle">
+        outcome →  accepted · rejected · pending · requiring review
+      </text>
+      <line x1="575" y1="140" x2="340" y2="170" stroke="var(--der-ink-500)"
+            strokeDasharray="3 3" />
+    </svg>
+  );
+}
+
+function WorkflowContributionDiagram(): JSX.Element {
+  return (
+    <svg viewBox="0 0 680 240" width="100%" role="img"
+         aria-label="Distributed workflow contribution flow"
+         style={{ background: 'var(--der-surface)' }}>
+      <defs>
+        <marker id="arr3" viewBox="0 0 10 10" refX="10" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--der-brand-500)" />
+        </marker>
+      </defs>
+
+      {/* Step 1 */}
+      <rect x="30" y="40" width="160" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="110" y="62" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">Step 1 — clerk</text>
+      <text x="110" y="80" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">demographics section</text>
+
+      {/* Step 2 */}
+      <rect x="260" y="40" width="160" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="340" y="62" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">Step 2 — nurse</text>
+      <text x="340" y="80" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">clinical measurements</text>
+
+      {/* Step 3 */}
+      <rect x="490" y="40" width="160" height="60" rx="4"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)" />
+      <text x="570" y="62" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">Step 3 — supervisor</text>
+      <text x="570" y="80" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">review &amp; approve</text>
+
+      {/* Handoffs */}
+      <line x1="190" y1="70" x2="260" y2="70"
+            stroke="var(--der-brand-500)" strokeWidth="2"
+            markerEnd="url(#arr3)" />
+      <line x1="420" y1="70" x2="490" y2="70"
+            stroke="var(--der-brand-500)" strokeWidth="2"
+            markerEnd="url(#arr3)" />
+
+      {/* Assembly */}
+      <rect x="130" y="150" width="420" height="60" rx="4"
+            fill="var(--der-primary-wash, #f0f6fd)"
+            stroke="var(--der-brand-500)" strokeWidth="2" />
+      <text x="340" y="175" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">
+        Assembled DHIS2-compatible record
+      </text>
+      <text x="340" y="193" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">
+        one dataValueSet / event / enrolment, three authorised contributions
+      </text>
+
+      {/* Arrows down */}
+      <line x1="110" y1="100" x2="300" y2="150"
+            stroke="var(--der-ink-500)" strokeDasharray="3 3" />
+      <line x1="340" y1="100" x2="340" y2="150"
+            stroke="var(--der-ink-500)" strokeDasharray="3 3" />
+      <line x1="570" y1="100" x2="380" y2="150"
+            stroke="var(--der-ink-500)" strokeDasharray="3 3" />
+    </svg>
   );
 }
 
@@ -363,6 +617,10 @@ const TOPICS: readonly Topic[] = [
           for configuration; the client app you&apos;re reading this
           in is for authorised users to capture.
         </p>
+
+        <Figure caption="Figure 1 — DER site topology. Multiple authorised users connect to the site-level DER Server over LAN; authorised peer communication (dashed) is a bounded fallback when the server is temporarily unavailable; the WAN link to central DHIS2 can drop without stopping capture.">
+          <SiteArchitectureDiagram />
+        </Figure>
       </>
     ),
   },
@@ -1551,6 +1809,454 @@ const TOPICS: readonly Topic[] = [
           (which backend is active, quota remaining, last health
           check) and send the output to the edge administrator.
         </p>
+      </>
+    ),
+  },
+
+  /* ============ Architecture ============ */
+  {
+    id: 'operation-flow',
+    group: 'Architecture',
+    title: 'Operation flow',
+    summary: 'Every write lands in the local journal first, then reconciles upstream on the configured cadence.',
+    keywords: ['architecture', 'journal', 'outbox', 'flow', 'reconciliation', 'diagram'],
+    seeAlso: ['synchronisation', 'admin-sync-policy', 'offline-mode'],
+    body: (
+      <>
+        <p>
+          A single DER operation — an aggregate value, an event
+          contribution, a tracker stage update — follows a fixed
+          path from a DER Client&apos;s capture surface to central
+          DHIS2. Each hop is durable: if the next hop is unavailable
+          the operation waits, with full provenance preserved, until
+          it can continue.
+        </p>
+
+        <Figure caption="Figure 2 — Capture → journal → outbox → central. Outcomes (accepted / rejected / pending / requiring review) are reported back to the operation in the journal, not to the capture surface in real time.">
+          <OperationJournalFlowDiagram />
+        </Figure>
+
+        <SubHeading>Why the journal sits between capture and outbox</SubHeading>
+        <p>
+          Capture always writes to the journal first — it never
+          posts directly upstream. This gives DER three guarantees
+          it couldn&apos;t make otherwise:
+        </p>
+        <ul>
+          <li>
+            <strong>Capture cannot fail because central is
+            unreachable.</strong> The journal is on the DER Server,
+            which is on the same LAN.
+          </li>
+          <li>
+            <strong>Every operation is replayable.</strong> If an
+            upstream post returned ambiguously, DER can check the
+            operation&apos;s unique identifier against central before
+            retrying — no duplicate submissions.
+          </li>
+          <li>
+            <strong>Administrators can change sync policy without
+            touching capture.</strong> Switching from Instant to
+            Scheduled, or pausing a domain, only changes how the
+            outbox drains; nothing in capture code needs to know.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'workflow-contribution-flow',
+    group: 'Architecture',
+    title: 'Workflow contribution assembly',
+    summary: 'How partial contributions by different users assemble into one DHIS2-compatible record.',
+    keywords: ['architecture', 'workflow', 'contribution', 'assembly', 'diagram'],
+    seeAlso: ['distributed-workflows', 'workflow-runs', 'validation-on-client'],
+    body: (
+      <>
+        <p>
+          A distributed workflow run is many authorised contributions
+          over time that together produce one DHIS2 record (a
+          dataValueSet, an event, an enrolment with its stage
+          events). Each step is captured independently; the DER
+          Server assembles the contributions into a single
+          submission when the run completes.
+        </p>
+
+        <Figure caption="Figure 3 — Three authorised users contribute their portion of a shared record. The DER Server's workflow engine assembles the contributions into a single DHIS2-compatible submission.">
+          <WorkflowContributionDiagram />
+        </Figure>
+
+        <SubHeading>Dependency enforcement</SubHeading>
+        <p>
+          Steps declare their dependencies at template-authoring
+          time. The engine advances a run only when its predecessor
+          steps are complete <em>and</em> their contributions pass
+          validation. Users who try to open a later step before its
+          predecessors have completed see a read-only banner
+          explaining who they are waiting on.
+        </p>
+
+        <SubHeading>Revalidation on metadata change</SubHeading>
+        <p>
+          If central metadata changes (a data element is renamed,
+          an option set is extended) while a run is in flight, DER
+          revalidates pending contributions against the updated
+          snapshot before assembling. Contributions that no longer
+          validate surface as <em>requiring review</em> rather than
+          being silently assembled and rejected upstream.
+        </p>
+      </>
+    ),
+  },
+
+  /* ============ Site advantages ============ */
+  {
+    id: 'edge-performance',
+    group: 'Site advantages',
+    title: 'Low-latency capture at the site',
+    summary: 'All reads and writes are LAN-local. Users feel the system, not the WAN.',
+    keywords: ['performance', 'latency', 'bandwidth', 'speed', 'local'],
+    seeAlso: ['edge-analytics', 'offline-mode', 'der-storage-vault'],
+    body: (
+      <>
+        <p>
+          The performance cost of capturing data in a thin DHIS2
+          client is dominated by the round trip to the central
+          server — tens to hundreds of milliseconds per request,
+          multiplied by every field save, every lookup, every
+          validation call. DER removes that round trip from the
+          hot path: capture talks to the DER Server on the same
+          LAN (microseconds to a few milliseconds), and the DER
+          Server reconciles upstream asynchronously.
+        </p>
+
+        <SubHeading>What this means in practice</SubHeading>
+        <ul>
+          <li>
+            Field focus / blur / auto-save all complete in under
+            10&nbsp;ms on a standard LAN, regardless of WAN
+            conditions.
+          </li>
+          <li>
+            Program-rule and validation-rule execution runs
+            locally, so forms don&apos;t stall waiting for central
+            to score them.
+          </li>
+          <li>
+            Metadata reads (option sets, category combos,
+            organisation units) hit the local snapshot; the DER
+            Client doesn&apos;t paginate against central.
+          </li>
+          <li>
+            Bandwidth to central drops significantly: instead of
+            hundreds of per-field requests, the outbox posts a
+            small number of batched, compressed payloads on the
+            sync cadence.
+          </li>
+        </ul>
+
+        <Callout tone="tip">
+          For teams migrating from a thin DHIS2 client, the most
+          visible win is <em>reduced form abandonment</em> —
+          clerks stop giving up part-way through a long form
+          because it keeps freezing while central validates.
+        </Callout>
+      </>
+    ),
+  },
+  {
+    id: 'edge-analytics',
+    group: 'Site advantages',
+    title: 'Edge analytics — answers at the site',
+    summary: 'A local columnar store lets facilities read their own numbers without waiting on central.',
+    keywords: ['analytics', 'columnar', 'reports', 'facility', 'local analytics', 'edge analytics'],
+    seeAlso: ['analytics-store', 'edge-performance', 'edge-data-review'],
+    body: (
+      <>
+        <p>
+          Central DHIS2&apos;s analytics are powered by a dedicated
+          analytics schema populated on a scheduled job. In the
+          field, waiting for that job (plus the WAN) can delay
+          site-level decisions by hours or days. DER ships a
+          local <strong>columnar analytics store</strong> that
+          answers the subset of <code>/api/analytics</code> that
+          sites actually ask for, built from the local journal and
+          kept current by a publication-drain worker.
+        </p>
+
+        <SubHeading>What the local store answers</SubHeading>
+        <ul>
+          <li>Totals and splits by organisation unit, period, category and attribute option combinations.</li>
+          <li>Raw-data queries scoped to the site (<code>/api/analytics/rawData</code>).</li>
+          <li>Outlier detection (<code>/api/analytics/outliers</code>) on local values before submission.</li>
+          <li>Indicator calculations over the site&apos;s captured values.</li>
+          <li>Columnar scan + aggregate explain output, so an administrator can see why a query returned the numbers it did.</li>
+        </ul>
+
+        <SubHeading>Reconciliation with central</SubHeading>
+        <p>
+          When central analytics has the authoritative figure (for
+          cross-site rollup, programme-wide QA, national reports),
+          DER reconciles the local columnar store against central
+          via the analytics reconciliation fetcher and surfaces any
+          divergences so a reviewer can act before a monthly
+          submission closes.
+        </p>
+
+        <Callout tone="note">
+          The edge analytics store scope matches the DER proposal&apos;s
+          exclusion of &quot;comprehensive analytics development&quot;:
+          it serves <em>site-level</em> operational analytics, not
+          national-scale dashboards.
+        </Callout>
+      </>
+    ),
+  },
+  {
+    id: 'edge-data-review',
+    group: 'Site advantages',
+    title: 'Edge data review and cleanup',
+    summary: 'Review what was captured, resolve conflicts, and clean up before central ever sees it.',
+    keywords: ['review', 'cleanup', 'conflicts', 'duplicate', 'submitted'],
+    seeAlso: ['synchronisation', 'ts-writes-failing', 'admin-audit'],
+    body: (
+      <>
+        <p>
+          Because capture completes locally, sites can review and
+          clean up their work before central DHIS2 accepts it. This
+          flips the usual rework loop — instead of discovering a bad
+          submission days later in a national dashboard, a site-level
+          reviewer handles it in the morning stand-up.
+        </p>
+
+        <SubHeading>Surfaces for review and cleanup</SubHeading>
+        <ul>
+          <li>
+            <strong>Submitted review</strong> (DER Client) — every
+            committed write tagged with its outcome (locally-committed,
+            pending-central, accepted, rejected, requires review).
+          </li>
+          <li>
+            <strong>Conflicts (needs me)</strong> (welcome page) —
+            CONFLICT_REVIEW rows the worker has already sent
+            upstream and that central responded to with a conflict
+            an operator must resolve.
+          </li>
+          <li>
+            <strong>Conflict review</strong> (admin console) — the
+            version-aware comparison UI with defined resolution rules
+            (keep local, keep central, merge, discard, escalate).
+          </li>
+          <li>
+            <strong>Drafts</strong> (DER Client) — uncommitted work
+            with an auto-save history, for operators who need to
+            abandon a form and come back later.
+          </li>
+          <li>
+            <strong>Audit log</strong> (admin console) — hash-chained
+            record of every operation, every status transition, every
+            resolution; used when a reviewer needs to know who did
+            what, when.
+          </li>
+        </ul>
+
+        <SubHeading>Duplicate detection</SubHeading>
+        <p>
+          Every operation carries a client-generated identifier that
+          the DER Server treats as idempotent. If the same operation
+          is submitted twice (retry after an uncertain
+          acknowledgement, peer-relayed replay, repeated upload), the
+          server recognises it and surfaces the duplicate rather than
+          writing it twice.
+        </p>
+
+        <Callout tone="example">
+          A clerk submits a monthly dataValueSet, the acknowledgement
+          times out, and the operator presses submit again. DER
+          notices the same client-operation id, confirms the first
+          submission did land, and reports &quot;already accepted&quot;
+          instead of double-posting.
+        </Callout>
+      </>
+    ),
+  },
+  {
+    id: 'edge-availability',
+    group: 'Site advantages',
+    title: 'Keeps working when central doesn\'t',
+    summary: 'WAN interruptions, central maintenance windows and degraded upstream all stop blocking the site.',
+    keywords: ['availability', 'resilience', 'wan', 'maintenance', 'outage', 'degraded'],
+    seeAlso: ['offline-mode', 'reachability-signals', 'ts-edge-unreachable'],
+    body: (
+      <>
+        <p>
+          The classic failure mode for thin-client DHIS2 deployments
+          is a scheduled central maintenance window landing on a
+          reporting day: the facility loses an entire shift of
+          capture. DER removes this coupling. Central-side outages
+          and WAN interruptions downgrade sync, not capture.
+        </p>
+
+        <SubHeading>What survives what</SubHeading>
+        <table style={TABLE}>
+          <thead>
+            <tr>
+              <th style={TH}>If this fails…</th>
+              <th style={TH}>DER capture?</th>
+              <th style={TH}>DER server features?</th>
+              <th style={TH}>Central sync?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style={TD}>WAN link to central</td>
+              <td style={TD}>✓ continues</td>
+              <td style={TD}>✓ all local features</td>
+              <td style={TD}>paused; backfills on return</td>
+            </tr>
+            <tr>
+              <td style={TD}>Central DHIS2 down</td>
+              <td style={TD}>✓ continues</td>
+              <td style={TD}>✓ all local features</td>
+              <td style={TD}>paused; retries on return</td>
+            </tr>
+            <tr>
+              <td style={TD}>DER Server down briefly</td>
+              <td style={TD}>✓ via cached shell + peer</td>
+              <td style={TD}>degraded (peer-only)</td>
+              <td style={TD}>paused</td>
+            </tr>
+            <tr>
+              <td style={TD}>This device offline</td>
+              <td style={TD}>✓ via local vault</td>
+              <td style={TD}>n/a</td>
+              <td style={TD}>n/a</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <SubHeading>Deliberate non-goals</SubHeading>
+        <p>
+          DER is a <em>continuity</em> mechanism, not a redundancy
+          mechanism. The proposal explicitly excludes nationwide
+          deployment, unrestricted peer / inter-site replication,
+          and automatic edge-node failover. A failed DER Server is
+          restored by its site administrator through the normal
+          backup / restore flow, not by another DER Server taking
+          over automatically.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'edge-governance',
+    group: 'Site advantages',
+    title: 'Site-level governance and auditability',
+    summary: 'Hash-chained audit, scheduled backups, and local user management stay under site control.',
+    keywords: ['governance', 'audit', 'backup', 'security', 'authorisation', 'local'],
+    seeAlso: ['admin-audit', 'admin-backups', 'peer-crypto'],
+    body: (
+      <>
+        <p>
+          Many sites that would otherwise push all governance to the
+          central instance want (or are required to keep) a local
+          record of who captured what, who approved it, and who
+          later changed it. DER ships site-level governance as a
+          first-class capability rather than an add-on.
+        </p>
+
+        <SubHeading>Capabilities</SubHeading>
+        <ul>
+          <li>
+            <strong>Hash-chained audit log</strong> — every
+            state-changing operation appends a row with a hash of
+            the previous row&apos;s payload. A broken link is
+            detected by the verifier and named by offset.
+          </li>
+          <li>
+            <strong>Scheduled + ad-hoc backups</strong> — FULL
+            (journal + metadata snapshot + audit + sync policy) or
+            AUDIT-only (for compliance transfers).
+          </li>
+          <li>
+            <strong>Restore with sign-off</strong> — operator-gated
+            with a locked journal window so writes don&apos;t
+            interleave with the restore.
+          </li>
+          <li>
+            <strong>Application-level authorisation</strong> —
+            network discovery and connectivity never confer
+            permission. Every operation, including peer-relayed
+            ones, re-checks authorisation against the user&apos;s
+            roles.
+          </li>
+          <li>
+            <strong>Device provenance</strong> — every operation
+            carries an originating device id and a carrier device
+            id (for peer-relayed work). Reviewers can trace a
+            contribution back to the specific tablet that produced
+            it.
+          </li>
+          <li>
+            <strong>Session management</strong> — server-side TTLs,
+            kick, change-password, recent-activity, all audited.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'edge-pwa',
+    group: 'Site advantages',
+    title: 'Progressive web app — installable and portable',
+    summary: 'No app-store distribution needed. Any browser becomes a DER Client; installable for persistence.',
+    keywords: ['pwa', 'install', 'portable', 'tablet', 'browser', 'shell'],
+    seeAlso: ['offline-mode', 'der-storage-vault', 'ts-degraded-storage'],
+    body: (
+      <>
+        <p>
+          The DER Client is a progressive web app, which has three
+          operational consequences sites should care about.
+        </p>
+
+        <SubHeading>No app-store distribution</SubHeading>
+        <p>
+          Devices acquire the Client by visiting the edge&apos;s URL
+          in a browser. No approval queue, no Play Store / App
+          Store pipeline, no signing certificates to rotate. A new
+          tablet at the site is productive within minutes.
+        </p>
+
+        <SubHeading>Installable for persistent storage</SubHeading>
+        <p>
+          When the operator installs the PWA (the install prompt
+          opens on first load), the browser grants the origin
+          persistent storage. This elevates the local vault from
+          best-effort (may be evicted under memory pressure) to
+          durable. The install blocker walks operators through this
+          and can be dismissed if persistence is granted by other
+          means (e.g. a linked OS folder vault).
+        </p>
+
+        <SubHeading>Shell works offline</SubHeading>
+        <p>
+          The Client&apos;s shell, the app launcher, and the
+          capture surfaces are cached by a service worker. Once
+          installed, a tablet opened from the home screen loads the
+          Client without a network — the sign-in probe is the
+          first thing that needs the edge, and if the edge is also
+          cached (no sign-in ever happened), the user sees the
+          sign-in page immediately.
+        </p>
+
+        <Callout tone="tip">
+          The DHIS2-compatible app catalogue works the same way —
+          Capture, Data Entry, Workflow Capture and any custom
+          DHIS2 .zip app the administrator installs are dispatched
+          into the shell as ES-modules or sandboxed iframes, so
+          upgrading an app at the admin console doesn&apos;t require
+          re-installing anything on the operator&apos;s device.
+        </Callout>
       </>
     ),
   },
