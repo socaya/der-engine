@@ -517,10 +517,15 @@ body {
   box-shadow: var(--el-1);
 }
 
+/* "Bound to" / primary-context card — light surface with a slim
+ *  brand-coloured leading rule so it reads as first-in-row without
+ *  overwhelming the welcome screen with navy. */
 .der-card--brand {
-  background: var(--der-chrome-bg);
-  color: var(--der-topbar-fg);
-  border-color: var(--der-chrome-alt);
+  background: var(--der-surface);
+  color: var(--der-ink-900);
+  border-color: var(--der-border-subtle);
+  border-left: 3px solid var(--der-brand-500);
+  padding-left: 19px;
 }
 
 .der-card__title {
@@ -533,7 +538,7 @@ body {
 }
 
 .der-card--brand .der-card__title {
-  color: var(--der-chrome-muted);
+  color: var(--der-ink-500);
 }
 
 .der-card__value {
@@ -543,7 +548,7 @@ body {
 }
 
 .der-card--brand .der-card__value {
-  color: var(--der-topbar-fg);
+  color: var(--der-ink-900);
 }
 
 .der-card__meta {
@@ -554,7 +559,7 @@ body {
 }
 
 .der-card--brand .der-card__meta {
-  color: var(--der-chrome-fg);
+  color: var(--der-ink-500);
 }
 
 .der-card__link {
@@ -567,8 +572,7 @@ body {
 }
 
 .der-card--brand .der-card__link {
-  color: var(--der-topbar-fg);
-  text-decoration: underline;
+  color: var(--der-brand-500);
 }
 
 .der-card__link:hover {

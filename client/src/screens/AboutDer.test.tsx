@@ -32,4 +32,20 @@ describe('AboutDer', () => {
     await waitFor(() => expect(screen.getByTestId('about-der-error'))
       .toBeInTheDocument());
   });
+
+  it('renders the four "what DER achieves" pillars and the Help cross-link', async () => {
+    renderWithProviders(<AboutDer api={{ health: vi.fn().mockResolvedValue(h) }} />);
+    await waitFor(() => expect(screen.getByTestId('about-der-pillar-offline'))
+      .toBeInTheDocument());
+    expect(screen.getByTestId('about-der-pillar-offline'))
+      .toHaveTextContent(/offline-first capture/i);
+    expect(screen.getByTestId('about-der-pillar-controlled-sync'))
+      .toHaveTextContent(/controlled synchronisation/i);
+    expect(screen.getByTestId('about-der-pillar-workflow'))
+      .toHaveTextContent(/device-aware workflow/i);
+    expect(screen.getByTestId('about-der-pillar-mesh'))
+      .toHaveTextContent(/peer-to-peer mesh/i);
+    expect(screen.getByTestId('about-der-help-link'))
+      .toHaveAttribute('href', '/help');
+  });
 });
