@@ -149,13 +149,15 @@ public class CaptureWorkflowRepository {
         jdbc.update(
                 "INSERT INTO der.capture_workflow_run "
                         + "(run_id, workflow_id, workflow_version, business_key, "
-                        + " current_step_id, state, created_at, updated_at, created_by) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        + " current_step_id, state, created_at, updated_at, created_by, "
+                        + " blocking_reason) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 run.runId(), run.workflowId(), run.workflowVersion(), run.businessKey(),
                 run.currentStepId(), run.state().name(),
                 Timestamp.from(run.createdAt()),
                 Timestamp.from(run.updatedAt()),
-                run.createdBy());
+                run.createdBy(),
+                run.blockingReason());
         return run;
     }
 
@@ -177,7 +179,8 @@ public class CaptureWorkflowRepository {
             return Optional.ofNullable(jdbc.queryForObject(
                     "SELECT run_id, workflow_id, workflow_version, business_key, "
                             + "current_step_id, state, created_at, updated_at, created_by, "
-                        + "submission_journal_op_id, submission_error "
+                        + "submission_journal_op_id, submission_error, "
+                        + "blocking_reason "
                             + "FROM der.capture_workflow_run WHERE run_id = ?",
                     runMapper(), runId));
         } catch (EmptyResultDataAccessException ex) {
@@ -202,7 +205,8 @@ public class CaptureWorkflowRepository {
         return jdbc.query(
                 "SELECT run_id, workflow_id, workflow_version, business_key, "
                         + "current_step_id, state, created_at, updated_at, created_by, "
-                        + "submission_journal_op_id, submission_error "
+                        + "submission_journal_op_id, submission_error, "
+                        + "blocking_reason "
                         + "FROM der.capture_workflow_run WHERE workflow_id = ? "
                         + "ORDER BY created_at DESC",
                 runMapper(), workflowId);
@@ -218,7 +222,8 @@ public class CaptureWorkflowRepository {
             return Optional.ofNullable(jdbc.queryForObject(
                     "SELECT run_id, workflow_id, workflow_version, business_key, "
                             + "current_step_id, state, created_at, updated_at, created_by, "
-                        + "submission_journal_op_id, submission_error "
+                        + "submission_journal_op_id, submission_error, "
+                        + "blocking_reason "
                             + "FROM der.capture_workflow_run "
                             + "WHERE workflow_id = ? AND workflow_version = ? "
                             + "  AND business_key = ?",
@@ -307,7 +312,48 @@ public class CaptureWorkflowRepository {
                 rs.getTimestamp("updated_at").toInstant(),
                 (UUID) rs.getObject("created_by"),
                 (UUID) rs.getObject("submission_journal_op_id"),
-                rs.getString("submission_error"));
+                rs.getString("submission_error"),
+                rs.getString("blocking_reason"));
+    }
+
+    /** V135 — flags every in-flight run whose current step is owned by
+     *  {@code deviceId} with the given {@code reason} (typically
+     *  {@code DEVICE_REVOKED}). Idempotent: a run that already carries
+     *  a blocking_reason is left alone so the first reason wins.
+     *  Returns the number of rows marked. */
+    public int markRunsBlockedForDevice(final UUID deviceId, final String reason,
+                                          final Instant now) {
+        Objects.requireNonNull(deviceId, "deviceId");
+        Objects.requireNonNull(reason, "reason");
+        return jdbc.update(
+                "UPDATE der.capture_workflow_run r SET "
+                        + "blocking_reason = ?, updated_at = ? "
+                        + "WHERE r.state IN ('OPEN', 'AWAITING') "
+                        + "  AND r.blocking_reason IS NULL "
+                        + "  AND EXISTS ("
+                        + "    SELECT 1 FROM der.capture_workflow_step s "
+                        + "    WHERE s.step_id = r.current_step_id "
+                        + "      AND s.owner_device_id = ?)",
+                reason, Timestamp.from(now), deviceId);
+    }
+
+    /** V135 — clears {@code DEVICE_REVOKED} blocking_reason on runs
+     *  whose current step points at {@code deviceId}. Called when the
+     *  device is re-approved or the step is reassigned via the admin
+     *  UI. Returns the number of rows cleared. */
+    public int clearBlockingReasonForDevice(final UUID deviceId, final String reason,
+                                              final Instant now) {
+        Objects.requireNonNull(deviceId, "deviceId");
+        Objects.requireNonNull(reason, "reason");
+        return jdbc.update(
+                "UPDATE der.capture_workflow_run r SET "
+                        + "blocking_reason = NULL, updated_at = ? "
+                        + "WHERE r.blocking_reason = ? "
+                        + "  AND EXISTS ("
+                        + "    SELECT 1 FROM der.capture_workflow_step s "
+                        + "    WHERE s.step_id = r.current_step_id "
+                        + "      AND s.owner_device_id = ?)",
+                Timestamp.from(now), reason, deviceId);
     }
 
     /** V055 — stamp the compiled submission's journal op id (or an

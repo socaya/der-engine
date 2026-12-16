@@ -149,4 +149,51 @@ class DeviceServiceTest {
         assertThat(new DeviceService(repo, mock(PasswordHasher.class))
                 .delete(UUID.randomUUID())).isEqualTo(1);
     }
+
+    @Test
+    void revokePublishesDeviceStatusChangedEvent() {
+        final EdgeDeviceRepository repo = mock(EdgeDeviceRepository.class);
+        final UUID id = UUID.randomUUID();
+        when(repo.findById(id)).thenReturn(Optional.of(device(id, EdgeDevice.Status.APPROVED)));
+        when(repo.updateStatus(eq(id), eq(EdgeDevice.Status.REVOKED), any()))
+                .thenReturn(1);
+        final org.springframework.context.ApplicationEventPublisher events =
+                mock(org.springframework.context.ApplicationEventPublisher.class);
+        new DeviceService(repo, mock(PasswordHasher.class), events)
+                .revoke(id, UUID.randomUUID());
+        verify(events).publishEvent(any(DeviceStatusChangedEvent.class));
+    }
+
+    @Test
+    void approveFromRevokedPublishesEventWithPrevRevoked() {
+        final EdgeDeviceRepository repo = mock(EdgeDeviceRepository.class);
+        final UUID id = UUID.randomUUID();
+        when(repo.findById(id)).thenReturn(Optional.of(device(id, EdgeDevice.Status.PENDING)));
+        when(repo.updateStatus(eq(id), eq(EdgeDevice.Status.APPROVED), any()))
+                .thenReturn(1);
+        final org.springframework.context.ApplicationEventPublisher events =
+                mock(org.springframework.context.ApplicationEventPublisher.class);
+        new DeviceService(repo, mock(PasswordHasher.class), events)
+                .approve(id, UUID.randomUUID());
+        final org.mockito.ArgumentCaptor<DeviceStatusChangedEvent> captor =
+                org.mockito.ArgumentCaptor.forClass(DeviceStatusChangedEvent.class);
+        verify(events).publishEvent(captor.capture());
+        assertThat(captor.getValue().fromStatus()).isEqualTo(EdgeDevice.Status.PENDING);
+        assertThat(captor.getValue().toStatus()).isEqualTo(EdgeDevice.Status.APPROVED);
+    }
+
+    @Test
+    void transitionWithSameStatusDoesNotPublishEvent() {
+        final EdgeDeviceRepository repo = mock(EdgeDeviceRepository.class);
+        final UUID id = UUID.randomUUID();
+        when(repo.findById(id)).thenReturn(Optional.of(device(id, EdgeDevice.Status.APPROVED)));
+        when(repo.updateStatus(eq(id), eq(EdgeDevice.Status.APPROVED), any()))
+                .thenReturn(1);
+        final org.springframework.context.ApplicationEventPublisher events =
+                mock(org.springframework.context.ApplicationEventPublisher.class);
+        new DeviceService(repo, mock(PasswordHasher.class), events)
+                .approve(id, UUID.randomUUID());
+        verify(events, org.mockito.Mockito.never())
+                .publishEvent(any(DeviceStatusChangedEvent.class));
+    }
 }

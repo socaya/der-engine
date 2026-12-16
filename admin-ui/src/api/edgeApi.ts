@@ -2461,6 +2461,10 @@ export interface CaptureWorkflowRun {
   currentStepId: string | null;
   state: 'OPEN' | 'AWAITING' | 'COMPLETED' | 'REJECTED';
   createdAt: string;
+  /** V135 — non-null when the reconciler has flagged the run (e.g.
+   *  DEVICE_REVOKED when the current step's owner device is revoked).
+   *  Cleared on reassignment or re-approval. */
+  blockingReason?: string | null;
 }
 
 export function listWorkflows(): Promise<{ workflows: CaptureWorkflowSummary[] }> {

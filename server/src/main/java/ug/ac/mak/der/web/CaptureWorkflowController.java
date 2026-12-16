@@ -1000,6 +1000,7 @@ public class CaptureWorkflowController {
         m.put("currentStepId", r.currentStepId() == null ? null : r.currentStepId().toString());
         m.put("state", r.state().name());
         m.put("createdAt", r.createdAt().toString());
+        m.put("blockingReason", r.blockingReason());
         return m;
     }
 

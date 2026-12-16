@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import ug.ac.mak.der.security.PasswordHasher;
@@ -17,10 +18,21 @@ public class DeviceService {
 
     private final EdgeDeviceRepository repo;
     private final PasswordHasher hasher;
+    /** Nullable: when Spring wires it, status transitions fire
+     *  {@link DeviceStatusChangedEvent}; tests that construct the
+     *  service directly leave this null to stay offline. */
+    private final ApplicationEventPublisher events;
 
-    public DeviceService(final EdgeDeviceRepository repo, final PasswordHasher hasher) {
+    public DeviceService(final EdgeDeviceRepository repo, final PasswordHasher hasher,
+                          final ApplicationEventPublisher events) {
         this.repo = Objects.requireNonNull(repo, "repo");
         this.hasher = Objects.requireNonNull(hasher, "hasher");
+        this.events = events;
+    }
+
+    /** Legacy ctor for tests that predate the event stream. */
+    public DeviceService(final EdgeDeviceRepository repo, final PasswordHasher hasher) {
+        this(repo, hasher, null);
     }
 
     public List<EdgeDevice> list() {
@@ -105,12 +117,19 @@ public class DeviceService {
         if (d.isEmpty()) {
             return Outcome.NOT_FOUND;
         }
+        final EdgeDevice.Status prev = d.get().status();
         if (allowed == EnumAllowed.ANY_EXCEPT_REVOKED
-                && d.get().status() == EdgeDevice.Status.REVOKED) {
+                && prev == EdgeDevice.Status.REVOKED) {
             return Outcome.REVOKED_IS_TERMINAL;
         }
         final int rows = repo.updateStatus(deviceId, next, actor);
-        return rows > 0 ? Outcome.OK : Outcome.NOT_FOUND;
+        if (rows == 0) {
+            return Outcome.NOT_FOUND;
+        }
+        if (events != null && prev != next) {
+            events.publishEvent(new DeviceStatusChangedEvent(deviceId, prev, next, actor));
+        }
+        return Outcome.OK;
     }
 
     public record EnrolResult(EdgeDevice device, String enrolmentToken) { }
