@@ -21,7 +21,6 @@ interface Route {
 
 const ROUTES: readonly Route[] = [
   { pattern: '/',               trail: [] },
-  { pattern: '/launcher',       trail: [] },
   { pattern: '/sign-in',        trail: [{ label: 'Sign in' }] },
   { pattern: '/edge-error',     trail: [{ label: 'Edge error' }] },
 

@@ -71,14 +71,6 @@ function InnerRoutes(): JSX.Element {
             }
           />
           <Route
-            path="/launcher"
-            element={
-              <RequireAuth>
-                <DerHome />
-              </RequireAuth>
-            }
-          />
-          <Route
             path="/session"
             element={
               <RequireAuth>

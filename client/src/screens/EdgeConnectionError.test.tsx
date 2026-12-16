@@ -35,4 +35,18 @@ describe('EdgeConnectionError', () => {
     await userEvent.click(screen.getByTestId('edge-error-retry'));
     await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
   });
+
+  it('auto-retry hint shows the next retry window', async () => {
+    renderWithProviders(<EdgeConnectionError />, {
+      authApi: {
+        session: vi.fn().mockRejectedValue(new EdgeApiError(503, 'EDGE_UNREACHABLE', 'down')),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+      },
+    });
+    await waitFor(() => expect(screen.getByTestId('edge-error-auto-retry'))
+      .toBeInTheDocument());
+    expect(screen.getByTestId('edge-error-auto-retry'))
+      .toHaveTextContent(/Auto-retrying every \d+ s/);
+  });
 });

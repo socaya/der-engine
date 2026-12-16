@@ -72,4 +72,17 @@ describe('DerHome', () => {
     expect(screen.getByTestId('der-home-queued-link'))
       .toHaveAttribute('href', '/review');
   });
+
+  it('renders the primary Start-capture CTAs pointing at the deep-link apps', async () => {
+    renderWithProviders(<DerHome api={stubApi()} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('der-home-cta-capture'))
+        .toBeInTheDocument());
+    expect(screen.getByTestId('der-home-cta-capture'))
+      .toHaveAttribute('href', '/apps/capture');
+    expect(screen.getByTestId('der-home-cta-aggregate'))
+      .toHaveAttribute('href', '/aggregate/datasets');
+    expect(screen.getByTestId('der-home-cta-workflow'))
+      .toHaveAttribute('href', '/apps/workflow-capture');
+  });
 });

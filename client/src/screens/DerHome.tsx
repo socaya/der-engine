@@ -135,18 +135,49 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
         </section>
       </div>
 
-      <h2 className="der-home__section-title">What next</h2>
-      <section className="der-card" data-test="der-home-next">
-        <div className="der-card__meta">
-          Use the app launcher
-          <span style={{ display: 'inline-flex', verticalAlign: 'middle',
-                          margin: '0 6px', opacity: 0.7 }}
-                 aria-hidden="true">▦</span>
-          in the top-right to open a Server Module — DHIS2 status,
-          Synchronisation, Network, Workflows (capture runs), Data
-          (aggregate entry, programs, drafts), or Administration.
-        </div>
+      <h2 className="der-home__section-title">Start capture</h2>
+      <section className="der-home__ctas" data-test="der-home-ctas"
+               style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+        <Link to="/apps/capture"
+              className="der-home__cta der-home__cta--primary"
+              data-test="der-home-cta-capture"
+              style={CTA_STYLE_PRIMARY}>
+          Open Capture (events &amp; tracker)
+        </Link>
+        <Link to="/aggregate/datasets"
+              className="der-home__cta der-home__cta--secondary"
+              data-test="der-home-cta-aggregate"
+              style={CTA_STYLE_SECONDARY}>
+          Open Aggregate entry
+        </Link>
+        <Link to="/apps/workflow-capture"
+              className="der-home__cta der-home__cta--secondary"
+              data-test="der-home-cta-workflow"
+              style={CTA_STYLE_SECONDARY}>
+          Workflow capture
+        </Link>
       </section>
+      <p className="der-home__hint der-card__meta"
+         style={{ marginTop: 8 }}>
+        More Server Modules — DHIS2 status, Synchronisation, Network,
+        Peers, Storage — live in the app launcher in the top-right.
+      </p>
     </div>
   );
 }
+
+const CTA_STYLE_PRIMARY: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', gap: 8,
+  padding: '10px 18px', borderRadius: 6,
+  background: 'var(--dhis2-primary, #2c6693)', color: '#fff',
+  textDecoration: 'none', fontWeight: 600, fontSize: 14,
+};
+
+const CTA_STYLE_SECONDARY: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', gap: 8,
+  padding: '10px 18px', borderRadius: 6,
+  background: 'transparent',
+  color: 'var(--dhis2-primary, #2c6693)',
+  border: '1px solid var(--dhis2-primary, #2c6693)',
+  textDecoration: 'none', fontWeight: 600, fontSize: 14,
+};

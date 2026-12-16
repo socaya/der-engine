@@ -35,7 +35,6 @@ function App(): JSX.Element {
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/" element={<div data-test="landed-home">home</div>} />
-      <Route path="/launcher" element={<div data-test="landed-launcher">landed</div>} />
       <Route path="/other" element={<div data-test="landed-other">other</div>} />
     </Routes>
   );
