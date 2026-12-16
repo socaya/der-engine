@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import ug.ac.mak.der.device.EdgeDevice;
+import ug.ac.mak.der.device.EdgeDeviceRepository;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflow.CaptureWorkflow;
 import ug.ac.mak.der.workflow.CaptureWorkflowContribution;
@@ -54,6 +56,7 @@ public class CaptureWorkflowController {
     private final UserPreferenceService prefs;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final WorkflowInboxStream inboxStream;
+    private final EdgeDeviceRepository devices;
     private final com.fasterxml.jackson.databind.ObjectMapper mapper
             = new com.fasterxml.jackson.databind.ObjectMapper();
     /** §2.3.31 — pref key for the operator's preferred device.
@@ -70,7 +73,8 @@ public class CaptureWorkflowController {
                                        final WorkflowPinningService pinning,
                                        final UserPreferenceService prefs,
                                        final org.springframework.jdbc.core.JdbcTemplate jdbc,
-                                       final WorkflowInboxStream inboxStream) {
+                                       final WorkflowInboxStream inboxStream,
+                                       final EdgeDeviceRepository devices) {
         this.svc = Objects.requireNonNull(svc, "svc");
         this.importer = Objects.requireNonNull(importer, "importer");
         this.contributions = Objects.requireNonNull(contributions, "contributions");
@@ -81,6 +85,7 @@ public class CaptureWorkflowController {
         this.prefs = Objects.requireNonNull(prefs, "prefs");
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.inboxStream = Objects.requireNonNull(inboxStream, "inboxStream");
+        this.devices = Objects.requireNonNull(devices, "devices");
     }
 
     /** §2.3.41 — inbox SSE endpoint. */
@@ -160,6 +165,25 @@ public class CaptureWorkflowController {
         return svc.get(id)
                 .<ResponseEntity<Map<String, Object>>>map(w -> ResponseEntity.ok(toJson(w)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** Workflow-UI step 3: the set of devices that are allowed to own a
+     *  step in this workflow. Today this is simply the APPROVED subset
+     *  of the fleet (ADR-0019 lifecycle); a later step will narrow it
+     *  further by the workflow's org-unit scope once that model lands.
+     *  404 when the workflow id doesn't exist so the UI can distinguish
+     *  "no eligible devices" from "wrong workflow". */
+    @GetMapping("/{id}/eligible-devices")
+    public ResponseEntity<Map<String, Object>> eligibleDevices(
+            @PathVariable("id") final UUID id) {
+        if (svc.get(id).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        final List<Map<String, Object>> approved = devices.findAll().stream()
+                .filter(d -> d.status() == EdgeDevice.Status.APPROVED)
+                .map(CaptureWorkflowController::deviceToJson)
+                .toList();
+        return ResponseEntity.ok(Map.of("devices", approved));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -843,6 +867,24 @@ public class CaptureWorkflowController {
             return ResponseEntity.badRequest().body(Map.of(
                     "code", "WORKFLOW_INVALID", "message", ex.getMessage()));
         }
+    }
+
+    /** Mirrors DeviceController.toJson so the admin-ui can render the
+     *  same EdgeDeviceRow shape from both endpoints. */
+    private static Map<String, Object> deviceToJson(final EdgeDevice d) {
+        final Map<String, Object> m = new LinkedHashMap<>();
+        m.put("deviceId", d.deviceId().toString());
+        m.put("assignedUserId", d.assignedUserId() == null ? null : d.assignedUserId().toString());
+        m.put("enrolledAt", d.enrolledAt().toString());
+        m.put("approvedBy", d.approvedBy() == null ? null : d.approvedBy().toString());
+        m.put("approvedAt", d.approvedAt() == null ? null : d.approvedAt().toString());
+        m.put("lastSeenAt", d.lastSeenAt() == null ? null : d.lastSeenAt().toString());
+        m.put("userAgent", d.userAgent());
+        m.put("firmwareVersion", d.firmwareVersion());
+        m.put("status", d.status().name());
+        m.put("displayName", d.displayName());
+        m.put("formFactor", d.formFactor().name());
+        return m;
     }
 
     private static Map<String, Object> toJson(final CaptureWorkflow w) {
