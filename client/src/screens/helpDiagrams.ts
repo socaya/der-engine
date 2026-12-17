@@ -28,7 +28,7 @@ const S = {
   gold: `rounded=1;fillColor=${MAK_GOLD};strokeColor=${MAK_GOLD_STROKE};fontColor=${MAK_INK};fontSize=13;fontStyle=1;shadow=1;html=1;whiteSpace=wrap;`,
   wash: `rounded=1;fillColor=${MAK_WASH};strokeColor=${MAK_WASH_STROKE};fontColor=${MAK_INK};fontSize=12;html=1;whiteSpace=wrap;`,
   paper: `rounded=1;fillColor=${MAK_PAPER};strokeColor=${MAK_PAPER_STROKE};fontColor=${MAK_INK};fontSize=12;html=1;whiteSpace=wrap;`,
-  group: `rounded=1;fillColor=${MAK_GROUP};strokeColor=${MAK_GROUP_STROKE};dashed=1;fontColor=${MAK_MUTED};fontSize=11;fontStyle=1;verticalAlign=top;align=left;html=1;whiteSpace=wrap;spacingLeft=10;spacingTop=6;`,
+  group: `rounded=1;fillColor=${MAK_GROUP};strokeColor=${MAK_GROUP_STROKE};dashed=1;fontColor=${MAK_MUTED};fontSize=11;fontStyle=1;verticalAlign=top;align=center;html=1;whiteSpace=wrap;spacingTop=8;letterSpacing=1;`,
   diamond: `rhombus;fillColor=${MAK_GOLD_WASH};strokeColor=${MAK_GOLD_STROKE};fontColor=${MAK_INK};fontSize=12;fontStyle=1;html=1;whiteSpace=wrap;`,
   circle: `ellipse;fillColor=${MAK_NAVY};strokeColor=${MAK_NAVY_STROKE};fontColor=#ffffff;fontSize=11;fontStyle=1;html=1;`,
   envelope: `shape=document;fillColor=${MAK_GOLD_WASH};strokeColor=${MAK_GOLD_STROKE};fontColor=${MAK_INK};fontSize=12;html=1;whiteSpace=wrap;spacingLeft=4;spacingRight=4;verticalAlign=top;align=left;spacingTop=8;`,
@@ -99,152 +99,150 @@ function diagram(cells: readonly string[], w = 1100, h = 600): string {
 
 /* 1 · DHIS2 Data Model primer — three columns showing the
  *     primitives DER integrates with for each workflow shape. */
+/* 1 · DHIS2 Data Model primer — three columns (Aggregate · Event
+ *     · Tracker) each with their own top-down chain. The shared
+ *     primitives sit in a palette strip at the top; instead of
+ *     dashed connectors (which would cross every column) a single
+ *     text annotation names the primitives each record carries.
+ *     Result: each column has one clean vertical line, the top
+ *     palette has none, and the legend tells the rest. */
 export const DIAGRAM_DHIS2_DATA_MODEL = diagram([
-  /* Shared primitives header */
-  n({ id: 'shared', label: 'SHARED PRIMITIVES', style: S.group, x: 20, y: 20, w: 1060, h: 110 }),
-  n({ id: 'ou', label: '<b>Organisation unit</b><br/>authoritative tree', style: S.primary, x: 60, y: 60, w: 180, h: 60 }),
-  n({ id: 'period', label: '<b>Period</b><br/>Daily · Monthly · …', style: S.primary, x: 270, y: 60, w: 180, h: 60 }),
-  n({ id: 'user', label: '<b>User</b><br/>roles · OU scope', style: S.primary, x: 480, y: 60, w: 180, h: 60 }),
-  n({ id: 'metaCoc', label: '<b>Category option combo</b>', style: S.primary, x: 690, y: 60, w: 180, h: 60 }),
-  n({ id: 'metaAoc', label: '<b>Attribute option combo</b>', style: S.primary, x: 890, y: 60, w: 170, h: 60 }),
+  /* Shared-primitives palette — no connectors out, read as a legend. */
+  n({ id: 'shared', label: 'SHARED PRIMITIVES  ·  referenced by every record below',
+     style: S.group, x: 20, y: 20, w: 1060, h: 110 }),
+  n({ id: 'ou', label: '<b>Organisation unit</b><br/><i>authoritative tree</i>', style: S.primary, x: 60, y: 60, w: 180, h: 60 }),
+  n({ id: 'period', label: '<b>Period</b><br/><i>Daily · Monthly · …</i>', style: S.primary, x: 270, y: 60, w: 180, h: 60 }),
+  n({ id: 'user', label: '<b>User</b><br/><i>roles · OU scope</i>', style: S.primary, x: 480, y: 60, w: 180, h: 60 }),
+  n({ id: 'metaCoc', label: '<b>Category option combo</b><br/><i>dis-aggregation</i>', style: S.primary, x: 690, y: 60, w: 180, h: 60 }),
+  n({ id: 'metaAoc', label: '<b>Attribute option combo</b><br/><i>cross-cutting</i>', style: S.primary, x: 890, y: 60, w: 170, h: 60 }),
 
-  /* Aggregate column */
-  n({ id: 'aggGroup', label: 'AGGREGATE', style: S.group, x: 20, y: 160, w: 340, h: 420 }),
-  n({ id: 'dataSet', label: '<b>Data set</b><br/>periodType · OU scope', style: S.gold, x: 60, y: 200, w: 260, h: 60 }),
-  n({ id: 'section', label: 'Section<br/><i>grid layout</i>', style: S.wash, x: 60, y: 290, w: 260, h: 56 }),
-  n({ id: 'dataElement', label: 'Data element<br/><i>valueType</i>', style: S.wash, x: 60, y: 370, w: 260, h: 56 }),
-  n({ id: 'dataValue', label: '<b>dataValue</b><br/>dataElement · COC · AOC · OU · period · value', style: S.paper, x: 60, y: 450, w: 260, h: 90 }),
+  /* Aggregate column — single vertical chain. */
+  n({ id: 'aggGroup', label: 'AGGREGATE', style: S.group, x: 20, y: 160, w: 340, h: 440 }),
+  n({ id: 'dataSet', label: '<b>Data set</b><br/><i>periodType · OU scope</i>', style: S.gold, x: 60, y: 200, w: 260, h: 60 }),
+  n({ id: 'section', label: '<b>Section</b><br/><i>grid layout</i>', style: S.wash, x: 60, y: 290, w: 260, h: 56 }),
+  n({ id: 'dataElement', label: '<b>Data element</b><br/><i>valueType</i>', style: S.wash, x: 60, y: 376, w: 260, h: 56 }),
+  n({ id: 'dataValue', label: '<b>dataValue</b><br/><i>dataElement · COC · AOC · OU · period · value</i>', style: S.paper, x: 60, y: 462, w: 260, h: 110 }),
 
-  /* Event column */
-  n({ id: 'evtGroup', label: 'EVENT', style: S.group, x: 380, y: 160, w: 340, h: 420 }),
-  n({ id: 'programE', label: '<b>Program</b> (event type)<br/>WITHOUT_REGISTRATION', style: S.gold, x: 420, y: 200, w: 260, h: 60 }),
-  n({ id: 'programStageE', label: 'Program stage<br/><i>data elements</i>', style: S.wash, x: 420, y: 290, w: 260, h: 56 }),
-  n({ id: 'eventObj', label: '<b>event</b><br/>programStage · OU · eventDate · AOC · dataValues[]', style: S.paper, x: 420, y: 370, w: 260, h: 90 }),
-  n({ id: 'eventStatus', label: 'status<br/><i>ACTIVE · COMPLETED · SCHEDULE</i>', style: S.wash, x: 420, y: 486, w: 260, h: 54 }),
+  /* Event column — single vertical chain. */
+  n({ id: 'evtGroup', label: 'EVENT', style: S.group, x: 380, y: 160, w: 340, h: 440 }),
+  n({ id: 'programE', label: '<b>Program</b> (event type)<br/><i>WITHOUT_REGISTRATION</i>', style: S.gold, x: 420, y: 200, w: 260, h: 60 }),
+  n({ id: 'programStageE', label: '<b>Program stage</b><br/><i>data elements</i>', style: S.wash, x: 420, y: 290, w: 260, h: 56 }),
+  n({ id: 'eventObj', label: '<b>event</b><br/><i>programStage · OU · eventDate · AOC · dataValues[]</i>', style: S.paper, x: 420, y: 376, w: 260, h: 110 }),
+  n({ id: 'eventStatus', label: '<b>status</b><br/><i>ACTIVE · COMPLETED · SCHEDULE</i>', style: S.wash, x: 420, y: 516, w: 260, h: 56 }),
 
-  /* Tracker column */
-  n({ id: 'trkGroup', label: 'TRACKER', style: S.group, x: 740, y: 160, w: 340, h: 420 }),
-  n({ id: 'programT', label: '<b>Program</b> (tracker)<br/>WITH_REGISTRATION', style: S.gold, x: 780, y: 200, w: 260, h: 60 }),
-  n({ id: 'tei', label: 'Tracked entity<br/><i>+ attributes[]</i>', style: S.wash, x: 780, y: 290, w: 260, h: 56 }),
-  n({ id: 'enroll', label: 'Enrollment<br/><i>enrollmentDate · status</i>', style: S.wash, x: 780, y: 370, w: 260, h: 56 }),
-  n({ id: 'stageEvent', label: '<b>programStageEvent</b><br/>programStage · eventDate · dataValues[]', style: S.paper, x: 780, y: 450, w: 260, h: 90 }),
+  /* Tracker column — single vertical chain. */
+  n({ id: 'trkGroup', label: 'TRACKER', style: S.group, x: 740, y: 160, w: 340, h: 440 }),
+  n({ id: 'programT', label: '<b>Program</b> (tracker)<br/><i>WITH_REGISTRATION</i>', style: S.gold, x: 780, y: 200, w: 260, h: 60 }),
+  n({ id: 'tei', label: '<b>Tracked entity</b><br/><i>+ attributes[]</i>', style: S.wash, x: 780, y: 290, w: 260, h: 56 }),
+  n({ id: 'enroll', label: '<b>Enrollment</b><br/><i>enrollmentDate · status</i>', style: S.wash, x: 780, y: 376, w: 260, h: 56 }),
+  n({ id: 'stageEvent', label: '<b>programStageEvent</b><br/><i>programStage · eventDate · dataValues[]</i>', style: S.paper, x: 780, y: 462, w: 260, h: 110 }),
 
-  /* Edges: shared → columns */
-  e({ id: 'eOuAgg', source: 'ou', target: 'dataValue', style: S.edgeDashed }),
-  e({ id: 'ePeriodAgg', source: 'period', target: 'dataValue', style: S.edgeDashed }),
-  e({ id: 'eCocAgg', source: 'metaCoc', target: 'dataValue', style: S.edgeDashed }),
-  e({ id: 'eAocAgg', source: 'metaAoc', target: 'dataValue', style: S.edgeDashed }),
-  e({ id: 'eOuEvt', source: 'ou', target: 'eventObj', style: S.edgeDashed }),
-  e({ id: 'eOuTrk', source: 'ou', target: 'enroll', style: S.edgeDashed }),
-
-  /* Column internals */
-  e({ id: 'eDsSec', source: 'dataSet', target: 'section' }),
-  e({ id: 'eSecDe', source: 'section', target: 'dataElement' }),
-  e({ id: 'eDeDv', source: 'dataElement', target: 'dataValue', style: S.edgeGold }),
-  e({ id: 'ePgPs', source: 'programE', target: 'programStageE' }),
-  e({ id: 'ePsEv', source: 'programStageE', target: 'eventObj', style: S.edgeGold }),
-  e({ id: 'eEvSt', source: 'eventObj', target: 'eventStatus' }),
-  e({ id: 'ePtTei', source: 'programT', target: 'tei' }),
-  e({ id: 'eTeiEn', source: 'tei', target: 'enroll' }),
-  e({ id: 'eEnSt', source: 'enroll', target: 'stageEvent', style: S.edgeGold }),
+  /* Column internals — strict vertical, explicit anchors so the
+   * three columns read as three parallel chains. */
+  e({ id: 'eDsSec', source: 'dataSet', target: 'section',
+     style: `${S.edge}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'eSecDe', source: 'section', target: 'dataElement',
+     style: `${S.edge}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'eDeDv', source: 'dataElement', target: 'dataValue',
+     style: `${S.edgeGold}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'ePgPs', source: 'programE', target: 'programStageE',
+     style: `${S.edge}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'ePsEv', source: 'programStageE', target: 'eventObj',
+     style: `${S.edgeGold}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'eEvSt', source: 'eventObj', target: 'eventStatus',
+     style: `${S.edge}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'ePtTei', source: 'programT', target: 'tei',
+     style: `${S.edge}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'eTeiEn', source: 'tei', target: 'enroll',
+     style: `${S.edge}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'eEnSt', source: 'enroll', target: 'stageEvent',
+     style: `${S.edgeGold}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;` }),
 ], 1100, 620);
+
+/* Shared pipeline helper — the three workflow→DHIS2 diagrams all
+ * share the same vertical structure (WR → Contributions → Validator
+ * → Envelope → POST → Central DHIS2). Each stage sits on the same
+ * horizontal centre so the five edges between them are plain
+ * vertical arrows with zero crossings. Group connectors replace
+ * the old fan-in/fan-out tangle: one line enters the contributions
+ * group from WR, one line leaves it to the validator. */
+const PIPE_EDGE_DOWN = `exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;`;
 
 /* 2 · Workflow → Aggregate — section contributions assemble into
  *     a dataValueSet POSTed to central DHIS2. */
 export const DIAGRAM_WORKFLOW_TO_AGGREGATE = diagram([
-  /* Left: workflow run */
-  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/>dataSet · OU · period', style: S.primary, x: 40, y: 40, w: 230, h: 70 }),
+  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/><i>dataSet · OU · period</i>', style: S.primary, x: 200, y: 20, w: 280, h: 70 }),
 
-  n({ id: 'contribGroup', label: 'SECTION CONTRIBUTIONS', style: S.group, x: 40, y: 150, w: 320, h: 360 }),
-  n({ id: 'c1', label: 'Section A<br/><i>clerk</i>', style: S.wash, x: 80, y: 190, w: 240, h: 56 }),
-  n({ id: 'c2', label: 'Section B<br/><i>nurse</i>', style: S.wash, x: 80, y: 260, w: 240, h: 56 }),
-  n({ id: 'c3', label: 'Section C<br/><i>supervisor</i>', style: S.wash, x: 80, y: 330, w: 240, h: 56 }),
-  n({ id: 'c4', label: 'Section D<br/><i>pharmacy</i>', style: S.wash, x: 80, y: 400, w: 240, h: 56 }),
+  n({ id: 'contribGroup', label: 'SECTION CONTRIBUTIONS', style: S.group, x: 100, y: 120, w: 480, h: 200 }),
+  n({ id: 'c1', label: '<b>Section A</b>  ·  <i>clerk</i>', style: S.wash, x: 120, y: 155, w: 440, h: 36 }),
+  n({ id: 'c2', label: '<b>Section B</b>  ·  <i>nurse</i>', style: S.wash, x: 120, y: 197, w: 440, h: 36 }),
+  n({ id: 'c3', label: '<b>Section C</b>  ·  <i>supervisor</i>', style: S.wash, x: 120, y: 239, w: 440, h: 36 }),
+  n({ id: 'c4', label: '<b>Section D</b>  ·  <i>pharmacy</i>', style: S.wash, x: 120, y: 281, w: 440, h: 36 }),
 
-  /* Middle: validator */
-  n({ id: 'val', label: '<b>Progressive validator</b><br/>min · max · expression<br/>categoryCombo match', style: S.gold, x: 410, y: 300, w: 220, h: 100 }),
+  n({ id: 'val', label: '<b>Progressive validator</b><br/><i>min · max · expression · categoryCombo match</i>', style: S.gold, x: 200, y: 350, w: 280, h: 70 }),
 
-  /* Right: dataValueSet envelope */
-  n({ id: 'env', label: '<b>dataValueSet</b><br/><br/>dataSet: ABC<br/>orgUnit: &lt;ou&gt;<br/>period: 202612<br/>attributeOptionCombo: default<br/><br/>dataValues: [<br/>&nbsp;&nbsp;{ dataElement, categoryOptionCombo,<br/>&nbsp;&nbsp;&nbsp;&nbsp;value, storedBy, lastUpdated },<br/>&nbsp;&nbsp;…<br/>]', style: S.envelope, x: 690, y: 180, w: 340, h: 260 }),
+  n({ id: 'env', label: '<b>dataValueSet</b><br/><br/>dataSet: ABC<br/>orgUnit: &lt;ou&gt;<br/>period: 202612<br/>attributeOptionCombo: default<br/><br/>dataValues: [<br/>&nbsp;&nbsp;{ dataElement, categoryOptionCombo,<br/>&nbsp;&nbsp;&nbsp;&nbsp;value, storedBy, lastUpdated },<br/>&nbsp;&nbsp;…<br/>]', style: S.envelope, x: 100, y: 450, w: 480, h: 200 }),
 
-  n({ id: 'api', label: 'POST /api/dataValueSets<br/>importStrategy=CREATE_AND_UPDATE', style: S.wash, x: 690, y: 470, w: 340, h: 50 }),
-  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 760, y: 40, w: 200, h: 60 }),
+  n({ id: 'api', label: '<b>POST /api/dataValueSets</b><br/><i>importStrategy=CREATE_AND_UPDATE</i>', style: S.wash, x: 100, y: 680, w: 480, h: 60 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 200, y: 770, w: 280, h: 60 }),
 
-  /* Edges */
-  e({ id: 'eWr1', source: 'wr', target: 'c1' }),
-  e({ id: 'eWr2', source: 'wr', target: 'c2' }),
-  e({ id: 'eWr3', source: 'wr', target: 'c3' }),
-  e({ id: 'eWr4', source: 'wr', target: 'c4' }),
-  e({ id: 'eC1V', source: 'c1', target: 'val' }),
-  e({ id: 'eC2V', source: 'c2', target: 'val' }),
-  e({ id: 'eC3V', source: 'c3', target: 'val' }),
-  e({ id: 'eC4V', source: 'c4', target: 'val' }),
-  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: S.edgeGold }),
-  e({ id: 'eEnvApi', source: 'env', target: 'api' }),
-  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: S.edgeGold }),
-], 1080, 560);
+  /* Five clean vertical edges — one per stage. */
+  e({ id: 'eWrC', source: 'wr', target: 'contribGroup', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eCV', source: 'contribGroup', target: 'val', label: 'validate', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: `${S.edgeGold}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eEnvApi', source: 'env', target: 'api', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: `${S.edgeGold}${PIPE_EDGE_DOWN}` }),
+], 680, 850);
 
 /* 3 · Workflow → Event — step contributions assemble into one
  *     programme event POSTed via /api/tracker (event shape). */
 export const DIAGRAM_WORKFLOW_TO_EVENT = diagram([
-  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/>program · programStage · OU', style: S.primary, x: 40, y: 40, w: 240, h: 70 }),
+  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/><i>program · programStage · OU</i>', style: S.primary, x: 200, y: 20, w: 280, h: 70 }),
 
-  n({ id: 'contribGroup', label: 'STEP CONTRIBUTIONS', style: S.group, x: 40, y: 150, w: 320, h: 300 }),
-  n({ id: 'c1', label: 'Step 1 · clerk<br/><i>demographics data elements</i>', style: S.wash, x: 80, y: 200, w: 240, h: 60 }),
-  n({ id: 'c2', label: 'Step 2 · nurse<br/><i>measurement data elements</i>', style: S.wash, x: 80, y: 275, w: 240, h: 60 }),
-  n({ id: 'c3', label: 'Step 3 · supervisor<br/><i>mark complete</i>', style: S.wash, x: 80, y: 350, w: 240, h: 60 }),
+  n({ id: 'contribGroup', label: 'STEP CONTRIBUTIONS', style: S.group, x: 100, y: 120, w: 480, h: 160 }),
+  n({ id: 'c1', label: '<b>Step 1 · clerk</b>  —  <i>demographics data elements</i>', style: S.wash, x: 120, y: 155, w: 440, h: 36 }),
+  n({ id: 'c2', label: '<b>Step 2 · nurse</b>  —  <i>measurement data elements</i>', style: S.wash, x: 120, y: 197, w: 440, h: 36 }),
+  n({ id: 'c3', label: '<b>Step 3 · supervisor</b>  —  <i>mark complete</i>', style: S.wash, x: 120, y: 239, w: 440, h: 36 }),
 
-  n({ id: 'val', label: '<b>Program rule engine</b><br/>skipLogic · errorOnComplete<br/>dataElement scope check', style: S.gold, x: 410, y: 260, w: 220, h: 100 }),
+  n({ id: 'val', label: '<b>Program rule engine</b><br/><i>skipLogic · errorOnComplete · dataElement scope check</i>', style: S.gold, x: 200, y: 310, w: 280, h: 70 }),
 
-  n({ id: 'env', label: '<b>event</b><br/><br/>program: &lt;id&gt;<br/>programStage: &lt;id&gt;<br/>orgUnit: &lt;ou&gt;<br/>eventDate: 2026-12-17<br/>attributeOptionCombo: default<br/>status: COMPLETED<br/><br/>dataValues: [<br/>&nbsp;&nbsp;{ dataElement, value, providedElsewhere },<br/>&nbsp;&nbsp;…<br/>]', style: S.envelope, x: 690, y: 160, w: 340, h: 280 }),
+  n({ id: 'env', label: '<b>event</b><br/><br/>program: &lt;id&gt;<br/>programStage: &lt;id&gt;<br/>orgUnit: &lt;ou&gt;<br/>eventDate: 2026-12-17<br/>attributeOptionCombo: default<br/>status: COMPLETED<br/><br/>dataValues: [<br/>&nbsp;&nbsp;{ dataElement, value, providedElsewhere },<br/>&nbsp;&nbsp;…<br/>]', style: S.envelope, x: 100, y: 410, w: 480, h: 220 }),
 
-  n({ id: 'api', label: 'POST /api/tracker<br/>bundle: { events: [&lt;event&gt;] }', style: S.wash, x: 690, y: 470, w: 340, h: 50 }),
-  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 760, y: 40, w: 200, h: 60 }),
+  n({ id: 'api', label: '<b>POST /api/tracker</b><br/><i>bundle: {{ events: [&lt;event&gt;] }}</i>', style: S.wash, x: 100, y: 660, w: 480, h: 60 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 200, y: 750, w: 280, h: 60 }),
 
-  e({ id: 'eWr1', source: 'wr', target: 'c1' }),
-  e({ id: 'eWr2', source: 'wr', target: 'c2' }),
-  e({ id: 'eWr3', source: 'wr', target: 'c3' }),
-  e({ id: 'eC1V', source: 'c1', target: 'val' }),
-  e({ id: 'eC2V', source: 'c2', target: 'val' }),
-  e({ id: 'eC3V', source: 'c3', target: 'val' }),
-  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: S.edgeGold }),
-  e({ id: 'eEnvApi', source: 'env', target: 'api' }),
-  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: S.edgeGold }),
-], 1080, 560);
+  e({ id: 'eWrC', source: 'wr', target: 'contribGroup', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eCV', source: 'contribGroup', target: 'val', label: 'validate', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: `${S.edgeGold}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eEnvApi', source: 'env', target: 'api', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: `${S.edgeGold}${PIPE_EDGE_DOWN}` }),
+], 680, 830);
 
 /* 4 · Workflow → Tracker — contributions assemble into a nested
  *     TEI / enrollment / programStageEvent cascade. */
 export const DIAGRAM_WORKFLOW_TO_TRACKER = diagram([
-  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/>program · OU · trackedEntityType', style: S.primary, x: 40, y: 40, w: 260, h: 70 }),
+  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/><i>program · OU · trackedEntityType</i>', style: S.primary, x: 200, y: 20, w: 280, h: 70 }),
 
-  n({ id: 'contribGroup', label: 'CONTRIBUTIONS OVER TIME', style: S.group, x: 40, y: 150, w: 340, h: 440 }),
-  n({ id: 'c1', label: 'TEI attributes<br/><i>receptionist · enrol day</i>', style: S.wash, x: 80, y: 200, w: 260, h: 56 }),
-  n({ id: 'c2', label: 'Enrollment<br/><i>enrolment coordinator</i>', style: S.wash, x: 80, y: 270, w: 260, h: 56 }),
-  n({ id: 'c3', label: 'Stage 1 event<br/><i>clinician · visit 1</i>', style: S.wash, x: 80, y: 340, w: 260, h: 56 }),
-  n({ id: 'c4', label: 'Stage 2 event<br/><i>clinician · visit 2</i>', style: S.wash, x: 80, y: 410, w: 260, h: 56 }),
-  n({ id: 'c5', label: 'Stage 3 event<br/><i>clinician · visit 3</i>', style: S.wash, x: 80, y: 480, w: 260, h: 56 }),
+  n({ id: 'contribGroup', label: 'CONTRIBUTIONS OVER TIME', style: S.group, x: 100, y: 120, w: 480, h: 240 }),
+  n({ id: 'c1', label: '<b>TEI attributes</b>  —  <i>receptionist · enrol day</i>', style: S.wash, x: 120, y: 155, w: 440, h: 36 }),
+  n({ id: 'c2', label: '<b>Enrollment</b>  —  <i>enrolment coordinator</i>', style: S.wash, x: 120, y: 197, w: 440, h: 36 }),
+  n({ id: 'c3', label: '<b>Stage 1 event</b>  —  <i>clinician · visit 1</i>', style: S.wash, x: 120, y: 239, w: 440, h: 36 }),
+  n({ id: 'c4', label: '<b>Stage 2 event</b>  —  <i>clinician · visit 2</i>', style: S.wash, x: 120, y: 281, w: 440, h: 36 }),
+  n({ id: 'c5', label: '<b>Stage 3 event</b>  —  <i>clinician · visit 3</i>', style: S.wash, x: 120, y: 323, w: 440, h: 36 }),
 
-  n({ id: 'val', label: '<b>Validator</b><br/>program rules ·<br/>attribute uniqueness ·<br/>stage repeatable check', style: S.gold, x: 430, y: 310, w: 220, h: 120 }),
+  n({ id: 'val', label: '<b>Validator</b><br/><i>program rules · attribute uniqueness · stage repeatable</i>', style: S.gold, x: 200, y: 390, w: 280, h: 70 }),
 
-  n({ id: 'env', label: '<b>Tracker bundle</b><br/><br/>trackedEntities: [{<br/>&nbsp;&nbsp;trackedEntityType, orgUnit,<br/>&nbsp;&nbsp;attributes: [...],<br/>&nbsp;&nbsp;enrollments: [{<br/>&nbsp;&nbsp;&nbsp;&nbsp;program, enrollmentDate, status,<br/>&nbsp;&nbsp;&nbsp;&nbsp;events: [<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{ programStage, eventDate, dataValues[] },<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;…<br/>&nbsp;&nbsp;&nbsp;&nbsp;]<br/>&nbsp;&nbsp;}]<br/>}]', style: S.envelope, x: 710, y: 140, w: 340, h: 320 }),
+  n({ id: 'env', label: '<b>Tracker bundle</b><br/><br/>trackedEntities: [{<br/>&nbsp;&nbsp;trackedEntityType, orgUnit,<br/>&nbsp;&nbsp;attributes: [...],<br/>&nbsp;&nbsp;enrollments: [{<br/>&nbsp;&nbsp;&nbsp;&nbsp;program, enrollmentDate, status,<br/>&nbsp;&nbsp;&nbsp;&nbsp;events: [<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{ programStage, eventDate, dataValues[] },<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;…<br/>&nbsp;&nbsp;&nbsp;&nbsp;]<br/>&nbsp;&nbsp;}]<br/>}]', style: S.envelope, x: 100, y: 490, w: 480, h: 260 }),
 
-  n({ id: 'api', label: 'POST /api/tracker<br/>importStrategy=CREATE_AND_UPDATE<br/>atomicMode=OBJECT', style: S.wash, x: 710, y: 490, w: 340, h: 60 }),
-  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 770, y: 40, w: 220, h: 60 }),
+  n({ id: 'api', label: '<b>POST /api/tracker</b><br/><i>importStrategy=CREATE_AND_UPDATE · atomicMode=OBJECT</i>', style: S.wash, x: 100, y: 780, w: 480, h: 60 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 200, y: 870, w: 280, h: 60 }),
 
-  e({ id: 'eWr1', source: 'wr', target: 'c1' }),
-  e({ id: 'eWr2', source: 'wr', target: 'c2' }),
-  e({ id: 'eWr3', source: 'wr', target: 'c3' }),
-  e({ id: 'eWr4', source: 'wr', target: 'c4' }),
-  e({ id: 'eWr5', source: 'wr', target: 'c5' }),
-  e({ id: 'eC1V', source: 'c1', target: 'val' }),
-  e({ id: 'eC2V', source: 'c2', target: 'val' }),
-  e({ id: 'eC3V', source: 'c3', target: 'val' }),
-  e({ id: 'eC4V', source: 'c4', target: 'val' }),
-  e({ id: 'eC5V', source: 'c5', target: 'val' }),
-  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: S.edgeGold }),
-  e({ id: 'eEnvApi', source: 'env', target: 'api' }),
-  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: S.edgeGold }),
-], 1100, 620);
+  e({ id: 'eWrC', source: 'wr', target: 'contribGroup', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eCV', source: 'contribGroup', target: 'val', label: 'validate', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: `${S.edgeGold}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eEnvApi', source: 'env', target: 'api', style: `${S.edge}${PIPE_EDGE_DOWN}` }),
+  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: `${S.edgeGold}${PIPE_EDGE_DOWN}` }),
+], 680, 950);
 
 /* ================================================================
  *  EXISTING DIAGRAMS — drawio equivalents of the Mermaid originals.
