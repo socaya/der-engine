@@ -1,6 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Mermaid } from '../components/Mermaid';
+import { Diagram } from '../components/Diagram';
+import {
+  DIAGRAM_SITE_ARCHITECTURE,
+  DIAGRAM_OPERATION_FLOW,
+  DIAGRAM_WORKFLOW_CONTRIBUTION,
+  DIAGRAM_PEER_FALLBACK,
+  DIAGRAM_DEVICE_LIFECYCLE,
+  DIAGRAM_WORKFLOW_RUN_STATES,
+  DIAGRAM_STORAGE_TIERS,
+  DIAGRAM_PROBLEM_STATEMENT,
+  DIAGRAM_SITE_VS_ISOLATED,
+  DIAGRAM_DER_OPERATIONAL_MODES,
+  DIAGRAM_DER_ARCHITECTURE_LAYERS,
+  DIAGRAM_DISTRIBUTED_WORKFLOW_PATTERNS,
+  DIAGRAM_DHIS2_DATA_MODEL,
+  DIAGRAM_WORKFLOW_TO_AGGREGATE,
+  DIAGRAM_WORKFLOW_TO_EVENT,
+  DIAGRAM_WORKFLOW_TO_TRACKER,
+} from './helpDiagrams';
 
 /**
  * Operator help & documentation hub.
@@ -445,265 +463,6 @@ function Figure({
   );
 }
 
-/* --- Mermaid diagram definitions ---------------------------------
- *  Each diagram is a Mermaid source string that renders inside the
- *  shared <Mermaid> wrapper. Keeping definitions as string constants
- *  lets topic bodies cite each one by name without duplicating
- *  Mermaid syntax inline. Style is controlled by the theme vars
- *  configured in components/Mermaid.tsx (DER brand palette). */
-
-const DIAGRAM_SITE_ARCHITECTURE = `flowchart LR
-    subgraph SITE["ORGANISATIONAL SITE"]
-        direction TB
-        server["<b>DER Server</b><br/><i>journal · workflow engine</i><br/><i>conflict management · auth</i>"]
-        a["DER Client<br/><i>clerk</i>"]
-        b["DER Client<br/><i>nurse</i>"]
-        c["DER Client<br/><i>supervisor</i>"]
-        a --> server
-        b --> server
-        c --> server
-        a -. peer .- b
-    end
-    central["<b>Central DHIS2</b><br/><i>authoritative · Web API</i>"]
-    server --> central
-`;
-
-const DIAGRAM_OPERATION_FLOW = `flowchart LR
-    subgraph SITE["AT THE SITE"]
-        direction LR
-        capture["Capture<br/><i>DER Client</i>"]
-        journal["<b>Operation journal</b><br/><i>DER Server</i>"]
-        outbox["Outbox<br/><i>batched / instant</i>"]
-        capture --> journal
-        journal --> outbox
-    end
-    subgraph UP["UPSTREAM"]
-        central["<b>Central DHIS2</b><br/><i>Web API</i>"]
-    end
-    outbox --> central
-    central -. outcome .-> journal
-`;
-
-const DIAGRAM_WORKFLOW_CONTRIBUTION = `flowchart LR
-    s((Start))
-    s1["Step 1 · clerk<br/><i>demographics</i>"]
-    s2["Step 2 · nurse<br/><i>measurements</i>"]
-    s3["Step 3 · supervisor<br/><i>approve</i>"]
-    g{Assemble}
-    out["<b>Assembled DHIS2 record</b><br/><i>dataValueSet · event · enrolment</i>"]
-    s --> s1 --> s2 --> s3 --> g --> out
-`;
-
-const DIAGRAM_PEER_FALLBACK = `flowchart LR
-    subgraph SITE["ORGANISATIONAL SITE"]
-        direction TB
-        server["<del>DER Server</del><br/><i>unreachable</i>"]
-        a["DER Client<br/><i>clerk</i>"]
-        b["DER Client<br/><i>nurse</i>"]
-        c["DER Client<br/><i>supervisor</i>"]
-        a -.- server
-        b -.- server
-        c -.- server
-        a ==> b
-        b ==> c
-        a ==> c
-    end
-    central["<del>Central DHIS2</del><br/><i>unreachable</i>"]
-    server -.- central
-`;
-
-const DIAGRAM_DEVICE_LIFECYCLE = `stateDiagram-v2
-    direction LR
-    [*] --> PENDING : enrol
-    PENDING --> APPROVED : approve
-    APPROVED --> SUSPENDED : suspend
-    SUSPENDED --> APPROVED : approve
-    PENDING --> REVOKED : revoke
-    APPROVED --> REVOKED : revoke
-    SUSPENDED --> REVOKED : revoke
-    REVOKED --> [*]
-    note right of REVOKED
-        Terminal — cannot
-        return to any other state
-    end note
-`;
-
-const DIAGRAM_WORKFLOW_RUN_STATES = `stateDiagram-v2
-    direction LR
-    [*] --> OPEN : start
-    OPEN --> AWAITING : first\\ncontribution
-    AWAITING --> COMPLETED : all steps\\ncontributed
-    AWAITING --> REJECTED : approver\\nrejects
-    AWAITING --> AWAITING : blocking\\nreason
-    COMPLETED --> [*]
-    REJECTED --> [*]
-    note right of AWAITING
-        blocking_reason is
-        orthogonal to state —
-        AWAITING + DEVICE_REVOKED
-        shows as "Needs reassignment"
-    end note
-`;
-
-const DIAGRAM_STORAGE_TIERS = `flowchart LR
-    decide{"pickTier()"}
-    opfs["<b>OPFS</b><br/><i>preferred · persistent</i>"]
-    idb["<b>IndexedDB</b><br/><i>fallback · may evict</i>"]
-    mem["<b>in-memory</b><br/><i>volatile · tab-scoped</i>"]
-    vault["<b>DER Vault folder</b><br/><i>OS-folder overlay</i>"]
-    decide --> opfs
-    opfs -. fallback .-> idb
-    idb -. fallback .-> mem
-    vault -. overlay .-> opfs
-    vault -. overlay .-> idb
-`;
-
-/* --- Presentation-aligned diagrams (slides 11, 17, 18, 19, 20)
- *  Direct mappings of the figures from the DER Project
- *  Presentation (Stephen Ocaya, Plan B, Makerere, December 2026).
- *  Mermaid definitions chosen to match the slide intent — not a
- *  pixel copy, but the same information with Mermaid layout. */
-
-const DIAGRAM_PROBLEM_STATEMENT = `flowchart LR
-    subgraph FAIL["CAUSES"]
-        direction TB
-        n["Network<br/>failure"]
-        s["Server<br/>failure"]
-        a["Application<br/>failure"]
-        db["Database<br/>failure"]
-    end
-    central["<b>Central information system</b><br/><i>unavailable</i>"]
-    subgraph PROC["PROCESSES AT THE SITE"]
-        direction TB
-        pa["Process A"]
-        pb["Process B"]
-        pc["Process C"]
-        pd["Process D"]
-    end
-    outcome["<b>Service disrupted</b><br/><i>data unavailable · outcomes at risk</i>"]
-    n --> central
-    s --> central
-    a --> central
-    db --> central
-    central -. blocked .-x pa
-    central -. blocked .-x pb
-    central -. blocked .-x pc
-    central -. blocked .-x pd
-    pa --> outcome
-    pb --> outcome
-    pc --> outcome
-    pd --> outcome
-`;
-
-const DIAGRAM_SITE_VS_ISOLATED = `flowchart TB
-    subgraph ISO["ISOLATED DEVICE-LEVEL OFFLINE"]
-        direction TB
-        iso_c["Central system"]
-        iso_a["Device A<br/><i>local data</i>"]
-        iso_b["Device B<br/><i>local data</i>"]
-        iso_cc["Device C<br/><i>local data</i>"]
-        iso_c -. unreachable .-x iso_a
-        iso_c -. unreachable .-x iso_b
-        iso_c -. unreachable .-x iso_cc
-    end
-    subgraph SITE["SHARED SITE-LEVEL OFFLINE"]
-        direction TB
-        site_c["Central system"]
-        der["<b>DER</b><br/><i>shared local execution + data</i>"]
-        site_a["Device A"]
-        site_b["Device B"]
-        site_cc["Device C"]
-        site_c -. unreachable .-x der
-        der --> site_a
-        der --> site_b
-        der --> site_cc
-    end
-`;
-
-const DIAGRAM_DER_OPERATIONAL_MODES = `flowchart LR
-    subgraph NORMAL["NORMAL OPERATION"]
-        direction TB
-        n_p["Primary system"]
-        n_d["<b>DER</b><br/><i>local execution</i>"]
-        n_u["Operational units"]
-        n_p --> n_d --> n_u
-    end
-    subgraph INDEP["INDEPENDENT OPERATION"]
-        direction TB
-        i_p["Primary system"]
-        i_d["<b>DER</b><br/><i>local execution</i>"]
-        i_u["Operational units"]
-        i_p -. unavailable .-x i_d
-        i_d --> i_u
-    end
-    subgraph RECOVER["RECOVERY"]
-        direction TB
-        r_p["Primary system"]
-        r_d["<b>DER</b><br/><i>local execution</i>"]
-        r_u["Operational units"]
-        r_p --> r_d --> r_u
-    end
-`;
-
-const DIAGRAM_DER_ARCHITECTURE_LAYERS = `flowchart TB
-    subgraph EXT["INFORMATION SYSTEMS"]
-        direction LR
-        sys_a["System A"]
-        sys_b["System B"]
-        sys_c["System C"]
-    end
-    subgraph ADAPT["INTEGRATION ADAPTERS"]
-        direction LR
-        ad_a["Adapter A"]
-        ad_b["Adapter B"]
-        ad_c["Adapter C"]
-    end
-    subgraph CORE["DER | GENERIC RUNTIME CORE"]
-        direction TB
-        core_r1["Workflow execution · Shared data / state · Rules and validation"]
-        core_r2["Configuration · Security and audit · Durability / recovery"]
-        core_r3["Change journal · Synchronisation · Conflict reconciliation"]
-    end
-    api["Standard local application API"]
-    subgraph CLIENTS["CLIENTS"]
-        direction LR
-        cl_w["Web clients"]
-        cl_m["Mobile clients"]
-        cl_s["Service workstations"]
-    end
-    sys_a --> ad_a --> CORE
-    sys_b --> ad_b --> CORE
-    sys_c --> ad_c --> CORE
-    CORE --> api
-    api --> cl_w
-    api --> cl_m
-    api --> cl_s
-`;
-
-const DIAGRAM_DISTRIBUTED_WORKFLOW_PATTERNS = `flowchart LR
-    subgraph SEQ["SEQUENTIAL"]
-        direction LR
-        seq_a["Activity A"] --> seq_b["Activity B"] --> seq_c["Activity C"]
-    end
-    subgraph PAR["PARALLEL"]
-        direction LR
-        par_s["Start"]
-        par_a["Activity B"]
-        par_b["Activity C"]
-        par_j["Join"]
-        par_s --> par_a --> par_j
-        par_s --> par_b --> par_j
-    end
-    subgraph COND["CONDITIONAL"]
-        direction LR
-        c_d{"Decision"}
-        c_a["Path A"]
-        c_b["Path B"]
-        c_c["Continue"]
-        c_d --> c_a --> c_c
-        c_d --> c_b --> c_c
-    end
-`;
 /* Table styles used by the Quick reference topic. Declared before
  * TOPICS so the body JSX can reference them at module load. */
 const TABLE: React.CSSProperties = {
@@ -844,11 +603,11 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 1 — DER site topology. Multiple authorised users connect to the site-level DER Server over LAN; authorised peer communication (dashed) is a bounded fallback when the server is temporarily unavailable; the WAN link to central DHIS2 can drop without stopping capture.">
-          <Mermaid chart={DIAGRAM_SITE_ARCHITECTURE} ariaLabel="DER site architecture" />
+          <Diagram xml={DIAGRAM_SITE_ARCHITECTURE} ariaLabel="DER site architecture" />
         </Figure>
 
         <Figure caption="Figure — DER layered architecture. Integration adapters per upstream information system feed a reusable generic runtime core; a standard local application API serves web, mobile and service-workstation clients.">
-          <Mermaid chart={DIAGRAM_DER_ARCHITECTURE_LAYERS}
+          <Diagram xml={DIAGRAM_DER_ARCHITECTURE_LAYERS}
                    ariaLabel="DER architecture layers" />
         </Figure>
       </>
@@ -941,7 +700,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure — Distributed workflow patterns. DER supports sequential, parallel-and-join, and conditional structures; real workflows mix them. Independent device operation alone cannot satisfy cross-unit dependencies.">
-          <Mermaid chart={DIAGRAM_DISTRIBUTED_WORKFLOW_PATTERNS}
+          <Diagram xml={DIAGRAM_DISTRIBUTED_WORKFLOW_PATTERNS}
                    ariaLabel="Distributed workflow patterns" />
         </Figure>
       </>
@@ -968,7 +727,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure — Central-information-system unavailability (any of several root causes) blocks the processes that depend on it. The site stops producing outcomes while its local infrastructure remains intact.">
-          <Mermaid chart={DIAGRAM_PROBLEM_STATEMENT}
+          <Diagram xml={DIAGRAM_PROBLEM_STATEMENT}
                    ariaLabel="Central system unavailability" />
         </Figure>
 
@@ -1011,7 +770,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure — An isolated-device offline configuration holds each user in a local bubble; dependent workflows stall. DER's shared site-level configuration keeps distributed workflows moving through the same unavailability.">
-          <Mermaid chart={DIAGRAM_SITE_VS_ISOLATED}
+          <Diagram xml={DIAGRAM_SITE_VS_ISOLATED}
                    ariaLabel="Site-level vs isolated-device offline" />
         </Figure>
 
@@ -1043,7 +802,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure — DER operational modes. Normal: local execution + exchange with central. Independent: local execution + durable pending changes. Recovery: local execution + reconcile and synchronise.">
-          <Mermaid chart={DIAGRAM_DER_OPERATIONAL_MODES}
+          <Diagram xml={DIAGRAM_DER_OPERATIONAL_MODES}
                    ariaLabel="DER operational modes" />
         </Figure>
 
@@ -1351,7 +1110,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 6 — Workflow run state machine. The blocking_reason column is orthogonal to the state enum — a run can be AWAITING + DEVICE_REVOKED, surfaced as 'Needs reassignment' until an admin reassigns.">
-          <Mermaid chart={DIAGRAM_WORKFLOW_RUN_STATES} ariaLabel="Workflow run state machine" />
+          <Diagram xml={DIAGRAM_WORKFLOW_RUN_STATES} ariaLabel="Workflow run state machine" />
         </Figure>
 
         <SubHeading>How it&apos;s built</SubHeading>
@@ -1686,7 +1445,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 7 — Three-tier storage fallback. The optional DER Vault folder sits over the browser tiers; when it's linked, writes land in versioned .dervault files on disk, so even 'clear browsing data' leaves captures intact.">
-          <Mermaid chart={DIAGRAM_STORAGE_TIERS} ariaLabel="Storage tier fallback" />
+          <Diagram xml={DIAGRAM_STORAGE_TIERS} ariaLabel="Storage tier fallback" />
         </Figure>
 
         <SubHeading>How it&apos;s built</SubHeading>
@@ -1763,7 +1522,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 5 — Device lifecycle state machine. REVOKED is terminal; approve / suspend / revoke are the three verbs the admin console exposes. The reconciler listens on every transition.">
-          <Mermaid chart={DIAGRAM_DEVICE_LIFECYCLE} ariaLabel="Device lifecycle state machine" />
+          <Diagram xml={DIAGRAM_DEVICE_LIFECYCLE} ariaLabel="Device lifecycle state machine" />
         </Figure>
 
         <SubHeading>How it&apos;s built</SubHeading>
@@ -1913,7 +1672,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 4 — DER Server unreachable (dashed outline + ✕). Authorised peers exchange journal contributions directly over DPP/1. Central DHIS2 is also unreachable in this topology because the DER Server is the only path to the WAN.">
-          <Mermaid chart={DIAGRAM_PEER_FALLBACK} ariaLabel="Peer fallback when DER Server is unreachable" />
+          <Diagram xml={DIAGRAM_PEER_FALLBACK} ariaLabel="Peer fallback when DER Server is unreachable" />
         </Figure>
 
         <SubHeading>What is preserved</SubHeading>
@@ -2275,6 +2034,247 @@ const TOPICS: readonly Topic[] = [
 
   /* ============ DHIS2 integration ============ */
   {
+    id: 'dhis2-data-models',
+    group: 'DHIS2 integration',
+    title: 'DHIS2 data models DER integrates with',
+    summary: 'The three DHIS2 shapes DER maps contributions into — aggregate, event, Tracker — and the primitives they share.',
+    keywords: ['dhis2', 'data model', 'aggregate', 'event', 'tracker', 'tei', 'dataset', 'program'],
+    seeAlso: ['workflow-to-aggregate', 'workflow-to-event', 'workflow-to-tracker', 'dhis2-emulator'],
+    body: (
+      <>
+        <p>
+          Every DER contribution eventually assembles into one of three
+          DHIS2 shapes: a <strong>data-value set</strong> (aggregate), an{' '}
+          <strong>event</strong> (programme event), or a{' '}
+          <strong>Tracker bundle</strong> (tracked entity + enrolment +
+          programme-stage events). These are the authoritative shapes
+          central DHIS2 understands, so DER preserves their identities,
+          relationships, and the metadata primitives they depend on.
+        </p>
+
+        <Diagram xml={DIAGRAM_DHIS2_DATA_MODEL}
+                 ariaLabel="DHIS2 data model — shared primitives and the three workflow shapes DER integrates with" />
+
+        <SubHeading>Shared primitives</SubHeading>
+        <ul>
+          <li>
+            <strong>Organisation unit (OU)</strong> — DHIS2&apos;s
+            location tree. Every record is scoped to an OU. DER
+            mirrors the subset relevant to the site into its local
+            metadata snapshot.
+          </li>
+          <li>
+            <strong>Period</strong> — the time span a record belongs
+            to. Aggregate periods are formalised (Daily, Weekly,
+            Monthly, Yearly…); events carry an <code>eventDate</code>;
+            Tracker uses both.
+          </li>
+          <li>
+            <strong>Category option combo (COC)</strong> — the
+            dis-aggregation of a data element (e.g.{' '}
+            <em>Male · Under-5</em>). Required for every aggregate{' '}
+            <code>dataValue</code>.
+          </li>
+          <li>
+            <strong>Attribute option combo (AOC)</strong> — a
+            cross-cutting attribution on the record as a whole
+            (project, funder, implementation partner). Required for
+            aggregate records and most event records.
+          </li>
+          <li>
+            <strong>User</strong> — the authorised identity attached
+            to each contribution. DER carries{' '}
+            <code>created_by_user_id</code> + the carrier
+            <code> device_id</code> on every operation so recovery
+            retains provenance.
+          </li>
+        </ul>
+
+        <Callout tone="tip" title="Three shapes, one engine">
+          A DER workflow template selects one shape. The{' '}
+          <code>WorkflowCompiler</code> emits the right assembly
+          plan — <code>dataValueSet</code>, <code>event</code>, or{' '}
+          Tracker bundle — so step contributions never need to know
+          which DHIS2 payload they are destined for.
+        </Callout>
+      </>
+    ),
+  },
+  {
+    id: 'workflow-to-aggregate',
+    group: 'DHIS2 integration',
+    title: 'DER workflow → aggregate (dataValueSet)',
+    summary: 'How section contributions from different users assemble into one dataValueSet and reach central DHIS2.',
+    keywords: ['aggregate', 'datavalueset', 'section', 'dataset', 'coc', 'aoc', 'workflow'],
+    seeAlso: ['dhis2-data-models', 'workflow-to-event', 'workflow-to-tracker', 'metadata-mirror', 'validation-rules-server'],
+    body: (
+      <>
+        <p>
+          An aggregate workflow run is pinned to a{' '}
+          <strong>data set</strong>, an <strong>organisation unit</strong>,
+          and a <strong>period</strong>. Each section in the data set
+          is a step in the workflow template, and different authorised
+          users contribute the data values for their section.
+        </p>
+
+        <Diagram xml={DIAGRAM_WORKFLOW_TO_AGGREGATE}
+                 ariaLabel="DER workflow sections assemble into a DHIS2 dataValueSet" />
+
+        <SubHeading>Assembly rules</SubHeading>
+        <ul>
+          <li>
+            Every <code>dataValue</code> carries{' '}
+            <code>dataElement</code>, <code>categoryOptionCombo</code>,
+            <code> attributeOptionCombo</code>, <code>orgUnit</code>,
+            <code> period</code>, <code>value</code>,{' '}
+            <code>storedBy</code> and <code>lastUpdated</code>.
+          </li>
+          <li>
+            Contributions keep DER identities (<code>client_operation_id</code>,{' '}
+            <code>base_revision</code>, <code>metadata_snapshot_id</code>,
+            carrier <code>device_id</code>) alongside the DHIS2 fields
+            so recovery is traceable even when central acknowledgement
+            is uncertain.
+          </li>
+          <li>
+            Progressive validation checks min/max, expression rules,
+            and the operand&apos;s category-combo match before the
+            section is marked complete. Hard violations block
+            assembly; soft violations ride along as issues for the
+            reviewer.
+          </li>
+          <li>
+            Assembly posts to{' '}
+            <code>POST /api/dataValueSets</code> with{' '}
+            <code>importStrategy=CREATE_AND_UPDATE</code>. The{' '}
+            <code>dataSet</code>, <code>orgUnit</code>,{' '}
+            <code>period</code> and <code>attributeOptionCombo</code>{' '}
+            live on the envelope; one envelope per completed run.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'workflow-to-event',
+    group: 'DHIS2 integration',
+    title: 'DER workflow → event (programme event)',
+    summary: 'How step contributions assemble into one programme event posted via /api/tracker.',
+    keywords: ['event', 'program', 'program stage', 'data element', 'workflow', 'tracker'],
+    seeAlso: ['dhis2-data-models', 'workflow-to-aggregate', 'workflow-to-tracker', 'metadata-mirror'],
+    body: (
+      <>
+        <p>
+          An event workflow run is pinned to a{' '}
+          <strong>programme</strong> (an event-type programme,{' '}
+          <code>WITHOUT_REGISTRATION</code>), one of its{' '}
+          <strong>stages</strong>, and an <strong>organisation unit</strong>.
+          Steps collect data elements that belong to that stage;
+          different authorised users can own different steps
+          (e.g. clerk captures demographics, nurse captures
+          measurements).
+        </p>
+
+        <Diagram xml={DIAGRAM_WORKFLOW_TO_EVENT}
+                 ariaLabel="DER workflow steps assemble into one DHIS2 event" />
+
+        <SubHeading>Assembly rules</SubHeading>
+        <ul>
+          <li>
+            The envelope is one <code>event</code> object:{' '}
+            <code>program</code>, <code>programStage</code>,{' '}
+            <code>orgUnit</code>, <code>eventDate</code>,{' '}
+            <code>attributeOptionCombo</code>, <code>status</code>, and{' '}
+            <code>dataValues</code> keyed by data element.
+          </li>
+          <li>
+            The programme-rule engine runs locally against the pinned
+            metadata snapshot — skip-logic hides steps, warning rules
+            raise issues, and <code>errorOnComplete</code> rules
+            block the final step.
+          </li>
+          <li>
+            Events are posted via <code>POST /api/tracker</code> in a
+            bundle with just <code>events: [&lt;event&gt;]</code>.
+            The modern tracker endpoint supersedes the deprecated
+            <code> /api/events</code> and is the DHIS2 2.43+ contract.
+          </li>
+          <li>
+            A step marked <em>supervisor approve</em> flips status to
+            <code> COMPLETED</code>. Earlier states (<code>ACTIVE</code>,
+            <code> SCHEDULE</code>) are retained if the workflow is
+            paused mid-run.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'workflow-to-tracker',
+    group: 'DHIS2 integration',
+    title: 'DER workflow → Tracker (TEI + enrolment + stage events)',
+    summary: 'How contributions over time assemble into a nested tracked-entity bundle posted to /api/tracker.',
+    keywords: ['tracker', 'tei', 'tracked entity', 'enrolment', 'program stage event', 'relationship'],
+    seeAlso: ['dhis2-data-models', 'workflow-to-aggregate', 'workflow-to-event', 'metadata-mirror'],
+    body: (
+      <>
+        <p>
+          A Tracker workflow is the richest shape: contributions are
+          distributed across users <em>and</em> across time. A
+          receptionist captures the tracked entity&apos;s attributes
+          at enrolment, an enrolment coordinator opens the enrolment,
+          and clinicians add stage events at each follow-up visit.
+          DER assembles the whole cascade into one{' '}
+          <code>trackedEntities</code> bundle for central DHIS2.
+        </p>
+
+        <Diagram xml={DIAGRAM_WORKFLOW_TO_TRACKER}
+                 ariaLabel="DER workflow contributions assemble into a Tracker trackedEntity + enrolment + stage events bundle" />
+
+        <SubHeading>Assembly rules</SubHeading>
+        <ul>
+          <li>
+            Shape: <code>{'{ trackedEntities: [{ trackedEntityType, orgUnit, attributes, enrollments: [{ program, enrollmentDate, status, events: [...] }] }] }'}</code>.
+            Nested so a whole TEI can land atomically.
+          </li>
+          <li>
+            <strong>Attribute uniqueness</strong> is checked locally
+            against the pinned metadata snapshot before assembly, so
+            a duplicate national ID is caught at the site rather than
+            after a round-trip.
+          </li>
+          <li>
+            <strong>Stage repeatability</strong> is enforced from the
+            programme definition. A non-repeatable stage with more
+            than one contribution is flagged for reviewer resolution
+            (keep latest, keep earliest, or split).
+          </li>
+          <li>
+            Posted via{' '}
+            <code>POST /api/tracker?importStrategy=CREATE_AND_UPDATE&amp;atomicMode=OBJECT</code>.
+            <code>atomicMode=OBJECT</code> keeps the TEI atomic while
+            letting other TEIs in the same bundle succeed
+            independently — matters when a site drains a backlog
+            after reconnection.
+          </li>
+          <li>
+            Relationships to other TEIs can be contributed as a later
+            step; they attach to the enrolment in the same bundle.
+          </li>
+        </ul>
+
+        <Callout tone="note" title="Why one bundle, not three posts">
+          Posting TEI + enrolment + events as separate requests
+          leaves windows where partial writes exist upstream without
+          their parents — the opposite of what&apos;s wanted during
+          backlog drain after an outage. The bundled Tracker endpoint
+          is the integration contract because it is{' '}
+          transactional per TEI.
+        </Callout>
+      </>
+    ),
+  },
+  {
     id: 'dhis2-emulator',
     group: 'DHIS2 integration',
     title: 'DHIS2-compatible API surface',
@@ -2598,7 +2598,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 2 — Capture → journal → outbox → central. Outcomes (accepted / rejected / pending / requiring review) are reported back to the operation in the journal, not to the capture surface in real time.">
-          <Mermaid chart={DIAGRAM_OPERATION_FLOW} ariaLabel="Operation journal flow" />
+          <Diagram xml={DIAGRAM_OPERATION_FLOW} ariaLabel="Operation journal flow" />
         </Figure>
 
         <SubHeading>Why the journal sits between capture and outbox</SubHeading>
@@ -2648,7 +2648,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 3 — Three authorised users contribute their portion of a shared record. The DER Server's workflow engine assembles the contributions into a single DHIS2-compatible submission.">
-          <Mermaid chart={DIAGRAM_WORKFLOW_CONTRIBUTION} ariaLabel="Distributed workflow contribution flow" />
+          <Diagram xml={DIAGRAM_WORKFLOW_CONTRIBUTION} ariaLabel="Distributed workflow contribution flow" />
         </Figure>
 
         <SubHeading>Dependency enforcement</SubHeading>
@@ -3398,10 +3398,11 @@ const RAIL_BTN: React.CSSProperties = {
 };
 
 const RAIL_BTN_ACTIVE: React.CSSProperties = {
-  background: 'var(--der-primary-wash, #f0f6fd)',
-  borderLeftColor: 'var(--der-brand-500)',
-  color: 'var(--der-brand-500)',
-  fontWeight: 600,
+  background: 'var(--der-mak-navy-wash, #e4ecf5)',
+  borderLeftColor: 'var(--der-mak-gold, #FFCC00)',
+  borderLeftWidth: 3,
+  color: 'var(--der-mak-navy, #002147)',
+  fontWeight: 700,
 };
 
 const CONTENT: React.CSSProperties = {
@@ -3430,7 +3431,7 @@ const CONTENT_TITLE: React.CSSProperties = {
   margin: 0,
   fontSize: 32,
   fontWeight: 700,
-  color: 'var(--der-ink-900)',
+  color: 'var(--der-mak-navy, #002147)',
   letterSpacing: '-0.02em',
   lineHeight: 1.15,
 };
@@ -3457,7 +3458,7 @@ const BREADCRUMB: React.CSSProperties = {
 const BREADCRUMB_ITEM: React.CSSProperties = { color: 'var(--der-ink-500)' };
 const BREADCRUMB_SEP: React.CSSProperties = { color: 'var(--der-ink-300)' };
 const BREADCRUMB_CURRENT: React.CSSProperties = {
-  color: 'var(--der-ink-900)', fontWeight: 600,
+  color: 'var(--der-mak-navy, #002147)', fontWeight: 700,
 };
 
 const TOC: React.CSSProperties = {
@@ -3496,9 +3497,9 @@ const TOC_LINK: React.CSSProperties = {
   textDecoration: 'none',
 };
 const TOC_LINK_ACTIVE: React.CSSProperties = {
-  color: 'var(--der-brand-500)',
-  borderLeftColor: 'var(--der-brand-500)',
-  fontWeight: 600,
+  color: 'var(--der-mak-navy, #002147)',
+  borderLeftColor: 'var(--der-mak-gold, #FFCC00)',
+  fontWeight: 700,
 };
 
 const PAGER: React.CSSProperties = {

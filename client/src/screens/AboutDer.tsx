@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import * as edgeApi from '../api/edgeApi';
 import type { HealthResponse } from '../api/edgeApi';
@@ -8,15 +8,19 @@ export interface AboutDerProps {
 }
 
 /**
- * About DER — full-page project profile, aligned to the DER
- * proposal (Stephen Ocaya, Plan B, Makerere University, Nov 2026):
- * "A Conflict-Aware DHIS2 Edge Runtime (DER) for Offline-First
- * Distributed Workflows". Terminology, scope boundaries and
- * component names follow the proposal verbatim where applicable.
+ * About DER — single-document Docusaurus-style page. Shares the
+ * reading experience of /help: breadcrumb at the top, large title,
+ * long-form body, right-rail auto-generated TOC keyed off H2s.
+ * Content follows the DER proposal (Stephen Ocaya, Plan B,
+ * Makerere University, December 2026).
  */
 export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
   const [h, setH] = useState<HealthResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [toc, setToc] = useState<Array<{ id: string; label: string }>>([]);
+  const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
 
   useEffect(() => {
     api.health()
@@ -24,35 +28,71 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
       .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   }, [api]);
 
+  useLayoutEffect(() => {
+    if (!contentRef.current) return;
+    const h2s = Array.from(contentRef.current.querySelectorAll('h2'));
+    const items: Array<{ id: string; label: string }> = [];
+    for (const el of h2s) {
+      const label = (el.textContent ?? '').trim();
+      if (!label) continue;
+      const id = `h-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+      el.id = id;
+      items.push({ id, label });
+    }
+    setToc(items);
+    setActiveAnchor(items[0]?.id ?? null);
+  }, []);
+
+  useEffect(() => {
+    const scroller = bodyRef.current;
+    if (!scroller || toc.length === 0) return;
+    const onScroll = (): void => {
+      let current: string | null = null;
+      for (const item of toc) {
+        const el = document.getElementById(item.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const parentRect = scroller.getBoundingClientRect();
+        if (rect.top - parentRect.top < 120) current = item.id;
+      }
+      if (current && current !== activeAnchor) setActiveAnchor(current);
+    };
+    scroller.addEventListener('scroll', onScroll);
+    return () => scroller.removeEventListener('scroll', onScroll);
+  }, [toc, activeAnchor]);
+
   return (
     <div className="der-about" data-test="about-der" style={PAGE}>
-      <header style={HEADER}>
-        <div style={HEADER_INNER}>
-          <p style={EYEBROW}>About</p>
-          <h1 data-test="about-der-heading" style={TITLE}>
-            DHIS2 Edge Runtime
-          </h1>
-          <p style={SUBTITLE}>
-            A conflict-aware DHIS2 Edge Runtime (DER) for offline-first
-            distributed workflows.
-          </p>
-          <p style={LEDE}>
-            Distributed DHIS2 workflows — where several authorised users
-            at the same organisational site contribute to a shared record
-            over time — are interrupted when the central server or the
-            wide-area network becomes inaccessible. DER is an edge
-            runtime that keeps these workflows running during such
-            interruptions, and then reconciles the work with central
-            DHIS2 when access is restored.
-          </p>
-        </div>
-      </header>
+      <main style={BODY} ref={bodyRef}>
+        <article style={CONTENT}>
+          <div ref={contentRef}>
+            <nav aria-label="Breadcrumb" style={BREADCRUMB}>
+              <span style={BREADCRUMB_ITEM}>Help</span>
+              <span style={BREADCRUMB_SEP}>›</span>
+              <span style={BREADCRUMB_CURRENT}>About DER</span>
+            </nav>
 
-      <div style={GRID}>
-        <main style={PROSE}>
-          <Section
-            title="Purpose"
-            body={<>
+            <header style={HEADER}>
+              <h1 data-test="about-der-heading" style={TITLE}>
+                DHIS2 Edge Runtime
+              </h1>
+              <p style={SUMMARY}>
+                A conflict-aware DHIS2 Edge Runtime (DER) for
+                offline-first distributed workflows.
+              </p>
+              <p style={LEDE}>
+                Distributed DHIS2 workflows — where several authorised
+                users at the same organisational site contribute to a
+                shared record over time — are interrupted when the
+                central server or the wide-area network becomes
+                inaccessible. DER is an edge runtime that keeps these
+                workflows running during such interruptions, and then
+                reconciles the work with central DHIS2 when access
+                returns.
+              </p>
+            </header>
+
+            <Section title="Purpose">
               <p>
                 The purpose of DER is to develop a conflict-aware
                 DHIS2 Edge Runtime for continuity of distributed
@@ -74,12 +114,9 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
                 be resolved automatically remain available for
                 authorised review.
               </p>
-            </>}
-          />
+            </Section>
 
-          <Section
-            title="Design principles"
-            body={<>
+            <Section title="Design principles">
               <p>
                 Seven principles shape every interface and server-side
                 decision inside DER:
@@ -134,12 +171,9 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
                   submission outcomes can be checked before retrying.
                 </li>
               </ul>
-            </>}
-          />
+            </Section>
 
-          <Section
-            title="Representative workflows"
-            body={<>
+            <Section title="Representative workflows">
               <p>
                 DER demonstrates offline-first continuity on three
                 representative DHIS2 workflow shapes that together
@@ -165,12 +199,9 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
                   users at different roles.
                 </li>
               </ol>
-            </>}
-          />
+            </Section>
 
-          <Section
-            title="Scope"
-            body={<>
+            <Section title="Scope">
               <p>
                 In scope for DER is everything a site needs to capture,
                 validate and reconcile the selected distributed
@@ -181,9 +212,7 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
                 unavailability, and recoverable synchronisation with
                 central DHIS2 through supported Web APIs.
               </p>
-              <p style={{ marginTop: 10, marginBottom: 4 }}>
-                Explicit non-goals of the DER proposal:
-              </p>
+              <p>Explicit non-goals of the DER proposal:</p>
               <ul>
                 <li>Modifying the DHIS2 core.</li>
                 <li>Covering the full DHIS2 functionality — only the selected workflows.</li>
@@ -194,23 +223,20 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
                 <li>Community-cloud implementation.</li>
                 <li>Automatic edge-node failover.</li>
               </ul>
-              <p style={{ marginTop: 10 }}>
+              <p>
                 Peer communication provides a <em>bounded</em>{' '}
                 continuity mechanism rather than unrestricted
                 server-independent operation. Findings apply to the
                 selected DHIS2 release, workflows, hardware and
                 experimental conditions.
               </p>
-            </>}
-          />
+            </Section>
 
-          <Section
-            title="Evaluation dimensions"
-            body={<>
+            <Section title="Evaluation dimensions">
               <p>
                 DER is evaluated along four interlocking dimensions.
                 These frame both the built-in diagnostics and the
-                experimental scenarios in the project's
+                experimental scenarios in the project&apos;s
                 requirements-traceability matrix.
               </p>
               <ul>
@@ -240,12 +266,9 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
                   requiring review?
                 </li>
               </ul>
-            </>}
-          />
+            </Section>
 
-          <Section
-            title="Interoperability"
-            body={<>
+            <Section title="Interoperability">
               <p>
                 DER targets the DHIS2 Web API as the integration
                 contract with central DHIS2. Compatibility with
@@ -268,213 +291,211 @@ export function AboutDer({ api = edgeApi }: AboutDerProps = {}): JSX.Element {
                 suitability, compatibility, reliability, security,
                 performance efficiency.
               </p>
-            </>}
-          />
-        </main>
+            </Section>
 
-        <aside style={ASIDE} aria-label="At a glance">
-          <section data-test="about-der-card" style={ASIDE_CARD}>
-            <h2 style={ASIDE_HEAD}>This edge</h2>
-            {err ? (
-              <p data-test="about-der-error" style={{ color: 'var(--der-danger-ink)' }}>
-                Could not read: {err}
-              </p>
-            ) : !h ? (
-              <p data-test="about-der-loading" style={{ color: 'var(--der-ink-500)' }}>
-                Reading edge health…
-              </p>
-            ) : (
+            <Section title="This edge">
+              {err ? (
+                <p data-test="about-der-error" style={{ color: 'var(--der-danger-ink)' }}>
+                  Could not read: {err}
+                </p>
+              ) : !h ? (
+                <p data-test="about-der-loading" style={{ color: 'var(--der-ink-500)' }}>
+                  Reading edge health…
+                </p>
+              ) : (
+                <div data-test="about-der-card">
+                  <dl style={DL}>
+                    <dt>Service</dt>
+                    <dd data-test="about-der-service">{h.service}</dd>
+                    <dt>Status</dt>
+                    <dd data-test="about-der-status">{h.status}</dd>
+                    <dt>DER version</dt>
+                    <dd data-test="about-der-version"><code>{h.version}</code></dd>
+                    <dt>DHIS2 integrated</dt>
+                    <dd data-test="about-der-integrated">
+                      {h.dhis2Integrated ? 'yes' : 'no'}
+                    </dd>
+                    <dt>DHIS2 reference</dt>
+                    <dd data-test="about-der-dhis2-version">
+                      <code>{h.dhis2Reference?.version ?? '—'}</code>
+                    </dd>
+                    <dt>Last probe</dt>
+                    <dd data-test="about-der-timestamp"><code>{h.timestamp}</code></dd>
+                  </dl>
+                </div>
+              )}
+            </Section>
+
+            <Section title="Project">
               <dl style={DL}>
-                <dt>Service</dt>
-                <dd data-test="about-der-service">{h.service}</dd>
-                <dt>Status</dt>
-                <dd data-test="about-der-status">{h.status}</dd>
-                <dt>DER version</dt>
-                <dd data-test="about-der-version"><code>{h.version}</code></dd>
-                <dt>DHIS2 integrated</dt>
-                <dd data-test="about-der-integrated">
-                  {h.dhis2Integrated ? 'yes' : 'no'}
-                </dd>
-                <dt>DHIS2 reference</dt>
-                <dd data-test="about-der-dhis2-version">
-                  <code>{h.dhis2Reference?.version ?? '—'}</code>
-                </dd>
-                <dt>Last probe</dt>
-                <dd data-test="about-der-timestamp"><code>{h.timestamp}</code></dd>
+                <dt>Author</dt>
+                <dd>Stephen Ocaya</dd>
+                <dt>Programme</dt>
+                <dd>MSDCSE Plan B, Makerere University</dd>
+                <dt>Proposal</dt>
+                <dd>December 2026</dd>
+                <dt>DHIS2 target</dt>
+                <dd>2.43 (reference release)</dd>
+                <dt>Methodology</dt>
+                <dd>Design Science Research · FEDS</dd>
               </dl>
-            )}
-          </section>
+            </Section>
 
-          <section style={ASIDE_CARD}>
-            <h2 style={ASIDE_HEAD}>Project</h2>
-            <dl style={DL}>
-              <dt>Author</dt>
-              <dd>Stephen Ocaya</dd>
-              <dt>Programme</dt>
-              <dd>MSDCSE Plan B, Makerere University</dd>
-              <dt>Proposal</dt>
-              <dd>November 2026</dd>
-              <dt>DHIS2 target</dt>
-              <dd>2.43 (reference release)</dd>
-              <dt>Methodology</dt>
-              <dd>Design Science Research · FEDS</dd>
-            </dl>
-          </section>
+            <Section title="Support">
+              <p>
+                Operator help and troubleshooting live on the{' '}
+                <Link to="/help" data-test="about-der-help-link"
+                      style={{ color: 'var(--der-mak-navy, #002147)', fontWeight: 700, borderBottom: '2px solid var(--der-mak-gold, #FFCC00)' }}>
+                  Help &amp; documentation
+                </Link>{' '}
+                page. For issues outside what the Help topics cover,
+                reach the implementation team at{' '}
+                <a href="mailto:support@der.local"
+                   style={{ color: 'var(--der-mak-navy, #002147)', fontWeight: 700, borderBottom: '2px solid var(--der-mak-gold, #FFCC00)' }}>
+                  support@der.local
+                </a>.
+              </p>
+            </Section>
+          </div>
+        </article>
 
-          <section style={ASIDE_CARD}>
-            <h2 style={ASIDE_HEAD}>Support</h2>
-            <p style={ASIDE_TEXT}>
-              Operator help and troubleshooting live on the{' '}
-              <Link to="/help" data-test="about-der-help-link" style={LINK}>
-                Help &amp; documentation
-              </Link>{' '}
-              page. For questions this edge can&apos;t answer,
-              contact the site administrator through the email they
-              gave you at sign-in.
-            </p>
-          </section>
+        <aside aria-label="On this page" style={TOC}>
+          {toc.length > 0 && (
+            <>
+              <p style={TOC_HEAD}>On this page</p>
+              <ul style={TOC_LIST}>
+                {toc.map((item) => (
+                  <li key={item.id}>
+                    <a href={`#${item.id}`}
+                       onClick={(e) => {
+                         e.preventDefault();
+                         const el = document.getElementById(item.id);
+                         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                         setActiveAnchor(item.id);
+                       }}
+                       style={{
+                         ...TOC_LINK,
+                         ...(item.id === activeAnchor ? TOC_LINK_ACTIVE : null),
+                       }}>
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </aside>
-      </div>
+      </main>
     </div>
   );
 }
 
-function Section({ title, body }: { title: ReactNode; body: ReactNode }): JSX.Element {
+function Section({ title, children }: { title: ReactNode; children: ReactNode }): JSX.Element {
   return (
     <section style={SECTION}>
       <h2 style={SECTION_TITLE}>{title}</h2>
-      <div style={SECTION_BODY}>{body}</div>
+      <div style={SECTION_BODY}>{children}</div>
     </section>
   );
 }
 
-/* --- styles --- */
+/* ================= STYLES ================= */
 
 const PAGE: React.CSSProperties = {
   display: 'grid',
-  gridTemplateRows: 'auto 1fr',
-  gap: 24,
+  gridTemplateRows: '1fr',
   minHeight: 'calc(100vh - 132px)',
-  padding: '0 0 12px',
+  padding: '8px 4px',
+  background: 'var(--der-canvas, #f4f6f9)',
+};
+
+const BODY: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) 220px',
+  gap: 24,
+  padding: '0 24px',
+  minHeight: 0,
+  overflowY: 'auto',
+};
+
+const CONTENT: React.CSSProperties = {
+  background: 'var(--der-surface)',
+  border: '1px solid var(--der-border-subtle)',
+  borderRadius: 6,
+  padding: '32px 48px 24px',
+  overflowY: 'auto',
+  minHeight: 0,
+  lineHeight: 1.72,
+  color: 'var(--der-ink-800)',
+  maxWidth: 820,
+  margin: '0 auto',
+  width: '100%',
+};
+
+const BREADCRUMB: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', gap: 6,
+  fontSize: 12.5,
+  color: 'var(--der-ink-500)',
+  marginBottom: 14,
+};
+const BREADCRUMB_ITEM: React.CSSProperties = { color: 'var(--der-ink-500)' };
+const BREADCRUMB_SEP: React.CSSProperties = { color: 'var(--der-ink-300)' };
+const BREADCRUMB_CURRENT: React.CSSProperties = {
+  color: 'var(--der-mak-navy, #002147)', fontWeight: 700,
 };
 
 const HEADER: React.CSSProperties = {
-  background: 'var(--der-surface)',
+  marginBottom: 20,
+  paddingBottom: 14,
   borderBottom: '1px solid var(--der-border-subtle)',
-  padding: '20px 0 24px',
-};
-
-const HEADER_INNER: React.CSSProperties = {
-  maxWidth: 1200,
-  margin: '0 auto',
-  padding: '0 32px',
-};
-
-const EYEBROW: React.CSSProperties = {
-  margin: 0,
-  fontSize: 12,
-  letterSpacing: '0.12em',
-  textTransform: 'uppercase',
-  fontWeight: 600,
-  color: 'var(--der-brand-500)',
 };
 
 const TITLE: React.CSSProperties = {
-  margin: '4px 0 6px',
+  margin: 0,
   fontSize: 32,
+  fontWeight: 700,
+  color: 'var(--der-mak-navy, #002147)',
+  letterSpacing: '-0.02em',
   lineHeight: 1.15,
-  fontWeight: 600,
-  letterSpacing: '-0.015em',
-  color: 'var(--der-ink-900)',
 };
 
-const SUBTITLE: React.CSSProperties = {
-  margin: '0 0 14px',
-  maxWidth: 820,
-  fontSize: 17,
-  lineHeight: 1.4,
+const SUMMARY: React.CSSProperties = {
+  margin: '10px 0 0',
+  fontSize: 16,
   color: 'var(--der-ink-700)',
+  lineHeight: 1.55,
   fontStyle: 'italic',
 };
 
 const LEDE: React.CSSProperties = {
-  margin: 0,
-  maxWidth: 820,
-  fontSize: 15.5,
-  lineHeight: 1.65,
+  margin: '14px 0 0',
+  fontSize: 15,
   color: 'var(--der-ink-800)',
-};
-
-const GRID: React.CSSProperties = {
-  maxWidth: 1200,
-  width: '100%',
-  margin: '0 auto',
-  padding: '0 32px',
-  display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1fr) 320px',
-  gap: 48,
-  alignItems: 'start',
-};
-
-const PROSE: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 28,
-  color: 'var(--der-ink-800)',
-  fontSize: 14.5,
-  lineHeight: 1.7,
+  lineHeight: 1.72,
 };
 
 const SECTION: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 10,
+  margin: '28px 0 0',
 };
 
 const SECTION_TITLE: React.CSSProperties = {
   margin: 0,
-  fontSize: 18,
-  fontWeight: 600,
-  color: 'var(--der-ink-900)',
-  letterSpacing: '-0.005em',
-  paddingBottom: 6,
-  borderBottom: '1px solid var(--der-border-subtle)',
+  fontSize: 22,
+  fontWeight: 700,
+  color: 'var(--der-mak-navy, #002147)',
+  letterSpacing: '-0.01em',
+  borderLeft: '3px solid var(--der-mak-gold, #FFCC00)',
+  paddingLeft: 12,
 };
 
 const SECTION_BODY: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  gap: 12,
-};
-
-const ASIDE: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16,
-  position: 'sticky',
-  top: 12,
-};
-
-const ASIDE_CARD: React.CSSProperties = {
-  background: 'var(--der-surface-raised, #f8fafc)',
-  border: '1px solid var(--der-border-subtle)',
-  padding: '14px 16px',
-};
-
-const ASIDE_HEAD: React.CSSProperties = {
-  margin: '0 0 10px',
-  fontSize: 11,
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-  fontWeight: 600,
-  color: 'var(--der-ink-500)',
-};
-
-const ASIDE_TEXT: React.CSSProperties = {
-  margin: 0,
-  fontSize: 13.5,
-  lineHeight: 1.6,
-  color: 'var(--der-ink-700)',
+  gap: 10,
+  fontSize: 15,
 };
 
 const DL: React.CSSProperties = {
@@ -482,11 +503,47 @@ const DL: React.CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'auto 1fr',
   rowGap: 6,
-  columnGap: 16,
-  fontSize: 13,
+  columnGap: 24,
+  fontSize: 14,
 };
 
-const LINK: React.CSSProperties = {
+const TOC: React.CSSProperties = {
+  position: 'sticky',
+  top: 8,
+  alignSelf: 'start',
+  paddingTop: 36,
+  overflowY: 'auto',
+  maxHeight: 'calc(100vh - 160px)',
+};
+const TOC_HEAD: React.CSSProperties = {
+  margin: '0 0 8px',
+  fontSize: 11,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  fontWeight: 700,
+  color: 'var(--der-ink-700)',
+};
+const TOC_LIST: React.CSSProperties = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
+  borderLeft: '1px solid var(--der-border-subtle)',
+};
+const TOC_LINK: React.CSSProperties = {
+  display: 'block',
+  padding: '4px 10px',
+  marginLeft: -1,
+  borderLeft: '1px solid transparent',
+  color: 'var(--der-ink-500)',
+  fontSize: 13,
+  lineHeight: 1.4,
+  textDecoration: 'none',
+};
+const TOC_LINK_ACTIVE: React.CSSProperties = {
   color: 'var(--der-brand-500)',
+  borderLeftColor: 'var(--der-brand-500)',
   fontWeight: 600,
 };

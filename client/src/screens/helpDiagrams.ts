@@ -1,0 +1,490 @@
+/**
+ * drawio XML diagrams for the Help / About documentation. Authored
+ * in the Makerere palette (navy #002147, gold #FFCC00, soft paper
+ * #f5f6f8) so the same XML opens in drawio desktop and drives the
+ * project defence slides. Rendered by the {@code <Diagram/>}
+ * component via the vendored viewer-static.min.js.
+ */
+
+/* ========= Makerere palette tokens ========= */
+const MAK_NAVY = '#002147';
+const MAK_NAVY_STROKE = '#001024';
+const MAK_GOLD = '#FFCC00';
+const MAK_GOLD_STROKE = '#806600';
+const MAK_WASH = '#e4ecf5';
+const MAK_WASH_STROKE = '#2c6693';
+const MAK_PAPER = '#ffffff';
+const MAK_PAPER_STROKE = '#52627a';
+const MAK_GROUP = '#f5f6f8';
+const MAK_GROUP_STROKE = '#8b9ab0';
+const MAK_GOLD_WASH = '#fff8d6';
+const MAK_INK = '#111d2e';
+const MAK_MUTED = '#52627a';
+const MAK_DANGER = '#8f0808';
+
+/* ========= Reusable style vocabularies ========= */
+const S = {
+  primary: `rounded=1;fillColor=${MAK_NAVY};strokeColor=${MAK_NAVY_STROKE};fontColor=#ffffff;fontSize=13;fontStyle=1;shadow=1;html=1;whiteSpace=wrap;`,
+  gold: `rounded=1;fillColor=${MAK_GOLD};strokeColor=${MAK_GOLD_STROKE};fontColor=${MAK_INK};fontSize=13;fontStyle=1;shadow=1;html=1;whiteSpace=wrap;`,
+  wash: `rounded=1;fillColor=${MAK_WASH};strokeColor=${MAK_WASH_STROKE};fontColor=${MAK_INK};fontSize=12;html=1;whiteSpace=wrap;`,
+  paper: `rounded=1;fillColor=${MAK_PAPER};strokeColor=${MAK_PAPER_STROKE};fontColor=${MAK_INK};fontSize=12;html=1;whiteSpace=wrap;`,
+  group: `rounded=1;fillColor=${MAK_GROUP};strokeColor=${MAK_GROUP_STROKE};dashed=1;fontColor=${MAK_MUTED};fontSize=11;fontStyle=1;verticalAlign=top;align=left;html=1;whiteSpace=wrap;spacingLeft=10;spacingTop=6;`,
+  diamond: `rhombus;fillColor=${MAK_GOLD_WASH};strokeColor=${MAK_GOLD_STROKE};fontColor=${MAK_INK};fontSize=12;fontStyle=1;html=1;whiteSpace=wrap;`,
+  circle: `ellipse;fillColor=${MAK_NAVY};strokeColor=${MAK_NAVY_STROKE};fontColor=#ffffff;fontSize=11;fontStyle=1;html=1;`,
+  envelope: `shape=document;fillColor=${MAK_GOLD_WASH};strokeColor=${MAK_GOLD_STROKE};fontColor=${MAK_INK};fontSize=12;html=1;whiteSpace=wrap;spacingLeft=4;spacingRight=4;verticalAlign=top;align=left;spacingTop=8;`,
+  edge: `edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=${MAK_MUTED};fontColor=#334561;fontSize=11;html=1;endArrow=block;endFill=1;jettySize=auto;labelBackgroundColor=#ffffff;`,
+  edgeGold: `edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=${MAK_GOLD_STROKE};strokeWidth=2;fontColor=#334561;fontSize=11;html=1;endArrow=block;endFill=1;jettySize=auto;labelBackgroundColor=#ffffff;`,
+  edgeDashed: `edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=${MAK_MUTED};fontColor=#334561;fontSize=11;html=1;endArrow=block;endFill=1;dashed=1;jettySize=auto;labelBackgroundColor=#ffffff;`,
+  edgeBlocked: `edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontSize=11;html=1;endArrow=cross;endFill=0;dashed=1;jettySize=auto;labelBackgroundColor=#ffffff;`,
+  state: `rounded=1;arcSize=40;fillColor=${MAK_WASH};strokeColor=${MAK_WASH_STROKE};fontColor=${MAK_INK};fontSize=12;fontStyle=1;html=1;`,
+  stateTerm: `ellipse;fillColor=${MAK_INK};strokeColor=${MAK_INK};fontColor=#ffffff;`,
+  edgeState: `edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=${MAK_WASH_STROKE};fontColor=#334561;fontSize=11;html=1;endArrow=block;endFill=1;jettySize=auto;labelBackgroundColor=#ffffff;`,
+  note: `shape=note;fillColor=${MAK_GOLD_WASH};strokeColor=${MAK_GOLD_STROKE};fontColor=${MAK_INK};fontSize=11;fontStyle=2;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;size=16;`,
+};
+
+/* ========= XML authoring helpers ========= */
+interface NodeSpec {
+  readonly id: string;
+  readonly label: string;
+  readonly style: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly parent?: string;
+}
+
+interface EdgeSpec {
+  readonly id: string;
+  readonly source: string;
+  readonly target: string;
+  readonly label?: string;
+  readonly style?: string;
+  readonly parent?: string;
+}
+
+function esc(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function n(spec: NodeSpec): string {
+  const parent = spec.parent ?? '1';
+  return `<mxCell id="${spec.id}" value="${esc(spec.label)}" style="${spec.style}" vertex="1" parent="${parent}"><mxGeometry x="${spec.x}" y="${spec.y}" width="${spec.w}" height="${spec.h}" as="geometry"/></mxCell>`;
+}
+
+function e(spec: EdgeSpec): string {
+  const parent = spec.parent ?? '1';
+  const style = spec.style ?? S.edge;
+  const label = spec.label ?? '';
+  return `<mxCell id="${spec.id}" value="${esc(label)}" style="${style}" edge="1" parent="${parent}" source="${spec.source}" target="${spec.target}"><mxGeometry relative="1" as="geometry"/></mxCell>`;
+}
+
+function diagram(cells: readonly string[], w = 1100, h = 600): string {
+  return `<mxfile host="der.help"><diagram name="d"><mxGraphModel dx="${w}" dy="${h}" grid="0" gridSize="10" guides="1" tooltips="1" connect="0" arrows="1" fold="1" page="0" pageScale="1" pageWidth="${w}" pageHeight="${h}" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel></diagram></mxfile>`;
+}
+
+/* ================================================================
+ *  DHIS2 INTEGRATION — new diagrams for the data-model topics.
+ *  These are the primary ask: how DER contributions flow into
+ *  the DHIS2 Aggregate / Event / Tracker shapes.
+ * ================================================================ */
+
+/* 1 · DHIS2 Data Model primer — three columns showing the
+ *     primitives DER integrates with for each workflow shape. */
+export const DIAGRAM_DHIS2_DATA_MODEL = diagram([
+  /* Shared primitives header */
+  n({ id: 'shared', label: 'SHARED PRIMITIVES', style: S.group, x: 20, y: 20, w: 1060, h: 110 }),
+  n({ id: 'ou', label: '<b>Organisation unit</b><br/>authoritative tree', style: S.primary, x: 60, y: 60, w: 180, h: 60 }),
+  n({ id: 'period', label: '<b>Period</b><br/>Daily · Monthly · …', style: S.primary, x: 270, y: 60, w: 180, h: 60 }),
+  n({ id: 'user', label: '<b>User</b><br/>roles · OU scope', style: S.primary, x: 480, y: 60, w: 180, h: 60 }),
+  n({ id: 'metaCoc', label: '<b>Category option combo</b>', style: S.primary, x: 690, y: 60, w: 180, h: 60 }),
+  n({ id: 'metaAoc', label: '<b>Attribute option combo</b>', style: S.primary, x: 890, y: 60, w: 170, h: 60 }),
+
+  /* Aggregate column */
+  n({ id: 'aggGroup', label: 'AGGREGATE', style: S.group, x: 20, y: 160, w: 340, h: 420 }),
+  n({ id: 'dataSet', label: '<b>Data set</b><br/>periodType · OU scope', style: S.gold, x: 60, y: 200, w: 260, h: 60 }),
+  n({ id: 'section', label: 'Section<br/><i>grid layout</i>', style: S.wash, x: 60, y: 290, w: 260, h: 56 }),
+  n({ id: 'dataElement', label: 'Data element<br/><i>valueType</i>', style: S.wash, x: 60, y: 370, w: 260, h: 56 }),
+  n({ id: 'dataValue', label: '<b>dataValue</b><br/>dataElement · COC · AOC · OU · period · value', style: S.paper, x: 60, y: 450, w: 260, h: 90 }),
+
+  /* Event column */
+  n({ id: 'evtGroup', label: 'EVENT', style: S.group, x: 380, y: 160, w: 340, h: 420 }),
+  n({ id: 'programE', label: '<b>Program</b> (event type)<br/>WITHOUT_REGISTRATION', style: S.gold, x: 420, y: 200, w: 260, h: 60 }),
+  n({ id: 'programStageE', label: 'Program stage<br/><i>data elements</i>', style: S.wash, x: 420, y: 290, w: 260, h: 56 }),
+  n({ id: 'eventObj', label: '<b>event</b><br/>programStage · OU · eventDate · AOC · dataValues[]', style: S.paper, x: 420, y: 370, w: 260, h: 90 }),
+  n({ id: 'eventStatus', label: 'status<br/><i>ACTIVE · COMPLETED · SCHEDULE</i>', style: S.wash, x: 420, y: 486, w: 260, h: 54 }),
+
+  /* Tracker column */
+  n({ id: 'trkGroup', label: 'TRACKER', style: S.group, x: 740, y: 160, w: 340, h: 420 }),
+  n({ id: 'programT', label: '<b>Program</b> (tracker)<br/>WITH_REGISTRATION', style: S.gold, x: 780, y: 200, w: 260, h: 60 }),
+  n({ id: 'tei', label: 'Tracked entity<br/><i>+ attributes[]</i>', style: S.wash, x: 780, y: 290, w: 260, h: 56 }),
+  n({ id: 'enroll', label: 'Enrollment<br/><i>enrollmentDate · status</i>', style: S.wash, x: 780, y: 370, w: 260, h: 56 }),
+  n({ id: 'stageEvent', label: '<b>programStageEvent</b><br/>programStage · eventDate · dataValues[]', style: S.paper, x: 780, y: 450, w: 260, h: 90 }),
+
+  /* Edges: shared → columns */
+  e({ id: 'eOuAgg', source: 'ou', target: 'dataValue', style: S.edgeDashed }),
+  e({ id: 'ePeriodAgg', source: 'period', target: 'dataValue', style: S.edgeDashed }),
+  e({ id: 'eCocAgg', source: 'metaCoc', target: 'dataValue', style: S.edgeDashed }),
+  e({ id: 'eAocAgg', source: 'metaAoc', target: 'dataValue', style: S.edgeDashed }),
+  e({ id: 'eOuEvt', source: 'ou', target: 'eventObj', style: S.edgeDashed }),
+  e({ id: 'eOuTrk', source: 'ou', target: 'enroll', style: S.edgeDashed }),
+
+  /* Column internals */
+  e({ id: 'eDsSec', source: 'dataSet', target: 'section' }),
+  e({ id: 'eSecDe', source: 'section', target: 'dataElement' }),
+  e({ id: 'eDeDv', source: 'dataElement', target: 'dataValue', style: S.edgeGold }),
+  e({ id: 'ePgPs', source: 'programE', target: 'programStageE' }),
+  e({ id: 'ePsEv', source: 'programStageE', target: 'eventObj', style: S.edgeGold }),
+  e({ id: 'eEvSt', source: 'eventObj', target: 'eventStatus' }),
+  e({ id: 'ePtTei', source: 'programT', target: 'tei' }),
+  e({ id: 'eTeiEn', source: 'tei', target: 'enroll' }),
+  e({ id: 'eEnSt', source: 'enroll', target: 'stageEvent', style: S.edgeGold }),
+], 1100, 620);
+
+/* 2 · Workflow → Aggregate — section contributions assemble into
+ *     a dataValueSet POSTed to central DHIS2. */
+export const DIAGRAM_WORKFLOW_TO_AGGREGATE = diagram([
+  /* Left: workflow run */
+  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/>dataSet · OU · period', style: S.primary, x: 40, y: 40, w: 230, h: 70 }),
+
+  n({ id: 'contribGroup', label: 'SECTION CONTRIBUTIONS', style: S.group, x: 40, y: 150, w: 320, h: 360 }),
+  n({ id: 'c1', label: 'Section A<br/><i>clerk</i>', style: S.wash, x: 80, y: 190, w: 240, h: 56 }),
+  n({ id: 'c2', label: 'Section B<br/><i>nurse</i>', style: S.wash, x: 80, y: 260, w: 240, h: 56 }),
+  n({ id: 'c3', label: 'Section C<br/><i>supervisor</i>', style: S.wash, x: 80, y: 330, w: 240, h: 56 }),
+  n({ id: 'c4', label: 'Section D<br/><i>pharmacy</i>', style: S.wash, x: 80, y: 400, w: 240, h: 56 }),
+
+  /* Middle: validator */
+  n({ id: 'val', label: '<b>Progressive validator</b><br/>min · max · expression<br/>categoryCombo match', style: S.gold, x: 410, y: 300, w: 220, h: 100 }),
+
+  /* Right: dataValueSet envelope */
+  n({ id: 'env', label: '<b>dataValueSet</b><br/><br/>dataSet: ABC<br/>orgUnit: &lt;ou&gt;<br/>period: 202612<br/>attributeOptionCombo: default<br/><br/>dataValues: [<br/>&nbsp;&nbsp;{ dataElement, categoryOptionCombo,<br/>&nbsp;&nbsp;&nbsp;&nbsp;value, storedBy, lastUpdated },<br/>&nbsp;&nbsp;…<br/>]', style: S.envelope, x: 690, y: 180, w: 340, h: 260 }),
+
+  n({ id: 'api', label: 'POST /api/dataValueSets<br/>importStrategy=CREATE_AND_UPDATE', style: S.wash, x: 690, y: 470, w: 340, h: 50 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 760, y: 40, w: 200, h: 60 }),
+
+  /* Edges */
+  e({ id: 'eWr1', source: 'wr', target: 'c1' }),
+  e({ id: 'eWr2', source: 'wr', target: 'c2' }),
+  e({ id: 'eWr3', source: 'wr', target: 'c3' }),
+  e({ id: 'eWr4', source: 'wr', target: 'c4' }),
+  e({ id: 'eC1V', source: 'c1', target: 'val' }),
+  e({ id: 'eC2V', source: 'c2', target: 'val' }),
+  e({ id: 'eC3V', source: 'c3', target: 'val' }),
+  e({ id: 'eC4V', source: 'c4', target: 'val' }),
+  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: S.edgeGold }),
+  e({ id: 'eEnvApi', source: 'env', target: 'api' }),
+  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: S.edgeGold }),
+], 1080, 560);
+
+/* 3 · Workflow → Event — step contributions assemble into one
+ *     programme event POSTed via /api/tracker (event shape). */
+export const DIAGRAM_WORKFLOW_TO_EVENT = diagram([
+  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/>program · programStage · OU', style: S.primary, x: 40, y: 40, w: 240, h: 70 }),
+
+  n({ id: 'contribGroup', label: 'STEP CONTRIBUTIONS', style: S.group, x: 40, y: 150, w: 320, h: 300 }),
+  n({ id: 'c1', label: 'Step 1 · clerk<br/><i>demographics data elements</i>', style: S.wash, x: 80, y: 200, w: 240, h: 60 }),
+  n({ id: 'c2', label: 'Step 2 · nurse<br/><i>measurement data elements</i>', style: S.wash, x: 80, y: 275, w: 240, h: 60 }),
+  n({ id: 'c3', label: 'Step 3 · supervisor<br/><i>mark complete</i>', style: S.wash, x: 80, y: 350, w: 240, h: 60 }),
+
+  n({ id: 'val', label: '<b>Program rule engine</b><br/>skipLogic · errorOnComplete<br/>dataElement scope check', style: S.gold, x: 410, y: 260, w: 220, h: 100 }),
+
+  n({ id: 'env', label: '<b>event</b><br/><br/>program: &lt;id&gt;<br/>programStage: &lt;id&gt;<br/>orgUnit: &lt;ou&gt;<br/>eventDate: 2026-12-17<br/>attributeOptionCombo: default<br/>status: COMPLETED<br/><br/>dataValues: [<br/>&nbsp;&nbsp;{ dataElement, value, providedElsewhere },<br/>&nbsp;&nbsp;…<br/>]', style: S.envelope, x: 690, y: 160, w: 340, h: 280 }),
+
+  n({ id: 'api', label: 'POST /api/tracker<br/>bundle: { events: [&lt;event&gt;] }', style: S.wash, x: 690, y: 470, w: 340, h: 50 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 760, y: 40, w: 200, h: 60 }),
+
+  e({ id: 'eWr1', source: 'wr', target: 'c1' }),
+  e({ id: 'eWr2', source: 'wr', target: 'c2' }),
+  e({ id: 'eWr3', source: 'wr', target: 'c3' }),
+  e({ id: 'eC1V', source: 'c1', target: 'val' }),
+  e({ id: 'eC2V', source: 'c2', target: 'val' }),
+  e({ id: 'eC3V', source: 'c3', target: 'val' }),
+  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: S.edgeGold }),
+  e({ id: 'eEnvApi', source: 'env', target: 'api' }),
+  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: S.edgeGold }),
+], 1080, 560);
+
+/* 4 · Workflow → Tracker — contributions assemble into a nested
+ *     TEI / enrollment / programStageEvent cascade. */
+export const DIAGRAM_WORKFLOW_TO_TRACKER = diagram([
+  n({ id: 'wr', label: '<b>DER Workflow Run</b><br/>program · OU · trackedEntityType', style: S.primary, x: 40, y: 40, w: 260, h: 70 }),
+
+  n({ id: 'contribGroup', label: 'CONTRIBUTIONS OVER TIME', style: S.group, x: 40, y: 150, w: 340, h: 440 }),
+  n({ id: 'c1', label: 'TEI attributes<br/><i>receptionist · enrol day</i>', style: S.wash, x: 80, y: 200, w: 260, h: 56 }),
+  n({ id: 'c2', label: 'Enrollment<br/><i>enrolment coordinator</i>', style: S.wash, x: 80, y: 270, w: 260, h: 56 }),
+  n({ id: 'c3', label: 'Stage 1 event<br/><i>clinician · visit 1</i>', style: S.wash, x: 80, y: 340, w: 260, h: 56 }),
+  n({ id: 'c4', label: 'Stage 2 event<br/><i>clinician · visit 2</i>', style: S.wash, x: 80, y: 410, w: 260, h: 56 }),
+  n({ id: 'c5', label: 'Stage 3 event<br/><i>clinician · visit 3</i>', style: S.wash, x: 80, y: 480, w: 260, h: 56 }),
+
+  n({ id: 'val', label: '<b>Validator</b><br/>program rules ·<br/>attribute uniqueness ·<br/>stage repeatable check', style: S.gold, x: 430, y: 310, w: 220, h: 120 }),
+
+  n({ id: 'env', label: '<b>Tracker bundle</b><br/><br/>trackedEntities: [{<br/>&nbsp;&nbsp;trackedEntityType, orgUnit,<br/>&nbsp;&nbsp;attributes: [...],<br/>&nbsp;&nbsp;enrollments: [{<br/>&nbsp;&nbsp;&nbsp;&nbsp;program, enrollmentDate, status,<br/>&nbsp;&nbsp;&nbsp;&nbsp;events: [<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{ programStage, eventDate, dataValues[] },<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;…<br/>&nbsp;&nbsp;&nbsp;&nbsp;]<br/>&nbsp;&nbsp;}]<br/>}]', style: S.envelope, x: 710, y: 140, w: 340, h: 320 }),
+
+  n({ id: 'api', label: 'POST /api/tracker<br/>importStrategy=CREATE_AND_UPDATE<br/>atomicMode=OBJECT', style: S.wash, x: 710, y: 490, w: 340, h: 60 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b>', style: S.primary, x: 770, y: 40, w: 220, h: 60 }),
+
+  e({ id: 'eWr1', source: 'wr', target: 'c1' }),
+  e({ id: 'eWr2', source: 'wr', target: 'c2' }),
+  e({ id: 'eWr3', source: 'wr', target: 'c3' }),
+  e({ id: 'eWr4', source: 'wr', target: 'c4' }),
+  e({ id: 'eWr5', source: 'wr', target: 'c5' }),
+  e({ id: 'eC1V', source: 'c1', target: 'val' }),
+  e({ id: 'eC2V', source: 'c2', target: 'val' }),
+  e({ id: 'eC3V', source: 'c3', target: 'val' }),
+  e({ id: 'eC4V', source: 'c4', target: 'val' }),
+  e({ id: 'eC5V', source: 'c5', target: 'val' }),
+  e({ id: 'eVEnv', source: 'val', target: 'env', label: 'assemble', style: S.edgeGold }),
+  e({ id: 'eEnvApi', source: 'env', target: 'api' }),
+  e({ id: 'eApiCentral', source: 'api', target: 'central', label: 'HTTPS', style: S.edgeGold }),
+], 1100, 620);
+
+/* ================================================================
+ *  EXISTING DIAGRAMS — drawio equivalents of the Mermaid originals.
+ *  Same information, Makerere palette, drawio aesthetic.
+ * ================================================================ */
+
+export const DIAGRAM_SITE_ARCHITECTURE = diagram([
+  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 40, y: 40, w: 560, h: 380 }),
+  n({ id: 'server', label: '<b>DER Server</b><br/><i>journal · workflow engine</i><br/><i>conflict management · auth</i>', style: S.primary, x: 80, y: 190, w: 200, h: 80 }),
+  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 370, y: 90, w: 180, h: 56 }),
+  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 370, y: 206, w: 180, h: 56 }),
+  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 370, y: 322, w: 180, h: 56 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>authoritative · Web API</i>', style: S.gold, x: 700, y: 190, w: 220, h: 80 }),
+  e({ id: 'eCAS', source: 'cA', target: 'server' }),
+  e({ id: 'eCBS', source: 'cB', target: 'server' }),
+  e({ id: 'eCCS', source: 'cC', target: 'server' }),
+  e({ id: 'eSC', source: 'server', target: 'central', label: 'sync', style: S.edgeGold }),
+  e({ id: 'ePeer', source: 'cA', target: 'cB', label: 'peer', style: S.edgeDashed }),
+], 960, 440);
+
+export const DIAGRAM_OPERATION_FLOW = diagram([
+  n({ id: 'site', label: 'AT THE SITE', style: S.group, x: 20, y: 40, w: 640, h: 260 }),
+  n({ id: 'capture', label: 'Capture<br/><i>DER Client</i>', style: S.wash, x: 60, y: 140, w: 170, h: 60 }),
+  n({ id: 'journal', label: '<b>Operation journal</b><br/><i>DER Server</i>', style: S.primary, x: 280, y: 140, w: 170, h: 60 }),
+  n({ id: 'outbox', label: 'Outbox<br/><i>batched / instant</i>', style: S.wash, x: 500, y: 140, w: 140, h: 60 }),
+  n({ id: 'up', label: 'UPSTREAM', style: S.group, x: 700, y: 40, w: 300, h: 260 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>Web API</i>', style: S.gold, x: 740, y: 140, w: 220, h: 60 }),
+  e({ id: 'eCapJ', source: 'capture', target: 'journal' }),
+  e({ id: 'eJOut', source: 'journal', target: 'outbox' }),
+  e({ id: 'eOutC', source: 'outbox', target: 'central', style: S.edgeGold }),
+  e({ id: 'eCJ', source: 'central', target: 'journal', label: 'outcome', style: S.edgeDashed }),
+], 1020, 340);
+
+export const DIAGRAM_WORKFLOW_CONTRIBUTION = diagram([
+  n({ id: 's', label: 'Start', style: S.circle, x: 40, y: 80, w: 60, h: 60 }),
+  n({ id: 's1', label: 'Step 1 · clerk<br/><i>demographics</i>', style: S.wash, x: 140, y: 80, w: 170, h: 60 }),
+  n({ id: 's2', label: 'Step 2 · nurse<br/><i>measurements</i>', style: S.wash, x: 350, y: 80, w: 170, h: 60 }),
+  n({ id: 's3', label: 'Step 3 · supervisor<br/><i>approve</i>', style: S.wash, x: 560, y: 80, w: 170, h: 60 }),
+  n({ id: 'g', label: 'Assemble', style: S.diamond, x: 770, y: 80, w: 110, h: 60 }),
+  n({ id: 'out', label: '<b>Assembled DHIS2 record</b><br/><i>dataValueSet · event · enrolment</i>', style: S.gold, x: 920, y: 80, w: 220, h: 60 }),
+  e({ id: 'e1', source: 's', target: 's1' }),
+  e({ id: 'e2', source: 's1', target: 's2' }),
+  e({ id: 'e3', source: 's2', target: 's3' }),
+  e({ id: 'e4', source: 's3', target: 'g' }),
+  e({ id: 'e5', source: 'g', target: 'out', style: S.edgeGold }),
+], 1180, 200);
+
+export const DIAGRAM_PEER_FALLBACK = diagram([
+  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 40, y: 40, w: 560, h: 380 }),
+  n({ id: 'server', label: 'DER Server<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 80, y: 190, w: 200, h: 80 }),
+  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 370, y: 90, w: 180, h: 56 }),
+  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 370, y: 206, w: 180, h: 56 }),
+  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 370, y: 322, w: 180, h: 56 }),
+  n({ id: 'central', label: 'Central DHIS2<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 700, y: 190, w: 220, h: 80 }),
+  e({ id: 'eAS', source: 'cA', target: 'server', style: S.edgeBlocked }),
+  e({ id: 'eBS', source: 'cB', target: 'server', style: S.edgeBlocked }),
+  e({ id: 'eCS', source: 'cC', target: 'server', style: S.edgeBlocked }),
+  e({ id: 'eSC', source: 'server', target: 'central', style: S.edgeBlocked }),
+  e({ id: 'eAB', source: 'cA', target: 'cB', label: 'peer', style: S.edgeGold }),
+  e({ id: 'eBC', source: 'cB', target: 'cC', label: 'peer', style: S.edgeGold }),
+  e({ id: 'eAC', source: 'cA', target: 'cC', label: 'peer', style: S.edgeGold }),
+], 960, 440);
+
+export const DIAGRAM_DEVICE_LIFECYCLE = diagram([
+  n({ id: 'start', label: '', style: S.stateTerm, x: 40, y: 140, w: 28, h: 28 }),
+  n({ id: 'pending', label: 'PENDING', style: S.state, x: 120, y: 130, w: 130, h: 50 }),
+  n({ id: 'approved', label: 'APPROVED', style: S.state, x: 320, y: 60, w: 130, h: 50 }),
+  n({ id: 'suspended', label: 'SUSPENDED', style: S.state, x: 320, y: 220, w: 130, h: 50 }),
+  n({ id: 'revoked', label: 'REVOKED', style: `${S.state}fillColor=#fbe3e3;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};`, x: 540, y: 140, w: 130, h: 50 }),
+  n({ id: 'end', label: '', style: `${S.stateTerm}fillColor=#ffffff;strokeColor=${MAK_INK};`, x: 740, y: 148, w: 28, h: 28 }),
+  n({ id: 'note', label: 'Terminal — cannot<br/>return to any other state', style: S.note, x: 540, y: 220, w: 220, h: 56 }),
+  e({ id: 'e1', source: 'start', target: 'pending', label: 'enrol', style: S.edgeState }),
+  e({ id: 'e2', source: 'pending', target: 'approved', label: 'approve', style: S.edgeState }),
+  e({ id: 'e3', source: 'approved', target: 'suspended', label: 'suspend', style: S.edgeState }),
+  e({ id: 'e4', source: 'suspended', target: 'approved', label: 'approve', style: S.edgeState }),
+  e({ id: 'e5', source: 'pending', target: 'revoked', label: 'revoke', style: S.edgeState }),
+  e({ id: 'e6', source: 'approved', target: 'revoked', label: 'revoke', style: S.edgeState }),
+  e({ id: 'e7', source: 'suspended', target: 'revoked', label: 'revoke', style: S.edgeState }),
+  e({ id: 'e8', source: 'revoked', target: 'end', style: S.edgeState }),
+], 820, 320);
+
+export const DIAGRAM_WORKFLOW_RUN_STATES = diagram([
+  n({ id: 'start', label: '', style: S.stateTerm, x: 40, y: 140, w: 28, h: 28 }),
+  n({ id: 'open', label: 'OPEN', style: S.state, x: 120, y: 130, w: 110, h: 50 }),
+  n({ id: 'awaiting', label: 'AWAITING', style: S.state, x: 300, y: 130, w: 130, h: 50 }),
+  n({ id: 'completed', label: 'COMPLETED', style: `${S.state}fillColor=#e4f0da;strokeColor=#375a1a;fontColor=#1f330b;`, x: 520, y: 60, w: 130, h: 50 }),
+  n({ id: 'rejected', label: 'REJECTED', style: `${S.state}fillColor=#fbe3e3;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};`, x: 520, y: 220, w: 130, h: 50 }),
+  n({ id: 'end1', label: '', style: `${S.stateTerm}fillColor=#ffffff;strokeColor=${MAK_INK};`, x: 720, y: 68, w: 28, h: 28 }),
+  n({ id: 'end2', label: '', style: `${S.stateTerm}fillColor=#ffffff;strokeColor=${MAK_INK};`, x: 720, y: 228, w: 28, h: 28 }),
+  n({ id: 'note', label: 'blocking_reason is orthogonal to state —<br/>AWAITING + DEVICE_REVOKED shows as<br/>"Needs reassignment"', style: S.note, x: 300, y: 220, w: 300, h: 70 }),
+  e({ id: 'e1', source: 'start', target: 'open', label: 'start', style: S.edgeState }),
+  e({ id: 'e2', source: 'open', target: 'awaiting', label: 'first contribution', style: S.edgeState }),
+  e({ id: 'e3', source: 'awaiting', target: 'completed', label: 'all steps', style: S.edgeState }),
+  e({ id: 'e4', source: 'awaiting', target: 'rejected', label: 'approver rejects', style: S.edgeState }),
+  e({ id: 'e5', source: 'completed', target: 'end1', style: S.edgeState }),
+  e({ id: 'e6', source: 'rejected', target: 'end2', style: S.edgeState }),
+], 820, 320);
+
+export const DIAGRAM_STORAGE_TIERS = diagram([
+  n({ id: 'decide', label: 'pickTier()', style: S.diamond, x: 60, y: 130, w: 140, h: 70 }),
+  n({ id: 'opfs', label: '<b>OPFS</b><br/><i>preferred · persistent</i>', style: S.primary, x: 280, y: 40, w: 200, h: 60 }),
+  n({ id: 'idb', label: '<b>IndexedDB</b><br/><i>fallback · may evict</i>', style: S.wash, x: 280, y: 140, w: 200, h: 60 }),
+  n({ id: 'mem', label: '<b>in-memory</b><br/><i>volatile · tab-scoped</i>', style: S.paper, x: 280, y: 240, w: 200, h: 60 }),
+  n({ id: 'vault', label: '<b>DER Vault folder</b><br/><i>OS-folder overlay</i>', style: S.gold, x: 560, y: 90, w: 220, h: 60 }),
+  e({ id: 'e1', source: 'decide', target: 'opfs' }),
+  e({ id: 'e2', source: 'decide', target: 'idb' }),
+  e({ id: 'e3', source: 'opfs', target: 'idb', label: 'fallback', style: S.edgeDashed }),
+  e({ id: 'e4', source: 'idb', target: 'mem', label: 'fallback', style: S.edgeDashed }),
+  e({ id: 'e5', source: 'vault', target: 'opfs', label: 'overlay', style: S.edgeGold }),
+  e({ id: 'e6', source: 'vault', target: 'idb', label: 'overlay', style: S.edgeGold }),
+], 820, 340);
+
+export const DIAGRAM_PROBLEM_STATEMENT = diagram([
+  n({ id: 'fail', label: 'CAUSES', style: S.group, x: 20, y: 30, w: 200, h: 320 }),
+  n({ id: 'n', label: 'Network<br/>failure', style: S.paper, x: 50, y: 80, w: 140, h: 50 }),
+  n({ id: 's', label: 'Server<br/>failure', style: S.paper, x: 50, y: 150, w: 140, h: 50 }),
+  n({ id: 'a', label: 'Application<br/>failure', style: S.paper, x: 50, y: 220, w: 140, h: 50 }),
+  n({ id: 'db', label: 'Database<br/>failure', style: S.paper, x: 50, y: 290, w: 140, h: 50 }),
+  n({ id: 'central', label: '<b>Central information system</b><br/><i>unavailable</i>', style: `${S.primary}fillColor=${MAK_DANGER};strokeColor=#600000;`, x: 280, y: 160, w: 240, h: 70 }),
+  n({ id: 'proc', label: 'PROCESSES AT THE SITE', style: S.group, x: 580, y: 30, w: 200, h: 320 }),
+  n({ id: 'pa', label: 'Process A', style: S.wash, x: 610, y: 80, w: 140, h: 50 }),
+  n({ id: 'pb', label: 'Process B', style: S.wash, x: 610, y: 150, w: 140, h: 50 }),
+  n({ id: 'pc', label: 'Process C', style: S.wash, x: 610, y: 220, w: 140, h: 50 }),
+  n({ id: 'pd', label: 'Process D', style: S.wash, x: 610, y: 290, w: 140, h: 50 }),
+  n({ id: 'out', label: '<b>Service disrupted</b><br/><i>data unavailable · outcomes at risk</i>', style: S.gold, x: 830, y: 160, w: 240, h: 70 }),
+  e({ id: 'eNC', source: 'n', target: 'central' }),
+  e({ id: 'eSC', source: 's', target: 'central' }),
+  e({ id: 'eAC', source: 'a', target: 'central' }),
+  e({ id: 'eDbC', source: 'db', target: 'central' }),
+  e({ id: 'eCPa', source: 'central', target: 'pa', label: 'blocked', style: S.edgeBlocked }),
+  e({ id: 'eCPb', source: 'central', target: 'pb', label: 'blocked', style: S.edgeBlocked }),
+  e({ id: 'eCPc', source: 'central', target: 'pc', label: 'blocked', style: S.edgeBlocked }),
+  e({ id: 'eCPd', source: 'central', target: 'pd', label: 'blocked', style: S.edgeBlocked }),
+  e({ id: 'ePaOut', source: 'pa', target: 'out', style: S.edgeDashed }),
+  e({ id: 'ePbOut', source: 'pb', target: 'out', style: S.edgeDashed }),
+  e({ id: 'ePcOut', source: 'pc', target: 'out', style: S.edgeDashed }),
+  e({ id: 'ePdOut', source: 'pd', target: 'out', style: S.edgeDashed }),
+], 1100, 400);
+
+export const DIAGRAM_SITE_VS_ISOLATED = diagram([
+  n({ id: 'iso', label: 'ISOLATED · DEVICE-LEVEL OFFLINE', style: S.group, x: 20, y: 20, w: 520, h: 300 }),
+  n({ id: 'iso_c', label: 'Central system', style: S.gold, x: 190, y: 50, w: 180, h: 50 }),
+  n({ id: 'iso_a', label: 'Device A<br/><i>local data</i>', style: S.wash, x: 60, y: 160, w: 140, h: 54 }),
+  n({ id: 'iso_b', label: 'Device B<br/><i>local data</i>', style: S.wash, x: 220, y: 160, w: 140, h: 54 }),
+  n({ id: 'iso_cc', label: 'Device C<br/><i>local data</i>', style: S.wash, x: 380, y: 160, w: 140, h: 54 }),
+  e({ id: 'eIA', source: 'iso_c', target: 'iso_a', label: 'unreachable', style: S.edgeBlocked }),
+  e({ id: 'eIB', source: 'iso_c', target: 'iso_b', label: 'unreachable', style: S.edgeBlocked }),
+  e({ id: 'eIC', source: 'iso_c', target: 'iso_cc', label: 'unreachable', style: S.edgeBlocked }),
+
+  n({ id: 'site', label: 'SHARED · SITE-LEVEL OFFLINE', style: S.group, x: 580, y: 20, w: 560, h: 300 }),
+  n({ id: 'site_c', label: 'Central system', style: S.gold, x: 770, y: 50, w: 180, h: 50 }),
+  n({ id: 'der', label: '<b>DER</b><br/><i>shared local execution + data</i>', style: S.primary, x: 760, y: 130, w: 200, h: 60 }),
+  n({ id: 'site_a', label: 'Device A', style: S.wash, x: 620, y: 230, w: 130, h: 54 }),
+  n({ id: 'site_b', label: 'Device B', style: S.wash, x: 790, y: 230, w: 130, h: 54 }),
+  n({ id: 'site_cc', label: 'Device C', style: S.wash, x: 960, y: 230, w: 130, h: 54 }),
+  e({ id: 'eSD', source: 'site_c', target: 'der', label: 'unreachable', style: S.edgeBlocked }),
+  e({ id: 'eDA', source: 'der', target: 'site_a' }),
+  e({ id: 'eDB', source: 'der', target: 'site_b' }),
+  e({ id: 'eDC', source: 'der', target: 'site_cc' }),
+], 1160, 360);
+
+export const DIAGRAM_DER_OPERATIONAL_MODES = diagram([
+  n({ id: 'g1', label: 'NORMAL OPERATION', style: S.group, x: 20, y: 20, w: 320, h: 320 }),
+  n({ id: 'n_p', label: 'Primary system', style: S.gold, x: 80, y: 60, w: 200, h: 50 }),
+  n({ id: 'n_d', label: '<b>DER</b><br/><i>local execution</i>', style: S.primary, x: 80, y: 150, w: 200, h: 60 }),
+  n({ id: 'n_u', label: 'Operational units', style: S.wash, x: 80, y: 250, w: 200, h: 54 }),
+  e({ id: 'en1', source: 'n_p', target: 'n_d' }),
+  e({ id: 'en2', source: 'n_d', target: 'n_u' }),
+
+  n({ id: 'g2', label: 'INDEPENDENT OPERATION', style: S.group, x: 380, y: 20, w: 320, h: 320 }),
+  n({ id: 'i_p', label: 'Primary system', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};`, x: 440, y: 60, w: 200, h: 50 }),
+  n({ id: 'i_d', label: '<b>DER</b><br/><i>local execution</i>', style: S.primary, x: 440, y: 150, w: 200, h: 60 }),
+  n({ id: 'i_u', label: 'Operational units', style: S.wash, x: 440, y: 250, w: 200, h: 54 }),
+  e({ id: 'ei1', source: 'i_p', target: 'i_d', label: 'unavailable', style: S.edgeBlocked }),
+  e({ id: 'ei2', source: 'i_d', target: 'i_u' }),
+
+  n({ id: 'g3', label: 'RECOVERY', style: S.group, x: 740, y: 20, w: 320, h: 320 }),
+  n({ id: 'r_p', label: 'Primary system', style: S.gold, x: 800, y: 60, w: 200, h: 50 }),
+  n({ id: 'r_d', label: '<b>DER</b><br/><i>local execution</i>', style: S.primary, x: 800, y: 150, w: 200, h: 60 }),
+  n({ id: 'r_u', label: 'Operational units', style: S.wash, x: 800, y: 250, w: 200, h: 54 }),
+  e({ id: 'er1', source: 'r_p', target: 'r_d', label: 'reconcile', style: S.edgeGold }),
+  e({ id: 'er2', source: 'r_d', target: 'r_u' }),
+], 1080, 360);
+
+export const DIAGRAM_DER_ARCHITECTURE_LAYERS = diagram([
+  n({ id: 'ext', label: 'INFORMATION SYSTEMS', style: S.group, x: 20, y: 20, w: 840, h: 90 }),
+  n({ id: 'sa', label: 'System A', style: S.gold, x: 80, y: 50, w: 200, h: 44 }),
+  n({ id: 'sb', label: 'System B', style: S.gold, x: 320, y: 50, w: 200, h: 44 }),
+  n({ id: 'sc', label: 'System C', style: S.gold, x: 560, y: 50, w: 200, h: 44 }),
+
+  n({ id: 'adapt', label: 'INTEGRATION ADAPTERS', style: S.group, x: 20, y: 130, w: 840, h: 90 }),
+  n({ id: 'aa', label: 'Adapter A', style: S.wash, x: 80, y: 160, w: 200, h: 44 }),
+  n({ id: 'ab', label: 'Adapter B', style: S.wash, x: 320, y: 160, w: 200, h: 44 }),
+  n({ id: 'ac', label: 'Adapter C', style: S.wash, x: 560, y: 160, w: 200, h: 44 }),
+
+  n({ id: 'core', label: 'DER | GENERIC RUNTIME CORE', style: S.group, x: 20, y: 240, w: 840, h: 160 }),
+  n({ id: 'c1', label: 'Workflow execution · Shared data / state · Rules and validation', style: S.primary, x: 60, y: 270, w: 760, h: 36 }),
+  n({ id: 'c2', label: 'Configuration · Security and audit · Durability / recovery', style: S.primary, x: 60, y: 316, w: 760, h: 36 }),
+  n({ id: 'c3', label: 'Change journal · Synchronisation · Conflict reconciliation', style: S.primary, x: 60, y: 360, w: 760, h: 36 }),
+
+  n({ id: 'api', label: 'Standard local application API', style: S.gold, x: 220, y: 420, w: 440, h: 40 }),
+
+  n({ id: 'clients', label: 'CLIENTS', style: S.group, x: 20, y: 480, w: 840, h: 90 }),
+  n({ id: 'cw', label: 'Web clients', style: S.wash, x: 80, y: 510, w: 200, h: 44 }),
+  n({ id: 'cm', label: 'Mobile clients', style: S.wash, x: 320, y: 510, w: 200, h: 44 }),
+  n({ id: 'cs', label: 'Service workstations', style: S.wash, x: 560, y: 510, w: 200, h: 44 }),
+
+  e({ id: 'eSaAa', source: 'sa', target: 'aa' }),
+  e({ id: 'eSbAb', source: 'sb', target: 'ab' }),
+  e({ id: 'eScAc', source: 'sc', target: 'ac' }),
+  e({ id: 'eAaC', source: 'aa', target: 'c1' }),
+  e({ id: 'eAbC', source: 'ab', target: 'c1' }),
+  e({ id: 'eAcC', source: 'ac', target: 'c1' }),
+  e({ id: 'eC3Api', source: 'c3', target: 'api', style: S.edgeGold }),
+  e({ id: 'eApiCw', source: 'api', target: 'cw' }),
+  e({ id: 'eApiCm', source: 'api', target: 'cm' }),
+  e({ id: 'eApiCs', source: 'api', target: 'cs' }),
+], 880, 600);
+
+export const DIAGRAM_DISTRIBUTED_WORKFLOW_PATTERNS = diagram([
+  n({ id: 'seq', label: 'SEQUENTIAL', style: S.group, x: 20, y: 20, w: 360, h: 180 }),
+  n({ id: 'seq_a', label: 'Activity A', style: S.wash, x: 50, y: 90, w: 90, h: 44 }),
+  n({ id: 'seq_b', label: 'Activity B', style: S.wash, x: 170, y: 90, w: 90, h: 44 }),
+  n({ id: 'seq_c', label: 'Activity C', style: S.wash, x: 290, y: 90, w: 90, h: 44 }),
+  e({ id: 'eSab', source: 'seq_a', target: 'seq_b' }),
+  e({ id: 'eSbc', source: 'seq_b', target: 'seq_c' }),
+
+  n({ id: 'par', label: 'PARALLEL', style: S.group, x: 410, y: 20, w: 360, h: 180 }),
+  n({ id: 'par_s', label: 'Start', style: S.circle, x: 440, y: 92, w: 50, h: 40 }),
+  n({ id: 'par_a', label: 'Activity B', style: S.wash, x: 530, y: 50, w: 90, h: 44 }),
+  n({ id: 'par_b', label: 'Activity C', style: S.wash, x: 530, y: 130, w: 90, h: 44 }),
+  n({ id: 'par_j', label: 'Join', style: S.diamond, x: 660, y: 92, w: 90, h: 44 }),
+  e({ id: 'ePsa', source: 'par_s', target: 'par_a' }),
+  e({ id: 'ePsb', source: 'par_s', target: 'par_b' }),
+  e({ id: 'ePaj', source: 'par_a', target: 'par_j' }),
+  e({ id: 'ePbj', source: 'par_b', target: 'par_j' }),
+
+  n({ id: 'cond', label: 'CONDITIONAL', style: S.group, x: 800, y: 20, w: 360, h: 180 }),
+  n({ id: 'c_d', label: 'Decision', style: S.diamond, x: 830, y: 92, w: 90, h: 44 }),
+  n({ id: 'c_a', label: 'Path A', style: S.wash, x: 950, y: 50, w: 90, h: 44 }),
+  n({ id: 'c_b', label: 'Path B', style: S.wash, x: 950, y: 130, w: 90, h: 44 }),
+  n({ id: 'c_c', label: 'Continue', style: S.gold, x: 1070, y: 92, w: 80, h: 44 }),
+  e({ id: 'eCda', source: 'c_d', target: 'c_a' }),
+  e({ id: 'eCdb', source: 'c_d', target: 'c_b' }),
+  e({ id: 'eCac', source: 'c_a', target: 'c_c' }),
+  e({ id: 'eCbc', source: 'c_b', target: 'c_c' }),
+], 1180, 220);

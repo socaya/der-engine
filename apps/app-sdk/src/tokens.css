@@ -197,6 +197,19 @@
   --der-brand-700:  var(--der-primary-700);
   --der-brand-800:  var(--der-primary-800);
 
+  /* ───────── Makerere documentation palette ─────────
+     Scoped accents applied to Help + About and inside the
+     drawio-rendered documentation diagrams so the same visual
+     language carries into the project defence slides. Not a
+     general theme replacement — the DER product UI keeps its
+     cobalt primary; Makerere navy appears only on docs surfaces. */
+  --der-mak-navy:         #002147;
+  --der-mak-navy-stroke:  #001024;
+  --der-mak-navy-wash:    #e4ecf5;
+  --der-mak-gold:         #FFCC00;
+  --der-mak-gold-stroke:  #806600;
+  --der-mak-gold-wash:    #fff8d6;
+
   --der-topbar-bg:  var(--der-chrome-bg);
   --der-topbar-fg:  var(--der-chrome-fg);
   --der-signin-bg:  var(--der-chrome-alt);
