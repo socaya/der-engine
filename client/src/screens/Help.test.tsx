@@ -16,11 +16,27 @@ describe('Help', () => {
 
   it('switching a topic swaps the content panel', async () => {
     renderWithProviders(<Help />);
+    /* Sidebar groups are collapsible — expand the target group
+     * before clicking the topic button inside it. */
+    await userEvent.click(screen.getByTestId('help-group-toggle-keep-syncing'));
     await userEvent.click(screen.getByTestId('help-topic-offline-mode'));
     expect(screen.getByTestId('help-content-title'))
       .toHaveTextContent(/Working offline/);
     expect(screen.getByTestId('help-content'))
       .toHaveTextContent(/offline queue/i);
+  });
+
+  it('group header toggles collapse / expand', async () => {
+    renderWithProviders(<Help />);
+    /* "Troubleshooting" is one of the default-collapsed groups —
+     * its toggle is present but its topics are hidden until clicked. */
+    const toggle = screen.getByTestId('help-group-toggle-troubleshooting');
+    expect(screen.queryByTestId('help-topic-ts-edge-unreachable')).toBeNull();
+    await userEvent.click(toggle);
+    expect(screen.getByTestId('help-topic-ts-edge-unreachable'))
+      .toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(screen.queryByTestId('help-topic-ts-edge-unreachable')).toBeNull();
   });
 
   it('filters topics by the search query, showing empty state when nothing matches', async () => {

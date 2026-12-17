@@ -21,6 +21,23 @@ export function Help(): JSX.Element {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [toc, setToc] = useState<Array<{ id: string; label: string }>>([]);
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
+  /* Collapsed state per group. Auto-expand the group that owns the
+   *  active topic; everything else collapses by default so the rail
+   *  reads like a Docusaurus sidebar instead of a long flat list. */
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
+    const open = TOPICS.find((t) => t.id === TOPICS[0]!.id)?.group ?? '';
+    return new Set(
+      Array.from(new Set(TOPICS.map((t) => t.group)))
+        .filter((g) => g !== open));
+  });
+  function toggleGroup(group: string): void {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -33,6 +50,16 @@ export function Help(): JSX.Element {
 
   const active = TOPICS.find((t) => t.id === activeId) ?? TOPICS[0]!;
   const activeIndex = TOPICS.findIndex((t) => t.id === active.id);
+
+  /* Always keep the active topic's group expanded. */
+  useEffect(() => {
+    setCollapsed((prev) => {
+      if (!prev.has(active.group)) return prev;
+      const next = new Set(prev);
+      next.delete(active.group);
+      return next;
+    });
+  }, [active.group]);
   const prevTopic = activeIndex > 0 ? TOPICS[activeIndex - 1] : null;
   const nextTopic = activeIndex >= 0 && activeIndex < TOPICS.length - 1
     ? TOPICS[activeIndex + 1] : null;
@@ -110,27 +137,52 @@ export function Help(): JSX.Element {
             <p style={RAIL_EMPTY} data-test="help-topics-empty">
               No topics match “{query}”.
             </p>
-          ) : groups.map(([group, topics]) => (
-            <section key={group} data-test={`help-group-${slug(group)}`}>
-              <h2 style={RAIL_GROUP}>{group}</h2>
-              <ul style={RAIL_LIST}>
-                {topics.map((t) => (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      data-test={`help-topic-${t.id}`}
-                      onClick={() => setActiveId(t.id)}
-                      style={{
-                        ...RAIL_BTN,
-                        ...(t.id === activeId ? RAIL_BTN_ACTIVE : null),
-                      }}>
-                      {t.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          ) : groups.map(([group, topics]) => {
+            /* While a search query is active, force every matching
+             * group open so filtered topics are always visible. */
+            const isCollapsed = query.trim() === '' && collapsed.has(group);
+            const groupSlug = slug(group);
+            return (
+              <section key={group} data-test={`help-group-${groupSlug}`}>
+                <button type="button"
+                        aria-expanded={!isCollapsed}
+                        data-test={`help-group-toggle-${groupSlug}`}
+                        onClick={() => toggleGroup(group)}
+                        style={RAIL_GROUP_BTN}>
+                  <span style={RAIL_GROUP_LABEL}>{group}</span>
+                  <svg aria-hidden="true" width="14" height="14"
+                       viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" strokeWidth="2.2"
+                       strokeLinecap="round" strokeLinejoin="round"
+                       style={{
+                         transform: isCollapsed ? 'rotate(-90deg)' : 'rotate(0)',
+                         transition: 'transform .14s ease',
+                         color: 'var(--der-ink-500)',
+                       }}>
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                {!isCollapsed && (
+                  <ul style={RAIL_LIST}>
+                    {topics.map((t) => (
+                      <li key={t.id}>
+                        <button
+                          type="button"
+                          data-test={`help-topic-${t.id}`}
+                          onClick={() => setActiveId(t.id)}
+                          style={{
+                            ...RAIL_BTN,
+                            ...(t.id === activeId ? RAIL_BTN_ACTIVE : null),
+                          }}>
+                          {t.title}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
         </nav>
 
         <article aria-labelledby="help-content-title"
@@ -3504,44 +3556,55 @@ const RAIL_EMPTY: React.CSSProperties = {
   fontSize: 13,
 };
 
-const RAIL_GROUP: React.CSSProperties = {
-  margin: '0 0 6px',
-  padding: '0 8px',
-  fontSize: 11,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-  fontWeight: 600,
-  color: 'var(--der-ink-500)',
+const RAIL_GROUP_BTN: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+  width: '100%',
+  margin: '4px 0 2px',
+  padding: '6px 8px',
+  background: 'transparent',
+  border: 0,
+  color: 'var(--der-ink-900)',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  textAlign: 'left',
+  borderRadius: 4,
+};
+const RAIL_GROUP_LABEL: React.CSSProperties = {
+  fontSize: 13,
+  fontWeight: 700,
+  color: 'var(--der-ink-900)',
+  letterSpacing: 0,
 };
 
 const RAIL_LIST: React.CSSProperties = {
   listStyle: 'none',
-  margin: 0,
+  margin: '0 0 6px',
   padding: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: 2,
+  gap: 1,
 };
 
 const RAIL_BTN: React.CSSProperties = {
   display: 'block',
   width: '100%',
   textAlign: 'left',
-  padding: '8px 10px',
+  padding: '6px 10px 6px 24px',
   background: 'transparent',
   border: 0,
   borderLeft: '2px solid transparent',
-  color: 'var(--der-ink-900)',
+  color: 'var(--der-ink-700)',
   fontSize: 13.5,
   fontFamily: 'inherit',
   cursor: 'pointer',
   lineHeight: 1.4,
+  borderRadius: 2,
 };
 
 const RAIL_BTN_ACTIVE: React.CSSProperties = {
   background: 'var(--der-primary-wash, #f0f6fd)',
   borderLeftColor: 'var(--der-brand-500)',
-  color: 'var(--der-ink-900)',
+  color: 'var(--der-brand-500)',
   fontWeight: 600,
 };
 
