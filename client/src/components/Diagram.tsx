@@ -8,7 +8,26 @@ import { useEffect, useRef, useState } from 'react';
  * Diagrams are authored in the Makerere palette (navy #002147,
  * gold #FFCC00, soft paper #f5f6f8) so the same XML can be opened
  * in drawio desktop to drive presentation slides.
+ *
+ * Loading contract — the viewer's own last line calls
+ * `GraphViewer.processElements()` at the end of its IIFE, which
+ * auto-scans every {@code .mxgraph} div in the document and
+ * renders it. That races with React's useEffect when the viewer
+ * finishes loading AFTER the first <Diagram/> mounted: the scan
+ * renders the diagram, then our explicit
+ * {@code createViewerForElement} call renders a second SVG on top.
+ * We suppress the auto-scan by stubbing {@code window.onDrawioViewerLoad}
+ * BEFORE the script tag is appended, which is the sanctioned opt-out
+ * (viewer source: {@code if(null!=window.onDrawioViewerLoad) …else processElements()}).
  */
+
+interface DrawioWindow {
+  GraphViewer?: {
+    createViewerForElement: (element: Element, callback?: (viewer: unknown) => void) => void;
+  };
+  onDrawioViewerLoad?: () => void;
+}
+
 let viewerScriptLoaded: Promise<void> | null = null;
 
 function loadViewerScript(): Promise<void> {
@@ -18,11 +37,16 @@ function loadViewerScript(): Promise<void> {
       resolve();
       return;
     }
-    const w = window as unknown as { GraphViewer?: unknown };
+    const w = window as unknown as DrawioWindow;
     if (w.GraphViewer) {
       resolve();
       return;
     }
+    /* Opt out of the viewer's auto-scan so <Diagram/> instances
+     * control rendering themselves. Must be set before the script
+     * tag's inline IIFE runs. */
+    w.onDrawioViewerLoad = (): void => undefined;
+
     const script = document.createElement('script');
     script.src = '/vendor/drawio/viewer-static.min.js';
     script.async = true;
@@ -31,10 +55,6 @@ function loadViewerScript(): Promise<void> {
     document.head.appendChild(script);
   });
   return viewerScriptLoaded;
-}
-
-interface GraphViewerStatic {
-  createViewerForElement: (element: Element, callback?: (viewer: unknown) => void) => void;
 }
 
 export interface DiagramProps {
@@ -57,7 +77,7 @@ export function Diagram({ xml, ariaLabel, height }: DiagramProps): JSX.Element {
     mount.className = 'mxgraph';
     mount.style.maxWidth = '100%';
     mount.style.background = 'transparent';
-    mount.dataset.mxgraph = JSON.stringify({
+    mount.setAttribute('data-mxgraph', JSON.stringify({
       xml,
       highlight: '#2c6693',
       toolbar: '',
@@ -66,13 +86,13 @@ export function Diagram({ xml, ariaLabel, height }: DiagramProps): JSX.Element {
       resize: true,
       fit: true,
       edit: null,
-    });
+    }));
     host.appendChild(mount);
 
     loadViewerScript()
       .then(() => {
         if (cancelled) return;
-        const w = window as unknown as { GraphViewer?: GraphViewerStatic };
+        const w = window as unknown as DrawioWindow;
         if (!w.GraphViewer) {
           setError('drawio viewer not available');
           return;
