@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Mermaid } from '../components/Mermaid';
 
 /**
  * Operator help & documentation hub.
@@ -333,10 +334,9 @@ function Callout({
   return (
     <aside style={{
       margin: '16px 0',
-      padding: '12px 16px 14px',
-      borderLeft: `6px solid ${palette.bar}`,
-      borderRadius: 6,
-      background: palette.bg,
+      padding: '10px 16px 12px',
+      borderLeft: `3px solid ${palette.bar}`,
+      background: 'var(--der-surface)',
       color: 'var(--der-ink-800)',
       fontSize: 14,
       lineHeight: 1.6,
@@ -428,719 +428,135 @@ function Figure({
 }: { caption: ReactNode; children: ReactNode }): JSX.Element {
   return (
     <figure style={{
-      margin: '16px 0',
-      padding: '14px 16px',
-      background: 'var(--der-surface-muted, #edf1f7)',
+      margin: '20px 0',
+      padding: '18px 20px 14px',
+      background: 'var(--der-surface)',
       border: '1px solid var(--der-border-subtle)',
-      display: 'flex', flexDirection: 'column', alignItems: 'center',
-      gap: 10,
+      display: 'flex', flexDirection: 'column',
+      gap: 12,
     }}>
-      <div style={{ width: '100%', maxWidth: 680 }}>{children}</div>
+      <div style={{ width: '100%', overflow: 'auto' }}>{children}</div>
       <figcaption style={{
-        fontSize: 12, color: 'var(--der-ink-500)',
-        letterSpacing: '0.02em', textAlign: 'center',
+        fontSize: 12.5, color: 'var(--der-ink-500)',
+        lineHeight: 1.5, paddingTop: 8,
+        borderTop: '1px solid var(--der-border-subtle)',
       }}>{caption}</figcaption>
     </figure>
   );
 }
 
-/* --- SVG diagrams --------------------------------------------------
- *  Inline SVGs rendered at 100% width, scaled via viewBox. Monochrome
- *  with the brand blue as accent. No external assets or fonts. */
+/* --- Mermaid diagram definitions ---------------------------------
+ *  Each diagram is a Mermaid source string that renders inside the
+ *  shared <Mermaid> wrapper. Keeping definitions as string constants
+ *  lets topic bodies cite each one by name without duplicating
+ *  Mermaid syntax inline. Style is controlled by the theme vars
+ *  configured in components/Mermaid.tsx (DER brand palette). */
 
-/* Shared SVG filter + marker defs so every diagram picks up a
- * consistent drop shadow and arrow head. */
-function DiagramDefs(): JSX.Element {
-  return (
-    <defs>
-      <filter id="d-shadow" x="-10%" y="-10%" width="120%" height="130%">
-        <feDropShadow dx="0" dy="2" stdDeviation="2"
-                      floodColor="#0b1f3a" floodOpacity="0.08" />
-      </filter>
-      <marker id="d-arrow" viewBox="0 0 10 10" refX="9" refY="5"
-              markerWidth="7" markerHeight="7" orient="auto">
-        <path d="M0,0 L10,5 L0,10 z" fill="var(--der-ink-500)" />
-      </marker>
-      <marker id="d-arrow-brand" viewBox="0 0 10 10" refX="9" refY="5"
-              markerWidth="7" markerHeight="7" orient="auto">
-        <path d="M0,0 L10,5 L0,10 z" fill="var(--der-brand-500)" />
-      </marker>
-    </defs>
-  );
-}
+const DIAGRAM_SITE_ARCHITECTURE = `flowchart LR
+    subgraph SITE["ORGANISATIONAL SITE"]
+        direction LR
+        server["<b>DER Server</b><br/><i>journal · workflow engine<br/>conflict management · auth</i>"]
+        a["DER Client<br/><i>clerk</i>"]
+        b["DER Client<br/><i>nurse</i>"]
+        c["DER Client<br/><i>supervisor</i>"]
+        a -- LAN --> server
+        b -- LAN --> server
+        c -- LAN --> server
+        a -. "authorised peer<br/>(DPP/1)" .- b
+    end
+    central["<b>Central DHIS2</b><br/><i>authoritative · Web API</i>"]
+    server -- WAN --> central
+`;
 
-/* Container icon — C4-style "system" glyph. 24×24 viewBox. */
-function IconServer({ cx, cy }: { cx: number; cy: number }): JSX.Element {
-  return (
-    <g transform={`translate(${cx - 10}, ${cy - 10})`}
-       fill="none" stroke="currentColor" strokeWidth="1.3"
-       strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="3" width="16" height="4" rx="1" />
-      <rect x="2" y="9" width="16" height="4" rx="1" />
-      <rect x="2" y="15" width="16" height="4" rx="1" />
-      <circle cx="5" cy="5" r="0.6" fill="currentColor" />
-      <circle cx="5" cy="11" r="0.6" fill="currentColor" />
-      <circle cx="5" cy="17" r="0.6" fill="currentColor" />
-    </g>
-  );
-}
-function IconDevice({ cx, cy }: { cx: number; cy: number }): JSX.Element {
-  return (
-    <g transform={`translate(${cx - 10}, ${cy - 10})`}
-       fill="none" stroke="currentColor" strokeWidth="1.3"
-       strokeLinecap="round" strokeLinejoin="round">
-      <rect x="4" y="2" width="12" height="18" rx="2" />
-      <line x1="10" y1="17" x2="10" y2="17" strokeWidth="1.8" />
-    </g>
-  );
-}
-function IconCloud({ cx, cy }: { cx: number; cy: number }): JSX.Element {
-  return (
-    <g transform={`translate(${cx - 11}, ${cy - 8})`}
-       fill="none" stroke="currentColor" strokeWidth="1.3"
-       strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 15h11a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.7-1.2A3.8 3.8 0 0 0 6 15z" />
-    </g>
-  );
-}
+const DIAGRAM_OPERATION_FLOW = `flowchart LR
+    subgraph SITE["At the site"]
+        direction LR
+        capture["Capture<br/><i>DER Client</i>"]
+        journal["<b>Operation journal</b><br/><i>DER Server</i>"]
+        outbox["Outbox<br/><i>batched / instant</i>"]
+        capture -- write --> journal
+        journal -- drain --> outbox
+    end
+    subgraph UP["Upstream"]
+        central["<b>Central DHIS2</b><br/><i>Web API</i>"]
+    end
+    outbox -- POST --> central
+    central -. "outcome · accepted · rejected · pending · requiring review" .-> journal
+`;
 
-function SiteArchitectureDiagram(): JSX.Element {
-  return (
-    <svg viewBox="0 0 720 340" width="100%" role="img"
-         aria-label="DER site architecture"
-         style={{ background: 'var(--der-surface)' }}>
-      <DiagramDefs />
+const DIAGRAM_WORKFLOW_CONTRIBUTION = `flowchart LR
+    s((Start))
+    s1["Step 1 · clerk<br/><i>demographics section</i>"]
+    s2["Step 2 · nurse<br/><i>clinical measurements</i>"]
+    s3["Step 3 · supervisor<br/><i>review &amp; approve</i>"]
+    g{Assemble}
+    out["<b>Assembled DHIS2-compatible record</b><br/><i>one dataValueSet · event · enrolment</i>"]
+    s --> s1 --> s2 --> s3 --> g --> out
+`;
 
-      {/* ORGANISATIONAL SITE zone */}
-      <rect x="20" y="36" width="490" height="286" rx="10"
-            fill="var(--der-primary-wash, #f0f6fd)"
-            fillOpacity="0.5"
-            stroke="var(--der-brand-300, #6fa6de)" strokeWidth="1"
-            strokeDasharray="6 4" />
-      <text x="40" y="56" fill="var(--der-brand-500)" fontSize="10"
-            fontWeight="700" letterSpacing="2">ORGANISATIONAL SITE</text>
+const DIAGRAM_PEER_FALLBACK = `flowchart LR
+    subgraph SITE["ORGANISATIONAL SITE"]
+        direction LR
+        server["<del>DER Server</del><br/><i>temporarily unreachable</i>"]
+        a["DER Client<br/><i>clerk · cached shell</i>"]
+        b["DER Client<br/><i>nurse · cached shell</i>"]
+        c["DER Client<br/><i>supervisor · cached shell</i>"]
+        a -.- server
+        b -.- server
+        c -.- server
+        a == "DPP/1" ==> b
+        b == "DPP/1" ==> c
+        a == "DPP/1 (relay)" ==> c
+    end
+    central["<del>Central DHIS2</del><br/><i>unreachable</i>"]
+    server -.- central
+`;
 
-      {/* DER Server — primary container */}
-      <g filter="url(#d-shadow)">
-        <rect x="190" y="102" width="150" height="86" rx="6"
-              fill="var(--der-surface)"
-              stroke="var(--der-brand-500)" strokeWidth="2" />
-      </g>
-      <g color="var(--der-brand-500)">
-        <IconServer cx={212} cy={124} />
-      </g>
-      <text x="232" y="128" fontSize="13" fontWeight="600"
-            fill="var(--der-ink-900)">DER Server</text>
-      <text x="205" y="150" fontSize="10.5" fill="var(--der-ink-700)">
-        journal · workflow engine
-      </text>
-      <text x="205" y="166" fontSize="10.5" fill="var(--der-ink-700)">
-        conflict management · auth
-      </text>
-      <text x="205" y="182" fontSize="10.5" fill="var(--der-ink-500)">
-        [Container: Spring Boot · JDBC]
-      </text>
+const DIAGRAM_DEVICE_LIFECYCLE = `stateDiagram-v2
+    direction LR
+    [*] --> PENDING : enrol
+    PENDING --> APPROVED : approve
+    APPROVED --> SUSPENDED : suspend
+    SUSPENDED --> APPROVED : approve
+    PENDING --> REVOKED : revoke
+    APPROVED --> REVOKED : revoke
+    SUSPENDED --> REVOKED : revoke
+    REVOKED --> [*]
+    note right of REVOKED
+        Terminal — cannot
+        return to any other state
+    end note
+`;
 
-      {/* DER Clients row */}
-      {[
-        { x: 40,  label: 'DER Client', role: 'clerk' },
-        { x: 195, label: 'DER Client', role: 'nurse' },
-        { x: 350, label: 'DER Client', role: 'supervisor' },
-      ].map((c, i) => (
-        <g key={i}>
-          <g filter="url(#d-shadow)">
-            <rect x={c.x} y="230" width="120" height="70" rx="6"
-                  fill="var(--der-surface)"
-                  stroke="var(--der-ink-500)" strokeWidth="1.3" />
-          </g>
-          <g color="var(--der-ink-500)">
-            <IconDevice cx={c.x + 20} cy={255} />
-          </g>
-          <text x={c.x + 40} y="258" fontSize="12.5" fontWeight="600"
-                fill="var(--der-ink-900)">{c.label}</text>
-          <text x={c.x + 40} y="275" fontSize="11"
-                fill="var(--der-ink-700)">{c.role}</text>
-          <text x={c.x + 40} y="289" fontSize="9.5"
-                fill="var(--der-ink-500)">[PWA · DHIS2 UI]</text>
-        </g>
-      ))}
+const DIAGRAM_WORKFLOW_RUN_STATES = `stateDiagram-v2
+    direction LR
+    [*] --> OPEN : start
+    OPEN --> AWAITING : first contribution
+    AWAITING --> COMPLETED : all steps contributed
+    AWAITING --> REJECTED : approver rejects
+    AWAITING --> AWAITING : blocking_reason set by reconciler
+    COMPLETED --> [*]
+    REJECTED --> [*]
+    note right of AWAITING
+        blocking_reason column
+        is orthogonal to state
+        — AWAITING + DEVICE_REVOKED
+        surfaces as "Needs reassignment"
+    end note
+`;
 
-      {/* LAN links (clients → server) with "LAN" label */}
-      {[
-        { x1: 100, y1: 230, x2: 240, y2: 188 },
-        { x1: 255, y1: 230, x2: 265, y2: 188 },
-        { x1: 410, y1: 230, x2: 290, y2: 188 },
-      ].map((l, i) => (
-        <line key={i} {...l}
-              stroke="var(--der-ink-500)" strokeWidth="1.2"
-              markerEnd="url(#d-arrow)" />
-      ))}
-      <text x="265" y="213" textAnchor="middle" fontSize="9.5"
-            fill="var(--der-ink-500)">LAN · HTTPS</text>
-
-      {/* Authorised peer link (between client A and B) */}
-      <path d="M 160 265 Q 177 320 195 265" fill="none"
-            stroke="var(--der-brand-500)" strokeDasharray="4 3"
-            strokeWidth="1.6" markerEnd="url(#d-arrow-brand)" />
-      <text x="177" y="332" textAnchor="middle" fontSize="10"
-            fontWeight="600" fill="var(--der-brand-500)">
-        authorised peer (DPP/1)
-      </text>
-
-      {/* WAN link to central */}
-      <line x1="510" y1="145" x2="570" y2="145"
-            stroke="var(--der-ink-500)" strokeWidth="1.2"
-            strokeDasharray="3 3" markerEnd="url(#d-arrow)" />
-      <text x="540" y="132" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">WAN · HTTPS</text>
-
-      {/* Central DHIS2 — external container */}
-      <g filter="url(#d-shadow)">
-        <rect x="575" y="102" width="130" height="86" rx="6"
-              fill="var(--der-surface)"
-              stroke="var(--der-ink-700)" strokeWidth="2" />
-      </g>
-      <g color="var(--der-ink-700)">
-        <IconCloud cx={596} cy={124} />
-      </g>
-      <text x="612" y="128" fontSize="13" fontWeight="600"
-            fill="var(--der-ink-900)">Central DHIS2</text>
-      <text x="590" y="150" fontSize="10.5" fill="var(--der-ink-700)">
-        authoritative · Web API
-      </text>
-      <text x="590" y="166" fontSize="10.5" fill="var(--der-ink-500)">
-        [System · external]
-      </text>
-    </svg>
-  );
-}
-
-function OperationJournalFlowDiagram(): JSX.Element {
-  /* BPMN-ish horizontal pipeline with labelled transitions and a
-   *  feedback edge from Central back to the journal carrying the
-   *  outcome vocabulary. */
-  const stages: Array<{ x: number; label: string; sub: string; brand?: boolean }> = [
-    { x: 20,  label: 'Capture',          sub: 'DER Client' },
-    { x: 180, label: 'Operation journal', sub: 'DER Server', brand: true },
-    { x: 360, label: 'Outbox',            sub: 'batched / instant' },
-    { x: 530, label: 'Central DHIS2',    sub: 'Web API' },
-  ];
-  return (
-    <svg viewBox="0 0 720 240" width="100%" role="img"
-         aria-label="Operation journal flow"
-         style={{ background: 'var(--der-surface)' }}>
-      <DiagramDefs />
-
-      {/* Site vs upstream zones */}
-      <rect x="10" y="30" width="490" height="130" rx="8"
-            fill="var(--der-primary-wash)" fillOpacity="0.5"
-            stroke="var(--der-brand-300)" strokeDasharray="6 4" />
-      <text x="22" y="48" fontSize="10" fontWeight="700"
-            letterSpacing="2" fill="var(--der-brand-500)">
-        AT THE SITE
-      </text>
-      <rect x="520" y="30" width="190" height="130" rx="8"
-            fill="var(--der-surface-muted)" fillOpacity="0.6"
-            stroke="var(--der-ink-300)" strokeDasharray="6 4" />
-      <text x="534" y="48" fontSize="10" fontWeight="700"
-            letterSpacing="2" fill="var(--der-ink-500)">
-        UPSTREAM
-      </text>
-
-      {/* Stage boxes */}
-      {stages.map((s, i) => (
-        <g key={i} filter="url(#d-shadow)">
-          <rect x={s.x} y="72" width="140" height="68" rx="6"
-                fill="var(--der-surface)"
-                stroke={s.brand ? 'var(--der-brand-500)' : 'var(--der-ink-500)'}
-                strokeWidth={s.brand ? 2 : 1.3} />
-          <text x={s.x + 70} y="102" textAnchor="middle"
-                fontSize="13" fontWeight="600"
-                fill="var(--der-ink-900)">{s.label}</text>
-          <text x={s.x + 70} y="120" textAnchor="middle" fontSize="11"
-                fill="var(--der-ink-700)">{s.sub}</text>
-        </g>
-      ))}
-
-      {/* Flow arrows with labels */}
-      {[
-        { x1: 160, x2: 180, label: 'write' },
-        { x1: 320, x2: 360, label: 'drain' },
-        { x1: 500, x2: 530, label: 'POST' },
-      ].map((a, i) => (
-        <g key={i}>
-          <line x1={a.x1} y1="106" x2={a.x2} y2="106"
-                stroke="var(--der-ink-500)" strokeWidth="1.3"
-                markerEnd="url(#d-arrow)" />
-          <text x={(a.x1 + a.x2) / 2} y="98" textAnchor="middle"
-                fontSize="10" fill="var(--der-ink-500)">{a.label}</text>
-        </g>
-      ))}
-
-      {/* Feedback edge — Central → Journal carrying outcome */}
-      <path d="M 600 140 C 600 200, 250 220, 250 150" fill="none"
-            stroke="var(--der-brand-500)" strokeWidth="1.3"
-            strokeDasharray="3 3" markerEnd="url(#d-arrow-brand)" />
-      <text x="425" y="213" textAnchor="middle" fontSize="11"
-            fontWeight="600" fill="var(--der-brand-500)">
-        outcome →  accepted · rejected · pending · requiring review
-      </text>
-    </svg>
-  );
-}
-
-function PeerFallbackDiagram(): JSX.Element {
-  return (
-    <svg viewBox="0 0 720 320" width="100%" role="img"
-         aria-label="Peer fallback when DER Server is unreachable"
-         style={{ background: 'var(--der-surface)' }}>
-      <DiagramDefs />
-
-      {/* Site zone */}
-      <rect x="20" y="36" width="490" height="266" rx="10"
-            fill="var(--der-primary-wash)" fillOpacity="0.5"
-            stroke="var(--der-brand-300)" strokeDasharray="6 4" />
-      <text x="40" y="56" fill="var(--der-brand-500)" fontSize="10"
-            fontWeight="700" letterSpacing="2">ORGANISATIONAL SITE</text>
-
-      {/* DER Server — unreachable */}
-      <g filter="url(#d-shadow)">
-        <rect x="190" y="92" width="150" height="80" rx="6"
-              fill="var(--der-surface-muted, #edf1f7)"
-              stroke="var(--der-ink-300)" strokeDasharray="5 3"
-              strokeWidth="1.8" />
-      </g>
-      <g color="var(--der-ink-300)">
-        <IconServer cx={212} cy={116} />
-      </g>
-      <text x="232" y="120" fontSize="13" fontWeight="600"
-            fill="var(--der-ink-500)">DER Server</text>
-      <text x="205" y="142" fontSize="10.5"
-            fill="var(--der-ink-500)">temporarily unreachable</text>
-      {/* × */}
-      <line x1="210" y1="100" x2="320" y2="162"
-            stroke="var(--der-danger)" strokeWidth="2.2" opacity="0.7" />
-      <line x1="320" y1="100" x2="210" y2="162"
-            stroke="var(--der-danger)" strokeWidth="2.2" opacity="0.7" />
-
-      {/* Clients */}
-      {[
-        { x: 40,  role: 'clerk' },
-        { x: 195, role: 'nurse' },
-        { x: 350, role: 'supervisor' },
-      ].map((c, i) => (
-        <g key={i}>
-          <g filter="url(#d-shadow)">
-            <rect x={c.x} y="220" width="120" height="68" rx="6"
-                  fill="var(--der-surface)"
-                  stroke="var(--der-ink-500)" strokeWidth="1.3" />
-          </g>
-          <g color="var(--der-ink-500)">
-            <IconDevice cx={c.x + 20} cy={246} />
-          </g>
-          <text x={c.x + 40} y="247" fontSize="12.5" fontWeight="600"
-                fill="var(--der-ink-900)">DER Client</text>
-          <text x={c.x + 40} y="265" fontSize="11"
-                fill="var(--der-ink-700)">{c.role}</text>
-          <text x={c.x + 40} y="279" fontSize="9.5"
-                fill="var(--der-ink-500)">[cached shell]</text>
-        </g>
-      ))}
-
-      {/* Dead LAN links to server */}
-      {[
-        { x1: 100, y1: 220, x2: 240, y2: 172 },
-        { x1: 255, y1: 220, x2: 265, y2: 172 },
-        { x1: 410, y1: 220, x2: 290, y2: 172 },
-      ].map((l, i) => (
-        <line key={i} {...l}
-              stroke="var(--der-ink-300)"
-              strokeDasharray="4 4" strokeWidth="1.1" />
-      ))}
-
-      {/* Live peer links between clients */}
-      <path d="M 160 253 Q 177 300 195 253" fill="none"
-            stroke="var(--der-brand-500)" strokeWidth="2"
-            markerEnd="url(#d-arrow-brand)" />
-      <path d="M 315 253 Q 332 300 350 253" fill="none"
-            stroke="var(--der-brand-500)" strokeWidth="2"
-            markerEnd="url(#d-arrow-brand)" />
-      <path d="M 160 235 Q 265 200 350 235" fill="none"
-            stroke="var(--der-brand-500)" strokeWidth="2"
-            strokeDasharray="4 2" markerEnd="url(#d-arrow-brand)" />
-      <text x="265" y="195" textAnchor="middle" fontSize="11"
-            fontWeight="700" fill="var(--der-brand-500)">
-        authorised peer links · DPP/1
-      </text>
-
-      {/* WAN dead */}
-      <line x1="510" y1="135" x2="570" y2="135"
-            stroke="var(--der-ink-300)" strokeDasharray="4 4" />
-      <text x="540" y="123" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">WAN</text>
-
-      {/* Central unreachable */}
-      <g filter="url(#d-shadow)">
-        <rect x="575" y="92" width="130" height="80" rx="6"
-              fill="var(--der-surface-muted)"
-              stroke="var(--der-ink-300)" strokeDasharray="5 3"
-              strokeWidth="1.8" />
-      </g>
-      <g color="var(--der-ink-300)">
-        <IconCloud cx={596} cy={116} />
-      </g>
-      <text x="612" y="120" fontSize="13" fontWeight="600"
-            fill="var(--der-ink-500)">Central DHIS2</text>
-      <text x="590" y="142" fontSize="10.5"
-            fill="var(--der-ink-500)">unreachable</text>
-    </svg>
-  );
-}
-
-function WorkflowContributionDiagram(): JSX.Element {
-  /* BPMN-style horizontal flow:
-   *   ●-start → [task]→[task]→[task] → ◆-gateway → ●-end
-   *  with the assembled record shown as the downstream artefact. */
-  const steps = [
-    { x: 100, title: 'Step 1', role: 'clerk',      sub: 'demographics section' },
-    { x: 280, title: 'Step 2', role: 'nurse',      sub: 'clinical measurements' },
-    { x: 460, title: 'Step 3', role: 'supervisor', sub: 'review & approve' },
-  ];
-  return (
-    <svg viewBox="0 0 720 270" width="100%" role="img"
-         aria-label="Distributed workflow contribution flow"
-         style={{ background: 'var(--der-surface)' }}>
-      <DiagramDefs />
-
-      {/* Start event */}
-      <circle cx="40" cy="80" r="14" fill="var(--der-surface)"
-              stroke="var(--der-ink-700)" strokeWidth="1.5" />
-      <text x="40" y="112" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">start</text>
-
-      {/* Tasks */}
-      {steps.map((s, i) => (
-        <g key={i} filter="url(#d-shadow)">
-          <rect x={s.x} y="52" width="150" height="56" rx="12"
-                fill="var(--der-surface)" stroke="var(--der-ink-500)" />
-          <text x={s.x + 75} y="76" textAnchor="middle" fontSize="12"
-                fontWeight="600" fill="var(--der-ink-900)">
-            {s.title} · {s.role}
-          </text>
-          <text x={s.x + 75} y="94" textAnchor="middle" fontSize="11"
-                fill="var(--der-ink-700)">{s.sub}</text>
-        </g>
-      ))}
-
-      {/* Sequence flow */}
-      <line x1="54" y1="80" x2="100" y2="80"
-            stroke="var(--der-ink-500)" strokeWidth="1.5"
-            markerEnd="url(#d-arrow)" />
-      <line x1="250" y1="80" x2="280" y2="80"
-            stroke="var(--der-brand-500)" strokeWidth="1.8"
-            markerEnd="url(#d-arrow-brand)" />
-      <line x1="430" y1="80" x2="460" y2="80"
-            stroke="var(--der-brand-500)" strokeWidth="1.8"
-            markerEnd="url(#d-arrow-brand)" />
-
-      {/* Gateway (assembly) */}
-      <g transform="translate(640, 80) rotate(45)" filter="url(#d-shadow)">
-        <rect x="-18" y="-18" width="36" height="36"
-              fill="var(--der-surface)" stroke="var(--der-brand-500)"
-              strokeWidth="1.8" />
-      </g>
-      <text x="640" y="112" textAnchor="middle" fontSize="10"
-            fill="var(--der-brand-500)">assemble</text>
-      <line x1="610" y1="80" x2="622" y2="80"
-            stroke="var(--der-brand-500)" strokeWidth="1.8"
-            markerEnd="url(#d-arrow-brand)" />
-
-      {/* Downstream artefact */}
-      <g filter="url(#d-shadow)">
-        <rect x="120" y="180" width="480" height="64" rx="8"
-              fill="var(--der-primary-wash)"
-              stroke="var(--der-brand-500)" strokeWidth="1.8" />
-      </g>
-      <text x="360" y="205" textAnchor="middle" fontSize="12.5"
-            fontWeight="600" fill="var(--der-ink-900)">
-        Assembled DHIS2-compatible record
-      </text>
-      <text x="360" y="225" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">
-        one dataValueSet · event · enrolment  —  three authorised contributions
-      </text>
-
-      {/* Gateway → artefact */}
-      <path d="M 640 102 C 640 150, 440 160, 360 180" fill="none"
-            stroke="var(--der-brand-500)" strokeWidth="1.5"
-            strokeDasharray="3 3" markerEnd="url(#d-arrow-brand)" />
-    </svg>
-  );
-}
-
-function DeviceLifecycleDiagram(): JSX.Element {
-  /* UML-style state machine for the EdgeDevice lifecycle. */
-  const states: Array<{
-    cx: number; cy: number; label: string; terminal?: boolean;
-    tone?: 'brand' | 'warn' | 'danger';
-  }> = [
-    { cx: 100, cy: 100, label: 'PENDING' },
-    { cx: 310, cy: 100, label: 'APPROVED', tone: 'brand' },
-    { cx: 520, cy: 100, label: 'SUSPENDED', tone: 'warn' },
-    { cx: 310, cy: 230, label: 'REVOKED', tone: 'danger', terminal: true },
-  ];
-  const borderFor = (s: typeof states[number]): string => {
-    if (s.tone === 'brand') return 'var(--der-brand-500)';
-    if (s.tone === 'warn') return 'var(--der-warning-ink)';
-    if (s.tone === 'danger') return 'var(--der-danger-ink)';
-    return 'var(--der-ink-500)';
-  };
-  return (
-    <svg viewBox="0 0 680 320" width="100%" role="img"
-         aria-label="Device lifecycle state machine"
-         style={{ background: 'var(--der-surface)' }}>
-      <DiagramDefs />
-
-      {/* Entry arrow (from nothing → PENDING) */}
-      <line x1="30" y1="100" x2="68" y2="100"
-            stroke="var(--der-ink-500)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="50" y="92" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">enrol</text>
-
-      {/* State circles */}
-      {states.map((s, i) => (
-        <g key={i} filter="url(#d-shadow)">
-          {s.terminal && (
-            <circle cx={s.cx} cy={s.cy} r="42"
-                    fill="none" stroke={borderFor(s)} strokeWidth="1.2" />
-          )}
-          <circle cx={s.cx} cy={s.cy} r="36"
-                  fill="var(--der-surface)" stroke={borderFor(s)}
-                  strokeWidth="2" />
-          <text x={s.cx} y={s.cy + 5} textAnchor="middle"
-                fontSize="12" fontWeight="600" fill="var(--der-ink-900)">
-            {s.label}
-          </text>
-        </g>
-      ))}
-
-      {/* Transitions */}
-      {/* PENDING → APPROVED */}
-      <line x1="136" y1="100" x2="274" y2="100"
-            stroke="var(--der-ink-500)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="205" y="92" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">approve</text>
-
-      {/* APPROVED → SUSPENDED */}
-      <line x1="346" y1="100" x2="484" y2="100"
-            stroke="var(--der-ink-500)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="415" y="92" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">suspend</text>
-
-      {/* SUSPENDED → APPROVED (return arrow below) */}
-      <path d="M 484 115 C 420 150, 346 150, 346 115" fill="none"
-            stroke="var(--der-ink-500)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="415" y="146" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">approve</text>
-
-      {/* APPROVED → REVOKED */}
-      <line x1="310" y1="136" x2="310" y2="194"
-            stroke="var(--der-danger-ink)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="320" y="170" fontSize="11" fill="var(--der-danger-ink)">
-        revoke
-      </text>
-
-      {/* PENDING → REVOKED */}
-      <path d="M 100 136 C 100 200, 240 230, 274 230" fill="none"
-            stroke="var(--der-danger-ink)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="165" y="222" fontSize="11" fill="var(--der-danger-ink)">
-        revoke
-      </text>
-
-      {/* SUSPENDED → REVOKED */}
-      <path d="M 520 136 C 520 200, 380 230, 346 230" fill="none"
-            stroke="var(--der-danger-ink)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="470" y="222" fontSize="11" fill="var(--der-danger-ink)">
-        revoke
-      </text>
-
-      {/* Legend */}
-      <text x="40" y="300" fontSize="10" fill="var(--der-ink-500)">
-        <tspan fontWeight="700">REVOKED</tspan> is terminal — a revoked
-        device cannot return to any other state.
-      </text>
-    </svg>
-  );
-}
-
-function WorkflowRunStatesDiagram(): JSX.Element {
-  const states = [
-    { cx: 100, cy: 100, label: 'OPEN',      tone: 'ink' },
-    { cx: 310, cy: 100, label: 'AWAITING',  tone: 'brand' },
-    { cx: 520, cy: 100, label: 'COMPLETED', tone: 'ok' },
-    { cx: 310, cy: 240, label: 'REJECTED',  tone: 'danger' },
-  ];
-  const borderFor = (t: string): string => {
-    if (t === 'brand') return 'var(--der-brand-500)';
-    if (t === 'ok') return 'var(--der-success-ink)';
-    if (t === 'danger') return 'var(--der-danger-ink)';
-    return 'var(--der-ink-500)';
-  };
-  return (
-    <svg viewBox="0 0 680 320" width="100%" role="img"
-         aria-label="Workflow run state machine"
-         style={{ background: 'var(--der-surface)' }}>
-      <DiagramDefs />
-
-      {/* Entry */}
-      <line x1="30" y1="100" x2="60" y2="100"
-            stroke="var(--der-ink-500)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="45" y="92" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">start</text>
-
-      {/* States as rounded rectangles */}
-      {states.map((s, i) => (
-        <g key={i} filter="url(#d-shadow)">
-          <rect x={s.cx - 60} y={s.cy - 24} width="120" height="48"
-                rx="24"
-                fill="var(--der-surface)" stroke={borderFor(s.tone)}
-                strokeWidth="2" />
-          <text x={s.cx} y={s.cy + 5} textAnchor="middle" fontSize="12"
-                fontWeight="600" fill="var(--der-ink-900)">
-            {s.label}
-          </text>
-        </g>
-      ))}
-
-      {/* OPEN → AWAITING */}
-      <line x1="160" y1="100" x2="250" y2="100"
-            stroke="var(--der-ink-500)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="205" y="92" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">first contribution</text>
-
-      {/* AWAITING → COMPLETED */}
-      <line x1="370" y1="100" x2="460" y2="100"
-            stroke="var(--der-success-ink)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="415" y="92" textAnchor="middle" fontSize="11"
-            fill="var(--der-success-ink)">all steps contributed</text>
-
-      {/* AWAITING ↻ (blocked) */}
-      <path d="M 310 76 C 240 40, 240 160, 310 124" fill="none"
-            stroke="var(--der-warning-ink)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="190" y="60" fontSize="11" fill="var(--der-warning-ink)">
-        blocking_reason (reconciler)
-      </text>
-
-      {/* AWAITING → REJECTED */}
-      <line x1="310" y1="124" x2="310" y2="216"
-            stroke="var(--der-danger-ink)" strokeWidth="1.3"
-            markerEnd="url(#d-arrow)" />
-      <text x="320" y="180" fontSize="11" fill="var(--der-danger-ink)">
-        approver rejects
-      </text>
-
-      {/* Legend */}
-      <text x="40" y="304" fontSize="10" fill="var(--der-ink-500)">
-        <tspan fontWeight="700">blocking_reason</tspan> is orthogonal
-        to the state — a run can be AWAITING + DEVICE_REVOKED, which
-        the UI surfaces as &quot;Needs reassignment&quot;.
-      </text>
-    </svg>
-  );
-}
-
-function StorageTiersDiagram(): JSX.Element {
-  const tiers = [
-    { x: 40,  y: 80,  label: 'OPFS',       sub: 'Origin Private File System',
-      state: 'preferred · persistent' },
-    { x: 260, y: 80,  label: 'IndexedDB',  sub: 'browser DB',
-      state: 'fallback · may evict' },
-    { x: 480, y: 80,  label: 'in-memory',  sub: 'last resort',
-      state: 'volatile · tab-scoped' },
-  ];
-  const borderFor = (i: number): string => {
-    if (i === 0) return 'var(--der-success-ink)';
-    if (i === 1) return 'var(--der-warning-ink)';
-    return 'var(--der-danger-ink)';
-  };
-  const bgFor = (i: number): string => {
-    if (i === 0) return 'var(--der-success-soft, #e7f6ee)';
-    if (i === 1) return 'var(--der-warning-soft, #fdf3dc)';
-    return 'var(--der-danger-soft, #fceae9)';
-  };
-  return (
-    <svg viewBox="0 0 680 280" width="100%" role="img"
-         aria-label="Local storage tier fallback"
-         style={{ background: 'var(--der-surface)' }}>
-      <DiagramDefs />
-
-      {/* Decision header */}
-      <rect x="220" y="20" width="240" height="38" rx="19"
-            fill="var(--der-surface)" stroke="var(--der-ink-500)"
-            strokeWidth="1.2" filter="url(#d-shadow)" />
-      <text x="340" y="44" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">
-        storage.pickTier()
-      </text>
-
-      {/* Tier boxes */}
-      {tiers.map((t, i) => (
-        <g key={i}>
-          <g filter="url(#d-shadow)">
-            <rect x={t.x} y={t.y} width="160" height="90" rx="8"
-                  fill={bgFor(i)} stroke={borderFor(i)} strokeWidth="1.8" />
-          </g>
-          <text x={t.x + 80} y={t.y + 28} textAnchor="middle" fontSize="13"
-                fontWeight="700" fill="var(--der-ink-900)">{t.label}</text>
-          <text x={t.x + 80} y={t.y + 48} textAnchor="middle" fontSize="11"
-                fill="var(--der-ink-700)">{t.sub}</text>
-          <text x={t.x + 80} y={t.y + 72} textAnchor="middle" fontSize="10.5"
-                fill={borderFor(i)} fontWeight="600">{t.state}</text>
-        </g>
-      ))}
-
-      {/* Connecting arrows showing fallback order */}
-      <line x1="340" y1="58" x2="340" y2="78"
-            stroke="var(--der-ink-500)" strokeWidth="1.2"
-            markerEnd="url(#d-arrow)" />
-      <line x1="200" y1="125" x2="260" y2="125"
-            stroke="var(--der-ink-500)" strokeWidth="1.2"
-            strokeDasharray="4 3" markerEnd="url(#d-arrow)" />
-      <line x1="420" y1="125" x2="480" y2="125"
-            stroke="var(--der-ink-500)" strokeWidth="1.2"
-            strokeDasharray="4 3" markerEnd="url(#d-arrow)" />
-      <text x="230" y="118" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">if unavailable</text>
-      <text x="450" y="118" textAnchor="middle" fontSize="10"
-            fill="var(--der-ink-500)">if unavailable</text>
-
-      {/* Vault overlay note */}
-      <rect x="140" y="200" width="400" height="56" rx="6"
-            fill="var(--der-primary-wash, #f0f6fd)"
-            stroke="var(--der-brand-500)" strokeWidth="1.5" />
-      <text x="340" y="223" textAnchor="middle" fontSize="12"
-            fontWeight="600" fill="var(--der-ink-900)">
-        DER Vault folder (optional)
-      </text>
-      <text x="340" y="243" textAnchor="middle" fontSize="11"
-            fill="var(--der-ink-700)">
-        OS-folder-backed overlay — survives &quot;clear browsing data&quot;
-      </text>
-    </svg>
-  );
-}
-
+const DIAGRAM_STORAGE_TIERS = `flowchart LR
+    decide{"storage.pickTier()"}
+    opfs["<b>OPFS</b><br/>Origin Private File System<br/><i>preferred · persistent</i>"]
+    idb["<b>IndexedDB</b><br/>browser DB<br/><i>fallback · may evict</i>"]
+    mem["<b>in-memory</b><br/>last resort<br/><i>volatile · tab-scoped</i>"]
+    vault["<b>DER Vault folder</b> (optional)<br/><i>OS-folder-backed overlay</i>"]
+    decide --> opfs
+    opfs -. "if unavailable" .-> idb
+    idb -. "if unavailable" .-> mem
+    vault -. overlay .-> opfs
+    vault -. overlay .-> idb
+`;
 /* Table styles used by the Quick reference topic. Declared before
  * TOPICS so the body JSX can reference them at module load. */
 const TABLE: React.CSSProperties = {
@@ -1281,7 +697,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 1 — DER site topology. Multiple authorised users connect to the site-level DER Server over LAN; authorised peer communication (dashed) is a bounded fallback when the server is temporarily unavailable; the WAN link to central DHIS2 can drop without stopping capture.">
-          <SiteArchitectureDiagram />
+          <Mermaid chart={DIAGRAM_SITE_ARCHITECTURE} ariaLabel="DER site architecture" />
         </Figure>
       </>
     ),
@@ -1544,7 +960,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 6 — Workflow run state machine. The blocking_reason column is orthogonal to the state enum — a run can be AWAITING + DEVICE_REVOKED, surfaced as 'Needs reassignment' until an admin reassigns.">
-          <WorkflowRunStatesDiagram />
+          <Mermaid chart={DIAGRAM_WORKFLOW_RUN_STATES} ariaLabel="Workflow run state machine" />
         </Figure>
 
         <SubHeading>How it&apos;s built</SubHeading>
@@ -1879,7 +1295,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 7 — Three-tier storage fallback. The optional DER Vault folder sits over the browser tiers; when it's linked, writes land in versioned .dervault files on disk, so even 'clear browsing data' leaves captures intact.">
-          <StorageTiersDiagram />
+          <Mermaid chart={DIAGRAM_STORAGE_TIERS} ariaLabel="Storage tier fallback" />
         </Figure>
 
         <SubHeading>How it&apos;s built</SubHeading>
@@ -1956,7 +1372,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 5 — Device lifecycle state machine. REVOKED is terminal; approve / suspend / revoke are the three verbs the admin console exposes. The reconciler listens on every transition.">
-          <DeviceLifecycleDiagram />
+          <Mermaid chart={DIAGRAM_DEVICE_LIFECYCLE} ariaLabel="Device lifecycle state machine" />
         </Figure>
 
         <SubHeading>How it&apos;s built</SubHeading>
@@ -2106,7 +1522,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 4 — DER Server unreachable (dashed outline + ✕). Authorised peers exchange journal contributions directly over DPP/1. Central DHIS2 is also unreachable in this topology because the DER Server is the only path to the WAN.">
-          <PeerFallbackDiagram />
+          <Mermaid chart={DIAGRAM_PEER_FALLBACK} ariaLabel="Peer fallback when DER Server is unreachable" />
         </Figure>
 
         <SubHeading>What is preserved</SubHeading>
@@ -2791,7 +2207,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 2 — Capture → journal → outbox → central. Outcomes (accepted / rejected / pending / requiring review) are reported back to the operation in the journal, not to the capture surface in real time.">
-          <OperationJournalFlowDiagram />
+          <Mermaid chart={DIAGRAM_OPERATION_FLOW} ariaLabel="Operation journal flow" />
         </Figure>
 
         <SubHeading>Why the journal sits between capture and outbox</SubHeading>
@@ -2841,7 +2257,7 @@ const TOPICS: readonly Topic[] = [
         </p>
 
         <Figure caption="Figure 3 — Three authorised users contribute their portion of a shared record. The DER Server's workflow engine assembles the contributions into a single DHIS2-compatible submission.">
-          <WorkflowContributionDiagram />
+          <Mermaid chart={DIAGRAM_WORKFLOW_CONTRIBUTION} ariaLabel="Distributed workflow contribution flow" />
         </Figure>
 
         <SubHeading>Dependency enforcement</SubHeading>
