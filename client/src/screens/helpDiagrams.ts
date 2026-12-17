@@ -264,17 +264,36 @@ export const DIAGRAM_SITE_ARCHITECTURE = diagram([
 ], 900, 480);
 
 export const DIAGRAM_OPERATION_FLOW = diagram([
-  n({ id: 'site', label: 'AT THE SITE', style: S.group, x: 20, y: 40, w: 640, h: 260 }),
-  n({ id: 'capture', label: 'Capture<br/><i>DER Client</i>', style: S.wash, x: 60, y: 140, w: 170, h: 60 }),
-  n({ id: 'journal', label: '<b>Operation journal</b><br/><i>DER Server</i>', style: S.primary, x: 280, y: 140, w: 170, h: 60 }),
-  n({ id: 'outbox', label: 'Outbox<br/><i>batched / instant</i>', style: S.wash, x: 500, y: 140, w: 140, h: 60 }),
-  n({ id: 'up', label: 'UPSTREAM', style: S.group, x: 700, y: 40, w: 300, h: 260 }),
-  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>Web API</i>', style: S.gold, x: 740, y: 140, w: 220, h: 60 }),
+  /* Two adjacent zones with equal vertical weighting; three evenly
+   * spaced site nodes on top row, forward arrow on top, dashed
+   * outcome arrow on bottom row — so the two directions never
+   * collide. */
+  n({ id: 'site', label: 'AT THE SITE', style: S.group, x: 20, y: 40, w: 720, h: 320 }),
+  n({ id: 'capture', label: '<b>Capture</b><br/><i>DER Client</i>', style: S.wash, x: 50, y: 140, w: 190, h: 72 }),
+  n({ id: 'journal', label: '<b>Operation journal</b><br/><i>DER Server · durable</i>', style: S.primary, x: 275, y: 140, w: 210, h: 72 }),
+  n({ id: 'outbox', label: '<b>Outbox</b><br/><i>instant / batched drain</i>', style: S.wash, x: 520, y: 140, w: 190, h: 72 }),
+
+  n({ id: 'up', label: 'UPSTREAM', style: S.group, x: 780, y: 40, w: 260, h: 320 }),
+  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>Web API · authoritative</i>', style: S.gold, x: 810, y: 140, w: 200, h: 72 }),
+
+  /* Captions that anchor the two rows; keep the top half for
+   * forward flow and the bottom half for return outcomes. */
+  n({ id: 'rowFwd', label: '<i>forward flow — durable at every hop</i>', style: `text;html=1;fontSize=11;fontColor=${MAK_MUTED};align=center;`, x: 230, y: 108, w: 300, h: 20 }),
+  n({ id: 'rowBack', label: '<i>return outcome — accepted · rejected · pending · review</i>', style: `text;html=1;fontSize=11;fontColor=${MAK_MUTED};align=center;`, x: 210, y: 260, w: 460, h: 20 }),
+
+  /* Forward chain on the top row. */
   e({ id: 'eCapJ', source: 'capture', target: 'journal' }),
   e({ id: 'eJOut', source: 'journal', target: 'outbox' }),
-  e({ id: 'eOutC', source: 'outbox', target: 'central', style: S.edgeGold }),
-  e({ id: 'eCJ', source: 'central', target: 'journal', label: 'outcome', style: S.edgeDashed }),
-], 1020, 340);
+  e({ id: 'eOutC', source: 'outbox', target: 'central', label: 'POST', style: S.edgeGold }),
+
+  /* Outcome edge routed through the lower half via an explicit
+   * waypoint so it never crosses the forward arrows. */
+  n({ id: 'bendA', label: '', style: 'shape=mxgraph.general.endstate;fillColor=#ffffff;strokeColor=#ffffff;opacity=0;', x: 905, y: 290, w: 1, h: 1 }),
+  n({ id: 'bendB', label: '', style: 'shape=mxgraph.general.endstate;fillColor=#ffffff;strokeColor=#ffffff;opacity=0;', x: 380, y: 290, w: 1, h: 1 }),
+  e({ id: 'eCB1', source: 'central', target: 'bendA', style: S.edgeDashed }),
+  e({ id: 'eCB2', source: 'bendA', target: 'bendB', label: 'outcome', style: S.edgeDashed }),
+  e({ id: 'eCB3', source: 'bendB', target: 'journal', style: S.edgeDashed }),
+], 1060, 400);
 
 export const DIAGRAM_WORKFLOW_CONTRIBUTION = diagram([
   n({ id: 's', label: 'Start', style: S.circle, x: 40, y: 80, w: 60, h: 60 }),
@@ -289,6 +308,41 @@ export const DIAGRAM_WORKFLOW_CONTRIBUTION = diagram([
   e({ id: 'e4', source: 's3', target: 'g' }),
   e({ id: 'e5', source: 'g', target: 'out', style: S.edgeGold }),
 ], 1180, 200);
+
+/* Client-to-client mesh when DER Server is completely OFF. Shows
+ * each client's local workspace, the three DPP/1 replicator streams
+ * (journal ops, metadata delta, workflow handoff) and the blocked
+ * route to the server. */
+export const DIAGRAM_PEER_P2P_TRANSPORT = diagram([
+  n({ id: 'server', label: '<b>DER Server — OFF</b><br/><i>no journal · no routing · no reconciliation</i>',
+     style: `rounded=1;fillColor=#ededed;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;fontSize=12;dashed=1;dashPattern=6 4;html=1;whiteSpace=wrap;`,
+     x: 280, y: 20, w: 340, h: 70 }),
+
+  n({ id: 'site', label: 'ORGANISATIONAL SITE  ·  LAN (mDNS / DNS-SD)', style: S.group, x: 20, y: 140, w: 860, h: 480 }),
+
+  n({ id: 'cA', label: '<b>DER Client — clerk</b><br/><br/><b>Workspace</b><br/>• workflow runs<br/>• local drafts<br/>• queued ops<br/>• peer vault keys',
+     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 70, y: 200, w: 230, h: 180 }),
+
+  n({ id: 'cB', label: '<b>DER Client — nurse</b><br/><br/><b>Workspace</b><br/>• workflow runs<br/>• local drafts<br/>• queued ops<br/>• peer vault keys',
+     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 600, y: 200, w: 230, h: 180 }),
+
+  n({ id: 'cC', label: '<b>DER Client — supervisor</b><br/><br/><b>Workspace</b><br/>• workflow runs<br/>• local drafts<br/>• queued ops<br/>• peer vault keys',
+     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 335, y: 430, w: 230, h: 180 }),
+
+  /* Blocked route up to the server — one edge only to avoid
+   * a tangle; the point is visual, not combinatorial. */
+  e({ id: 'eBS', source: 'cB', target: 'server', style: S.edgeBlocked }),
+
+  /* DPP/1 mesh edges — three replicator streams with explicit
+   * exit/entry anchors so each label lands on its own segment
+   * without colliding with the others. */
+  e({ id: 'eAB', source: 'cA', target: 'cB', label: 'DPP/1  ·  journal ops',
+     style: `${S.edgeGold}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;` }),
+  e({ id: 'eAC', source: 'cA', target: 'cC', label: 'DPP/1  ·  workflow handoff',
+     style: `${S.edgeGold}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;` }),
+  e({ id: 'eBC', source: 'cB', target: 'cC', label: 'DPP/1  ·  metadata Δ',
+     style: `${S.edgeGold}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;` }),
+], 900, 660);
 
 export const DIAGRAM_PEER_FALLBACK = diagram([
   n({ id: 'central', label: 'Central DHIS2<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 310, y: 20, w: 280, h: 60 }),

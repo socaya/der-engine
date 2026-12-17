@@ -6,6 +6,7 @@ import {
   DIAGRAM_OPERATION_FLOW,
   DIAGRAM_WORKFLOW_CONTRIBUTION,
   DIAGRAM_PEER_FALLBACK,
+  DIAGRAM_PEER_P2P_TRANSPORT,
   DIAGRAM_DEVICE_LIFECYCLE,
   DIAGRAM_WORKFLOW_RUN_STATES,
   DIAGRAM_STORAGE_TIERS,
@@ -1765,6 +1766,177 @@ const TOPICS: readonly Topic[] = [
           failover between DER Servers. A failed DER Server is
           restored by its site administrator, not by another
           DER Server taking over.
+        </Callout>
+      </>
+    ),
+  },
+  {
+    id: 'peer-p2p-transport',
+    group: 'Devices & peers',
+    title: 'DER Server OFF — peer-to-peer transport between client workspaces',
+    summary: 'How authorised DER Clients keep moving when the DER Server is fully off: DPP/1 sessions, three replicator streams, workspace handoff.',
+    keywords: ['server off', 'peer', 'p2p', 'webrtc', 'dpp', 'workspace', 'handoff', 'mesh', 'lan'],
+    seeAlso: ['peer-mesh', 'peer-when-server-down', 'manual-pairing', 'peer-crypto', 'edge-availability'],
+    body: (
+      <>
+        <p>
+          A full DER-Server outage — host rebooted, process crashed,
+          power cut — does not stop distributed workflows at the site.
+          Previously provisioned DER Clients continue to make progress
+          by talking directly to each other over the LAN using{' '}
+          <strong>DPP/1</strong> (the DER Peer Protocol). The figure
+          below shows the shape of that mesh: the server is absent,
+          each client runs its own local <em>workspace</em>, and three
+          logical streams flow across every authorised peer session.
+        </p>
+
+        <Diagram xml={DIAGRAM_PEER_P2P_TRANSPORT}
+                 ariaLabel="DER Clients continue over a DPP/1 peer mesh when the DER Server is off; three replicator streams flow between workspaces" />
+
+        <SubHeading>What a client workspace carries</SubHeading>
+        <p>
+          A workspace is the self-contained state a DER Client needs to
+          keep capturing while disconnected. It lives in the device
+          vault (OPFS by default, DER Vault folder when linked) and
+          holds:
+        </p>
+        <ul>
+          <li>
+            <strong>Active workflow runs</strong> — the current step,
+            the pinned <code>metadata_snapshot_id</code>, the
+            <code> base_revision</code> each step was opened against,
+            and every contribution assembled so far.
+          </li>
+          <li>
+            <strong>Local drafts</strong> — partially-completed capture
+            forms that have not yet produced a journal operation.
+            Drafts never leave the device; peers see operations, not
+            drafts.
+          </li>
+          <li>
+            <strong>Queued operations</strong> — the device&apos;s
+            append-only outbox of journal operations waiting for
+            either the server or an authorised peer to carry them
+            upstream.
+          </li>
+          <li>
+            <strong>Peer vault keys</strong> — the long-lived device
+            keypair and the set of trusted peer identities the device
+            has paired with. These survive reboots, offline periods,
+            and server outages.
+          </li>
+        </ul>
+
+        <SubHeading>Discovery and pairing</SubHeading>
+        <ul>
+          <li>
+            <strong>Discovery</strong> — <code>mDNS</code> (RFC&nbsp;6762)
+            + <code>DNS-SD</code> (RFC&nbsp;6763) over the LAN. Each
+            client advertises{' '}
+            <code>_der-peer._tcp</code> with its device UID and public
+            key fingerprint. Discovery alone establishes no trust.
+          </li>
+          <li>
+            <strong>Pairing</strong> — the first time two clients
+            meet, pairing is brokered by the DER Server (fast path).
+            When the server is off and a new pair needs to form, DER
+            falls back to <em>manual pairing</em> via a QR code or
+            copy-paste payload authorised by an operator with the
+            Peer&nbsp;Pair authority. After a successful pair, both
+            sides retain each other&apos;s public key in their vault
+            and can reconnect automatically for the lifetime of the
+            keys.
+          </li>
+          <li>
+            <strong>Session key</strong> — each session derives a
+            per-session symmetric key from a challenge/response
+            signed with the long-lived device keys. Every DPP/1 frame
+            is MAC-signed with the session key; replay is blocked by
+            monotonic frame counters.
+          </li>
+        </ul>
+
+        <SubHeading>What flows across a DPP/1 session</SubHeading>
+        <p>
+          A single session carries three logical streams in parallel.
+          They share the same data channel but route through
+          independent replicators on each side:
+        </p>
+        <ul>
+          <li>
+            <strong>Journal operations</strong>
+            (<code>JournalReplicator</code>) — the append-only log of
+            edits. Each frame carries the original
+            <code> client_operation_id</code>, the originating{' '}
+            <code>created_by_user_id</code>, the{' '}
+            <code>origin_device_id</code>, and the{' '}
+            <code>carrier_device_id</code> (the peer that is relaying
+            it). This is what the DER Server eventually reconciles
+            against its canonical journal.
+          </li>
+          <li>
+            <strong>Metadata delta</strong>
+            (<code>MetadataSyncReplicator</code>) — if one peer has a
+            newer pinned snapshot than another (e.g. after an admin
+            bump happened just before the outage), it ships the diff
+            so both sides validate contributions against the same
+            metadata.
+          </li>
+          <li>
+            <strong>Workflow handoff</strong>
+            (<code>WorkflowReplicator</code>) — the current
+            step-assignment and run state. When a clerk hands a run
+            off to a nurse mid-shift, the run state (including the
+            metadata snapshot pin) is transferred directly so the
+            nurse&apos;s workspace can open it without touching the
+            server.
+          </li>
+        </ul>
+
+        <SubHeading>Authorisation is per-frame, not per-link</SubHeading>
+        <p>
+          Being paired and connected is not enough to accept an
+          operation. On every inbound DPP/1 frame, the receiving
+          client validates: (1) the session MAC, (2) that the
+          originating user has the DHIS2 authority required for the
+          operation, (3) that the pinned metadata snapshot matches
+          what the receiver expects, and (4) that the
+          <code> base_revision</code> is reachable. A frame that
+          fails any check is dropped with a logged reason and the
+          peer is notified — never silently accepted.
+        </p>
+
+        <SubHeading>Backpressure and ordering</SubHeading>
+        <p>
+          Each replicator maintains a per-peer cursor. If a peer
+          returns after a long outage, the sender streams operations
+          in <em>causal order</em> starting from the last
+          acknowledged cursor so the receiver can replay them against
+          the same base revisions the original edits saw. Flow
+          control throttles the stream when the receiver&apos;s
+          vault writer can&apos;t keep up.
+        </p>
+
+        <SubHeading>When the DER Server returns</SubHeading>
+        <p>
+          Every peer-relayed operation retains its full provenance —
+          original user, origin device, carrier device, base
+          revision, metadata snapshot — so the server&apos;s conflict
+          management subsystem reconciles them against the canonical
+          journal with defined resolution rules. Operators see a
+          <em> Resync complete</em> toast when the backlog drains;
+          operations that could not reconcile land in the admin
+          review queue rather than being overwritten.
+        </p>
+
+        <Callout tone="note" title="Peer mesh is a bounded fallback, not a replacement">
+          Peer continuity is scoped to <em>authorised users in the
+          same site</em> who have paired at least once while the
+          server was up (or who complete a manual pairing with an
+          authorised operator present). Inter-site peer replication
+          is not sanctioned. Peer-exchanged data is never considered
+          centrally synchronised until the DER Server returns and
+          reconciles it.
         </Callout>
       </>
     ),
