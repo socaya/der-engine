@@ -61,6 +61,7 @@ interface EdgeSpec {
   readonly label?: string;
   readonly style?: string;
   readonly parent?: string;
+  readonly waypoints?: ReadonlyArray<{ readonly x: number; readonly y: number }>;
 }
 
 function esc(s: string): string {
@@ -80,7 +81,10 @@ function e(spec: EdgeSpec): string {
   const parent = spec.parent ?? '1';
   const style = spec.style ?? S.edge;
   const label = spec.label ?? '';
-  return `<mxCell id="${spec.id}" value="${esc(label)}" style="${style}" edge="1" parent="${parent}" source="${spec.source}" target="${spec.target}"><mxGeometry relative="1" as="geometry"/></mxCell>`;
+  const points = spec.waypoints && spec.waypoints.length > 0
+    ? `<Array as="points">${spec.waypoints.map((p) => `<mxPoint x="${p.x}" y="${p.y}"/>`).join('')}</Array>`
+    : '';
+  return `<mxCell id="${spec.id}" value="${esc(label)}" style="${style}" edge="1" parent="${parent}" source="${spec.source}" target="${spec.target}"><mxGeometry relative="1" as="geometry">${points}</mxGeometry></mxCell>`;
 }
 
 function diagram(cells: readonly string[], w = 1100, h = 600): string {
@@ -247,21 +251,39 @@ export const DIAGRAM_WORKFLOW_TO_TRACKER = diagram([
  *  Same information, Makerere palette, drawio aesthetic.
  * ================================================================ */
 
+/* Shared vertical-hierarchy layout for site-topology diagrams:
+ *   Central DHIS2 (top)  →  DER Server (middle)  →  DER Clients (bottom row)
+ *   Peer edges run horizontally between adjacent clients. Entry/exit
+ *   anchors are explicit so all four upward edges meet DER Server at
+ *   distinct points and nothing overlaps.
+ */
 export const DIAGRAM_SITE_ARCHITECTURE = diagram([
-  /* Central DHIS2 at top (upstream of the site) so the sync edge
-   * flows upward from DER Server and nothing overlaps the clients. */
-  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>authoritative · Web API</i>', style: S.gold, x: 310, y: 20, w: 280, h: 60 }),
-  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 20, y: 140, w: 860, h: 320 }),
-  n({ id: 'server', label: '<b>DER Server</b><br/><i>journal · workflow engine</i><br/><i>conflict management · auth</i>', style: S.primary, x: 70, y: 240, w: 220, h: 100 }),
-  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 560, y: 180, w: 220, h: 54 }),
-  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 560, y: 266, w: 220, h: 54 }),
-  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 560, y: 352, w: 220, h: 54 }),
-  e({ id: 'eCAS', source: 'cA', target: 'server' }),
-  e({ id: 'eCBS', source: 'cB', target: 'server' }),
-  e({ id: 'eCCS', source: 'cC', target: 'server' }),
-  e({ id: 'eSC', source: 'server', target: 'central', label: 'sync', style: S.edgeGold }),
-  e({ id: 'ePeer', source: 'cA', target: 'cB', label: 'peer', style: S.edgeDashed }),
-], 900, 480);
+  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>authoritative · Web API</i>', style: S.gold, x: 300, y: 20, w: 300, h: 70 }),
+  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 20, y: 130, w: 860, h: 400 }),
+  n({ id: 'server', label: '<b>DER Server</b><br/><i>journal · workflow engine</i><br/><i>conflict mgmt · auth</i>', style: S.primary, x: 330, y: 170, w: 240, h: 100 }),
+  n({ id: 'cA', label: '<b>DER Client</b><br/><i>clerk</i>', style: S.wash, x: 70, y: 340, w: 200, h: 90 }),
+  n({ id: 'cB', label: '<b>DER Client</b><br/><i>nurse</i>', style: S.wash, x: 350, y: 340, w: 200, h: 90 }),
+  n({ id: 'cC', label: '<b>DER Client</b><br/><i>supervisor</i>', style: S.wash, x: 630, y: 340, w: 200, h: 90 }),
+
+  /* Sync edge — DER Server → Central DHIS2 (upward, gold). */
+  e({ id: 'eSC', source: 'server', target: 'central', label: 'sync',
+     style: `${S.edgeGold}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+
+  /* Clients → Server — distinct entry points on server bottom
+   * so three upward arrows never merge or overlap. */
+  e({ id: 'eAS', source: 'cA', target: 'server',
+     style: `${S.edge}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.15;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'eBS', source: 'cB', target: 'server',
+     style: `${S.edge}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'eCS', source: 'cC', target: 'server',
+     style: `${S.edge}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.85;entryY=1;entryDx=0;entryDy=0;` }),
+
+  /* Peer edges — horizontal between adjacent clients. */
+  e({ id: 'ePeerAB', source: 'cA', target: 'cB', label: 'peer',
+     style: `${S.edgeDashed}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+  e({ id: 'ePeerBC', source: 'cB', target: 'cC', label: 'peer',
+     style: `${S.edgeDashed}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+], 900, 560);
 
 export const DIAGRAM_OPERATION_FLOW = diagram([
   /* Two adjacent zones with equal vertical weighting; three evenly
@@ -309,56 +331,84 @@ export const DIAGRAM_WORKFLOW_CONTRIBUTION = diagram([
   e({ id: 'e5', source: 'g', target: 'out', style: S.edgeGold }),
 ], 1180, 200);
 
-/* Client-to-client mesh when DER Server is completely OFF. Shows
- * each client's local workspace, the three DPP/1 replicator streams
- * (journal ops, metadata delta, workflow handoff) and the blocked
- * route to the server. */
+/* Client-to-client mesh when DER Server is completely OFF.
+ * Follows the shared Central → Server → Clients hierarchy so the
+ * three topology diagrams read as one story. Server and Central
+ * are both greyed/unreachable; the clients row along the bottom
+ * sustains distributed workflows over DPP/1 peer links. */
 export const DIAGRAM_PEER_P2P_TRANSPORT = diagram([
+  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>unreachable</i>',
+     style: `rounded=1;fillColor=#ffffff;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=5;fontSize=12;html=1;whiteSpace=wrap;dashed=1;dashPattern=6 3;`,
+     x: 300, y: 20, w: 300, h: 70 }),
+  n({ id: 'site', label: 'ORGANISATIONAL SITE  ·  LAN (mDNS / DNS-SD)', style: S.group, x: 20, y: 130, w: 860, h: 510 }),
   n({ id: 'server', label: '<b>DER Server — OFF</b><br/><i>no journal · no routing · no reconciliation</i>',
-     style: `rounded=1;fillColor=#ededed;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;fontSize=12;dashed=1;dashPattern=6 4;html=1;whiteSpace=wrap;`,
-     x: 280, y: 20, w: 340, h: 70 }),
-
-  n({ id: 'site', label: 'ORGANISATIONAL SITE  ·  LAN (mDNS / DNS-SD)', style: S.group, x: 20, y: 140, w: 860, h: 480 }),
+     style: `rounded=1;fillColor=#ededed;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=5;fontSize=12;dashed=1;dashPattern=6 3;html=1;whiteSpace=wrap;`,
+     x: 310, y: 170, w: 280, h: 90 }),
 
   n({ id: 'cA', label: '<b>DER Client — clerk</b><br/><br/><b>Workspace</b><br/>• workflow runs<br/>• local drafts<br/>• queued ops<br/>• peer vault keys',
-     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 70, y: 200, w: 230, h: 180 }),
-
+     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 40, y: 330, w: 200, h: 200 }),
   n({ id: 'cB', label: '<b>DER Client — nurse</b><br/><br/><b>Workspace</b><br/>• workflow runs<br/>• local drafts<br/>• queued ops<br/>• peer vault keys',
-     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 600, y: 200, w: 230, h: 180 }),
-
+     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 350, y: 330, w: 200, h: 200 }),
   n({ id: 'cC', label: '<b>DER Client — supervisor</b><br/><br/><b>Workspace</b><br/>• workflow runs<br/>• local drafts<br/>• queued ops<br/>• peer vault keys',
-     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 335, y: 430, w: 230, h: 180 }),
+     style: `${S.wash}verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;`, x: 660, y: 330, w: 200, h: 200 }),
 
-  /* Blocked route up to the server — one edge only to avoid
-   * a tangle; the point is visual, not combinatorial. */
-  e({ id: 'eBS', source: 'cB', target: 'server', style: S.edgeBlocked }),
+  /* Group-level note that reads "DPP/1 peer links" so each edge
+   * only needs the short stream name as its label. */
+  n({ id: 'dppNote', label: '<b>DPP/1 peer links</b> &nbsp;·&nbsp; session-key signed · mDNS-discovered',
+     style: `text;html=1;fontSize=11;fontColor=${MAK_MUTED};align=center;`, x: 260, y: 570, w: 380, h: 20 }),
 
-  /* DPP/1 mesh edges — three replicator streams with explicit
-   * exit/entry anchors so each label lands on its own segment
-   * without colliding with the others. */
-  e({ id: 'eAB', source: 'cA', target: 'cB', label: 'DPP/1  ·  journal ops',
-     style: `${S.edgeGold}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;` }),
-  e({ id: 'eAC', source: 'cA', target: 'cC', label: 'DPP/1  ·  workflow handoff',
-     style: `${S.edgeGold}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;` }),
-  e({ id: 'eBC', source: 'cB', target: 'cC', label: 'DPP/1  ·  metadata Δ',
-     style: `${S.edgeGold}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;` }),
-], 900, 660);
+  /* Blocked uplinks — server to central, and the middle client
+   * to the server to signal clients can't post upstream. */
+  e({ id: 'eSC', source: 'server', target: 'central',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'eBS', source: 'cB', target: 'server',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+
+  /* Three replicator streams — one per peer edge, short labels
+   * sized to fit the 110px gap between client boxes. */
+  e({ id: 'eAB', source: 'cA', target: 'cB', label: 'journal ops',
+     style: `${S.edgeGold}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+  e({ id: 'eBC', source: 'cB', target: 'cC', label: 'metadata Δ',
+     style: `${S.edgeGold}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+  /* clerk ↔ supervisor — arc below carrying workflow handoff. */
+  e({ id: 'eAC', source: 'cA', target: 'cC', label: 'workflow handoff',
+     style: `${S.edgeGold}edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;startArrow=classic;startFill=1;`,
+     waypoints: [{ x: 140, y: 600 }, { x: 760, y: 600 }] }),
+], 900, 640);
 
 export const DIAGRAM_PEER_FALLBACK = diagram([
-  n({ id: 'central', label: 'Central DHIS2<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 310, y: 20, w: 280, h: 60 }),
-  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 20, y: 140, w: 860, h: 340 }),
-  n({ id: 'server', label: 'DER Server<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 70, y: 260, w: 220, h: 80 }),
-  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 560, y: 190, w: 220, h: 54 }),
-  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 560, y: 276, w: 220, h: 54 }),
-  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 560, y: 362, w: 220, h: 54 }),
-  e({ id: 'eAS', source: 'cA', target: 'server', style: S.edgeBlocked }),
-  e({ id: 'eBS', source: 'cB', target: 'server', style: S.edgeBlocked }),
-  e({ id: 'eCS', source: 'cC', target: 'server', style: S.edgeBlocked }),
-  e({ id: 'eSC', source: 'server', target: 'central', style: S.edgeBlocked }),
-  e({ id: 'eAB', source: 'cA', target: 'cB', label: 'peer', style: S.edgeGold }),
-  e({ id: 'eBC', source: 'cB', target: 'cC', label: 'peer', style: S.edgeGold }),
-  e({ id: 'eAC', source: 'cA', target: 'cC', label: 'peer', style: S.edgeGold }),
-], 900, 500);
+  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>unreachable</i>',
+     style: `rounded=1;fillColor=#ffffff;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=5;fontSize=12;html=1;whiteSpace=wrap;dashed=1;dashPattern=6 3;`,
+     x: 300, y: 20, w: 300, h: 70 }),
+  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 20, y: 130, w: 860, h: 400 }),
+  n({ id: 'server', label: '<b>DER Server</b><br/><i>unreachable</i>',
+     style: `rounded=1;fillColor=#ffffff;strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=5;fontSize=12;html=1;whiteSpace=wrap;dashed=1;dashPattern=6 3;`,
+     x: 330, y: 170, w: 240, h: 100 }),
+  n({ id: 'cA', label: '<b>DER Client</b><br/><i>clerk</i>', style: S.wash, x: 70, y: 340, w: 200, h: 90 }),
+  n({ id: 'cB', label: '<b>DER Client</b><br/><i>nurse</i>', style: S.wash, x: 350, y: 340, w: 200, h: 90 }),
+  n({ id: 'cC', label: '<b>DER Client</b><br/><i>supervisor</i>', style: S.wash, x: 630, y: 340, w: 200, h: 90 }),
+
+  /* Blocked upstream path. */
+  e({ id: 'eSC', source: 'server', target: 'central',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'eAS', source: 'cA', target: 'server',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.15;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'eBS', source: 'cB', target: 'server',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'eCS', source: 'cC', target: 'server',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.85;entryY=1;entryDx=0;entryDy=0;` }),
+
+  /* Peer mesh — active during server outage. */
+  e({ id: 'eAB', source: 'cA', target: 'cB', label: 'peer',
+     style: `${S.edgeGold}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+  e({ id: 'eBC', source: 'cB', target: 'cC', label: 'peer',
+     style: `${S.edgeGold}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+  /* clerk ↔ supervisor — arc below, uses waypoint so it never
+   * crosses the middle client. */
+  e({ id: 'eAC', source: 'cA', target: 'cC', label: 'peer',
+     style: `${S.edgeGold}edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;startArrow=classic;startFill=1;`,
+     waypoints: [{ x: 170, y: 490 }, { x: 730, y: 490 }] }),
+], 900, 560);
 
 export const DIAGRAM_DEVICE_LIFECYCLE = diagram([
   n({ id: 'start', label: '', style: S.stateTerm, x: 40, y: 140, w: 28, h: 28 }),
