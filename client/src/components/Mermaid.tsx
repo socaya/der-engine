@@ -42,10 +42,11 @@ function ensureConfigured(): void {
     flowchart: {
       htmlLabels: true,
       curve: 'basis',
-      nodeSpacing: 40,
-      rankSpacing: 60,
-      padding: 14,
-      diagramPadding: 12,
+      nodeSpacing: 50,
+      rankSpacing: 95,
+      padding: 18,
+      diagramPadding: 16,
+      useMaxWidth: true,
     },
     sequence: {
       diagramMarginX: 20,

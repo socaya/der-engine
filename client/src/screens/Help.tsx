@@ -313,7 +313,7 @@ interface Topic {
   readonly seeAlso?: readonly string[];
 }
 
-type TopicGroup = 'Overview' | 'Architecture' | 'Site advantages'
+type TopicGroup = 'Overview' | 'Site advantages'
   | 'Field capture' | 'Keep syncing'
   | 'Devices & peers' | 'Server & administration'
   | 'DHIS2 integration' | 'Troubleshooting' | 'Reference';
@@ -454,59 +454,59 @@ function Figure({
 
 const DIAGRAM_SITE_ARCHITECTURE = `flowchart LR
     subgraph SITE["ORGANISATIONAL SITE"]
-        direction LR
-        server["<b>DER Server</b><br/><i>journal · workflow engine<br/>conflict management · auth</i>"]
+        direction TB
+        server["<b>DER Server</b><br/><i>journal · workflow engine</i><br/><i>conflict management · auth</i>"]
         a["DER Client<br/><i>clerk</i>"]
         b["DER Client<br/><i>nurse</i>"]
         c["DER Client<br/><i>supervisor</i>"]
-        a -- LAN --> server
-        b -- LAN --> server
-        c -- LAN --> server
-        a -. "authorised peer<br/>(DPP/1)" .- b
+        a --> server
+        b --> server
+        c --> server
+        a -. peer .- b
     end
     central["<b>Central DHIS2</b><br/><i>authoritative · Web API</i>"]
-    server -- WAN --> central
+    server --> central
 `;
 
 const DIAGRAM_OPERATION_FLOW = `flowchart LR
-    subgraph SITE["At the site"]
+    subgraph SITE["AT THE SITE"]
         direction LR
         capture["Capture<br/><i>DER Client</i>"]
         journal["<b>Operation journal</b><br/><i>DER Server</i>"]
         outbox["Outbox<br/><i>batched / instant</i>"]
-        capture -- write --> journal
-        journal -- drain --> outbox
+        capture --> journal
+        journal --> outbox
     end
-    subgraph UP["Upstream"]
+    subgraph UP["UPSTREAM"]
         central["<b>Central DHIS2</b><br/><i>Web API</i>"]
     end
-    outbox -- POST --> central
-    central -. "outcome · accepted · rejected · pending · requiring review" .-> journal
+    outbox --> central
+    central -. outcome .-> journal
 `;
 
 const DIAGRAM_WORKFLOW_CONTRIBUTION = `flowchart LR
     s((Start))
-    s1["Step 1 · clerk<br/><i>demographics section</i>"]
-    s2["Step 2 · nurse<br/><i>clinical measurements</i>"]
-    s3["Step 3 · supervisor<br/><i>review &amp; approve</i>"]
+    s1["Step 1 · clerk<br/><i>demographics</i>"]
+    s2["Step 2 · nurse<br/><i>measurements</i>"]
+    s3["Step 3 · supervisor<br/><i>approve</i>"]
     g{Assemble}
-    out["<b>Assembled DHIS2-compatible record</b><br/><i>one dataValueSet · event · enrolment</i>"]
+    out["<b>Assembled DHIS2 record</b><br/><i>dataValueSet · event · enrolment</i>"]
     s --> s1 --> s2 --> s3 --> g --> out
 `;
 
 const DIAGRAM_PEER_FALLBACK = `flowchart LR
     subgraph SITE["ORGANISATIONAL SITE"]
-        direction LR
-        server["<del>DER Server</del><br/><i>temporarily unreachable</i>"]
-        a["DER Client<br/><i>clerk · cached shell</i>"]
-        b["DER Client<br/><i>nurse · cached shell</i>"]
-        c["DER Client<br/><i>supervisor · cached shell</i>"]
+        direction TB
+        server["<del>DER Server</del><br/><i>unreachable</i>"]
+        a["DER Client<br/><i>clerk</i>"]
+        b["DER Client<br/><i>nurse</i>"]
+        c["DER Client<br/><i>supervisor</i>"]
         a -.- server
         b -.- server
         c -.- server
-        a == "DPP/1" ==> b
-        b == "DPP/1" ==> c
-        a == "DPP/1 (relay)" ==> c
+        a ==> b
+        b ==> c
+        a ==> c
     end
     central["<del>Central DHIS2</del><br/><i>unreachable</i>"]
     server -.- central
@@ -531,31 +531,178 @@ const DIAGRAM_DEVICE_LIFECYCLE = `stateDiagram-v2
 const DIAGRAM_WORKFLOW_RUN_STATES = `stateDiagram-v2
     direction LR
     [*] --> OPEN : start
-    OPEN --> AWAITING : first contribution
-    AWAITING --> COMPLETED : all steps contributed
-    AWAITING --> REJECTED : approver rejects
-    AWAITING --> AWAITING : blocking_reason set by reconciler
+    OPEN --> AWAITING : first\\ncontribution
+    AWAITING --> COMPLETED : all steps\\ncontributed
+    AWAITING --> REJECTED : approver\\nrejects
+    AWAITING --> AWAITING : blocking\\nreason
     COMPLETED --> [*]
     REJECTED --> [*]
     note right of AWAITING
-        blocking_reason column
-        is orthogonal to state
-        — AWAITING + DEVICE_REVOKED
-        surfaces as "Needs reassignment"
+        blocking_reason is
+        orthogonal to state —
+        AWAITING + DEVICE_REVOKED
+        shows as "Needs reassignment"
     end note
 `;
 
 const DIAGRAM_STORAGE_TIERS = `flowchart LR
-    decide{"storage.pickTier()"}
-    opfs["<b>OPFS</b><br/>Origin Private File System<br/><i>preferred · persistent</i>"]
-    idb["<b>IndexedDB</b><br/>browser DB<br/><i>fallback · may evict</i>"]
-    mem["<b>in-memory</b><br/>last resort<br/><i>volatile · tab-scoped</i>"]
-    vault["<b>DER Vault folder</b> (optional)<br/><i>OS-folder-backed overlay</i>"]
+    decide{"pickTier()"}
+    opfs["<b>OPFS</b><br/><i>preferred · persistent</i>"]
+    idb["<b>IndexedDB</b><br/><i>fallback · may evict</i>"]
+    mem["<b>in-memory</b><br/><i>volatile · tab-scoped</i>"]
+    vault["<b>DER Vault folder</b><br/><i>OS-folder overlay</i>"]
     decide --> opfs
-    opfs -. "if unavailable" .-> idb
-    idb -. "if unavailable" .-> mem
+    opfs -. fallback .-> idb
+    idb -. fallback .-> mem
     vault -. overlay .-> opfs
     vault -. overlay .-> idb
+`;
+
+/* --- Presentation-aligned diagrams (slides 11, 17, 18, 19, 20)
+ *  Direct mappings of the figures from the DER Project
+ *  Presentation (Stephen Ocaya, Plan B, Makerere, December 2026).
+ *  Mermaid definitions chosen to match the slide intent — not a
+ *  pixel copy, but the same information with Mermaid layout. */
+
+const DIAGRAM_PROBLEM_STATEMENT = `flowchart LR
+    subgraph FAIL["CAUSES"]
+        direction TB
+        n["Network<br/>failure"]
+        s["Server<br/>failure"]
+        a["Application<br/>failure"]
+        db["Database<br/>failure"]
+    end
+    central["<b>Central information system</b><br/><i>unavailable</i>"]
+    subgraph PROC["PROCESSES AT THE SITE"]
+        direction TB
+        pa["Process A"]
+        pb["Process B"]
+        pc["Process C"]
+        pd["Process D"]
+    end
+    outcome["<b>Service disrupted</b><br/><i>data unavailable · outcomes at risk</i>"]
+    n --> central
+    s --> central
+    a --> central
+    db --> central
+    central -. blocked .-x pa
+    central -. blocked .-x pb
+    central -. blocked .-x pc
+    central -. blocked .-x pd
+    pa --> outcome
+    pb --> outcome
+    pc --> outcome
+    pd --> outcome
+`;
+
+const DIAGRAM_SITE_VS_ISOLATED = `flowchart TB
+    subgraph ISO["ISOLATED DEVICE-LEVEL OFFLINE"]
+        direction TB
+        iso_c["Central system"]
+        iso_a["Device A<br/><i>local data</i>"]
+        iso_b["Device B<br/><i>local data</i>"]
+        iso_cc["Device C<br/><i>local data</i>"]
+        iso_c -. unreachable .-x iso_a
+        iso_c -. unreachable .-x iso_b
+        iso_c -. unreachable .-x iso_cc
+    end
+    subgraph SITE["SHARED SITE-LEVEL OFFLINE"]
+        direction TB
+        site_c["Central system"]
+        der["<b>DER</b><br/><i>shared local execution + data</i>"]
+        site_a["Device A"]
+        site_b["Device B"]
+        site_cc["Device C"]
+        site_c -. unreachable .-x der
+        der --> site_a
+        der --> site_b
+        der --> site_cc
+    end
+`;
+
+const DIAGRAM_DER_OPERATIONAL_MODES = `flowchart LR
+    subgraph NORMAL["NORMAL OPERATION"]
+        direction TB
+        n_p["Primary system"]
+        n_d["<b>DER</b><br/><i>local execution</i>"]
+        n_u["Operational units"]
+        n_p --> n_d --> n_u
+    end
+    subgraph INDEP["INDEPENDENT OPERATION"]
+        direction TB
+        i_p["Primary system"]
+        i_d["<b>DER</b><br/><i>local execution</i>"]
+        i_u["Operational units"]
+        i_p -. unavailable .-x i_d
+        i_d --> i_u
+    end
+    subgraph RECOVER["RECOVERY"]
+        direction TB
+        r_p["Primary system"]
+        r_d["<b>DER</b><br/><i>local execution</i>"]
+        r_u["Operational units"]
+        r_p --> r_d --> r_u
+    end
+`;
+
+const DIAGRAM_DER_ARCHITECTURE_LAYERS = `flowchart TB
+    subgraph EXT["INFORMATION SYSTEMS"]
+        direction LR
+        sys_a["System A"]
+        sys_b["System B"]
+        sys_c["System C"]
+    end
+    subgraph ADAPT["INTEGRATION ADAPTERS"]
+        direction LR
+        ad_a["Adapter A"]
+        ad_b["Adapter B"]
+        ad_c["Adapter C"]
+    end
+    subgraph CORE["DER | GENERIC RUNTIME CORE"]
+        direction TB
+        core_r1["Workflow execution · Shared data / state · Rules and validation"]
+        core_r2["Configuration · Security and audit · Durability / recovery"]
+        core_r3["Change journal · Synchronisation · Conflict reconciliation"]
+    end
+    api["Standard local application API"]
+    subgraph CLIENTS["CLIENTS"]
+        direction LR
+        cl_w["Web clients"]
+        cl_m["Mobile clients"]
+        cl_s["Service workstations"]
+    end
+    sys_a --> ad_a --> CORE
+    sys_b --> ad_b --> CORE
+    sys_c --> ad_c --> CORE
+    CORE --> api
+    api --> cl_w
+    api --> cl_m
+    api --> cl_s
+`;
+
+const DIAGRAM_DISTRIBUTED_WORKFLOW_PATTERNS = `flowchart LR
+    subgraph SEQ["SEQUENTIAL"]
+        direction LR
+        seq_a["Activity A"] --> seq_b["Activity B"] --> seq_c["Activity C"]
+    end
+    subgraph PAR["PARALLEL"]
+        direction LR
+        par_s["Start"]
+        par_a["Activity B"]
+        par_b["Activity C"]
+        par_j["Join"]
+        par_s --> par_a --> par_j
+        par_s --> par_b --> par_j
+    end
+    subgraph COND["CONDITIONAL"]
+        direction LR
+        c_d{"Decision"}
+        c_a["Path A"]
+        c_b["Path B"]
+        c_c["Continue"]
+        c_d --> c_a --> c_c
+        c_d --> c_b --> c_c
+    end
 `;
 /* Table styles used by the Quick reference topic. Declared before
  * TOPICS so the body JSX can reference them at module load. */
@@ -699,6 +846,11 @@ const TOPICS: readonly Topic[] = [
         <Figure caption="Figure 1 — DER site topology. Multiple authorised users connect to the site-level DER Server over LAN; authorised peer communication (dashed) is a bounded fallback when the server is temporarily unavailable; the WAN link to central DHIS2 can drop without stopping capture.">
           <Mermaid chart={DIAGRAM_SITE_ARCHITECTURE} ariaLabel="DER site architecture" />
         </Figure>
+
+        <Figure caption="Figure — DER layered architecture. Integration adapters per upstream information system feed a reusable generic runtime core; a standard local application API serves web, mobile and service-workstation clients.">
+          <Mermaid chart={DIAGRAM_DER_ARCHITECTURE_LAYERS}
+                   ariaLabel="DER architecture layers" />
+        </Figure>
       </>
     ),
   },
@@ -787,6 +939,245 @@ const TOPICS: readonly Topic[] = [
           distributed workflows correct and recoverable. See the
           topics below for how each feature supports that goal.
         </p>
+
+        <Figure caption="Figure — Distributed workflow patterns. DER supports sequential, parallel-and-join, and conditional structures; real workflows mix them. Independent device operation alone cannot satisfy cross-unit dependencies.">
+          <Mermaid chart={DIAGRAM_DISTRIBUTED_WORKFLOW_PATTERNS}
+                   ariaLabel="Distributed workflow patterns" />
+        </Figure>
+      </>
+    ),
+  },
+  {
+    id: 'problem-statement',
+    group: 'Overview',
+    title: 'Why DER — the central-unavailability problem',
+    summary: 'When the central information system becomes unavailable, dependent processes at the site stall even while people, devices and the LAN remain available.',
+    keywords: ['problem', 'central', 'unavailable', 'why', 'motivation'],
+    seeAlso: ['what-is-der', 'distributed-workflows', 'operational-modes'],
+    body: (
+      <>
+        <p>
+          Distributed workflows in centrally dependent information
+          systems rely on shared operational information and
+          application services to coordinate activities across
+          multiple operational units. When the central system
+          becomes unavailable or inaccessible, required data and
+          execution services may be lost, disrupting dependent
+          activities — even though the people, the devices and the
+          local network at the site are all still available.
+        </p>
+
+        <Figure caption="Figure — Central-information-system unavailability (any of several root causes) blocks the processes that depend on it. The site stops producing outcomes while its local infrastructure remains intact.">
+          <Mermaid chart={DIAGRAM_PROBLEM_STATEMENT}
+                   ariaLabel="Central system unavailability" />
+        </Figure>
+
+        <SubHeading>The selected computational problem</SubHeading>
+        <p>
+          <em>Continuity of distributed workflow execution during
+          central system unavailability.</em> DER addresses this
+          problem by providing an offline-first, site-level
+          execution environment for eligible distributed workflows,
+          with recoverable synchronisation to central DHIS2 when
+          access returns.
+        </p>
+
+        <Callout tone="note">
+          Local workflow completion is kept distinct from successful
+          central synchronisation — these are separate events,
+          reported as separate outcomes (accepted, rejected,
+          pending or requiring review).
+        </Callout>
+      </>
+    ),
+  },
+  {
+    id: 'site-vs-isolated',
+    group: 'Overview',
+    title: 'Site-level offline-first vs isolated-device offline',
+    summary: 'DER provides shared local execution + data at the site, not a per-device cache.',
+    keywords: ['site-level', 'isolated', 'offline-first', 'shared local', 'offline difference'],
+    seeAlso: ['problem-statement', 'der-architecture', 'offline-mode'],
+    body: (
+      <>
+        <p>
+          Many offline-first products cache data on each device and
+          let users continue solo work when the server is
+          unavailable. DER is different: it provides{' '}
+          <strong>shared local execution + data</strong> at the
+          site, so that work by one authorised user becomes
+          immediately available to the other authorised users who
+          need it, without a round-trip to central.
+        </p>
+
+        <Figure caption="Figure — An isolated-device offline configuration holds each user in a local bubble; dependent workflows stall. DER's shared site-level configuration keeps distributed workflows moving through the same unavailability.">
+          <Mermaid chart={DIAGRAM_SITE_VS_ISOLATED}
+                   ariaLabel="Site-level vs isolated-device offline" />
+        </Figure>
+
+        <p>
+          This distinction is what the DER proposal frames as
+          &quot;shared site-level state supports dependent activities
+          across multiple service points.&quot; It is the reason DER
+          is useful for distributed workflows in the first place —
+          per-device caches don&apos;t solve the coordination
+          problem.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'operational-modes',
+    group: 'Overview',
+    title: 'Operational modes — Normal, Independent, Recovery',
+    summary: 'The same DER runtime serves eligible operations in all three central availability states.',
+    keywords: ['modes', 'normal', 'independent', 'recovery', 'behaviour'],
+    seeAlso: ['problem-statement', 'edge-availability', 'synchronisation'],
+    body: (
+      <>
+        <p>
+          DER is not activated only after a failure. The same local
+          runtime serves eligible operations in all three central
+          availability states — the operator surface is consistent
+          across modes, which is itself a design property.
+        </p>
+
+        <Figure caption="Figure — DER operational modes. Normal: local execution + exchange with central. Independent: local execution + durable pending changes. Recovery: local execution + reconcile and synchronise.">
+          <Mermaid chart={DIAGRAM_DER_OPERATIONAL_MODES}
+                   ariaLabel="DER operational modes" />
+        </Figure>
+
+        <ul>
+          <li>
+            <strong>Normal operation</strong> — central is reachable.
+            DER runs locally, exchanges local changes with central
+            on the configured cadence.
+          </li>
+          <li>
+            <strong>Independent operation</strong> — central is
+            unavailable. DER continues locally and retains durable
+            pending changes with full provenance.
+          </li>
+          <li>
+            <strong>Recovery</strong> — central returns. DER
+            reconciles pending changes and synchronises outcomes —
+            without duplicating work.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'merging-contributions',
+    group: 'Overview',
+    title: 'Merging contributions into DHIS2-compatible records',
+    summary: 'How partial contributions from different service points assemble into one DHIS2 record while preserving semantics.',
+    keywords: ['merge', 'assemble', 'alignment', 'dhis2 shape', 'contribution', 'compiler'],
+    seeAlso: ['workflow-contribution-flow', 'workflow-runs', 'synchronisation'],
+    body: (
+      <>
+        <p>
+          A distributed workflow run is many authorised
+          contributions over time. DER assembles those contributions
+          into one DHIS2-compatible record — a{' '}
+          <code>dataValueSet</code>, an event, an enrolment with its
+          stage events — while keeping the identity, provenance and
+          validation posture of every contribution intact.
+        </p>
+
+        <SubHeading>How contributions align to a single DHIS2 shape</SubHeading>
+        <ol>
+          <li>
+            <strong>Identity.</strong> Each contribution carries a
+            <code> client_operation_id</code>, the originating user
+            and device, the target object (step → data element or
+            event field), the <code>base_revision</code> of that
+            target, and the <code>metadata_snapshot_id</code> the
+            workflow is pinned to.
+          </li>
+          <li>
+            <strong>Projection.</strong> At the step level, the{' '}
+            <code>WorkflowCompiler</code> projects each
+            contribution&apos;s payload into the DHIS2 target vocabulary
+            — data element + category-option combo + attribute-option
+            combo + organisation unit + period for aggregates; event
+            UID + stage + status for events; tracked-entity + enrolment
+            + stage event for Tracker.
+          </li>
+          <li>
+            <strong>Progressive validation.</strong>{' '}
+            <code>ProgressiveValidator</code> runs program rules and
+            validation rules at each step, so a bad contribution is
+            caught before it reaches the assembled record.
+          </li>
+          <li>
+            <strong>Assembly.</strong> On run completion, contributions
+            are merged by their target keys — section + data element
+            (aggregate), stage + field (event), enrolment + stage
+            event (Tracker). One DHIS2 record emerges from N
+            contributions.
+          </li>
+          <li>
+            <strong>Reconciliation.</strong> The assembled record
+            goes to the outbox, posts to central DHIS2, and receives
+            an outcome. Uncertain acknowledgements are checked via
+            the <code>client_operation_id</code> before retrying, so
+            duplicates never land.
+          </li>
+        </ol>
+
+        <SubHeading>Preserved considerations</SubHeading>
+        <ul>
+          <li>
+            <strong>DHIS2 semantics</strong> — data identities,
+            relationships, access restrictions and validation rules
+            are preserved. DER does not invent new DHIS2 shapes.
+          </li>
+          <li>
+            <strong>Authorisation</strong> — every contribution is
+            checked against the user&apos;s roles at step time and
+            re-checked at assembly. Peer-relayed contributions carry
+            their originating user id so authorisation can be
+            re-evaluated at the server.
+          </li>
+          <li>
+            <strong>Base-revision check</strong> — contributions
+            composed against an older version of a target are
+            flagged as competing updates; conflict management applies
+            defined resolution rules.
+          </li>
+          <li>
+            <strong>Metadata evolution</strong> — if central
+            metadata changes while a run is in flight, pending
+            contributions revalidate against the pinned snapshot
+            (and optionally against the newer snapshot) before
+            assembly.
+          </li>
+          <li>
+            <strong>Provenance</strong> — originating device id,
+            carrier device id (for peer-relayed work), timestamps
+            and user ids ride with every contribution into the
+            assembled record&apos;s audit trail.
+          </li>
+          <li>
+            <strong>Idempotency</strong> — the
+            <code> client_operation_id</code> is the server&apos;s
+            deduplication key. Retries and peer-relayed replays can
+            arrive multiple times without creating duplicate rows.
+          </li>
+        </ul>
+
+        <Callout tone="example">
+          A clerk records demographics (contribution 1), a nurse
+          records measurements (contribution 2), a supervisor
+          approves (contribution 3). The compiler projects each
+          into DHIS2 field vocabulary, progressive validation
+          catches a mis-typed weight on contribution 2, the nurse
+          corrects it, the compiler assembles a single{' '}
+          <code>dataValueSet</code> addressed to the dataset&apos;s
+          period and org unit, and the outbox posts it with one
+          <code> client_operation_id</code>.
+        </Callout>
       </>
     ),
   },
@@ -2190,7 +2581,7 @@ const TOPICS: readonly Topic[] = [
   /* ============ Architecture ============ */
   {
     id: 'operation-flow',
-    group: 'Architecture',
+    group: 'Overview',
     title: 'Operation flow',
     summary: 'Every write lands in the local journal first, then reconciles upstream on the configured cadence.',
     keywords: ['architecture', 'journal', 'outbox', 'flow', 'reconciliation', 'diagram'],
@@ -2240,7 +2631,7 @@ const TOPICS: readonly Topic[] = [
   },
   {
     id: 'workflow-contribution-flow',
-    group: 'Architecture',
+    group: 'Overview',
     title: 'Workflow contribution assembly',
     summary: 'How partial contributions by different users assemble into one DHIS2-compatible record.',
     keywords: ['architecture', 'workflow', 'contribution', 'assembly', 'diagram'],
