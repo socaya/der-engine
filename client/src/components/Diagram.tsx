@@ -75,6 +75,10 @@ export function Diagram({ xml, ariaLabel, height }: DiagramProps): JSX.Element {
     host.innerHTML = '';
     const mount = document.createElement('div');
     mount.className = 'mxgraph';
+    /* Flex child → needs an explicit width; mxGraph reads the
+     * container's width at init time and bails to width:0 content
+     * otherwise (host is flex to centre horizontally). */
+    mount.style.width = '100%';
     mount.style.maxWidth = '100%';
     mount.style.background = 'transparent';
     mount.setAttribute('data-mxgraph', JSON.stringify({
