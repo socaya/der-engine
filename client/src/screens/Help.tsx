@@ -21,22 +21,16 @@ export function Help(): JSX.Element {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [toc, setToc] = useState<Array<{ id: string; label: string }>>([]);
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
-  /* Collapsed state per group. Auto-expand the group that owns the
-   *  active topic; everything else collapses by default so the rail
-   *  reads like a Docusaurus sidebar instead of a long flat list. */
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
-    const open = TOPICS.find((t) => t.id === TOPICS[0]!.id)?.group ?? '';
-    return new Set(
-      Array.from(new Set(TOPICS.map((t) => t.group)))
-        .filter((g) => g !== open));
-  });
+  /* Accordion sidebar — only one group is expanded at a time.
+   * `openGroup` is the single open group, or null for everything
+   * collapsed. Clicking a toggle opens that group and collapses the
+   * previously open one; clicking the currently open toggle closes
+   * everything. Minimises scrolling and keeps focus on one chapter
+   * at a time, matching Docusaurus default behaviour. */
+  const [openGroup, setOpenGroup] = useState<string | null>(
+    TOPICS[0]?.group ?? null);
   function toggleGroup(group: string): void {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(group)) next.delete(group);
-      else next.add(group);
-      return next;
-    });
+    setOpenGroup((prev) => (prev === group ? null : group));
   }
 
   const filtered = useMemo(() => {
@@ -51,15 +45,10 @@ export function Help(): JSX.Element {
   const active = TOPICS.find((t) => t.id === activeId) ?? TOPICS[0]!;
   const activeIndex = TOPICS.findIndex((t) => t.id === active.id);
 
-  /* Always keep the active topic's group expanded. */
-  useEffect(() => {
-    setCollapsed((prev) => {
-      if (!prev.has(active.group)) return prev;
-      const next = new Set(prev);
-      next.delete(active.group);
-      return next;
-    });
-  }, [active.group]);
+  /* Always keep the active topic's group as the single open group.
+   * Navigating via See-also / Prev-Next across groups flips the
+   * accordion so the reader's current chapter is what's visible. */
+  useEffect(() => { setOpenGroup(active.group); }, [active.group]);
   const prevTopic = activeIndex > 0 ? TOPICS[activeIndex - 1] : null;
   const nextTopic = activeIndex >= 0 && activeIndex < TOPICS.length - 1
     ? TOPICS[activeIndex + 1] : null;
@@ -140,7 +129,7 @@ export function Help(): JSX.Element {
           ) : groups.map(([group, topics]) => {
             /* While a search query is active, force every matching
              * group open so filtered topics are always visible. */
-            const isCollapsed = query.trim() === '' && collapsed.has(group);
+            const isCollapsed = query.trim() === '' && openGroup !== group;
             const groupSlug = slug(group);
             return (
               <section key={group} data-test={`help-group-${groupSlug}`}>

@@ -39,6 +39,19 @@ describe('Help', () => {
     expect(screen.queryByTestId('help-topic-ts-edge-unreachable')).toBeNull();
   });
 
+  it('accordion: opening a group closes the previously open one', async () => {
+    renderWithProviders(<Help />);
+    /* Overview is open by default; its topics are visible. */
+    expect(screen.getByTestId('help-topic-what-is-der'))
+      .toBeInTheDocument();
+    /* Clicking Troubleshooting should open it AND close Overview. */
+    await userEvent.click(
+      screen.getByTestId('help-group-toggle-troubleshooting'));
+    expect(screen.getByTestId('help-topic-ts-edge-unreachable'))
+      .toBeInTheDocument();
+    expect(screen.queryByTestId('help-topic-what-is-der')).toBeNull();
+  });
+
   it('filters topics by the search query, showing empty state when nothing matches', async () => {
     renderWithProviders(<Help />);
     const search = screen.getByTestId('help-search');
