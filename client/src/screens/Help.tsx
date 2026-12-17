@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -17,6 +17,10 @@ import { Link } from 'react-router-dom';
 export function Help(): JSX.Element {
   const [activeId, setActiveId] = useState<string>(TOPICS[0]!.id);
   const [query, setQuery] = useState('');
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [toc, setToc] = useState<Array<{ id: string; label: string }>>([]);
+  const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -28,6 +32,10 @@ export function Help(): JSX.Element {
   }, [query]);
 
   const active = TOPICS.find((t) => t.id === activeId) ?? TOPICS[0]!;
+  const activeIndex = TOPICS.findIndex((t) => t.id === active.id);
+  const prevTopic = activeIndex > 0 ? TOPICS[activeIndex - 1] : null;
+  const nextTopic = activeIndex >= 0 && activeIndex < TOPICS.length - 1
+    ? TOPICS[activeIndex + 1] : null;
   const groups = useMemo(() => {
     const out = new Map<string, Topic[]>();
     for (const t of filtered) {
@@ -37,6 +45,46 @@ export function Help(): JSX.Element {
     }
     return Array.from(out.entries());
   }, [filtered]);
+
+  /* Scan the rendered content for H3 subheadings and build an
+   * auto-TOC. Each H3 picks up an id (slugified from its text)
+   * so the right rail links can anchor to it. */
+  useLayoutEffect(() => {
+    if (!contentRef.current) { setToc([]); return; }
+    const h3s = Array.from(
+      contentRef.current.querySelectorAll('h3'));
+    const items: Array<{ id: string; label: string }> = [];
+    for (const h of h3s) {
+      const label = (h.textContent ?? '').trim();
+      if (!label) continue;
+      const id = `h-${slug(label)}`;
+      h.id = id;
+      items.push({ id, label });
+    }
+    setToc(items);
+    /* Reset scroll + active anchor whenever the topic changes. */
+    contentRef.current?.parentElement?.scrollTo?.({ top: 0 });
+    setActiveAnchor(items[0]?.id ?? null);
+  }, [activeId]);
+
+  /* Highlight the current section in the TOC as the user scrolls. */
+  useEffect(() => {
+    const scroller = contentRef.current?.parentElement;
+    if (!scroller || toc.length === 0) return;
+    const onScroll = (): void => {
+      let current: string | null = null;
+      for (const item of toc) {
+        const el = document.getElementById(item.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const parentRect = scroller.getBoundingClientRect();
+        if (rect.top - parentRect.top < 120) current = item.id;
+      }
+      if (current && current !== activeAnchor) setActiveAnchor(current);
+    };
+    scroller.addEventListener('scroll', onScroll);
+    return () => scroller.removeEventListener('scroll', onScroll);
+  }, [toc, activeAnchor]);
 
   return (
     <div className="der-help" data-test="help-root" style={PAGE}>
@@ -56,7 +104,7 @@ export function Help(): JSX.Element {
         />
       </header>
 
-      <div style={BODY}>
+      <div style={BODY} ref={bodyRef}>
         <nav aria-label="Help topics" style={RAIL}>
           {groups.length === 0 ? (
             <p style={RAIL_EMPTY} data-test="help-topics-empty">
@@ -88,39 +136,106 @@ export function Help(): JSX.Element {
         <article aria-labelledby="help-content-title"
                  data-test="help-content"
                  style={CONTENT}>
-          <header style={CONTENT_HEAD}>
-            <p style={CONTENT_EYEBROW}>{active.group}</p>
-            <h2 id="help-content-title"
-                data-test="help-content-title"
-                style={CONTENT_TITLE}>
-              {active.title}
-            </h2>
-            <p style={CONTENT_SUMMARY}>{active.summary}</p>
-          </header>
-          <div style={CONTENT_BODY}>{active.body}</div>
-          {active.seeAlso && active.seeAlso.length > 0 && (
-            <footer style={CONTENT_SEEALSO}
-                    data-test="help-content-seealso">
-              <h3 style={SEEALSO_HEAD}>See also</h3>
-              <ul style={SEEALSO_LIST}>
-                {active.seeAlso
-                  .map((id) => TOPICS.find((t) => t.id === id))
-                  .filter((t): t is Topic => t != null)
-                  .map((t) => (
-                    <li key={t.id}>
-                      <button type="button"
-                              data-test={`help-seealso-${t.id}`}
-                              onClick={() => setActiveId(t.id)}
-                              style={SEEALSO_BTN}>
-                        {t.title}
-                        <span style={SEEALSO_GROUP}> · {t.group}</span>
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </footer>
-          )}
+          <div ref={contentRef}>
+            <nav aria-label="Breadcrumb" style={BREADCRUMB}
+                 data-test="help-breadcrumb">
+              <span style={BREADCRUMB_ITEM}>Help</span>
+              <span style={BREADCRUMB_SEP}>›</span>
+              <span style={BREADCRUMB_ITEM}>{active.group}</span>
+              <span style={BREADCRUMB_SEP}>›</span>
+              <span style={BREADCRUMB_CURRENT}>{active.title}</span>
+            </nav>
+
+            <header style={CONTENT_HEAD}>
+              <h1 id="help-content-title"
+                  data-test="help-content-title"
+                  style={CONTENT_TITLE}>
+                {active.title}
+              </h1>
+              <p style={CONTENT_SUMMARY}>{active.summary}</p>
+            </header>
+
+            <div style={CONTENT_BODY}>{active.body}</div>
+
+            {active.seeAlso && active.seeAlso.length > 0 && (
+              <footer style={CONTENT_SEEALSO}
+                      data-test="help-content-seealso">
+                <h3 style={SEEALSO_HEAD}>See also</h3>
+                <ul style={SEEALSO_LIST}>
+                  {active.seeAlso
+                    .map((id) => TOPICS.find((t) => t.id === id))
+                    .filter((t): t is Topic => t != null)
+                    .map((t) => (
+                      <li key={t.id}>
+                        <button type="button"
+                                data-test={`help-seealso-${t.id}`}
+                                onClick={() => setActiveId(t.id)}
+                                style={SEEALSO_BTN}>
+                          {t.title}
+                          <span style={SEEALSO_GROUP}> · {t.group}</span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </footer>
+            )}
+
+            <nav aria-label="Previous and next topic"
+                 style={PAGER}
+                 data-test="help-pager">
+              <div>
+                {prevTopic && (
+                  <button type="button"
+                          data-test={`help-prev-${prevTopic.id}`}
+                          onClick={() => setActiveId(prevTopic.id)}
+                          style={PAGER_BTN}>
+                    <span style={PAGER_DIR}>← Previous</span>
+                    <span style={PAGER_TITLE}>{prevTopic.title}</span>
+                  </button>
+                )}
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                {nextTopic && (
+                  <button type="button"
+                          data-test={`help-next-${nextTopic.id}`}
+                          onClick={() => setActiveId(nextTopic.id)}
+                          style={{ ...PAGER_BTN, alignItems: 'flex-end' }}>
+                    <span style={PAGER_DIR}>Next →</span>
+                    <span style={PAGER_TITLE}>{nextTopic.title}</span>
+                  </button>
+                )}
+              </div>
+            </nav>
+          </div>
         </article>
+
+        <aside aria-label="On this page" style={TOC}>
+          {toc.length > 0 && (
+            <>
+              <p style={TOC_HEAD}>On this page</p>
+              <ul style={TOC_LIST} data-test="help-toc">
+                {toc.map((item) => (
+                  <li key={item.id}>
+                    <a href={`#${item.id}`}
+                       data-test={`help-toc-${item.id}`}
+                       onClick={(e) => {
+                         e.preventDefault();
+                         const el = document.getElementById(item.id);
+                         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                         setActiveAnchor(item.id);
+                       }}
+                       style={{
+                         ...TOC_LINK,
+                         ...(item.id === activeAnchor ? TOC_LINK_ACTIVE : null),
+                       }}>
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </aside>
       </div>
 
       <footer style={FOOTER}>
@@ -161,9 +276,10 @@ type TopicGroup = 'Overview' | 'Architecture' | 'Site advantages'
   | 'Devices & peers' | 'Server & administration'
   | 'DHIS2 integration' | 'Troubleshooting' | 'Reference';
 
-/** Inline callout box — Note / Tip / Warning / Example. Used sparingly
- *  inside topic bodies to flag pointers that interrupt the reading
- *  flow (preconditions, pitfalls, worked examples). */
+/** Docusaurus-style admonition box. Icon on the left, tone-tinted
+ *  background with a leading rule, title in the tone colour. Used
+ *  sparingly inside topic bodies for preconditions, pitfalls, and
+ *  worked examples. */
 function Callout({
   tone, title, children,
 }: {
@@ -175,24 +291,61 @@ function Callout({
   const label = title ?? CALLOUT_LABEL[tone];
   return (
     <aside style={{
-      margin: '12px 0',
-      padding: '10px 14px',
-      borderLeft: `3px solid ${palette.bar}`,
+      margin: '16px 0',
+      padding: '12px 16px 14px',
+      borderLeft: `6px solid ${palette.bar}`,
+      borderRadius: 6,
       background: palette.bg,
       color: 'var(--der-ink-800)',
-      fontSize: 13.5,
-      lineHeight: 1.55,
+      fontSize: 14,
+      lineHeight: 1.6,
     }}>
-      <strong style={{
-        display: 'block',
-        marginBottom: 4,
-        fontSize: 11,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-        color: palette.ink,
-      }}>{label}</strong>
-      {children}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        marginBottom: 6,
+        color: palette.ink, fontWeight: 700,
+        fontSize: 13, letterSpacing: '0.02em',
+      }}>
+        <CalloutIcon tone={tone} />
+        <span>{label}</span>
+      </div>
+      <div style={{ marginLeft: 26 }}>{children}</div>
     </aside>
+  );
+}
+
+function CalloutIcon({ tone }: { tone: 'note' | 'tip' | 'warning' | 'example' }): JSX.Element {
+  const common = {
+    width: 18, height: 18, viewBox: '0 0 24 24',
+    fill: 'none', stroke: 'currentColor', strokeWidth: 2,
+    strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const,
+  };
+  if (tone === 'tip') {
+    return (
+      <svg {...common}><path d="M9 18h6M10 22h4" />
+        <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" />
+      </svg>
+    );
+  }
+  if (tone === 'warning') {
+    return (
+      <svg {...common}><path d="M12 9v4M12 17h.01" />
+        <path d="M10.3 3.9L2.5 17a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      </svg>
+    );
+  }
+  if (tone === 'example') {
+    return (
+      <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M8 2v4M16 2v4M3 10h18M8 15h3M13 15h3" />
+      </svg>
+    );
+  }
+  /* note */
+  return (
+    <svg {...common}><circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4M12 8h.01" />
+    </svg>
   );
 }
 
@@ -3288,6 +3441,7 @@ const PAGE: React.CSSProperties = {
   gap: 12,
   minHeight: 'calc(100vh - 132px)',
   padding: '8px 4px',
+  background: 'var(--der-canvas, #f4f6f9)',
 };
 
 const HEADER: React.CSSProperties = {
@@ -3330,8 +3484,8 @@ const SEARCH: React.CSSProperties = {
 
 const BODY: React.CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: '240px 1fr',
-  gap: 20,
+  gridTemplateColumns: '240px minmax(0, 1fr) 220px',
+  gap: 24,
   padding: '0 24px',
   minHeight: 0,
 };
@@ -3394,7 +3548,8 @@ const RAIL_BTN_ACTIVE: React.CSSProperties = {
 const CONTENT: React.CSSProperties = {
   background: 'var(--der-surface)',
   border: '1px solid var(--der-border-subtle)',
-  padding: '28px 40px',
+  borderRadius: 6,
+  padding: '32px 48px 24px',
   overflowY: 'auto',
   minHeight: 0,
   lineHeight: 1.7,
@@ -3410,35 +3565,114 @@ const CONTENT_HEAD: React.CSSProperties = {
   borderBottom: '1px solid var(--der-border-subtle)',
 };
 
-const CONTENT_EYEBROW: React.CSSProperties = {
-  margin: 0,
-  fontSize: 11,
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-  fontWeight: 600,
-  color: 'var(--der-ink-500)',
-};
+/* Removed: group eyebrow is now absorbed by the breadcrumb. */
 
 const CONTENT_TITLE: React.CSSProperties = {
   margin: 0,
-  fontSize: 26,
-  fontWeight: 600,
+  fontSize: 32,
+  fontWeight: 700,
   color: 'var(--der-ink-900)',
-  letterSpacing: '-0.015em',
-  lineHeight: 1.2,
+  letterSpacing: '-0.02em',
+  lineHeight: 1.15,
 };
 
 const CONTENT_SUMMARY: React.CSSProperties = {
-  margin: '6px 0 0',
-  fontSize: 15,
+  margin: '10px 0 0',
+  fontSize: 16,
   color: 'var(--der-ink-700)',
-  lineHeight: 1.5,
+  lineHeight: 1.55,
 };
 
 const CONTENT_BODY: React.CSSProperties = {
   fontSize: 15,
-  maxWidth: 820,
+  maxWidth: 'none',
   lineHeight: 1.72,
+};
+
+const BREADCRUMB: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', gap: 6,
+  fontSize: 12.5,
+  color: 'var(--der-ink-500)',
+  marginBottom: 14,
+};
+const BREADCRUMB_ITEM: React.CSSProperties = { color: 'var(--der-ink-500)' };
+const BREADCRUMB_SEP: React.CSSProperties = { color: 'var(--der-ink-300)' };
+const BREADCRUMB_CURRENT: React.CSSProperties = {
+  color: 'var(--der-ink-900)', fontWeight: 600,
+};
+
+const TOC: React.CSSProperties = {
+  position: 'sticky',
+  top: 8,
+  alignSelf: 'start',
+  paddingTop: 36,
+  overflowY: 'auto',
+  maxHeight: 'calc(100vh - 160px)',
+};
+const TOC_HEAD: React.CSSProperties = {
+  margin: '0 0 8px',
+  fontSize: 11,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  fontWeight: 700,
+  color: 'var(--der-ink-700)',
+};
+const TOC_LIST: React.CSSProperties = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
+  borderLeft: '1px solid var(--der-border-subtle)',
+};
+const TOC_LINK: React.CSSProperties = {
+  display: 'block',
+  padding: '4px 10px',
+  marginLeft: -1,
+  borderLeft: '1px solid transparent',
+  color: 'var(--der-ink-500)',
+  fontSize: 13,
+  lineHeight: 1.4,
+  textDecoration: 'none',
+};
+const TOC_LINK_ACTIVE: React.CSSProperties = {
+  color: 'var(--der-brand-500)',
+  borderLeftColor: 'var(--der-brand-500)',
+  fontWeight: 600,
+};
+
+const PAGER: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: '1fr 1fr',
+  gap: 16,
+  marginTop: 32,
+  paddingTop: 20,
+  borderTop: '1px solid var(--der-border-subtle)',
+};
+const PAGER_BTN: React.CSSProperties = {
+  display: 'flex', flexDirection: 'column', gap: 4,
+  padding: '12px 14px',
+  width: '100%',
+  background: 'var(--der-surface)',
+  border: '1px solid var(--der-border-subtle)',
+  borderRadius: 6,
+  color: 'var(--der-ink-900)',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  textAlign: 'left',
+  alignItems: 'flex-start',
+};
+const PAGER_DIR: React.CSSProperties = {
+  fontSize: 12,
+  letterSpacing: '0.04em',
+  color: 'var(--der-ink-500)',
+  fontWeight: 600,
+};
+const PAGER_TITLE: React.CSSProperties = {
+  fontSize: 14,
+  color: 'var(--der-brand-500)',
+  fontWeight: 600,
 };
 
 const CONTENT_SEEALSO: React.CSSProperties = {
