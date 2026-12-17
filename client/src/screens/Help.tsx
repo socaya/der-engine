@@ -684,6 +684,269 @@ function WorkflowContributionDiagram(): JSX.Element {
   );
 }
 
+function DeviceLifecycleDiagram(): JSX.Element {
+  /* UML-style state machine for the EdgeDevice lifecycle. */
+  const states: Array<{
+    cx: number; cy: number; label: string; terminal?: boolean;
+    tone?: 'brand' | 'warn' | 'danger';
+  }> = [
+    { cx: 100, cy: 100, label: 'PENDING' },
+    { cx: 310, cy: 100, label: 'APPROVED', tone: 'brand' },
+    { cx: 520, cy: 100, label: 'SUSPENDED', tone: 'warn' },
+    { cx: 310, cy: 230, label: 'REVOKED', tone: 'danger', terminal: true },
+  ];
+  const borderFor = (s: typeof states[number]): string => {
+    if (s.tone === 'brand') return 'var(--der-brand-500)';
+    if (s.tone === 'warn') return 'var(--der-warning-ink)';
+    if (s.tone === 'danger') return 'var(--der-danger-ink)';
+    return 'var(--der-ink-500)';
+  };
+  return (
+    <svg viewBox="0 0 680 320" width="100%" role="img"
+         aria-label="Device lifecycle state machine"
+         style={{ background: 'var(--der-surface)' }}>
+      <DiagramDefs />
+
+      {/* Entry arrow (from nothing → PENDING) */}
+      <line x1="30" y1="100" x2="68" y2="100"
+            stroke="var(--der-ink-500)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="50" y="92" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">enrol</text>
+
+      {/* State circles */}
+      {states.map((s, i) => (
+        <g key={i} filter="url(#d-shadow)">
+          {s.terminal && (
+            <circle cx={s.cx} cy={s.cy} r="42"
+                    fill="none" stroke={borderFor(s)} strokeWidth="1.2" />
+          )}
+          <circle cx={s.cx} cy={s.cy} r="36"
+                  fill="var(--der-surface)" stroke={borderFor(s)}
+                  strokeWidth="2" />
+          <text x={s.cx} y={s.cy + 5} textAnchor="middle"
+                fontSize="12" fontWeight="600" fill="var(--der-ink-900)">
+            {s.label}
+          </text>
+        </g>
+      ))}
+
+      {/* Transitions */}
+      {/* PENDING → APPROVED */}
+      <line x1="136" y1="100" x2="274" y2="100"
+            stroke="var(--der-ink-500)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="205" y="92" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">approve</text>
+
+      {/* APPROVED → SUSPENDED */}
+      <line x1="346" y1="100" x2="484" y2="100"
+            stroke="var(--der-ink-500)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="415" y="92" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">suspend</text>
+
+      {/* SUSPENDED → APPROVED (return arrow below) */}
+      <path d="M 484 115 C 420 150, 346 150, 346 115" fill="none"
+            stroke="var(--der-ink-500)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="415" y="146" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">approve</text>
+
+      {/* APPROVED → REVOKED */}
+      <line x1="310" y1="136" x2="310" y2="194"
+            stroke="var(--der-danger-ink)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="320" y="170" fontSize="11" fill="var(--der-danger-ink)">
+        revoke
+      </text>
+
+      {/* PENDING → REVOKED */}
+      <path d="M 100 136 C 100 200, 240 230, 274 230" fill="none"
+            stroke="var(--der-danger-ink)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="165" y="222" fontSize="11" fill="var(--der-danger-ink)">
+        revoke
+      </text>
+
+      {/* SUSPENDED → REVOKED */}
+      <path d="M 520 136 C 520 200, 380 230, 346 230" fill="none"
+            stroke="var(--der-danger-ink)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="470" y="222" fontSize="11" fill="var(--der-danger-ink)">
+        revoke
+      </text>
+
+      {/* Legend */}
+      <text x="40" y="300" fontSize="10" fill="var(--der-ink-500)">
+        <tspan fontWeight="700">REVOKED</tspan> is terminal — a revoked
+        device cannot return to any other state.
+      </text>
+    </svg>
+  );
+}
+
+function WorkflowRunStatesDiagram(): JSX.Element {
+  const states = [
+    { cx: 100, cy: 100, label: 'OPEN',      tone: 'ink' },
+    { cx: 310, cy: 100, label: 'AWAITING',  tone: 'brand' },
+    { cx: 520, cy: 100, label: 'COMPLETED', tone: 'ok' },
+    { cx: 310, cy: 240, label: 'REJECTED',  tone: 'danger' },
+  ];
+  const borderFor = (t: string): string => {
+    if (t === 'brand') return 'var(--der-brand-500)';
+    if (t === 'ok') return 'var(--der-success-ink)';
+    if (t === 'danger') return 'var(--der-danger-ink)';
+    return 'var(--der-ink-500)';
+  };
+  return (
+    <svg viewBox="0 0 680 320" width="100%" role="img"
+         aria-label="Workflow run state machine"
+         style={{ background: 'var(--der-surface)' }}>
+      <DiagramDefs />
+
+      {/* Entry */}
+      <line x1="30" y1="100" x2="60" y2="100"
+            stroke="var(--der-ink-500)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="45" y="92" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">start</text>
+
+      {/* States as rounded rectangles */}
+      {states.map((s, i) => (
+        <g key={i} filter="url(#d-shadow)">
+          <rect x={s.cx - 60} y={s.cy - 24} width="120" height="48"
+                rx="24"
+                fill="var(--der-surface)" stroke={borderFor(s.tone)}
+                strokeWidth="2" />
+          <text x={s.cx} y={s.cy + 5} textAnchor="middle" fontSize="12"
+                fontWeight="600" fill="var(--der-ink-900)">
+            {s.label}
+          </text>
+        </g>
+      ))}
+
+      {/* OPEN → AWAITING */}
+      <line x1="160" y1="100" x2="250" y2="100"
+            stroke="var(--der-ink-500)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="205" y="92" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">first contribution</text>
+
+      {/* AWAITING → COMPLETED */}
+      <line x1="370" y1="100" x2="460" y2="100"
+            stroke="var(--der-success-ink)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="415" y="92" textAnchor="middle" fontSize="11"
+            fill="var(--der-success-ink)">all steps contributed</text>
+
+      {/* AWAITING ↻ (blocked) */}
+      <path d="M 310 76 C 240 40, 240 160, 310 124" fill="none"
+            stroke="var(--der-warning-ink)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="190" y="60" fontSize="11" fill="var(--der-warning-ink)">
+        blocking_reason (reconciler)
+      </text>
+
+      {/* AWAITING → REJECTED */}
+      <line x1="310" y1="124" x2="310" y2="216"
+            stroke="var(--der-danger-ink)" strokeWidth="1.3"
+            markerEnd="url(#d-arrow)" />
+      <text x="320" y="180" fontSize="11" fill="var(--der-danger-ink)">
+        approver rejects
+      </text>
+
+      {/* Legend */}
+      <text x="40" y="304" fontSize="10" fill="var(--der-ink-500)">
+        <tspan fontWeight="700">blocking_reason</tspan> is orthogonal
+        to the state — a run can be AWAITING + DEVICE_REVOKED, which
+        the UI surfaces as &quot;Needs reassignment&quot;.
+      </text>
+    </svg>
+  );
+}
+
+function StorageTiersDiagram(): JSX.Element {
+  const tiers = [
+    { x: 40,  y: 80,  label: 'OPFS',       sub: 'Origin Private File System',
+      state: 'preferred · persistent' },
+    { x: 260, y: 80,  label: 'IndexedDB',  sub: 'browser DB',
+      state: 'fallback · may evict' },
+    { x: 480, y: 80,  label: 'in-memory',  sub: 'last resort',
+      state: 'volatile · tab-scoped' },
+  ];
+  const borderFor = (i: number): string => {
+    if (i === 0) return 'var(--der-success-ink)';
+    if (i === 1) return 'var(--der-warning-ink)';
+    return 'var(--der-danger-ink)';
+  };
+  const bgFor = (i: number): string => {
+    if (i === 0) return 'var(--der-success-soft, #e7f6ee)';
+    if (i === 1) return 'var(--der-warning-soft, #fdf3dc)';
+    return 'var(--der-danger-soft, #fceae9)';
+  };
+  return (
+    <svg viewBox="0 0 680 280" width="100%" role="img"
+         aria-label="Local storage tier fallback"
+         style={{ background: 'var(--der-surface)' }}>
+      <DiagramDefs />
+
+      {/* Decision header */}
+      <rect x="220" y="20" width="240" height="38" rx="19"
+            fill="var(--der-surface)" stroke="var(--der-ink-500)"
+            strokeWidth="1.2" filter="url(#d-shadow)" />
+      <text x="340" y="44" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">
+        storage.pickTier()
+      </text>
+
+      {/* Tier boxes */}
+      {tiers.map((t, i) => (
+        <g key={i}>
+          <g filter="url(#d-shadow)">
+            <rect x={t.x} y={t.y} width="160" height="90" rx="8"
+                  fill={bgFor(i)} stroke={borderFor(i)} strokeWidth="1.8" />
+          </g>
+          <text x={t.x + 80} y={t.y + 28} textAnchor="middle" fontSize="13"
+                fontWeight="700" fill="var(--der-ink-900)">{t.label}</text>
+          <text x={t.x + 80} y={t.y + 48} textAnchor="middle" fontSize="11"
+                fill="var(--der-ink-700)">{t.sub}</text>
+          <text x={t.x + 80} y={t.y + 72} textAnchor="middle" fontSize="10.5"
+                fill={borderFor(i)} fontWeight="600">{t.state}</text>
+        </g>
+      ))}
+
+      {/* Connecting arrows showing fallback order */}
+      <line x1="340" y1="58" x2="340" y2="78"
+            stroke="var(--der-ink-500)" strokeWidth="1.2"
+            markerEnd="url(#d-arrow)" />
+      <line x1="200" y1="125" x2="260" y2="125"
+            stroke="var(--der-ink-500)" strokeWidth="1.2"
+            strokeDasharray="4 3" markerEnd="url(#d-arrow)" />
+      <line x1="420" y1="125" x2="480" y2="125"
+            stroke="var(--der-ink-500)" strokeWidth="1.2"
+            strokeDasharray="4 3" markerEnd="url(#d-arrow)" />
+      <text x="230" y="118" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">if unavailable</text>
+      <text x="450" y="118" textAnchor="middle" fontSize="10"
+            fill="var(--der-ink-500)">if unavailable</text>
+
+      {/* Vault overlay note */}
+      <rect x="140" y="200" width="400" height="56" rx="6"
+            fill="var(--der-primary-wash, #f0f6fd)"
+            stroke="var(--der-brand-500)" strokeWidth="1.5" />
+      <text x="340" y="223" textAnchor="middle" fontSize="12"
+            fontWeight="600" fill="var(--der-ink-900)">
+        DER Vault folder (optional)
+      </text>
+      <text x="340" y="243" textAnchor="middle" fontSize="11"
+            fill="var(--der-ink-700)">
+        OS-folder-backed overlay — survives &quot;clear browsing data&quot;
+      </text>
+    </svg>
+  );
+}
+
 /* Table styles used by the Quick reference topic. Declared before
  * TOPICS so the body JSX can reference them at module load. */
 const TABLE: React.CSSProperties = {
@@ -1085,6 +1348,53 @@ const TOPICS: readonly Topic[] = [
           the client. Only APPROVED devices can own workflow steps —
           this is a server-enforced invariant, not a UI convenience.
         </p>
+
+        <Figure caption="Figure 6 — Workflow run state machine. The blocking_reason column is orthogonal to the state enum — a run can be AWAITING + DEVICE_REVOKED, surfaced as 'Needs reassignment' until an admin reassigns.">
+          <WorkflowRunStatesDiagram />
+        </Figure>
+
+        <SubHeading>How it&apos;s built</SubHeading>
+        <ul>
+          <li>
+            <strong>Tables</strong> —{' '}
+            <code>der.capture_workflow</code> (template),{' '}
+            <code>.capture_workflow_step</code>,{' '}
+            <code>.capture_workflow_field</code>,{' '}
+            <code>.capture_workflow_dependency</code> (DAG edges),{' '}
+            <code>.capture_workflow_run</code> (one row per in-flight
+            case), <code>.capture_workflow_step_contribution</code>{' '}
+            (one row per user contribution), and{' '}
+            <code>.capture_workflow_step_transition</code> (every
+            state change, append-only).
+          </li>
+          <li>
+            <strong>Engine</strong> — <code>WorkflowRunCoordinator</code>
+            advances state on every contribution; readiness is
+            recomputed from the dependency graph. <code>ProgressiveValidator</code>
+            runs rules at each step.
+          </li>
+          <li>
+            <strong>Assembly</strong> — <code>WorkflowCompiler</code>
+            projects contributions into one DHIS2 target shape
+            (<code>dataValueSet</code> / event / enrolment) on run
+            completion.
+          </li>
+          <li>
+            <strong>Ownership invariant</strong> —{' '}
+            <code>CaptureWorkflowService.save()</code> rejects any
+            step with a non-APPROVED <code>ownerDeviceId</code> with
+            HTTP 422 <code>INVALID_DEVICE_ASSIGNMENT</code>, listing
+            offending device IDs so the admin can re-pick in one
+            attempt.
+          </li>
+          <li>
+            <strong>Reassignment</strong> — the{' '}
+            <code>WorkflowAssignmentReconciler</code> listens to
+            device-status events; on revoke it sets{' '}
+            <code>blocking_reason = &apos;DEVICE_REVOKED&apos;</code>
+            on affected runs. Admin&apos;s reassign path clears it.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -1292,6 +1602,52 @@ const TOPICS: readonly Topic[] = [
           surfaces a <em>Drain now</em> affordance in the Sync
           overview.
         </p>
+
+        <SubHeading>How it&apos;s built</SubHeading>
+        <ul>
+          <li>
+            <strong>Journal</strong> —{' '}
+            <code>der.operation_journal</code> is the append-only
+            record of every state-changing operation. Each row
+            carries <code>client_operation_id</code> (idempotency
+            key), <code>device_id</code>, <code>carrier_device_id</code>
+            (for peer-relayed ops), <code>base_revision</code>,{' '}
+            <code>metadata_snapshot_id</code>, and a <code>state</code>
+            (PENDING / IN_FLIGHT / CENTRAL_ACCEPTED / REJECTED /
+            CONFLICT_REVIEW / UNKNOWN_OUTCOME).
+          </li>
+          <li>
+            <strong>Policy</strong> —{' '}
+            <code>der.sync_policy</code> holds one row per scope
+            (GLOBAL + per-domain overrides) with{' '}
+            <code>mode</code>, <code>schedule_cron</code>,{' '}
+            <code>dispatch_mode</code> (BULK / SINGLE),{' '}
+            <code>bulk_max_items</code>, and{' '}
+            <code>bulk_atomic_mode</code> (PARTIAL / ALL).
+          </li>
+          <li>
+            <strong>Worker</strong> —{' '}
+            <code>JournalWorker</code> drains PENDING + RETRYABLE
+            rows on the scheduler tick. Bulk publishers
+            (<code>BulkAggregatePublisher</code>,{' '}
+            <code>BulkTrackerPublisher</code>) batch up to{' '}
+            <code>bulk_max_items</code> and honour the atomic mode.
+          </li>
+          <li>
+            <strong>Uncertain outcomes</strong> —{' '}
+            <code>UncertainOutcomeResolver</code> handles
+            acknowledgement timeouts by replaying with the same
+            <code> client_operation_id</code> so central deduplicates
+            instead of double-writing.
+          </li>
+          <li>
+            <strong>Observability</strong> — the admin{' '}
+            <em>Sync overview</em> screen renders the worker health
+            endpoint plus the per-scope policy table; the operator{' '}
+            <em>Sync status</em> screen surfaces worker enabled /
+            last tick / backlog counts per state.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -1327,6 +1683,50 @@ const TOPICS: readonly Topic[] = [
           container inventory. Admins see additional diagnostics for
           continuity and recovery.
         </p>
+
+        <Figure caption="Figure 7 — Three-tier storage fallback. The optional DER Vault folder sits over the browser tiers; when it's linked, writes land in versioned .dervault files on disk, so even 'clear browsing data' leaves captures intact.">
+          <StorageTiersDiagram />
+        </Figure>
+
+        <SubHeading>How it&apos;s built</SubHeading>
+        <ul>
+          <li>
+            <strong>Tier selection</strong> — the{' '}
+            <code>storage.pickTier()</code> probe tries OPFS first
+            (feature-detect + write test), falls back to IndexedDB,
+            then to an in-memory <code>Map</code>. The chosen tier
+            exposes the same key-value interface so callers are
+            tier-agnostic.
+          </li>
+          <li>
+            <strong>Persistence hint</strong> — on startup DER calls{' '}
+            <code>navigator.storage.persist()</code>. Granted →
+            durable; not granted → the vault still works but the
+            browser can evict it under memory pressure. Installing
+            the PWA usually trips the grant.
+          </li>
+          <li>
+            <strong>Vault folder (optional)</strong> — when linked
+            via the File System Access API, every write mirrors to
+            a <code>.dervault</code> file with a header checksum.
+            Startup auto-hydrates the browser tier from the folder,
+            so a cleared browser recovers the pending queue.
+          </li>
+          <li>
+            <strong>Envelope sealing</strong> — when the server
+            publishes a <code>DER_SECURITY_SECRET_KEY</code>, the
+            vault seals sensitive entries with an envelope scheme
+            before writing. The implementation detail
+            (algorithm, key wrapping) stays server-controlled.
+          </li>
+          <li>
+            <strong>Observability</strong> — the{' '}
+            <em>DER Storage</em> screen renders{' '}
+            <code>storage.report()</code> output: current tier, quota
+            + usage, vault status, last health check, and container
+            inventory (drafts, queue, cache, peer state).
+          </li>
+        </ul>
       </>
     ),
   },
@@ -1360,6 +1760,49 @@ const TOPICS: readonly Topic[] = [
           and a re-approval clears the block. This is a
           server-enforced invariant, not a UI check.
         </p>
+
+        <Figure caption="Figure 5 — Device lifecycle state machine. REVOKED is terminal; approve / suspend / revoke are the three verbs the admin console exposes. The reconciler listens on every transition.">
+          <DeviceLifecycleDiagram />
+        </Figure>
+
+        <SubHeading>How it&apos;s built</SubHeading>
+        <ul>
+          <li>
+            <strong>State</strong> lives on{' '}
+            <code>der.edge_device.status</code> as a four-value enum
+            (<code>PENDING</code>, <code>APPROVED</code>,{' '}
+            <code>SUSPENDED</code>, <code>REVOKED</code>).
+          </li>
+          <li>
+            <strong>Transitions</strong> run through{' '}
+            <code>DeviceService.approve() / suspend() / revoke()</code>
+            and publish a <code>DeviceStatusChangedEvent</code> on
+            success. The service rejects any transition out of
+            <code> REVOKED</code> (terminal).
+          </li>
+          <li>
+            <strong>Write enforcement</strong> is server-side: the
+            request pipeline checks the device&apos;s status before
+            accepting any state-changing operation; non-APPROVED
+            devices are rejected with HTTP 403 (details vary by
+            endpoint).
+          </li>
+          <li>
+            <strong>Workflow coupling</strong> is via{' '}
+            <code>WorkflowAssignmentReconciler</code>, which listens
+            to <code>DeviceStatusChangedEvent</code>. On REVOKED it
+            flags every run whose current step points at the device
+            with <code>blocking_reason = &apos;DEVICE_REVOKED&apos;</code>;
+            on APPROVED it clears the same reason.
+          </li>
+          <li>
+            <strong>UI</strong> surfaces the state through the{' '}
+            <code>ApprovalBadge</code> component (positive / neutral
+            / negative tag) in SessionDetails, the device picker on
+            CaptureFormRenderer, and the reassignment banner on
+            WorkflowRunDetail.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -1400,6 +1843,50 @@ const TOPICS: readonly Topic[] = [
           journal — peer-exchanged contributions reconcile back to
           it when the server returns.
         </p>
+
+        <SubHeading>How it&apos;s built</SubHeading>
+        <ul>
+          <li>
+            <strong>Discovery</strong> — Multicast DNS (RFC&nbsp;6762)
+            + DNS-SD (RFC&nbsp;6763) over the LAN. Discovery alone
+            never confers trust; authorisation is enforced on every
+            frame at the application layer.
+          </li>
+          <li>
+            <strong>Transport</strong> — WebRTC data channels,
+            brokered through the DER Server when it is up; manual
+            pairing uses an out-of-band pairing payload (QR or
+            copy-paste) when the server is down.
+          </li>
+          <li>
+            <strong>Protocol</strong> — <strong>DPP/1</strong>
+            (DER Peer Protocol) frames carry the operation payload,
+            the <code>client_operation_id</code>, originating and
+            carrier device IDs, <code>base_revision</code>, and a
+            session-key signature.
+          </li>
+          <li>
+            <strong>Authentication</strong> — each enrolled device
+            holds a long-lived keypair in its vault. Peer sessions
+            exchange a challenge/response signed with the long-lived
+            keys and derive a per-session symmetric key that signs
+            every DPP/1 frame.
+          </li>
+          <li>
+            <strong>Replication</strong> — three logical streams
+            share one session: journal operations
+            (<code>JournalReplicator</code>), metadata snapshot
+            deltas (<code>MetadataSyncReplicator</code>), and
+            workflow handoff (<code>WorkflowReplicator</code>).
+          </li>
+          <li>
+            <strong>Reconciliation</strong> — on DER-Server
+            reconnect, peer-relayed operations arrive at the server
+            with their carrier device IDs preserved; the conflict
+            management subsystem applies defined resolution rules
+            against the canonical journal.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -1853,6 +2340,43 @@ const TOPICS: readonly Topic[] = [
           version until completion, so a mid-cycle metadata change
           doesn't invalidate work already captured.
         </p>
+
+        <SubHeading>How it&apos;s built</SubHeading>
+        <ul>
+          <li>
+            <strong>Mirror</strong> — <code>MetadataMirrorRepository</code>
+            writes every projected metadata object to local tables
+            keyed by (<code>kind</code>, <code>uid</code>,{' '}
+            <code>snapshot_id</code>), so one DER Server can carry
+            multiple snapshots simultaneously.
+          </li>
+          <li>
+            <strong>Snapshot pinning</strong> — each workflow
+            template records a <code>pinned_snapshot_id</code>. Runs
+            created against that template inherit the pin and don&apos;t
+            see newer metadata. <code>WorkflowPinningService</code>
+            manages pin bumps.
+          </li>
+          <li>
+            <strong>Drift detection</strong> —{' '}
+            <code>MetadataDriftDetector</code> diff-walks each
+            pinned snapshot against the live mirror on a schedule
+            and writes a drift report (added / removed / changed
+            per kind + uid).
+          </li>
+          <li>
+            <strong>Revalidation</strong> — pending contributions
+            against a changed snapshot pass through
+            <code> ProgressiveValidator</code> again before assembly,
+            so a renamed data element doesn&apos;t silently assemble
+            into a payload central will reject.
+          </li>
+          <li>
+            <strong>Observability</strong> — the admin{' '}
+            <em>Metadata → Drift inspector</em> screen renders the
+            drift report, pin status, and bump affordance.
+          </li>
+        </ul>
       </>
     ),
   },
