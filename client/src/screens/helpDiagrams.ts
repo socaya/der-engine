@@ -248,18 +248,20 @@ export const DIAGRAM_WORKFLOW_TO_TRACKER = diagram([
  * ================================================================ */
 
 export const DIAGRAM_SITE_ARCHITECTURE = diagram([
-  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 40, y: 40, w: 560, h: 380 }),
-  n({ id: 'server', label: '<b>DER Server</b><br/><i>journal · workflow engine</i><br/><i>conflict management · auth</i>', style: S.primary, x: 80, y: 190, w: 200, h: 80 }),
-  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 370, y: 90, w: 180, h: 56 }),
-  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 370, y: 206, w: 180, h: 56 }),
-  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 370, y: 322, w: 180, h: 56 }),
-  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>authoritative · Web API</i>', style: S.gold, x: 700, y: 190, w: 220, h: 80 }),
+  /* Central DHIS2 at top (upstream of the site) so the sync edge
+   * flows upward from DER Server and nothing overlaps the clients. */
+  n({ id: 'central', label: '<b>Central DHIS2</b><br/><i>authoritative · Web API</i>', style: S.gold, x: 310, y: 20, w: 280, h: 60 }),
+  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 20, y: 140, w: 860, h: 320 }),
+  n({ id: 'server', label: '<b>DER Server</b><br/><i>journal · workflow engine</i><br/><i>conflict management · auth</i>', style: S.primary, x: 70, y: 240, w: 220, h: 100 }),
+  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 560, y: 180, w: 220, h: 54 }),
+  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 560, y: 266, w: 220, h: 54 }),
+  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 560, y: 352, w: 220, h: 54 }),
   e({ id: 'eCAS', source: 'cA', target: 'server' }),
   e({ id: 'eCBS', source: 'cB', target: 'server' }),
   e({ id: 'eCCS', source: 'cC', target: 'server' }),
   e({ id: 'eSC', source: 'server', target: 'central', label: 'sync', style: S.edgeGold }),
   e({ id: 'ePeer', source: 'cA', target: 'cB', label: 'peer', style: S.edgeDashed }),
-], 960, 440);
+], 900, 480);
 
 export const DIAGRAM_OPERATION_FLOW = diagram([
   n({ id: 'site', label: 'AT THE SITE', style: S.group, x: 20, y: 40, w: 640, h: 260 }),
@@ -289,12 +291,12 @@ export const DIAGRAM_WORKFLOW_CONTRIBUTION = diagram([
 ], 1180, 200);
 
 export const DIAGRAM_PEER_FALLBACK = diagram([
-  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 40, y: 40, w: 560, h: 380 }),
-  n({ id: 'server', label: 'DER Server<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 80, y: 190, w: 200, h: 80 }),
-  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 370, y: 90, w: 180, h: 56 }),
-  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 370, y: 206, w: 180, h: 56 }),
-  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 370, y: 322, w: 180, h: 56 }),
-  n({ id: 'central', label: 'Central DHIS2<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 700, y: 190, w: 220, h: 80 }),
+  n({ id: 'central', label: 'Central DHIS2<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 310, y: 20, w: 280, h: 60 }),
+  n({ id: 'site', label: 'ORGANISATIONAL SITE', style: S.group, x: 20, y: 140, w: 860, h: 340 }),
+  n({ id: 'server', label: 'DER Server<br/><i>unreachable</i>', style: `${S.paper}strokeColor=${MAK_DANGER};fontColor=${MAK_DANGER};fontStyle=4;`, x: 70, y: 260, w: 220, h: 80 }),
+  n({ id: 'cA', label: 'DER Client<br/><i>clerk</i>', style: S.wash, x: 560, y: 190, w: 220, h: 54 }),
+  n({ id: 'cB', label: 'DER Client<br/><i>nurse</i>', style: S.wash, x: 560, y: 276, w: 220, h: 54 }),
+  n({ id: 'cC', label: 'DER Client<br/><i>supervisor</i>', style: S.wash, x: 560, y: 362, w: 220, h: 54 }),
   e({ id: 'eAS', source: 'cA', target: 'server', style: S.edgeBlocked }),
   e({ id: 'eBS', source: 'cB', target: 'server', style: S.edgeBlocked }),
   e({ id: 'eCS', source: 'cC', target: 'server', style: S.edgeBlocked }),
@@ -302,7 +304,7 @@ export const DIAGRAM_PEER_FALLBACK = diagram([
   e({ id: 'eAB', source: 'cA', target: 'cB', label: 'peer', style: S.edgeGold }),
   e({ id: 'eBC', source: 'cB', target: 'cC', label: 'peer', style: S.edgeGold }),
   e({ id: 'eAC', source: 'cA', target: 'cC', label: 'peer', style: S.edgeGold }),
-], 960, 440);
+], 900, 500);
 
 export const DIAGRAM_DEVICE_LIFECYCLE = diagram([
   n({ id: 'start', label: '', style: S.stateTerm, x: 40, y: 140, w: 28, h: 28 }),
