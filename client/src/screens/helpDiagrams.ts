@@ -486,27 +486,57 @@ export const DIAGRAM_PROBLEM_STATEMENT = diagram([
   e({ id: 'ePdOut', source: 'pd', target: 'out', style: S.edgeDashed }),
 ], 1100, 400);
 
+/* Side-by-side comparison. Both panels share the same vertical
+ * structure — Central (top) · (middle layer only on the right) ·
+ * Devices (bottom row) — so the single visual difference between
+ * the two is the DER runtime in the middle of the right panel and
+ * the working links out of it. Lines are routed through explicit
+ * anchors so no edge shares a segment with another. */
 export const DIAGRAM_SITE_VS_ISOLATED = diagram([
-  n({ id: 'iso', label: 'ISOLATED · DEVICE-LEVEL OFFLINE', style: S.group, x: 20, y: 20, w: 520, h: 300 }),
-  n({ id: 'iso_c', label: 'Central system', style: S.gold, x: 190, y: 50, w: 180, h: 50 }),
-  n({ id: 'iso_a', label: 'Device A<br/><i>local data</i>', style: S.wash, x: 60, y: 160, w: 140, h: 54 }),
-  n({ id: 'iso_b', label: 'Device B<br/><i>local data</i>', style: S.wash, x: 220, y: 160, w: 140, h: 54 }),
-  n({ id: 'iso_cc', label: 'Device C<br/><i>local data</i>', style: S.wash, x: 380, y: 160, w: 140, h: 54 }),
-  e({ id: 'eIA', source: 'iso_c', target: 'iso_a', label: 'unreachable', style: S.edgeBlocked }),
-  e({ id: 'eIB', source: 'iso_c', target: 'iso_b', label: 'unreachable', style: S.edgeBlocked }),
-  e({ id: 'eIC', source: 'iso_c', target: 'iso_cc', label: 'unreachable', style: S.edgeBlocked }),
+  /* ───────── LEFT  ·  isolated device-level offline ───────── */
+  n({ id: 'iso', label: 'ISOLATED  ·  DEVICE-LEVEL OFFLINE', style: S.group, x: 20, y: 20, w: 520, h: 420 }),
+  n({ id: 'iso_c', label: '<b>Central system</b><br/><i>WAN required</i>', style: S.gold, x: 170, y: 60, w: 220, h: 60 }),
+  n({ id: 'iso_a', label: '<b>Device A</b><br/><i>local data only</i>', style: S.wash, x: 50, y: 230, w: 140, h: 80 }),
+  n({ id: 'iso_b', label: '<b>Device B</b><br/><i>local data only</i>', style: S.wash, x: 210, y: 230, w: 140, h: 80 }),
+  n({ id: 'iso_d', label: '<b>Device C</b><br/><i>local data only</i>', style: S.wash, x: 370, y: 230, w: 140, h: 80 }),
+  n({ id: 'iso_cap', label: '<i>Each device waits alone — no site-level collaboration</i>',
+     style: `text;html=1;fontSize=11;fontColor=${MAK_DANGER};align=center;fontStyle=2;`,
+     x: 60, y: 380, w: 440, h: 20 }),
 
-  n({ id: 'site', label: 'SHARED · SITE-LEVEL OFFLINE', style: S.group, x: 580, y: 20, w: 560, h: 300 }),
-  n({ id: 'site_c', label: 'Central system', style: S.gold, x: 770, y: 50, w: 180, h: 50 }),
-  n({ id: 'der', label: '<b>DER</b><br/><i>shared local execution + data</i>', style: S.primary, x: 760, y: 130, w: 200, h: 60 }),
-  n({ id: 'site_a', label: 'Device A', style: S.wash, x: 620, y: 230, w: 130, h: 54 }),
-  n({ id: 'site_b', label: 'Device B', style: S.wash, x: 790, y: 230, w: 130, h: 54 }),
-  n({ id: 'site_cc', label: 'Device C', style: S.wash, x: 960, y: 230, w: 130, h: 54 }),
-  e({ id: 'eSD', source: 'site_c', target: 'der', label: 'unreachable', style: S.edgeBlocked }),
-  e({ id: 'eDA', source: 'der', target: 'site_a' }),
-  e({ id: 'eDB', source: 'der', target: 'site_b' }),
-  e({ id: 'eDC', source: 'der', target: 'site_cc' }),
-], 1160, 360);
+  /* Three blocked device→central edges — distinct entry anchors
+   * on the central bottom so arrows never share a vertical. */
+  e({ id: 'iso_eA', source: 'iso_a', target: 'iso_c',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.15;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'iso_eB', source: 'iso_b', target: 'iso_c', label: 'unreachable',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+  e({ id: 'iso_eC', source: 'iso_d', target: 'iso_c',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.85;entryY=1;entryDx=0;entryDy=0;` }),
+
+  /* ───────── RIGHT  ·  shared site-level offline (DER) ───────── */
+  n({ id: 'site', label: 'SHARED  ·  SITE-LEVEL OFFLINE  (DER)', style: S.group, x: 580, y: 20, w: 520, h: 420 }),
+  n({ id: 'site_c', label: '<b>Central system</b><br/><i>WAN unavailable</i>', style: S.gold, x: 730, y: 60, w: 220, h: 60 }),
+  n({ id: 'der', label: '<b>DER</b><br/><i>shared local runtime</i>', style: S.primary, x: 730, y: 160, w: 220, h: 70 }),
+  n({ id: 'site_a', label: '<b>Device A</b>', style: S.wash, x: 610, y: 280, w: 140, h: 70 }),
+  n({ id: 'site_b', label: '<b>Device B</b>', style: S.wash, x: 770, y: 280, w: 140, h: 70 }),
+  n({ id: 'site_d', label: '<b>Device C</b>', style: S.wash, x: 930, y: 280, w: 140, h: 70 }),
+  n({ id: 'site_cap', label: '<i>Devices continue capturing and collaborating through DER</i>',
+     style: `text;html=1;fontSize=11;fontColor=${MAK_MUTED};align=center;fontStyle=2;`,
+     x: 620, y: 380, w: 440, h: 20 }),
+
+  /* DER → central is blocked (WAN down). */
+  e({ id: 'site_eDC', source: 'der', target: 'site_c', label: 'unreachable',
+     style: `${S.edgeBlocked}exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;` }),
+
+  /* DER ↔ devices — working links, distinct exit anchors on DER
+   * bottom so three downward arrows read as three branches, not
+   * one merged bundle. */
+  e({ id: 'site_eA', source: 'der', target: 'site_a',
+     style: `${S.edge}exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+  e({ id: 'site_eB', source: 'der', target: 'site_b',
+     style: `${S.edge}exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+  e({ id: 'site_eD', source: 'der', target: 'site_d',
+     style: `${S.edge}exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;startArrow=classic;startFill=1;` }),
+], 1120, 460);
 
 export const DIAGRAM_DER_OPERATIONAL_MODES = diagram([
   n({ id: 'g1', label: 'NORMAL OPERATION', style: S.group, x: 20, y: 20, w: 320, h: 320 }),
