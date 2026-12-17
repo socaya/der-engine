@@ -457,31 +457,37 @@ export const DIAGRAM_STORAGE_TIERS = diagram([
   e({ id: 'e6', source: 'vault', target: 'idb', label: 'overlay', style: S.edgeGold }),
 ], 820, 340);
 
+/* Problem statement — four causes → central (unavailable) →
+ * blocked edge → site processes → service disrupted. Edges run
+ * through the group containers so all four causes, all four
+ * processes feed a single bus, keeping the horizontal flow clean
+ * with just three cross-cutting arrows and zero line overlap. */
 export const DIAGRAM_PROBLEM_STATEMENT = diagram([
   n({ id: 'fail', label: 'CAUSES', style: S.group, x: 20, y: 30, w: 200, h: 320 }),
-  n({ id: 'n', label: 'Network<br/>failure', style: S.paper, x: 50, y: 80, w: 140, h: 50 }),
-  n({ id: 's', label: 'Server<br/>failure', style: S.paper, x: 50, y: 150, w: 140, h: 50 }),
-  n({ id: 'a', label: 'Application<br/>failure', style: S.paper, x: 50, y: 220, w: 140, h: 50 }),
-  n({ id: 'db', label: 'Database<br/>failure', style: S.paper, x: 50, y: 290, w: 140, h: 50 }),
-  n({ id: 'central', label: '<b>Central information system</b><br/><i>unavailable</i>', style: `${S.primary}fillColor=${MAK_DANGER};strokeColor=#600000;`, x: 280, y: 160, w: 240, h: 70 }),
+  n({ id: 'n', label: '<b>Network</b><br/><i>failure</i>', style: S.paper, x: 50, y: 80, w: 140, h: 50 }),
+  n({ id: 's', label: '<b>Server</b><br/><i>failure</i>', style: S.paper, x: 50, y: 150, w: 140, h: 50 }),
+  n({ id: 'a', label: '<b>Application</b><br/><i>failure</i>', style: S.paper, x: 50, y: 220, w: 140, h: 50 }),
+  n({ id: 'db', label: '<b>Database</b><br/><i>failure</i>', style: S.paper, x: 50, y: 290, w: 140, h: 50 }),
+
+  n({ id: 'central', label: '<b>Central information system</b><br/><i>unavailable</i>',
+     style: `${S.primary}fillColor=${MAK_DANGER};strokeColor=#600000;`, x: 280, y: 160, w: 240, h: 70 }),
+
   n({ id: 'proc', label: 'PROCESSES AT THE SITE', style: S.group, x: 580, y: 30, w: 200, h: 320 }),
   n({ id: 'pa', label: 'Process A', style: S.wash, x: 610, y: 80, w: 140, h: 50 }),
   n({ id: 'pb', label: 'Process B', style: S.wash, x: 610, y: 150, w: 140, h: 50 }),
   n({ id: 'pc', label: 'Process C', style: S.wash, x: 610, y: 220, w: 140, h: 50 }),
   n({ id: 'pd', label: 'Process D', style: S.wash, x: 610, y: 290, w: 140, h: 50 }),
-  n({ id: 'out', label: '<b>Service disrupted</b><br/><i>data unavailable · outcomes at risk</i>', style: S.gold, x: 830, y: 160, w: 240, h: 70 }),
-  e({ id: 'eNC', source: 'n', target: 'central' }),
-  e({ id: 'eSC', source: 's', target: 'central' }),
-  e({ id: 'eAC', source: 'a', target: 'central' }),
-  e({ id: 'eDbC', source: 'db', target: 'central' }),
-  e({ id: 'eCPa', source: 'central', target: 'pa', label: 'blocked', style: S.edgeBlocked }),
-  e({ id: 'eCPb', source: 'central', target: 'pb', label: 'blocked', style: S.edgeBlocked }),
-  e({ id: 'eCPc', source: 'central', target: 'pc', label: 'blocked', style: S.edgeBlocked }),
-  e({ id: 'eCPd', source: 'central', target: 'pd', label: 'blocked', style: S.edgeBlocked }),
-  e({ id: 'ePaOut', source: 'pa', target: 'out', style: S.edgeDashed }),
-  e({ id: 'ePbOut', source: 'pb', target: 'out', style: S.edgeDashed }),
-  e({ id: 'ePcOut', source: 'pc', target: 'out', style: S.edgeDashed }),
-  e({ id: 'ePdOut', source: 'pd', target: 'out', style: S.edgeDashed }),
+
+  n({ id: 'out', label: '<b>Service disrupted</b><br/><i>data unavailable · outcomes at risk</i>',
+     style: S.gold, x: 830, y: 160, w: 240, h: 70 }),
+
+  /* Three horizontal bus-bar edges — one per transition. */
+  e({ id: 'eCausesCentral', source: 'fail', target: 'central',
+     style: `${S.edge}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;` }),
+  e({ id: 'eCentralProc', source: 'central', target: 'proc', label: 'blocked',
+     style: `${S.edgeBlocked}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;` }),
+  e({ id: 'eProcOut', source: 'proc', target: 'out', label: 'disrupted',
+     style: `${S.edgeDashed}exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;` }),
 ], 1100, 400);
 
 /* Side-by-side comparison. Both panels share the same vertical
