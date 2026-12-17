@@ -125,14 +125,11 @@ export function Help(): JSX.Element {
   return (
     <div className="der-help" data-test="help-root" style={PAGE}>
       <header style={HEADER}>
-        <div>
-          <p style={EYEBROW}>Documentation &amp; support</p>
-          <h1 style={TITLE}>Help</h1>
-        </div>
+        <h1 style={TITLE}>Help</h1>
         <input
           type="search"
           value={query}
-          placeholder="Search topics"
+          placeholder="Search topics — try “sync”, “peer”, “DHIS2”…"
           data-test="help-search"
           aria-label="Search help topics"
           onChange={(e) => setQuery(e.target.value)}
@@ -3466,36 +3463,30 @@ const PAGE: React.CSSProperties = {
 
 const HEADER: React.CSSProperties = {
   display: 'flex',
-  alignItems: 'flex-end',
-  justifyContent: 'space-between',
+  alignItems: 'center',
   gap: 24,
-  padding: '12px 24px 16px',
+  padding: '6px 24px 10px',
   borderBottom: '1px solid var(--der-border-subtle)',
 };
 
-const EYEBROW: React.CSSProperties = {
-  margin: 0,
-  fontSize: 12,
-  letterSpacing: '0.12em',
-  textTransform: 'uppercase',
-  fontWeight: 600,
-  color: 'var(--der-brand-500)',
-};
-
 const TITLE: React.CSSProperties = {
-  margin: '4px 0 0',
-  fontSize: 26,
+  margin: 0,
+  fontSize: 22,
   lineHeight: 1.2,
-  fontWeight: 600,
+  fontWeight: 700,
   letterSpacing: '-0.015em',
-  color: 'var(--der-ink-900)',
+  color: 'var(--der-mak-navy, #002147)',
+  whiteSpace: 'nowrap',
 };
 
 const SEARCH: React.CSSProperties = {
-  width: 260,
+  flex: 1,
+  marginLeft: 'auto',
+  maxWidth: 520,
   height: 36,
-  padding: '0 12px',
+  padding: '0 14px',
   border: '1px solid var(--der-border)',
+  borderRadius: 4,
   background: 'var(--der-surface)',
   fontSize: 14,
   color: 'var(--der-ink-900)',
