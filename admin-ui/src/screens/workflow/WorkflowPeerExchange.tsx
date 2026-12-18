@@ -203,12 +203,12 @@ export function WorkflowPeerExchange(): JSX.Element {
                        data-test="peer-handoffs-table">
                   <thead>
                     <tr>
-                      <th>Workflow · record</th>
-                      <th>Next stage</th>
-                      <th>From device</th>
-                      <th>Next peer device</th>
-                      <th className="ea-col-w-110">State</th>
-                      <th className="ea-col-w-110 ea-text-right">Updated</th>
+                      <th scope="col">Workflow · record</th>
+                      <th scope="col">Next stage</th>
+                      <th scope="col">From device</th>
+                      <th scope="col">Next peer device</th>
+                      <th scope="col" className="ea-col-w-110">State</th>
+                      <th scope="col" className="ea-col-w-110 ea-text-right">Updated</th>
                     </tr>
                   </thead>
                   <tbody>

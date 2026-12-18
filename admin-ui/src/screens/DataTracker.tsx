@@ -299,14 +299,14 @@ function TrackerTable(
             Row (identifier) + TEI lead; Updated moved to the right.
             Every cell is single-line via .ea-table--nowrap. */}
         <thead><tr>
-          <th className="ea-col-w-90">Kind</th>
-          <th>Row</th>
-          <th className="ea-col-w-140">TEI</th>
-          <th>Program</th>
-          <th className="ea-col-w-110">Status</th>
-          <th className="ea-col-w-140">Sync state</th>
-          <th className="ea-text-right" style={{ width: 50 }}>v</th>
-          <th className="ea-col-w-110 ea-text-right">Updated</th>
+          <th scope="col" className="ea-col-w-90">Kind</th>
+          <th scope="col">Row</th>
+          <th scope="col" className="ea-col-w-140">TEI</th>
+          <th scope="col">Program</th>
+          <th scope="col" className="ea-col-w-110">Status</th>
+          <th scope="col" className="ea-col-w-140">Sync state</th>
+          <th scope="col" className="ea-text-right" style={{ width: 50 }}>v</th>
+          <th scope="col" className="ea-col-w-110 ea-text-right">Updated</th>
         </tr></thead>
         <tbody>
           {rows.map((r) => (

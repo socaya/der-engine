@@ -82,10 +82,10 @@ function PrefetchReadinessTable({ devices }: {
              data-test="wf-monitor-prefetch">
         <thead>
           <tr>
-            <th>Device</th>
-            <th className="ea-col-w-100">Pending</th>
-            <th className="ea-col-w-160">Longest handoff wait</th>
-            <th className="ea-col-w-140">Offline cache</th>
+            <th scope="col">Device</th>
+            <th scope="col" className="ea-col-w-100">Pending</th>
+            <th scope="col" className="ea-col-w-160">Longest handoff wait</th>
+            <th scope="col" className="ea-col-w-140">Offline cache</th>
           </tr>
         </thead>
         <tbody>
@@ -401,10 +401,10 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-blockages">
             <thead>
               <tr>
-                <th>Blocked step</th>
-                <th>Run</th>
-                <th>Blocked by</th>
-                <th className="ea-col-w-110">Since</th>
+                <th scope="col">Blocked step</th>
+                <th scope="col">Run</th>
+                <th scope="col">Blocked by</th>
+                <th scope="col" className="ea-col-w-110">Since</th>
               </tr>
             </thead>
             <tbody>
@@ -453,11 +453,11 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-issues">
             <thead>
               <tr>
-                <th className="ea-col-w-90">Severity</th>
-                <th>Message</th>
-                <th>Step · workflow</th>
-                <th className="ea-col-w-110">Field</th>
-                <th className="ea-col-w-110">Detected</th>
+                <th scope="col" className="ea-col-w-90">Severity</th>
+                <th scope="col">Message</th>
+                <th scope="col">Step · workflow</th>
+                <th scope="col" className="ea-col-w-110">Field</th>
+                <th scope="col" className="ea-col-w-110">Detected</th>
               </tr>
             </thead>
             <tbody>
@@ -507,10 +507,10 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-conflicts">
             <thead>
               <tr>
-                <th>Workflow</th>
-                <th>Run</th>
-                <th style={{ width: 170 }}>Category</th>
-                <th className="ea-col-w-110">Detected</th>
+                <th scope="col">Workflow</th>
+                <th scope="col">Run</th>
+                <th scope="col" style={{ width: 170 }}>Category</th>
+                <th scope="col" className="ea-col-w-110">Detected</th>
               </tr>
             </thead>
             <tbody>
@@ -553,12 +553,12 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-drafts">
             <thead>
               <tr>
-                <th>Service point</th>
-                <th>Run</th>
-                <th className="ea-col-w-70">Fields</th>
-                <th>Captured by</th>
-                <th>Payload preview</th>
-                <th className="ea-col-w-110">Captured</th>
+                <th scope="col">Service point</th>
+                <th scope="col">Run</th>
+                <th scope="col" className="ea-col-w-70">Fields</th>
+                <th scope="col">Captured by</th>
+                <th scope="col">Payload preview</th>
+                <th scope="col" className="ea-col-w-110">Captured</th>
               </tr>
             </thead>
             <tbody>
@@ -611,10 +611,10 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-feed">
             <thead>
               <tr>
-                <th className="ea-col-w-110">Event</th>
-                <th>Step · workflow</th>
-                <th>Device</th>
-                <th className="ea-col-w-110">When</th>
+                <th scope="col" className="ea-col-w-110">Event</th>
+                <th scope="col">Step · workflow</th>
+                <th scope="col">Device</th>
+                <th scope="col" className="ea-col-w-110">When</th>
               </tr>
             </thead>
             <tbody>
@@ -664,11 +664,11 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-by-workflow">
             <thead>
               <tr>
-                <th>Workflow</th>
-                <th className="ea-col-w-80">Ready</th>
-                <th className="ea-col-w-80">Blocked</th>
-                <th className="ea-col-w-180">Oldest ready step</th>
-                <th className="ea-col-w-90">Age</th>
+                <th scope="col">Workflow</th>
+                <th scope="col" className="ea-col-w-80">Ready</th>
+                <th scope="col" className="ea-col-w-80">Blocked</th>
+                <th scope="col" className="ea-col-w-180">Oldest ready step</th>
+                <th scope="col" className="ea-col-w-90">Age</th>
               </tr>
             </thead>
             <tbody>
@@ -711,11 +711,11 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-by-device">
             <thead>
               <tr>
-                <th>Device</th>
-                <th className="ea-col-w-80">Ready</th>
-                <th className="ea-col-w-80">Blocked</th>
-                <th className="ea-col-w-180">Oldest ready step</th>
-                <th className="ea-col-w-90">Age</th>
+                <th scope="col">Device</th>
+                <th scope="col" className="ea-col-w-80">Ready</th>
+                <th scope="col" className="ea-col-w-80">Blocked</th>
+                <th scope="col" className="ea-col-w-180">Oldest ready step</th>
+                <th scope="col" className="ea-col-w-90">Age</th>
               </tr>
             </thead>
             <tbody>
@@ -784,12 +784,12 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-turnaround">
             <thead>
               <tr>
-                <th>Service point</th>
-                <th>Workflow</th>
-                <th className="ea-col-w-80">Completed</th>
-                <th className="ea-col-w-80">p50</th>
-                <th className="ea-col-w-80">p95</th>
-                <th className="ea-col-w-80">Max</th>
+                <th scope="col">Service point</th>
+                <th scope="col">Workflow</th>
+                <th scope="col" className="ea-col-w-80">Completed</th>
+                <th scope="col" className="ea-col-w-80">p50</th>
+                <th scope="col" className="ea-col-w-80">p95</th>
+                <th scope="col" className="ea-col-w-80">Max</th>
               </tr>
             </thead>
             <tbody>
@@ -837,10 +837,10 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-device-turnaround">
             <thead>
               <tr>
-                <th>Device</th>
-                <th className="ea-col-w-80">Completed</th>
-                <th className="ea-col-w-80">p50</th>
-                <th className="ea-col-w-80">p95</th>
+                <th scope="col">Device</th>
+                <th scope="col" className="ea-col-w-80">Completed</th>
+                <th scope="col" className="ea-col-w-80">p50</th>
+                <th scope="col" className="ea-col-w-80">p95</th>
               </tr>
             </thead>
             <tbody>
@@ -877,10 +877,10 @@ export function WorkflowMonitoring({ api = edgeApi }:
                  data-test="wf-monitor-by-step">
             <thead>
               <tr>
-                <th>Service point</th>
-                <th>Workflow</th>
-                <th className="ea-col-w-80">Ready</th>
-                <th className="ea-col-w-80">Blocked</th>
+                <th scope="col">Service point</th>
+                <th scope="col">Workflow</th>
+                <th scope="col" className="ea-col-w-80">Ready</th>
+                <th scope="col" className="ea-col-w-80">Blocked</th>
               </tr>
             </thead>
             <tbody>

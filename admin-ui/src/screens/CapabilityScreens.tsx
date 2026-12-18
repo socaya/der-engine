@@ -1088,12 +1088,12 @@ export function CapProgramRules(): JSX.Element {
                 {tab === 'program' ? (
                   <>
                     <thead><tr>
-                      <th>Rule name</th>
-                      <th>Program</th>
-                      <th>Condition</th>
-                      <th>Actions</th>
-                      <th>DER offline support</th>
-                      <th className="ea-col-w-120">ID</th>
+                      <th scope="col">Rule name</th>
+                      <th scope="col">Program</th>
+                      <th scope="col">Condition</th>
+                      <th scope="col">Actions</th>
+                      <th scope="col">DER offline support</th>
+                      <th scope="col" className="ea-col-w-120">ID</th>
                     </tr></thead>
                     <tbody>
                       {paged.rows.map((r) => {
@@ -1139,12 +1139,12 @@ export function CapProgramRules(): JSX.Element {
                 ) : (
                   <>
                     <thead><tr>
-                      <th>Validation rule</th>
-                      <th>Operator</th>
-                      <th>Importance</th>
-                      <th>Left / Right expression</th>
-                      <th>DER offline support</th>
-                      <th className="ea-col-w-120">ID</th>
+                      <th scope="col">Validation rule</th>
+                      <th scope="col">Operator</th>
+                      <th scope="col">Importance</th>
+                      <th scope="col">Left / Right expression</th>
+                      <th scope="col">DER offline support</th>
+                      <th scope="col" className="ea-col-w-120">ID</th>
                     </tr></thead>
                     <tbody>
                       {paged.rows.map((r) => {
@@ -1297,9 +1297,9 @@ function RuleDefinitionDrawer({
             <div className="ea-table-wrap">
               <table className="ea-table ea-table--dense" style={{ width: '100%' }}>
                 <thead><tr>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>Message / Expression</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Target</th>
+                  <th scope="col">Message / Expression</th>
                 </tr></thead>
                 <tbody>
                   {rule.programRuleActions!.map((a, idx) => (
@@ -1538,11 +1538,11 @@ export function CapSyncHistory(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap" data-test="cap-sync-history-table">
               <thead><tr>
-                <th>Started</th>
-                <th>Job</th>
-                <th style={{ width: 130 }}>Outcome</th>
-                <th className="ea-col-w-100">Duration</th>
-                <th>Triggered by</th>
+                <th scope="col">Started</th>
+                <th scope="col">Job</th>
+                <th scope="col" style={{ width: 130 }}>Outcome</th>
+                <th scope="col" className="ea-col-w-100">Duration</th>
+                <th scope="col">Triggered by</th>
               </tr></thead>
               <tbody>
                 {filtered.map((r) => (
@@ -1651,8 +1651,8 @@ export function CapDataQueues(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="cap-queues-backlog">
               <thead><tr>
-                <th className="ea-col-w-140">State</th>
-                <th className="ea-text-right">Operations</th>
+                <th scope="col" className="ea-col-w-140">State</th>
+                <th scope="col" className="ea-text-right">Operations</th>
               </tr></thead>
               <tbody>
                 {entries.map(([k, v]) => (
@@ -1808,11 +1808,11 @@ function RecentPullsTable(
     <div className="ea-table-wrap">
       <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
         <thead><tr>
-          <th className="ea-col-w-140">Started</th>
-          <th className="ea-col-w-110">Outcome</th>
-          <th className="ea-col-w-110">Duration</th>
-          <th>Trigger</th>
-          <th className="ea-col-w-48" aria-label="Actions"></th>
+          <th scope="col" className="ea-col-w-140">Started</th>
+          <th scope="col" className="ea-col-w-110">Outcome</th>
+          <th scope="col" className="ea-col-w-110">Duration</th>
+          <th scope="col">Trigger</th>
+          <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
         </tr></thead>
         <tbody>
           {paged.rows.map((h) => {
@@ -2160,12 +2160,12 @@ export function CapSyncSchedule(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
               <thead>
                 <tr>
-                  <th className="ea-col-w-32"></th>
-                  <th>Flow</th>
-                  <th>Runs</th>
-                  <th>Last run</th>
-                  <th>Status</th>
-                  <th className="ea-col-w-48" aria-label="Actions"></th>
+                  <th scope="col" className="ea-col-w-32"></th>
+                  <th scope="col">Flow</th>
+                  <th scope="col">Runs</th>
+                  <th scope="col">Last run</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
                 </tr>
               </thead>
               <tbody>
@@ -2388,7 +2388,7 @@ function WorkflowRunsTable(
     <div className="ea-table-wrap">
       <table className="ea-table ea-table--dense ea-table--nowrap">
         <thead><tr>
-          <th>Workflow</th><th>Status</th><th>Business key</th><th>Started</th>
+          <th scope="col">Workflow</th><th scope="col">Status</th><th scope="col">Business key</th><th scope="col">Started</th>
         </tr></thead>
         <tbody>
           {paged.rows.map((r) => (
@@ -2473,13 +2473,13 @@ export function CapStepAssignments(): JSX.Element {
         <Panel title="Assignments">
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap"><thead><tr>
-              {!scopedWorkflow && <th>Workflow</th>}
-              <th style={{ width: 60 }}>Step</th>
-              <th>Name</th>
-              <th>Owner role</th>
-              <th>Kind</th>
-              <th>Device</th>
-              <th></th>
+              {!scopedWorkflow && <th scope="col">Workflow</th>}
+              <th scope="col" style={{ width: 60 }}>Step</th>
+              <th scope="col">Name</th>
+              <th scope="col">Owner role</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Device</th>
+              <th scope="col"></th>
             </tr></thead><tbody>
               {displayed.flatMap((w) => (w.steps ?? []).map((s) => (
                 <tr key={w.workflowId + '-' + s.ordinal}>
@@ -2599,7 +2599,7 @@ function ReferralHistoryTable(
     <div className="ea-table-wrap">
       <table className="ea-table ea-table--dense ea-table--nowrap">
         <thead><tr>
-          <th>Received</th><th>Kind</th><th>Source ref</th><th>Status</th>
+          <th scope="col">Received</th><th scope="col">Kind</th><th scope="col">Source ref</th><th scope="col">Status</th>
         </tr></thead>
         <tbody>
           {paged.rows.map((r) => (
@@ -3046,13 +3046,13 @@ function DraftsTable(
             timestamp moves to a tooltip; draft id prefix moves
             to its own dedicated column. */}
         <thead><tr>
-          <th style={{ width: 28 }}><span className="ea-visually-hidden">Select</span></th>
-          <th className="ea-col-w-110">Kind</th>
-          <th>Title</th>
-          <th className="ea-col-w-110">Draft ID</th>
-          <th className="ea-col-w-110">Scheduled</th>
-          <th className="ea-col-w-140 ea-text-right">Updated</th>
-          <th className="ea-col-w-48 ea-text-right">Actions</th>
+          <th scope="col" style={{ width: 28 }}><span className="ea-visually-hidden">Select</span></th>
+          <th scope="col" className="ea-col-w-110">Kind</th>
+          <th scope="col">Title</th>
+          <th scope="col" className="ea-col-w-110">Draft ID</th>
+          <th scope="col" className="ea-col-w-110">Scheduled</th>
+          <th scope="col" className="ea-col-w-140 ea-text-right">Updated</th>
+          <th scope="col" className="ea-col-w-48 ea-text-right">Actions</th>
         </tr></thead>
         <tbody>
           {paged.rows.map((d) => {
@@ -3550,7 +3550,7 @@ export function CapUserMappings(): JSX.Element {
       <Panel title="Edge users">
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap"><thead><tr>
-            <th>Edge user</th><th>Roles</th><th className="ea-col-w-160">DHIS2 mapping</th>
+            <th scope="col">Edge user</th><th scope="col">Roles</th><th scope="col" className="ea-col-w-160">DHIS2 mapping</th>
           </tr></thead><tbody>
             {users.map((u) => (
               <tr key={u.userId}>
@@ -3697,13 +3697,13 @@ export function CapRoles(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="cap-roles-table">
               <thead><tr>
-                <th>Role</th>
-                <th>Description</th>
-                <th className="ea-col-w-110">Type</th>
-                <th className="ea-col-w-110 ea-text-right">Authorities</th>
-                <th className="ea-col-w-90 ea-text-right">Users</th>
-                <th className="ea-col-w-140 ea-text-right">Updated</th>
-                <th className="ea-col-w-48 ea-text-right" aria-label="Actions"></th>
+                <th scope="col">Role</th>
+                <th scope="col">Description</th>
+                <th scope="col" className="ea-col-w-110">Type</th>
+                <th scope="col" className="ea-col-w-110 ea-text-right">Authorities</th>
+                <th scope="col" className="ea-col-w-90 ea-text-right">Users</th>
+                <th scope="col" className="ea-col-w-140 ea-text-right">Updated</th>
+                <th scope="col" className="ea-col-w-48 ea-text-right" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {filtered.map((r) => (
@@ -3971,11 +3971,11 @@ export function CapAuthorities(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="cap-authorities-table">
               <thead><tr>
-                <th className="ea-col-w-110">Module</th>
-                <th className="ea-col-w-200">Authority</th>
-                <th>Allows</th>
-                <th>Restricts (when absent)</th>
-                <th className="ea-col-w-90 ea-text-right">Roles</th>
+                <th scope="col" className="ea-col-w-110">Module</th>
+                <th scope="col" className="ea-col-w-200">Authority</th>
+                <th scope="col">Allows</th>
+                <th scope="col">Restricts (when absent)</th>
+                <th scope="col" className="ea-col-w-90 ea-text-right">Roles</th>
               </tr></thead>
               <tbody>
                 {filtered.map((a) => {
@@ -4100,10 +4100,10 @@ export function AuthorityDetailPage(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap" data-test="authority-detail-roles">
               <thead><tr>
-                <th>Role</th>
-                <th className="ea-col-w-110">Type</th>
-                <th className="ea-text-right ea-col-w-120">Authorities</th>
-                <th className="ea-text-right ea-col-w-90">Users</th>
+                <th scope="col">Role</th>
+                <th scope="col" className="ea-col-w-110">Type</th>
+                <th scope="col" className="ea-text-right ea-col-w-120">Authorities</th>
+                <th scope="col" className="ea-text-right ea-col-w-90">Users</th>
               </tr></thead>
               <tbody>
                 {holding.map((r) => (
@@ -4433,10 +4433,10 @@ export function CapSessions(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="cap-sessions-audit">
               <thead><tr>
-                <th className="ea-col-w-140">When</th>
-                <th className="ea-col-w-140">Actor</th>
-                <th className="ea-col-w-110">Outcome</th>
-                <th>Client</th>
+                <th scope="col" className="ea-col-w-140">When</th>
+                <th scope="col" className="ea-col-w-140">Actor</th>
+                <th scope="col" className="ea-col-w-110">Outcome</th>
+                <th scope="col">Client</th>
               </tr></thead>
               <tbody>
                 {recentAuth.map((e, i) => (
@@ -4661,9 +4661,9 @@ export function CapDeviceEnrolment(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="cap-enrolment-pending">
               <thead><tr>
-                <th>Device</th><th>Form factor</th><th>Enrolled</th>
-                <th>User agent</th>
-                <th style={{ width: 200 }}>
+                <th scope="col">Device</th><th scope="col">Form factor</th><th scope="col">Enrolled</th>
+                <th scope="col">User agent</th>
+                <th scope="col" style={{ width: 200 }}>
                   <span className="ea-visually-hidden">Actions</span>
                 </th>
               </tr></thead>
@@ -4832,9 +4832,9 @@ export function CapOwnership(): JSX.Element {
             <div className="ea-table-wrap">
               <table className="ea-table ea-table--dense ea-table--nowrap">
                 <thead><tr>
-                  <th>Device</th><th>Assigned user</th>
-                  <th>Status</th><th>Last seen</th>
-                  <th className="ea-col-w-48">
+                  <th scope="col">Device</th><th scope="col">Assigned user</th>
+                  <th scope="col">Status</th><th scope="col">Last seen</th>
+                  <th scope="col" className="ea-col-w-48">
                     <span className="ea-visually-hidden">Actions</span>
                   </th>
                 </tr></thead>
@@ -4964,9 +4964,9 @@ export function CapConnections(): JSX.Element {
             <div className="ea-table-wrap">
               <table className="ea-table ea-table--dense ea-table--nowrap">
                 <thead><tr>
-                  <th>Device</th><th>Last seen</th>
-                  <th>Firmware</th><th>User agent</th>
-                  <th className="ea-col-w-90">Freshness</th>
+                  <th scope="col">Device</th><th scope="col">Last seen</th>
+                  <th scope="col">Firmware</th><th scope="col">User agent</th>
+                  <th scope="col" className="ea-col-w-90">Freshness</th>
                 </tr></thead>
                 <tbody>
                   {filtered.map((r) => {
@@ -5125,8 +5125,8 @@ export function CapDeviceDiagnostics(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Device</th><th>Status</th>
-                <th>Firmware</th><th>Last seen</th><th>Enrolled</th>
+                <th scope="col">Device</th><th scope="col">Status</th>
+                <th scope="col">Firmware</th><th scope="col">Last seen</th><th scope="col">Enrolled</th>
               </tr></thead>
               <tbody>
                 {visible.map((r) => {
@@ -5276,10 +5276,10 @@ export function CapOperatorMetrics(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap" data-test="cap-metrics-table">
               <thead><tr>
-                <th>Job</th>
-                <th className="ea-text-right ea-col-w-100">Succeeded</th>
-                <th className="ea-text-right ea-col-w-90">Failed</th>
-                <th className="ea-col-w-120">Reliability</th>
+                <th scope="col">Job</th>
+                <th scope="col" className="ea-text-right ea-col-w-100">Succeeded</th>
+                <th scope="col" className="ea-text-right ea-col-w-90">Failed</th>
+                <th scope="col" className="ea-col-w-120">Reliability</th>
               </tr></thead>
               <tbody>
                 {Object.entries(byJob).map(([name, b]) => {
@@ -5383,9 +5383,9 @@ export function CapServiceHealth(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap" data-test="cap-health-components">
             <thead><tr>
-              <th>Component</th>
-              <th className="ea-col-w-90">Status</th>
-              <th>Detail</th>
+              <th scope="col">Component</th>
+              <th scope="col" className="ea-col-w-90">Status</th>
+              <th scope="col">Detail</th>
             </tr></thead>
             <tbody>
               {components.map((c) => (

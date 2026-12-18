@@ -109,7 +109,7 @@ export function WorkerHealthScreen(): JSX.Element {
           ) : (
             <div className="ea-table-wrap">
               <table className="ea-table ea-table--dense ea-table--nowrap">
-                <thead><tr><th>State</th><th>Operations</th></tr></thead>
+                <thead><tr><th scope="col">State</th><th scope="col">Operations</th></tr></thead>
                 <tbody>
                   {Object.entries(w.backlog).map(([k, v]) => (
                     <tr key={k} data-test={`ea14-backlog-${k}`}>

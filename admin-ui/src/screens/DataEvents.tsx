@@ -262,13 +262,13 @@ function EventsTable(
             Stage lead; Occurred moved to the right. Every cell is
             single-line via .ea-table--nowrap. */}
         <thead><tr>
-          <th>Program</th>
-          <th>Stage</th>
-          <th className="ea-col-w-100">Status</th>
-          <th className="ea-text-right" style={{ width: 60 }}>Vals</th>
-          <th className="ea-text-right" style={{ width: 50 }}>v</th>
-          <th className="ea-col-w-140">Sync state</th>
-          <th className="ea-col-w-110 ea-text-right">Occurred</th>
+          <th scope="col">Program</th>
+          <th scope="col">Stage</th>
+          <th scope="col" className="ea-col-w-100">Status</th>
+          <th scope="col" className="ea-text-right" style={{ width: 60 }}>Vals</th>
+          <th scope="col" className="ea-text-right" style={{ width: 50 }}>v</th>
+          <th scope="col" className="ea-col-w-140">Sync state</th>
+          <th scope="col" className="ea-col-w-110 ea-text-right">Occurred</th>
         </tr></thead>
         <tbody>
           {rows.map((r) => (

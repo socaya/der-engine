@@ -119,14 +119,14 @@ export function SyncHistory(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap" style={{ width: '100%' }}>
             <thead><tr>
-              <th className="ea-col-w-32"></th>
-              <th className="ea-col-w-180">What was synced</th>
-              <th>Detail</th>
-              <th style={{ width: 150 }}>Direction</th>
-              <th className="ea-col-w-110">When</th>
-              <th className="ea-col-w-70">Duration</th>
-              <th className="ea-col-w-110">Status</th>
-              <th className="ea-col-w-48" aria-label="Actions"></th>
+              <th scope="col" className="ea-col-w-32"></th>
+              <th scope="col" className="ea-col-w-180">What was synced</th>
+              <th scope="col">Detail</th>
+              <th scope="col" style={{ width: 150 }}>Direction</th>
+              <th scope="col" className="ea-col-w-110">When</th>
+              <th scope="col" className="ea-col-w-70">Duration</th>
+              <th scope="col" className="ea-col-w-110">Status</th>
+              <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               {paged.rows.map((j) => {
@@ -347,8 +347,8 @@ export function SyncHistoryDetail(): JSX.Element {
               </p>
               <table className="ea-table ea-table--dense ea-table--nowrap" style={{ width: '100%' }}>
                 <thead><tr>
-                  <th>Metadata type</th>
-                  <th className="ea-text-right ea-col-w-120">Records</th>
+                  <th scope="col">Metadata type</th>
+                  <th scope="col" className="ea-text-right ea-col-w-120">Records</th>
                 </tr></thead>
                 <tbody>
                   {Object.entries(metaDiag.mirrorCounts).map(([k, v]) => (
@@ -421,9 +421,9 @@ export function SyncHistoryDetail(): JSX.Element {
             <Panel title="Breakdown by data type">
               <table className="ea-table ea-table--dense ea-table--nowrap" style={{ width: '100%' }}>
                 <thead><tr>
-                  <th className="ea-col-w-32"></th>
-                  <th>Data type</th>
-                  <th className="ea-text-right ea-col-w-120">Records</th>
+                  <th scope="col" className="ea-col-w-32"></th>
+                  <th scope="col">Data type</th>
+                  <th scope="col" className="ea-text-right ea-col-w-120">Records</th>
                 </tr></thead>
                 <tbody>
                   {parseByType(sel.detail).map(([type, count]) => (
@@ -517,7 +517,7 @@ export function SyncHistoryDetail(): JSX.Element {
                   <tbody>
                     {entries.map(([k, v]) => (
                       <tr key={k}>
-                        <th style={{ textAlign: 'left', width: 220,
+                        <th scope="col" style={{ textAlign: 'left', width: 220,
                                      color: 'var(--der-ink-500)', fontWeight: 500 }}>
                           {humaniseJob(k)}
                         </th>

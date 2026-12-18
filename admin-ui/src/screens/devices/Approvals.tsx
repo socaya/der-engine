@@ -38,12 +38,12 @@ export function ApprovalQueue(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--selectable" style={{ width: '100%' }}>
               <thead><tr>
-                <th className="ea-col-w-32"></th>
-                <th>Record type</th>
-                <th>Record ID</th>
-                <th>Submitted by</th>
-                <th className="ea-col-w-110">Submitted</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col" className="ea-col-w-32"></th>
+                <th scope="col">Record type</th>
+                <th scope="col">Record ID</th>
+                <th scope="col">Submitted by</th>
+                <th scope="col" className="ea-col-w-110">Submitted</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {paged.rows.map((r) => (

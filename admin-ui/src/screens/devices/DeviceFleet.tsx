@@ -82,12 +82,12 @@ export function DeviceFleet(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--selectable">
             <thead><tr>
-              <th>Device</th>
-              <th>Form factor</th>
-              <th>Status</th>
-              <th>Enrolled</th>
-              <th>Last seen</th>
-              <th className="ea-col-w-48" aria-label="Actions"></th>
+              <th scope="col">Device</th>
+              <th scope="col">Form factor</th>
+              <th scope="col">Status</th>
+              <th scope="col">Enrolled</th>
+              <th scope="col">Last seen</th>
+              <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               {paged.rows.map((r) => (

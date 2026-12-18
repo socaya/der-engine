@@ -122,9 +122,9 @@ export function Compliance(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
             <thead><tr>
-              <th>Category</th><th>Keep (days)</th><th>Last purge</th>
-              <th>Last removed</th><th>Description</th>
-              <th className="ea-col-w-48" aria-label="Actions"></th>
+              <th scope="col">Category</th><th scope="col">Keep (days)</th><th scope="col">Last purge</th>
+              <th scope="col">Last removed</th><th scope="col">Description</th>
+              <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               {policies.map((p) => (
@@ -174,9 +174,9 @@ export function Compliance(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Requested</th><th>Subject</th><th>Status</th>
-                <th>Receipt hash</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">Requested</th><th scope="col">Subject</th><th scope="col">Status</th>
+                <th scope="col">Receipt hash</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {requests.map((r) => (
@@ -222,7 +222,7 @@ export function Compliance(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>At</th><th>Rows</th><th>Chain head</th><th>Uploaded</th>
+                <th scope="col">At</th><th scope="col">Rows</th><th scope="col">Chain head</th><th scope="col">Uploaded</th>
               </tr></thead>
               <tbody>
                 {anchors.map((a) => (
@@ -244,7 +244,7 @@ export function Compliance(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
             <thead><tr>
-              <th>Host pattern</th><th>Allow</th><th>Note</th><th>Updated</th>
+              <th scope="col">Host pattern</th><th scope="col">Allow</th><th scope="col">Note</th><th scope="col">Updated</th>
             </tr></thead>
             <tbody>
               {rules.map((r) => (

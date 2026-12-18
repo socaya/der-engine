@@ -143,11 +143,11 @@ export function RelationshipTypeAliases(): JSX.Element {
             <thead>
               <tr style={{ textAlign: 'left',
                 borderBottom: '1px solid #d9dde6' }}>
-                <th style={{ padding: '8px 10px' }}>Type</th>
-                <th style={{ padding: '8px 10px' }}>Central labels</th>
-                <th style={{ padding: '8px 10px' }}>fromToName override</th>
-                <th style={{ padding: '8px 10px' }}>toFromName override</th>
-                <th style={{ padding: '8px 10px' }}>Actions</th>
+                <th scope="col" style={{ padding: '8px 10px' }}>Type</th>
+                <th scope="col" style={{ padding: '8px 10px' }}>Central labels</th>
+                <th scope="col" style={{ padding: '8px 10px' }}>fromToName override</th>
+                <th scope="col" style={{ padding: '8px 10px' }}>toFromName override</th>
+                <th scope="col" style={{ padding: '8px 10px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>

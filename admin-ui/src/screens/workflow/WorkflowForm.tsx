@@ -711,11 +711,11 @@ function StepsTable({ rows, devices, onUpdate, onExpand, onField, onBulkField,
              data-test="wf-form-steps">
         <thead>
           <tr>
-            <th className="ea-wf-steps-col-include">#</th>
-            <th>Service point</th>
-            <th className="ea-wf-steps-col-role">Role</th>
-            <th className="ea-wf-steps-col-device">Handover to (device)</th>
-            <th className="ea-wf-steps-col-order"></th>
+            <th scope="col" className="ea-wf-steps-col-include">#</th>
+            <th scope="col">Service point</th>
+            <th scope="col" className="ea-wf-steps-col-role">Role</th>
+            <th scope="col" className="ea-wf-steps-col-device">Handover to (device)</th>
+            <th scope="col" className="ea-wf-steps-col-order"></th>
           </tr>
         </thead>
         <tbody>
@@ -1144,11 +1144,11 @@ function renderFieldsPanel(args: {
             <table className="ea-table ea-table--dense ea-wf-fields-table">
               <thead>
                 <tr>
-                  <th className="ea-wf-fields-col-include">Include</th>
-                  <th>Field</th>
-                  <th className="ea-wf-fields-col-req">Behaviour</th>
-                  <th className="ea-wf-fields-col-role">Role</th>
-                  <th className="ea-wf-fields-col-dev">Handover to (device)</th>
+                  <th scope="col" className="ea-wf-fields-col-include">Include</th>
+                  <th scope="col">Field</th>
+                  <th scope="col" className="ea-wf-fields-col-req">Behaviour</th>
+                  <th scope="col" className="ea-wf-fields-col-role">Role</th>
+                  <th scope="col" className="ea-wf-fields-col-dev">Handover to (device)</th>
                 </tr>
               </thead>
               <tbody>

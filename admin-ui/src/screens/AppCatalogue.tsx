@@ -582,14 +582,14 @@ export function AppCatalogue(): JSX.Element {
                   bundle SHA) moves to cell `title` tooltips. */}
               <thead>
                 <tr>
-                  <th>App name</th>
-                  <th className="ea-col-w-140">App key</th>
-                  <th className="ea-col-w-140">Module</th>
-                  <th className="ea-col-w-110">Type</th>
-                  <th className="ea-col-w-90">Version</th>
-                  <th className="ea-col-w-110">Requires</th>
-                  <th className="ea-col-w-110">Bundle</th>
-                  <th className="ea-col-w-48 ea-text-right">Actions</th>
+                  <th scope="col">App name</th>
+                  <th scope="col" className="ea-col-w-140">App key</th>
+                  <th scope="col" className="ea-col-w-140">Module</th>
+                  <th scope="col" className="ea-col-w-110">Type</th>
+                  <th scope="col" className="ea-col-w-90">Version</th>
+                  <th scope="col" className="ea-col-w-110">Requires</th>
+                  <th scope="col" className="ea-col-w-110">Bundle</th>
+                  <th scope="col" className="ea-col-w-48 ea-text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -830,11 +830,11 @@ export function AppCatalogue(): JSX.Element {
               >
                 <thead>
                   <tr>
-                    <th>App name</th>
-                    <th className="ea-col-w-140">App key</th>
-                    <th className="ea-col-w-110">Available</th>
-                    <th className="ea-col-w-110">Installed</th>
-                    <th className="ea-col-w-140 ea-text-right">Action</th>
+                    <th scope="col">App name</th>
+                    <th scope="col" className="ea-col-w-140">App key</th>
+                    <th scope="col" className="ea-col-w-110">Available</th>
+                    <th scope="col" className="ea-col-w-110">Installed</th>
+                    <th scope="col" className="ea-col-w-140 ea-text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>

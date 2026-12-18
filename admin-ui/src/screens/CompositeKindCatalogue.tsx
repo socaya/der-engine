@@ -229,12 +229,12 @@ export function CompositeKindCatalogue(): JSX.Element {
                    data-test="compkinds-table">
               <thead>
                 <tr>
-                  <th>Kind</th>
-                  <th>Display + description</th>
-                  <th>Head stage</th>
-                  <th>Item stage</th>
-                  <th>Sync policy</th>
-                  <th style={{ whiteSpace: 'nowrap' }}>Actions</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Display + description</th>
+                  <th scope="col">Head stage</th>
+                  <th scope="col">Item stage</th>
+                  <th scope="col">Sync policy</th>
+                  <th scope="col" style={{ whiteSpace: 'nowrap' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>

@@ -56,12 +56,12 @@ export function ReferralInbox(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--selectable" style={{ width: '100%' }}>
               <thead><tr>
-                <th className="ea-col-w-32"></th>
-                <th>Kind</th>
-                <th>Source ref</th>
-                <th className="ea-col-w-110">Received</th>
-                <th style={{ width: 150 }}>Status</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col" className="ea-col-w-32"></th>
+                <th scope="col">Kind</th>
+                <th scope="col">Source ref</th>
+                <th scope="col" className="ea-col-w-110">Received</th>
+                <th scope="col" style={{ width: 150 }}>Status</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {paged.rows.map((r) => (

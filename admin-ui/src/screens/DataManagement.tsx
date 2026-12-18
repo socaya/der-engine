@@ -204,12 +204,12 @@ export function DataManagement(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
             <thead><tr>
-              <th className="ea-col-w-32"></th>
-              <th>Record type</th>
-              <th className="ea-col-w-110">Records</th>
-              <th className="ea-col-w-140">Waiting to synchronise</th>
-              <th className="ea-col-w-140">Last activity</th>
-              <th className="ea-col-w-48" aria-label="Actions"></th>
+              <th scope="col" className="ea-col-w-32"></th>
+              <th scope="col">Record type</th>
+              <th scope="col" className="ea-col-w-110">Records</th>
+              <th scope="col" className="ea-col-w-140">Waiting to synchronise</th>
+              <th scope="col" className="ea-col-w-140">Last activity</th>
+              <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               {rows.map((r) => (

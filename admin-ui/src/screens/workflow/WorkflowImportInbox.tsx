@@ -181,12 +181,12 @@ export function WorkflowImportInbox({ api = edgeApi, embedded = false }:
             <table className="ea-table ea-table--dense ea-table--nowrap" data-test="inbox-table">
           <thead>
             <tr>
-              <th>Workflow</th>
-              <th>Peer</th>
-              <th>Received</th>
-              <th>Binding</th>
-              <th>Status</th>
-              <th>Action / Note</th>
+              <th scope="col">Workflow</th>
+              <th scope="col">Peer</th>
+              <th scope="col">Received</th>
+              <th scope="col">Binding</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action / Note</th>
             </tr>
           </thead>
           <tbody>

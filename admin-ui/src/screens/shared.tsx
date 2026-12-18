@@ -1958,11 +1958,16 @@ function JsonNode({ value, depth, maxDepth, path }: {
     if (value.length === 0) return <span style={{ color: '#999' }}>[]</span>;
     return (
       <>
-        <span onClick={() => setOpen(!open)}
-              style={{ cursor: 'pointer', color: 'var(--der-ink-500)' }}
-              data-test={`json-toggle-${path}`}>
+        <button type="button"
+                onClick={() => setOpen(!open)}
+                aria-expanded={open}
+                aria-label={open ? 'Collapse array' : 'Expand array'}
+                data-test={`json-toggle-${path}`}
+                style={{ cursor: 'pointer', color: 'var(--der-ink-500)',
+                  background: 'transparent', border: 0, padding: 0,
+                  font: 'inherit' }}>
           {open ? '▼' : '▶'} [{value.length}]
-        </span>
+        </button>
         {open && (
           <>
             {value.map((v, i) => (
@@ -1983,11 +1988,16 @@ function JsonNode({ value, depth, maxDepth, path }: {
     if (entries.length === 0) return <span style={{ color: '#999' }}>{'{}'}</span>;
     return (
       <>
-        <span onClick={() => setOpen(!open)}
-              style={{ cursor: 'pointer', color: 'var(--der-ink-500)' }}
-              data-test={`json-toggle-${path}`}>
+        <button type="button"
+                onClick={() => setOpen(!open)}
+                aria-expanded={open}
+                aria-label={open ? 'Collapse object' : 'Expand object'}
+                data-test={`json-toggle-${path}`}
+                style={{ cursor: 'pointer', color: 'var(--der-ink-500)',
+                  background: 'transparent', border: 0, padding: 0,
+                  font: 'inherit' }}>
           {open ? '▼' : '▶'} {`{${entries.length}}`}
-        </span>
+        </button>
         {open && (
           <>
             {entries.map(([k, v]) => (

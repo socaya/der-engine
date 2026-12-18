@@ -299,10 +299,10 @@ export function Workspace(): JSX.Element {
               <table className="ea-overview-table">
                 <thead>
                   <tr>
-                    <th>Job</th>
-                    <th>Outcome</th>
-                    <th>Trigger</th>
-                    <th>Started</th>
+                    <th scope="col">Job</th>
+                    <th scope="col">Outcome</th>
+                    <th scope="col">Trigger</th>
+                    <th scope="col">Started</th>
                   </tr>
                 </thead>
                 <tbody>

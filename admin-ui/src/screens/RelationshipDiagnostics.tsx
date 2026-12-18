@@ -108,7 +108,18 @@ export function RelationshipDiagnostics(): JSX.Element {
       </ErrorBlock>
     );
   }
-  if (!data) return <></>;
+  if (!data) {
+    /* loading finished with no error and no payload — surface a
+     * tangible empty state instead of a blank screen. */
+    return (
+      <ErrorBlock testId="reldiag-empty"
+                   title="No relationship data yet">
+        The server returned no diagnostics payload. Try refreshing;
+        if this persists, check that the relationships subsystem is
+        enabled on this DER Server.
+      </ErrorBlock>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column',
@@ -173,13 +184,13 @@ export function RelationshipDiagnostics(): JSX.Element {
             <thead>
               <tr style={{ textAlign: 'left',
                 borderBottom: '1px solid #d9dde6' }}>
-                <th className="ea-text-sm">
+                <th scope="col" className="ea-text-sm">
                   Sync status
                 </th>
-                <th className="ea-text-sm">
+                <th scope="col" className="ea-text-sm">
                   Class
                 </th>
-                <th style={{ fontSize: 13,
+                <th scope="col" style={{ fontSize: 13,
                   textAlign: 'right' }}>
                   Count
                 </th>
@@ -249,7 +260,7 @@ export function RelationshipDiagnostics(): JSX.Element {
             <thead>
               <tr style={{ textAlign: 'left',
                 borderBottom: '1px solid #d9dde6' }}>
-                <th className="ea-col-w-32">
+                <th scope="col" className="ea-col-w-32">
                   <input type="checkbox"
                          data-test="reldiag-attn-selectall"
                          checked={selAttn.size > 0
@@ -264,13 +275,13 @@ export function RelationshipDiagnostics(): JSX.Element {
                                  (r) => r.relationshipUid))
                              : new Set())} />
                 </th>
-                <th>Status</th>
-                <th>Type</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Class</th>
-                <th>Updated</th>
-                <th>Actions</th>
+                <th scope="col">Status</th>
+                <th scope="col">Type</th>
+                <th scope="col">From</th>
+                <th scope="col">To</th>
+                <th scope="col">Class</th>
+                <th scope="col">Updated</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -374,7 +385,7 @@ export function RelationshipDiagnostics(): JSX.Element {
             <thead>
               <tr style={{ textAlign: 'left',
                 borderBottom: '1px solid #d9dde6' }}>
-                <th className="ea-col-w-32">
+                <th scope="col" className="ea-col-w-32">
                   <input type="checkbox"
                          data-test="reldiag-tomb-selectall"
                          checked={selTomb.size > 0
@@ -389,12 +400,12 @@ export function RelationshipDiagnostics(): JSX.Element {
                                  (r) => r.relationshipUid))
                              : new Set())} />
                 </th>
-                <th>Status</th>
-                <th>Type</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Deleted</th>
-                <th>Actions</th>
+                <th scope="col">Status</th>
+                <th scope="col">Type</th>
+                <th scope="col">From</th>
+                <th scope="col">To</th>
+                <th scope="col">Deleted</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>

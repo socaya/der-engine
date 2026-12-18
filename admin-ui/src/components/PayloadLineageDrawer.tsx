@@ -287,14 +287,14 @@ function JournalGroup(
       ) : (
         <table className="ea-table ea-table--dense">
           <thead><tr>
-            <th>State</th>
-            <th style={{ textAlign: 'right' }}>Att.</th>
-            <th>Updated</th>
+            <th scope="col">State</th>
+            <th scope="col" style={{ textAlign: 'right' }}>Att.</th>
+            <th scope="col">Updated</th>
             {/* §2.3.113 R-AJ — the column was labelled "Error" but
                 the stored value is the last Central response
                 (OK envelope on success, error envelope on reject).
                 Renamed + rendered expandably. */}
-            <th>Response</th>
+            <th scope="col">Response</th>
           </tr></thead>
           <tbody>
             {entries.map((j) => (

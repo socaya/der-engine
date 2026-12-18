@@ -225,14 +225,14 @@ export function WorkflowPeers({ api = edgeApi, embedded = false }:
             <table className="ea-table ea-table--dense ea-table--nowrap" data-test="peers-table">
               <thead>
                 <tr>
-                  <th>Peer</th>
-                  <th>Base URL</th>
-                  <th>Auth</th>
-                  <th>Trust</th>
-                  <th>Added</th>
-                  <th>Last push</th>
-                  <th>Push a workflow</th>
-                  <th></th>
+                  <th scope="col">Peer</th>
+                  <th scope="col">Base URL</th>
+                  <th scope="col">Auth</th>
+                  <th scope="col">Trust</th>
+                  <th scope="col">Added</th>
+                  <th scope="col">Last push</th>
+                  <th scope="col">Push a workflow</th>
+                  <th scope="col"></th>
                 </tr>
               </thead>
               <tbody>

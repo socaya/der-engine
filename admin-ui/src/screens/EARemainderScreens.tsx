@@ -481,8 +481,8 @@ export function EADiagnostics({ api = edgeApi }: {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap" data-test="ea35-journal">
               <thead><tr>
-                <th className="ea-col-w-140">State</th>
-                <th className="ea-text-right">Operations</th>
+                <th scope="col" className="ea-col-w-140">State</th>
+                <th scope="col" className="ea-text-right">Operations</th>
               </tr></thead>
               <tbody>
                 {journalEntries.map(([k, v]) => (

@@ -325,8 +325,8 @@ export function BackupList(): JSX.Element {
               <div className="ea-table-wrap" style={{ marginTop: 10 }}>
                 <table className="ea-table ea-table--dense ea-table--nowrap" data-test="verify-history">
                   <thead><tr>
-                    <th>Checked</th><th>Backup</th><th>Outcome</th>
-                    <th>Duration</th><th>Notes</th>
+                    <th scope="col">Checked</th><th scope="col">Backup</th><th scope="col">Outcome</th>
+                    <th scope="col">Duration</th><th scope="col">Notes</th>
                   </tr></thead>
                   <tbody>
                     {verifyHist.map((v) => (
@@ -447,12 +447,12 @@ function BackupRunsTable(
     <div className="ea-table-wrap">
       <table className="ea-table ea-table--dense ea-table--nowrap" data-test="backup-runs-table">
         <thead><tr>
-          <th>Backup</th>
-          <th className="ea-col-w-110">Status</th>
-          <th className="ea-col-w-90">Size</th>
-          <th className="ea-col-w-120">Integrity</th>
-          <th className="ea-col-w-160">Created</th>
-          <th className="ea-text-right">Actions</th>
+          <th scope="col">Backup</th>
+          <th scope="col" className="ea-col-w-110">Status</th>
+          <th scope="col" className="ea-col-w-90">Size</th>
+          <th scope="col" className="ea-col-w-120">Integrity</th>
+          <th scope="col" className="ea-col-w-160">Created</th>
+          <th scope="col" className="ea-text-right">Actions</th>
         </tr></thead>
         <tbody>
           {paged.rows.map((r) => {
@@ -795,10 +795,10 @@ function RestoreRunsTable({ rows }: { rows: ReadonlyArray<edgeApi.RestoreRow> })
     <div className="ea-table-wrap">
       <table className="ea-table ea-table--dense ea-table--nowrap">
         <thead><tr>
-          <th className="ea-col-w-90">Run ID</th>
-          <th>Source</th>
-          <th className="ea-col-w-110">Status</th>
-          <th className="ea-col-w-140 ea-text-right">Requested</th>
+          <th scope="col" className="ea-col-w-90">Run ID</th>
+          <th scope="col">Source</th>
+          <th scope="col" className="ea-col-w-110">Status</th>
+          <th scope="col" className="ea-col-w-140 ea-text-right">Requested</th>
         </tr></thead>
         <tbody>
           {paged.rows.map((r) => (

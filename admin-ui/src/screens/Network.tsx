@@ -214,8 +214,8 @@ export function NetworkOverview(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Observed</th><th>Event</th><th>Interface</th>
-                <th>Device / node</th><th>Actor</th><th>Outcome</th>
+                <th scope="col">Observed</th><th scope="col">Event</th><th scope="col">Interface</th>
+                <th scope="col">Device / node</th><th scope="col">Actor</th><th scope="col">Outcome</th>
               </tr></thead>
               <tbody>
                 {events.slice(0, 12).map((e) => (
@@ -695,9 +695,9 @@ export function NetworkConnectedDevices(): JSX.Element {
             <div className="ea-table-wrap">
               <table className="ea-table ea-table--dense ea-table--nowrap">
                 <thead><tr>
-                  <th>Device</th><th>User / Owner</th><th>IP</th>
-                  <th>Link</th><th>Signal</th><th>Trust</th><th>Last seen</th>
-                  <th className="ea-col-w-48" aria-label="Actions"></th>
+                  <th scope="col">Device</th><th scope="col">User / Owner</th><th scope="col">IP</th>
+                  <th scope="col">Link</th><th scope="col">Signal</th><th scope="col">Trust</th><th scope="col">Last seen</th>
+                  <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
                 </tr></thead>
                 <tbody>
                   {paged.rows.map((c) => (
@@ -778,8 +778,8 @@ function EnrolTokensPanel(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
             <thead><tr>
-              <th>Token (truncated)</th><th>Hint</th><th>Issued</th><th>Expires</th>
-              <th>Status</th><th className="ea-col-w-48" aria-label="Actions"></th>
+              <th scope="col">Token (truncated)</th><th scope="col">Hint</th><th scope="col">Issued</th><th scope="col">Expires</th>
+              <th scope="col">Status</th><th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               {tokens.map((t) => {
@@ -984,9 +984,9 @@ export function NetworkInterfaces(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Name</th><th>Kind</th><th>Purpose</th>
-                <th>State</th><th>Address</th><th>MAC</th><th>Link</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Purpose</th>
+                <th scope="col">State</th><th scope="col">Address</th><th scope="col">MAC</th><th scope="col">Link</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {(ifaces ?? []).map((i) => (
@@ -1031,8 +1031,8 @@ export function NetworkInterfaces(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Destination</th><th>Gateway</th><th>Interface</th>
-                <th>Metric</th><th>Source</th><th>Active</th>
+                <th scope="col">Destination</th><th scope="col">Gateway</th><th scope="col">Interface</th>
+                <th scope="col">Metric</th><th scope="col">Source</th><th scope="col">Active</th>
               </tr></thead>
               <tbody>
                 {routes.map((r) => (
@@ -1072,8 +1072,8 @@ export function NetworkInterfaces(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>MAC</th><th>IP</th><th>Hostname</th><th>Issued</th><th>Expires</th><th>Kind</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">MAC</th><th scope="col">IP</th><th scope="col">Hostname</th><th scope="col">Issued</th><th scope="col">Expires</th><th scope="col">Kind</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {leases.map((l) => (
@@ -1310,9 +1310,9 @@ export function NetworkPeers(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Node</th><th>Site</th><th>Endpoint</th><th>State</th>
-                <th>Last handshake</th><th>Trust</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">Node</th><th scope="col">Site</th><th scope="col">Endpoint</th><th scope="col">State</th>
+                <th scope="col">Last handshake</th><th scope="col">Trust</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {(peers ?? []).map((p) => (
@@ -1523,9 +1523,9 @@ export function NetworkSecurity(): JSX.Element {
       <Panel title="Firewall policy">
         <table className="ea-table ea-table--dense ea-table--nowrap" style={{ margin: 10 }}>
           <thead><tr>
-            <th style={{ width: 56 }}>#</th>
-            <th>Source</th><th>Destination</th><th>Action</th><th>Note</th>
-            <th className="ea-col-w-48" aria-label="Actions"></th>
+            <th scope="col" style={{ width: 56 }}>#</th>
+            <th scope="col">Source</th><th scope="col">Destination</th><th scope="col">Action</th><th scope="col">Note</th>
+            <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
           </tr></thead>
           <tbody>
             {rules.map((r) => (
@@ -1826,9 +1826,9 @@ export function NetworkDiagnostics(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Observed</th><th>Event</th><th>Interface</th>
-                <th>Device / node</th><th>Outcome</th><th>Reason</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">Observed</th><th scope="col">Event</th><th scope="col">Interface</th>
+                <th scope="col">Device / node</th><th scope="col">Outcome</th><th scope="col">Reason</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {paged.rows.map((e) => (
@@ -1889,7 +1889,7 @@ function MdnsPanel(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
             <thead><tr>
-              <th>Service type</th><th>Host</th><th>Port</th><th>Description</th>
+              <th scope="col">Service type</th><th scope="col">Host</th><th scope="col">Port</th><th scope="col">Description</th>
             </tr></thead>
             <tbody>
               {services.map((s) => (
@@ -2036,8 +2036,8 @@ export function NetworkSettings(): JSX.Element {
         ) : (
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
-              <thead><tr><th style={{ width: 280 }}>Key</th><th>Value</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: 280 }}>Key</th><th scope="col">Value</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th></tr></thead>
               <tbody>
                 {keys.map((k) => (
                   <tr key={k}>

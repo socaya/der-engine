@@ -408,9 +408,9 @@ function CentralValuePanel(
                  data-test="conflict-field-diff">
             <thead>
               <tr>
-                <th style={{ width: '28%' }}>Field</th>
-                <th>Local DER value</th>
-                {hasCentral && <th>Central DHIS2 value</th>}
+                <th scope="col" style={{ width: '28%' }}>Field</th>
+                <th scope="col">Local DER value</th>
+                {hasCentral && <th scope="col">Central DHIS2 value</th>}
               </tr>
             </thead>
             <tbody>

@@ -150,14 +150,14 @@ export function UsersDashboard(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
             <thead><tr>
-              <th style={{ width: 36 }}></th>
-              <th>Display name</th>
-              <th className="ea-col-w-140">Username</th>
-              <th>Roles</th>
-              <th className="ea-col-w-140">DHIS2 mapping</th>
-              <th className="ea-col-w-110">Verified</th>
-              <th className="ea-col-w-110 ea-text-right">Last login</th>
-              <th className="ea-col-w-48" aria-label="Actions"></th>
+              <th scope="col" style={{ width: 36 }}></th>
+              <th scope="col">Display name</th>
+              <th scope="col" className="ea-col-w-140">Username</th>
+              <th scope="col">Roles</th>
+              <th scope="col" className="ea-col-w-140">DHIS2 mapping</th>
+              <th scope="col" className="ea-col-w-110">Verified</th>
+              <th scope="col" className="ea-col-w-110 ea-text-right">Last login</th>
+              <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
             </tr></thead>
             <tbody>
               {paged.rows.map((u) => {
@@ -411,10 +411,10 @@ export function UserDetail(): JSX.Element {
                        data-test="user-detail-activity">
                   <thead>
                     <tr>
-                      <th>When</th>
-                      <th>Event</th>
-                      <th>Outcome</th>
-                      <th>Client</th>
+                      <th scope="col">When</th>
+                      <th scope="col">Event</th>
+                      <th scope="col">Outcome</th>
+                      <th scope="col">Client</th>
                     </tr>
                   </thead>
                   <tbody>

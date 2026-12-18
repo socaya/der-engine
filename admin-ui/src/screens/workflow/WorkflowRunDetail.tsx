@@ -189,12 +189,12 @@ export function WorkflowRunDetail(): JSX.Element {
                  data-test="wf-run-detail-steps">
             <thead>
               <tr>
-                <th style={{ width: 40 }}>#</th>
-                <th>Step</th>
-                <th className="ea-col-w-110">State</th>
-                <th className="ea-col-w-100">Role</th>
-                <th>Device</th>
-                <th className="ea-col-w-120">Last change</th>
+                <th scope="col" style={{ width: 40 }}>#</th>
+                <th scope="col">Step</th>
+                <th scope="col" className="ea-col-w-110">State</th>
+                <th scope="col" className="ea-col-w-100">Role</th>
+                <th scope="col">Device</th>
+                <th scope="col" className="ea-col-w-120">Last change</th>
               </tr>
             </thead>
             <tbody>
@@ -281,11 +281,11 @@ export function WorkflowRunDetail(): JSX.Element {
                    data-test="wf-run-detail-issues">
               <thead>
                 <tr>
-                  <th className="ea-col-w-90">Severity</th>
-                  <th>Message</th>
-                  <th>Step</th>
-                  <th className="ea-col-w-110">Field</th>
-                  <th className="ea-col-w-110">Detected</th>
+                  <th scope="col" className="ea-col-w-90">Severity</th>
+                  <th scope="col">Message</th>
+                  <th scope="col">Step</th>
+                  <th scope="col" className="ea-col-w-110">Field</th>
+                  <th scope="col" className="ea-col-w-110">Detected</th>
                 </tr>
               </thead>
               <tbody>
@@ -323,10 +323,10 @@ export function WorkflowRunDetail(): JSX.Element {
                    data-test="wf-run-detail-conflicts">
               <thead>
                 <tr>
-                  <th>Category</th>
-                  <th>Identity</th>
-                  <th className="ea-col-w-140">Status</th>
-                  <th className="ea-col-w-110">Detected</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Identity</th>
+                  <th scope="col" className="ea-col-w-140">Status</th>
+                  <th scope="col" className="ea-col-w-110">Detected</th>
                 </tr>
               </thead>
               <tbody>
@@ -499,13 +499,13 @@ function OutboundBundlePanel({ runId }: { runId: string }): JSX.Element {
         <table className="ea-table ea-table--dense ea-table--nowrap"
                 data-test="wf-run-manifest-table">
           <thead><tr>
-            <th>Entity</th>
-            <th>Ref</th>
-            <th>Endpoint</th>
-            <th>State</th>
-            <th className="ea-text-right">Att.</th>
-            <th>Updated</th>
-            <th className="ea-col-w-80"></th>
+            <th scope="col">Entity</th>
+            <th scope="col">Ref</th>
+            <th scope="col">Endpoint</th>
+            <th scope="col">State</th>
+            <th scope="col" className="ea-text-right">Att.</th>
+            <th scope="col">Updated</th>
+            <th scope="col" className="ea-col-w-80"></th>
           </tr></thead>
           <tbody>
             {m.operations.map((o) => (

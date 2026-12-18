@@ -124,15 +124,15 @@ export function SnapshotList({ api = edgeApi }:
                    data-test="snapshots-table">
               <thead>
                 <tr>
-                  <th className="ea-col-w-110">Snapshot</th>
-                  <th>Source</th>
-                  <th className="ea-col-w-110">Central</th>
-                  <th className="ea-col-w-90 ea-text-right">Rows</th>
-                  <th className="ea-col-w-110">Pinned</th>
-                  <th className="ea-col-w-100">Status</th>
-                  <th className="ea-col-w-110">Compare</th>
-                  <th className="ea-col-w-140 ea-text-right">Imported</th>
-                  <th className="ea-col-w-48" aria-label="Actions"></th>
+                  <th scope="col" className="ea-col-w-110">Snapshot</th>
+                  <th scope="col">Source</th>
+                  <th scope="col" className="ea-col-w-110">Central</th>
+                  <th scope="col" className="ea-col-w-90 ea-text-right">Rows</th>
+                  <th scope="col" className="ea-col-w-110">Pinned</th>
+                  <th scope="col" className="ea-col-w-100">Status</th>
+                  <th scope="col" className="ea-col-w-110">Compare</th>
+                  <th scope="col" className="ea-col-w-140 ea-text-right">Imported</th>
+                  <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
                 </tr>
               </thead>
               <tbody>

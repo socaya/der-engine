@@ -225,14 +225,14 @@ export function WorkflowQueue({ api = edgeApi }:
             <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap" data-test="queue-table">
               <thead>
                 <tr>
-                  <th>Workflow</th>
-                  <th className="ea-col-w-140">Run</th>
-                  <th>Next step</th>
-                  <th className="ea-col-w-140">Target device · role</th>
-                  <th className="ea-col-w-110">Readiness</th>
-                  <th className="ea-col-w-100">Issues</th>
-                  <th className="ea-col-w-110 ea-text-right">Updated</th>
-                  <th className="ea-col-w-48 ea-text-right" aria-label="Actions"></th>
+                  <th scope="col">Workflow</th>
+                  <th scope="col" className="ea-col-w-140">Run</th>
+                  <th scope="col">Next step</th>
+                  <th scope="col" className="ea-col-w-140">Target device · role</th>
+                  <th scope="col" className="ea-col-w-110">Readiness</th>
+                  <th scope="col" className="ea-col-w-100">Issues</th>
+                  <th scope="col" className="ea-col-w-110 ea-text-right">Updated</th>
+                  <th scope="col" className="ea-col-w-48 ea-text-right" aria-label="Actions"></th>
                 </tr>
               </thead>
               <tbody>

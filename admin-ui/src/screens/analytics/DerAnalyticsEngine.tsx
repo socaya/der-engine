@@ -390,7 +390,7 @@ export function DerAnalyticsOverview(): JSX.Element {
                 <thead>
                   <tr>
                     {queryResult.headers.map((h) => (
-                      <th key={h.name} className={h.name === 'value' ? 'ea-text-right' : ''}>
+                      <th scope="col" key={h.name} className={h.name === 'value' ? 'ea-text-right' : ''}>
                         {h.column || h.name}
                       </th>
                     ))}
@@ -453,13 +453,13 @@ export function DerAnalyticsOverview(): JSX.Element {
             <table className="ea-table ea-table--dense" data-test="analytics-summary-table">
               <thead>
                 <tr>
-                  <th>Data element</th>
-                  <th>Disaggregation / Dimension</th>
-                  <th>Period</th>
-                  <th>Domain</th>
-                  <th className="ea-text-right">Value</th>
-                  <th>Updated</th>
-                  <th />
+                  <th scope="col">Data element</th>
+                  <th scope="col">Disaggregation / Dimension</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Domain</th>
+                  <th scope="col" className="ea-text-right">Value</th>
+                  <th scope="col">Updated</th>
+                  <th scope="col" />
                 </tr>
               </thead>
               <tbody>
@@ -734,13 +734,13 @@ export function DerAnalyticsMetrics(): JSX.Element {
             <table className="ea-table ea-table--dense" data-test="analytics-cells-table">
               <thead>
                 <tr>
-                  <th>Indicator / Metric</th>
-                  <th>Period</th>
-                  <th>Disaggregation</th>
-                  <th className="ea-text-right">Value</th>
-                  <th className="ea-text-right">Contributions</th>
-                  <th>Quality</th>
-                  <th>Computed</th>
+                  <th scope="col">Indicator / Metric</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Disaggregation</th>
+                  <th scope="col" className="ea-text-right">Value</th>
+                  <th scope="col" className="ea-text-right">Contributions</th>
+                  <th scope="col">Quality</th>
+                  <th scope="col">Computed</th>
                 </tr>
               </thead>
               <tbody>
@@ -802,12 +802,12 @@ export function DerAnalyticsMetrics(): JSX.Element {
             <table className="ea-table ea-table--dense" data-test="analytics-metrics-table">
               <thead>
                 <tr>
-                  <th>Indicator / Metric</th>
-                  <th>Program / Domain</th>
-                  <th>Aggregation</th>
-                  <th className="ea-text-right">Periods</th>
-                  <th className="ea-text-right">Latest value</th>
-                  <th>Status</th>
+                  <th scope="col">Indicator / Metric</th>
+                  <th scope="col">Program / Domain</th>
+                  <th scope="col">Aggregation</th>
+                  <th scope="col" className="ea-text-right">Periods</th>
+                  <th scope="col" className="ea-text-right">Latest value</th>
+                  <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -1023,9 +1023,9 @@ export function DerAnalyticsSettings(): JSX.Element {
           <table className="ea-table ea-table--dense">
             <thead>
               <tr>
-                <th style={{ width: '26%' }}>Setting</th>
-                <th>Description</th>
-                <th style={{ width: '260px' }}>Configured value</th>
+                <th scope="col" style={{ width: '26%' }}>Setting</th>
+                <th scope="col">Description</th>
+                <th scope="col" style={{ width: '260px' }}>Configured value</th>
               </tr>
             </thead>
             <tbody>
@@ -1127,9 +1127,9 @@ export function DerAnalyticsSettings(): JSX.Element {
           <table className="ea-table ea-table--dense" data-test="analytics-maintenance-actions">
             <thead>
               <tr>
-                <th style={{ width: '26%' }}>Operation</th>
-                <th>Effect</th>
-                <th style={{ width: '180px' }} />
+                <th scope="col" style={{ width: '26%' }}>Operation</th>
+                <th scope="col">Effect</th>
+                <th scope="col" style={{ width: '180px' }} />
               </tr>
             </thead>
             <tbody>
@@ -1199,9 +1199,9 @@ export function DerAnalyticsSettings(): JSX.Element {
           <table className="ea-table ea-table--dense" data-test="analytics-standard-endpoints">
             <thead>
               <tr>
-                <th>Standard endpoint</th>
-                <th>Supported domain</th>
-                <th>Data source</th>
+                <th scope="col">Standard endpoint</th>
+                <th scope="col">Supported domain</th>
+                <th scope="col">Data source</th>
               </tr>
             </thead>
             <tbody>

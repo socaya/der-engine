@@ -291,11 +291,11 @@ export function WorkflowActivity({ api = edgeApi }:
               <table className="ea-table ea-table--dense ea-table--nowrap" data-test="wf-activity-active-runs">
                 <thead>
                   <tr>
-                    <th>Workflow · run key</th>
-                    <th>Current stage</th>
-                    <th className="ea-col-w-90">Ready</th>
-                    <th className="ea-col-w-90">Blocked</th>
-                    <th className="ea-col-w-110">Updated</th>
+                    <th scope="col">Workflow · run key</th>
+                    <th scope="col">Current stage</th>
+                    <th scope="col" className="ea-col-w-90">Ready</th>
+                    <th scope="col" className="ea-col-w-90">Blocked</th>
+                    <th scope="col" className="ea-col-w-110">Updated</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -335,9 +335,9 @@ export function WorkflowActivity({ api = edgeApi }:
               <table className="ea-table ea-table--dense ea-table--nowrap" data-test="wf-activity-recent">
                 <thead>
                   <tr>
-                    <th>Workflow</th>
-                    <th className="ea-col-w-100">Status</th>
-                    <th className="ea-col-w-120">Updated</th>
+                    <th scope="col">Workflow</th>
+                    <th scope="col" className="ea-col-w-100">Status</th>
+                    <th scope="col" className="ea-col-w-120">Updated</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -407,10 +407,10 @@ export function WorkflowActivity({ api = edgeApi }:
                      data-test="wf-activity-queues">
                 <thead>
                   <tr>
-                    <th className="ea-col-w-32"></th>
-                    <th>Queue</th>
-                    <th className="ea-col-w-70">Depth</th>
-                    <th className="ea-col-w-120">Status</th>
+                    <th scope="col" className="ea-col-w-32"></th>
+                    <th scope="col">Queue</th>
+                    <th scope="col" className="ea-col-w-70">Depth</th>
+                    <th scope="col" className="ea-col-w-120">Status</th>
                   </tr>
                 </thead>
                 <tbody>

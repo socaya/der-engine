@@ -115,7 +115,7 @@ export function DriftInspector(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--selectable"
                    data-test="drift-table">
               <thead><tr>
-                <th>Entity</th><th>Added</th><th>Removed</th><th>Changed</th><th>Net</th>
+                <th scope="col">Entity</th><th scope="col">Added</th><th scope="col">Removed</th><th scope="col">Changed</th><th scope="col">Net</th>
               </tr></thead>
               <tbody>
                 {paged.rows.map((r) => {

@@ -143,10 +143,10 @@ export function ConflictPolicyScreen(): JSX.Element {
           <table className="ea-table ea-table--dense" style={{ width: '100%' }}>
             <thead>
               <tr>
-                <th style={{ width: 210 }}>DHIS2 domain</th>
-                <th>Conflict behaviour</th>
-                <th style={{ width: 290, minWidth: 270 }}>Configured strategy</th>
-                <th style={{ width: 120 }}>Mode</th>
+                <th scope="col" style={{ width: 210 }}>DHIS2 domain</th>
+                <th scope="col">Conflict behaviour</th>
+                <th scope="col" style={{ width: 290, minWidth: 270 }}>Configured strategy</th>
+                <th scope="col" style={{ width: 120 }}>Mode</th>
               </tr>
             </thead>
             <tbody>

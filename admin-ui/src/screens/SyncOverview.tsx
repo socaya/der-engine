@@ -358,10 +358,10 @@ export function SyncOverview(): JSX.Element {
             <table className="ea-overview-table">
               <thead>
                 <tr>
-                  <th>Record type</th>
-                  <th>Synced</th>
-                  <th>Waiting</th>
-                  <th>Attention</th>
+                  <th scope="col">Record type</th>
+                  <th scope="col">Synced</th>
+                  <th scope="col">Waiting</th>
+                  <th scope="col">Attention</th>
                 </tr>
               </thead>
               <tbody>
@@ -476,11 +476,11 @@ export function SyncOverview(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
             <thead><tr>
-              <th className="ea-col-w-32"></th>
-              <th className="ea-col-w-180">Activity</th>
-              <th>Detail</th>
-              <th className="ea-col-w-90">When</th>
-              <th className="ea-col-w-110">Result</th>
+              <th scope="col" className="ea-col-w-32"></th>
+              <th scope="col" className="ea-col-w-180">Activity</th>
+              <th scope="col">Detail</th>
+              <th scope="col" className="ea-col-w-90">When</th>
+              <th scope="col" className="ea-col-w-110">Result</th>
             </tr></thead>
             <tbody>
               {(jobs ?? []).slice(0, 8).map((j) => {

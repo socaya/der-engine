@@ -131,7 +131,7 @@ export function Hardware(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Zone</th><th>Temperature (°C)</th><th>Sampled</th>
+                <th scope="col">Zone</th><th scope="col">Temperature (°C)</th><th scope="col">Sampled</th>
               </tr></thead>
               <tbody>
                 {tempZones.map((z) => {
@@ -195,9 +195,9 @@ export function Hardware(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Zone</th><th>Color</th><th>Pattern</th><th>Period</th>
-                <th>Label</th><th>Updated</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">Zone</th><th scope="col">Color</th><th scope="col">Pattern</th><th scope="col">Period</th>
+                <th scope="col">Label</th><th scope="col">Updated</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {data.leds.map((l) => (
@@ -270,8 +270,8 @@ export function Hardware(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Secret ID</th><th>Algorithm</th><th>Sealed</th>
-                <th>Unseals</th><th>Last unseal</th><th>Description</th>
+                <th scope="col">Secret ID</th><th scope="col">Algorithm</th><th scope="col">Sealed</th>
+                <th scope="col">Unseals</th><th scope="col">Last unseal</th><th scope="col">Description</th>
               </tr></thead>
               <tbody>
                 {data.sealedSecrets.map((s) => (

@@ -94,7 +94,7 @@ export function DeviceMessaging(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Channel</th><th>Messages (24 h)</th><th>Last activity</th>
+                <th scope="col">Channel</th><th scope="col">Messages (24 h)</th><th scope="col">Last activity</th>
               </tr></thead>
               <tbody>
                 {stats.topChannels.map((c) => (
@@ -122,8 +122,8 @@ export function DeviceMessaging(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>When</th><th>Channel</th><th>From device</th>
-                <th>Type</th><th>Payload</th><th>Expires</th>
+                <th scope="col">When</th><th scope="col">Channel</th><th scope="col">From device</th>
+                <th scope="col">Type</th><th scope="col">Payload</th><th scope="col">Expires</th>
               </tr></thead>
               <tbody>
                 {paged.rows.map((m) => (
@@ -165,8 +165,8 @@ export function DeviceMessaging(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Device</th><th>Channel</th><th>Cursor</th><th>Last poll</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">Device</th><th scope="col">Channel</th><th scope="col">Cursor</th><th scope="col">Last poll</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {subs.map((s) => (
@@ -212,7 +212,7 @@ export function DeviceMessaging(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Device</th><th>X25519 pubkey</th><th>Ed25519 pubkey</th><th>Updated</th>
+                <th scope="col">Device</th><th scope="col">X25519 pubkey</th><th scope="col">Ed25519 pubkey</th><th scope="col">Updated</th>
               </tr></thead>
               <tbody>
                 {keys.map((k) => (
@@ -250,8 +250,8 @@ export function DeviceMessaging(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Doc ID</th><th>Type</th><th>Created by</th>
-                <th>Ops</th><th>Last op</th>
+                <th scope="col">Doc ID</th><th scope="col">Type</th><th scope="col">Created by</th>
+                <th scope="col">Ops</th><th scope="col">Last op</th>
               </tr></thead>
               <tbody>
                 {docs.map((d) => (
@@ -282,8 +282,8 @@ export function DeviceMessaging(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>When</th><th>Target edge</th><th>Outcome</th>
-                <th>HTTP</th><th>Reason</th>
+                <th scope="col">When</th><th scope="col">Target edge</th><th scope="col">Outcome</th>
+                <th scope="col">HTTP</th><th scope="col">Reason</th>
               </tr></thead>
               <tbody>
                 {forwards.map((f) => (

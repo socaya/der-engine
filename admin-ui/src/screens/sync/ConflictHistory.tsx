@@ -121,13 +121,13 @@ export function ConflictHistory(): JSX.Element {
                    data-test="conflict-history-table">
               <thead>
                 <tr>
-                  <th className="ea-col-w-90">Source</th>
-                  <th>Record type</th>
-                  <th>Record ID</th>
-                  <th>Decision &amp; rationale</th>
-                  <th className="ea-col-w-110">Resolved by</th>
-                  <th className="ea-col-w-140">Sync outcome</th>
-                  <th className="ea-col-w-110 ea-text-right">Resolved</th>
+                  <th scope="col" className="ea-col-w-90">Source</th>
+                  <th scope="col">Record type</th>
+                  <th scope="col">Record ID</th>
+                  <th scope="col">Decision &amp; rationale</th>
+                  <th scope="col" className="ea-col-w-110">Resolved by</th>
+                  <th scope="col" className="ea-col-w-140">Sync outcome</th>
+                  <th scope="col" className="ea-col-w-110 ea-text-right">Resolved</th>
                 </tr>
               </thead>
               <tbody>

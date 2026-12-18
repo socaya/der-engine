@@ -141,12 +141,12 @@ export function Dhis2Mappings(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>Edge user</th>
-                <th className="ea-col-w-140">Username</th>
-                <th className="ea-col-w-140">DHIS2 UID</th>
-                <th className="ea-col-w-140">DHIS2 username</th>
-                <th className="ea-col-w-110 ea-text-right">Mapped</th>
-                <th className="ea-col-w-48 ea-text-right"
+                <th scope="col">Edge user</th>
+                <th scope="col" className="ea-col-w-140">Username</th>
+                <th scope="col" className="ea-col-w-140">DHIS2 UID</th>
+                <th scope="col" className="ea-col-w-140">DHIS2 username</th>
+                <th scope="col" className="ea-col-w-110 ea-text-right">Mapped</th>
+                <th scope="col" className="ea-col-w-48 ea-text-right"
                     aria-label="Actions"></th>
               </tr></thead>
               <tbody>

@@ -243,8 +243,8 @@ export function SiteConfig(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap" style={{ width: '100%' }}>
             <thead><tr>
-              <th>Setting</th><th>Value</th>
-              <th className="ea-col-w-120">
+              <th scope="col">Setting</th><th scope="col">Value</th>
+              <th scope="col" className="ea-col-w-120">
                 <span className="ea-visually-hidden">Actions</span>
               </th>
             </tr></thead>
@@ -391,8 +391,8 @@ export function ConfigEditor(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap" style={{ width: '100%' }}>
             <thead><tr>
-              <th>Key</th><th>Value</th>
-              <th className="ea-col-w-120">
+              <th scope="col">Key</th><th scope="col">Value</th>
+              <th scope="col" className="ea-col-w-120">
                 <span className="ea-visually-hidden">Actions</span>
               </th>
             </tr></thead>
@@ -448,7 +448,7 @@ export function ConfigEditor(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="config-history">
               <thead><tr>
-                <th>When</th><th>Actor</th><th>Change</th><th>Outcome</th>
+                <th scope="col">When</th><th scope="col">Actor</th><th scope="col">Change</th><th scope="col">Outcome</th>
               </tr></thead>
               <tbody>
                 {history.map((e, i) => (
@@ -592,7 +592,7 @@ export function OperationalReport(): JSX.Element {
              }>
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap" data-test="ops-by-state">
-            <thead><tr><th>State</th><th>Count</th></tr></thead>
+            <thead><tr><th scope="col">State</th><th scope="col">Count</th></tr></thead>
             <tbody>
               {Object.entries(report.byState).map(([state, count]) => (
                 <tr key={state} data-test={`ops-state-${state}`}>

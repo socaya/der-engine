@@ -220,8 +220,8 @@ export function DataTeiDetail(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="tei-attributes">
               <thead><tr>
-                <th>Attribute (UID)</th>
-                <th>Value</th>
+                <th scope="col">Attribute (UID)</th>
+                <th scope="col">Value</th>
               </tr></thead>
               <tbody>
                 {attrEntries.map(([k, v]) => (
@@ -246,13 +246,13 @@ export function DataTeiDetail(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="tei-enrolments">
               <thead><tr>
-                <th className="ea-col-w-140">Enrollment UID</th>
-                <th>Program</th>
-                <th className="ea-col-w-100">Status</th>
-                <th className="ea-col-w-110">Enrolled</th>
-                <th className="ea-col-w-110">Incident</th>
-                <th className="ea-col-w-180">Workflow</th>
-                <th className="ea-text-right" style={{ width: 50 }}>v</th>
+                <th scope="col" className="ea-col-w-140">Enrollment UID</th>
+                <th scope="col">Program</th>
+                <th scope="col" className="ea-col-w-100">Status</th>
+                <th scope="col" className="ea-col-w-110">Enrolled</th>
+                <th scope="col" className="ea-col-w-110">Incident</th>
+                <th scope="col" className="ea-col-w-180">Workflow</th>
+                <th scope="col" className="ea-text-right" style={{ width: 50 }}>v</th>
               </tr></thead>
               <tbody>
                 {detail.enrolments.map((e) => (
@@ -314,13 +314,13 @@ export function DataTeiDetail(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="tei-tracker-events">
               <thead><tr>
-                <th className="ea-col-w-140">Event UID</th>
-                <th>Program · Stage</th>
-                <th className="ea-col-w-140">Enrollment</th>
-                <th className="ea-col-w-100">Status</th>
-                <th className="ea-col-w-110">Occurred</th>
-                <th className="ea-col-w-110">Updated</th>
-                <th className="ea-text-right" style={{ width: 50 }}>v</th>
+                <th scope="col" className="ea-col-w-140">Event UID</th>
+                <th scope="col">Program · Stage</th>
+                <th scope="col" className="ea-col-w-140">Enrollment</th>
+                <th scope="col" className="ea-col-w-100">Status</th>
+                <th scope="col" className="ea-col-w-110">Occurred</th>
+                <th scope="col" className="ea-col-w-110">Updated</th>
+                <th scope="col" className="ea-text-right" style={{ width: 50 }}>v</th>
               </tr></thead>
               <tbody>
                 {detail.trackerEvents.map((e) => (

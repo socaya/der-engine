@@ -193,14 +193,14 @@ export function SystemApps(): JSX.Element {
                    data-test="system-apps-table">
               <thead>
                 <tr>
-                  <th>App</th>
-                  <th className="ea-col-w-110">Host</th>
-                  <th className="ea-col-w-110">Source</th>
-                  <th className="ea-col-w-90">Trust</th>
-                  <th className="ea-col-w-100">Status</th>
-                  <th className="ea-col-w-140">Installed</th>
-                  <th className="ea-col-w-120">Last opened</th>
-                  <th className="ea-col-w-90">Actions</th>
+                  <th scope="col">App</th>
+                  <th scope="col" className="ea-col-w-110">Host</th>
+                  <th scope="col" className="ea-col-w-110">Source</th>
+                  <th scope="col" className="ea-col-w-90">Trust</th>
+                  <th scope="col" className="ea-col-w-100">Status</th>
+                  <th scope="col" className="ea-col-w-140">Installed</th>
+                  <th scope="col" className="ea-col-w-120">Last opened</th>
+                  <th scope="col" className="ea-col-w-90">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -352,11 +352,11 @@ export function SystemApps(): JSX.Element {
               <table className="ea-table ea-table--dense ea-table--nowrap">
                 <thead>
                   <tr>
-                    <th>App</th>
-                    <th className="ea-col-w-90">Action</th>
-                    <th className="ea-col-w-110">Central</th>
-                    <th className="ea-col-w-110">Local</th>
-                    <th>Reason</th>
+                    <th scope="col">App</th>
+                    <th scope="col" className="ea-col-w-90">Action</th>
+                    <th scope="col" className="ea-col-w-110">Central</th>
+                    <th scope="col" className="ea-col-w-110">Local</th>
+                    <th scope="col">Reason</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -408,10 +408,10 @@ export function SystemApps(): JSX.Element {
                    data-test="system-apps-misses-table">
               <thead>
                 <tr>
-                  <th>Endpoint</th>
-                  <th className="ea-col-w-110">App</th>
-                  <th className="ea-col-w-80">Hits</th>
-                  <th className="ea-col-w-120">Last seen</th>
+                  <th scope="col">Endpoint</th>
+                  <th scope="col" className="ea-col-w-110">App</th>
+                  <th scope="col" className="ea-col-w-80">Hits</th>
+                  <th scope="col" className="ea-col-w-120">Last seen</th>
                 </tr>
               </thead>
               <tbody>

@@ -192,8 +192,8 @@ export function DataEventDetail(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="event-data-values">
               <thead><tr>
-                <th>Data element</th>
-                <th style={{ width: '40%' }}>Value</th>
+                <th scope="col">Data element</th>
+                <th scope="col" style={{ width: '40%' }}>Value</th>
               </tr></thead>
               <tbody>
                 {detail.dataValues.map((dv) => (

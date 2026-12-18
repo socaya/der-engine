@@ -284,14 +284,14 @@ export function DataQueues(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap"
                    style={{ width: '100%', tableLayout: 'auto' }}>
               <thead><tr>
-                <th className="ea-col-w-32"></th>
-                <th>Type</th>
-                <th>Backend key</th>
-                <th>Record</th>
-                <th className="ea-col-w-110">Captured</th>
-                <th style={{ width: 150 }}>Status</th>
-                <th className="ea-col-w-110">Last attempt</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col" className="ea-col-w-32"></th>
+                <th scope="col">Type</th>
+                <th scope="col">Backend key</th>
+                <th scope="col">Record</th>
+                <th scope="col" className="ea-col-w-110">Captured</th>
+                <th scope="col" style={{ width: 150 }}>Status</th>
+                <th scope="col" className="ea-col-w-110">Last attempt</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {paged.rows.map(({ op, state }) => (

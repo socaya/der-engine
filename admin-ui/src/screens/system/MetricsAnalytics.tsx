@@ -119,13 +119,13 @@ export function OperatorMetrics(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--selectable"
                    data-test="operator-metrics-table">
               <thead><tr>
-                <th>Operator</th>
-                <th>DHIS2 mapping</th>
-                <th>Credential</th>
-                <th className="ea-text-right">Conflicts</th>
-                <th className="ea-text-right">Rejected</th>
-                <th className="ea-text-right">Retrying</th>
-                <th className="ea-text-right">Attention</th>
+                <th scope="col">Operator</th>
+                <th scope="col">DHIS2 mapping</th>
+                <th scope="col">Credential</th>
+                <th scope="col" className="ea-text-right">Conflicts</th>
+                <th scope="col" className="ea-text-right">Rejected</th>
+                <th scope="col" className="ea-text-right">Retrying</th>
+                <th scope="col" className="ea-text-right">Attention</th>
               </tr></thead>
               <tbody>
                 {ranked.map((r) => (
@@ -206,7 +206,7 @@ export function FacilityAnalytics(): JSX.Element {
         ) : (
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
-              <thead><tr><th>Entity</th><th>Count</th></tr></thead>
+              <thead><tr><th scope="col">Entity</th><th scope="col">Count</th></tr></thead>
               <tbody>
                 {journal.map(([k, v]) => (
                   <tr key={k}><td>{k}</td><td className="ea-mono">{(v as number).toLocaleString()}</td></tr>

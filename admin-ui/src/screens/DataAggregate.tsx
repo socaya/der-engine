@@ -261,13 +261,13 @@ function AggregateTable(
             right as a secondary hint. Every cell is single-line with
             ellipsis overflow via .ea-table--nowrap. */}
         <thead><tr>
-          <th className="ea-col-w-200">Dataset</th>
-          <th>Data element</th>
-          <th className="ea-col-w-110">Period</th>
-          <th className="ea-text-right ea-col-w-90">Value</th>
-          <th className="ea-text-right" style={{ width: 50 }}>v</th>
-          <th className="ea-col-w-140">Sync state</th>
-          <th className="ea-col-w-110 ea-text-right">Last updated</th>
+          <th scope="col" className="ea-col-w-200">Dataset</th>
+          <th scope="col">Data element</th>
+          <th scope="col" className="ea-col-w-110">Period</th>
+          <th scope="col" className="ea-text-right ea-col-w-90">Value</th>
+          <th scope="col" className="ea-text-right" style={{ width: 50 }}>v</th>
+          <th scope="col" className="ea-col-w-140">Sync state</th>
+          <th scope="col" className="ea-col-w-110 ea-text-right">Last updated</th>
         </tr></thead>
         <tbody>
           {rows.map((r) => (

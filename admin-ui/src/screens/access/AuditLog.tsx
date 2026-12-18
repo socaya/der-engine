@@ -106,8 +106,8 @@ export function AuditEvents(): JSX.Element {
             <div className="ea-table-wrap">
               <table className="ea-table ea-table--dense ea-table--nowrap">
                 <thead><tr>
-                  <th>Observed</th><th>Event</th><th>Interface</th>
-                  <th>Device / node</th><th>Actor</th><th>Outcome</th><th>Reason</th>
+                  <th scope="col">Observed</th><th scope="col">Event</th><th scope="col">Interface</th>
+                  <th scope="col">Device / node</th><th scope="col">Actor</th><th scope="col">Outcome</th><th scope="col">Reason</th>
                 </tr></thead>
                 <tbody>
                   {paged.rows.map((e) => (
@@ -162,7 +162,7 @@ export function AuditEvents(): JSX.Element {
                              value={query} onChange={(e) => setQuery(e.target.value)} />}>
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
-            <thead><tr><th>Observed</th><th>Event</th><th>Outcome</th><th>User</th></tr></thead>
+            <thead><tr><th scope="col">Observed</th><th scope="col">Event</th><th scope="col">Outcome</th><th scope="col">User</th></tr></thead>
             <tbody>
               {paged.rows.map((e) => (
                 <tr key={e.auditId}>
@@ -441,12 +441,12 @@ export function SecurityAuditTrail(): JSX.Element {
                 <table className="ea-table ea-table--dense ea-table--nowrap"
                        data-test="audit-trail-table">
                   <thead><tr>
-                    <th>Observed</th>
-                    <th>Event</th>
-                    <th>Outcome</th>
-                    <th>Actor</th>
-                    <th>Subject</th>
-                    <th>Client</th>
+                    <th scope="col">Observed</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Outcome</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Client</th>
                   </tr></thead>
                   <tbody>
                     {events.map((e) => (

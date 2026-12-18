@@ -76,10 +76,10 @@ export function SnapshotDiff({ api = edgeApi, aOverride, bOverride }:
           <table className="ea-table ea-table--dense ea-table--nowrap" data-test="diff-counters">
             <thead>
               <tr>
-                <th>Resource</th>
-                <th className="ea-text-right">#{a}</th>
-                <th className="ea-text-right">#{b}</th>
-                <th className="ea-text-right">Δ</th>
+                <th scope="col">Resource</th>
+                <th scope="col" className="ea-text-right">#{a}</th>
+                <th scope="col" className="ea-text-right">#{b}</th>
+                <th scope="col" className="ea-text-right">Δ</th>
               </tr>
             </thead>
             <tbody>

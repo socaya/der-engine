@@ -238,11 +238,11 @@ export function JournalPanel(
           <table className="ea-table ea-table--dense ea-table--nowrap"
                  data-test="journal-history">
             <thead><tr>
-              <th style={{ width: 130 }}>Logged</th>
-              <th style={{ width: 170 }}>State</th>
-              <th className="ea-text-right ea-col-w-70">Attempts</th>
-              <th>Last error / notes</th>
-              <th className="ea-col-w-160">Operation ID</th>
+              <th scope="col" style={{ width: 130 }}>Logged</th>
+              <th scope="col" style={{ width: 170 }}>State</th>
+              <th scope="col" className="ea-text-right ea-col-w-70">Attempts</th>
+              <th scope="col">Last error / notes</th>
+              <th scope="col" className="ea-col-w-160">Operation ID</th>
             </tr></thead>
             <tbody>
               {entries.map((e) => (

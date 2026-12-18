@@ -112,13 +112,13 @@ export function CompatMatrix(): JSX.Element {
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
             <thead><tr>
-              <th>DHIS2</th>
-              <th>Profile</th>
-              <th>Status</th>
-              <th>Tracker API</th>
-              <th>Audit surface</th>
-              <th>Metadata bulk</th>
-              <th>Program rules</th>
+              <th scope="col">DHIS2</th>
+              <th scope="col">Profile</th>
+              <th scope="col">Status</th>
+              <th scope="col">Tracker API</th>
+              <th scope="col">Audit surface</th>
+              <th scope="col">Metadata bulk</th>
+              <th scope="col">Program rules</th>
             </tr></thead>
             <tbody>
               {VERSION_MATRIX.map((row) => (
@@ -155,7 +155,7 @@ export function CompatMatrix(): JSX.Element {
         ) : (
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
-              <thead><tr><th style={{ width: '36%' }}>Capability</th><th>Value</th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: '36%' }}>Capability</th><th scope="col">Value</th></tr></thead>
               <tbody>
                 {Object.entries(snap.capabilities).map(([k, v]) => (
                   <tr key={k}>
@@ -196,8 +196,8 @@ function SnapshotHistoryPanel({ history }: { history: edgeApi.CompatSnapshot[] }
         <div className="ea-table-wrap">
           <table className="ea-table ea-table--dense ea-table--nowrap">
             <thead><tr>
-              <th>Snapshot</th><th>Checked at</th><th>Central version</th>
-              <th>Profile</th><th>Reachable</th><th>Response time</th><th>Note</th>
+              <th scope="col">Snapshot</th><th scope="col">Checked at</th><th scope="col">Central version</th>
+              <th scope="col">Profile</th><th scope="col">Reachable</th><th scope="col">Response time</th><th scope="col">Note</th>
             </tr></thead>
             <tbody>
               {slice.map((s) => (

@@ -182,12 +182,12 @@ export function DevicesScreen(
                    data-test="devices-table">
               <thead>
                 <tr>
-                  <th>Device</th>
-                  <th className="ea-col-w-110">Status</th>
-                  <th className="ea-col-w-90">Source</th>
-                  <th className="ea-col-w-140">Network</th>
-                  <th className="ea-col-w-110 ea-text-right">Last seen</th>
-                  <th className="ea-col-w-110 ea-text-right"
+                  <th scope="col">Device</th>
+                  <th scope="col" className="ea-col-w-110">Status</th>
+                  <th scope="col" className="ea-col-w-90">Source</th>
+                  <th scope="col" className="ea-col-w-140">Network</th>
+                  <th scope="col" className="ea-col-w-110 ea-text-right">Last seen</th>
+                  <th scope="col" className="ea-col-w-110 ea-text-right"
                       aria-label="Actions"></th>
                 </tr>
               </thead>

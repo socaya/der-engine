@@ -346,11 +346,11 @@ function PolicyTable({
       <table className="ea-table ea-table--dense ea-table--selectable">
         <thead>
           <tr>
-            <th>Scope</th>
-            <th className="ea-col-w-120">Mode</th>
-            <th>Schedule / status</th>
-            {!isGlobalTable && <th className="ea-col-w-140">Source</th>}
-            <th className="ea-col-w-90 ea-text-right">Action</th>
+            <th scope="col">Scope</th>
+            <th scope="col" className="ea-col-w-120">Mode</th>
+            <th scope="col">Schedule / status</th>
+            {!isGlobalTable && <th scope="col" className="ea-col-w-140">Source</th>}
+            <th scope="col" className="ea-col-w-90 ea-text-right">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -665,9 +665,9 @@ function PolicyAuditPanel(
                  data-test="sync-policy-audit">
             <thead>
               <tr>
-                <th className="ea-col-w-140">When</th>
-                <th className="ea-col-w-110">Event</th>
-                <th>Detail</th>
+                <th scope="col" className="ea-col-w-140">When</th>
+                <th scope="col" className="ea-col-w-110">Event</th>
+                <th scope="col">Detail</th>
               </tr>
             </thead>
             <tbody>

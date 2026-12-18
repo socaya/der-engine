@@ -617,8 +617,8 @@ export function EACompatHistory({ api = edgeApi }:
           : <>
               <table data-test="ea05-table">
                 <thead><tr>
-                  <th>Profile</th><th>Version</th><th>Probe (ms)</th>
-                  <th>Captured</th><th>Reachable</th>
+                  <th scope="col">Profile</th><th scope="col">Version</th><th scope="col">Probe (ms)</th>
+                  <th scope="col">Captured</th><th scope="col">Reachable</th>
                 </tr></thead>
                 <tbody>{paged.rows.map((r, i) => (
                   <tr key={i}
@@ -828,11 +828,11 @@ export function EAJobsList({ api = edgeApi }:
               <div className="ea-table-wrap">
                 <table data-test="ea06-table">
                   <thead><tr>
-                    <th><button type="button" onClick={() => toggleSort('jobName')} data-test="ea06-sort-job">Job{arrow('jobName')}</button></th>
-                    <th><button type="button" onClick={() => toggleSort('startedAt')} data-test="ea06-sort-started">Started{arrow('startedAt')}</button></th>
-                    <th><button type="button" onClick={() => toggleSort('outcome')} data-test="ea06-sort-outcome">Outcome{arrow('outcome')}</button></th>
-                    <th><button type="button" onClick={() => toggleSort('duration')} data-test="ea06-sort-duration">Duration{arrow('duration')}</button></th>
-                    <th></th>
+                    <th scope="col"><button type="button" onClick={() => toggleSort('jobName')} data-test="ea06-sort-job">Job{arrow('jobName')}</button></th>
+                    <th scope="col"><button type="button" onClick={() => toggleSort('startedAt')} data-test="ea06-sort-started">Started{arrow('startedAt')}</button></th>
+                    <th scope="col"><button type="button" onClick={() => toggleSort('outcome')} data-test="ea06-sort-outcome">Outcome{arrow('outcome')}</button></th>
+                    <th scope="col"><button type="button" onClick={() => toggleSort('duration')} data-test="ea06-sort-duration">Duration{arrow('duration')}</button></th>
+                    <th scope="col"></th>
                   </tr></thead>
                   <tbody>{pageRows.map((r) => (
                     <tr
@@ -1070,10 +1070,10 @@ export function EAConflictList({ api = edgeApi }:
             <div className="ea-table-wrap">
               <table data-test="ea10-table">
                 <thead><tr>
-                  <th>Entity</th>
-                  <th>Reference</th>
-                  <th>Operation id</th>
-                  <th></th>
+                  <th scope="col">Entity</th>
+                  <th scope="col">Reference</th>
+                  <th scope="col">Operation id</th>
+                  <th scope="col"></th>
                 </tr></thead>
                 <tbody>{rows.map((r) => (
                   <tr key={r.operationId} data-test={`ea10-row-${r.operationId}`}>
@@ -1295,8 +1295,8 @@ export function EAApprovalQueue({ api = edgeApi }:
         <table className="ea-approvals">
           <thead>
             <tr>
-              <th>Operation</th><th>Type</th><th>Entity</th>
-              <th>Submitted at</th><th>Reason (reject)</th><th>Actions</th>
+              <th scope="col">Operation</th><th scope="col">Type</th><th scope="col">Entity</th>
+              <th scope="col">Submitted at</th><th scope="col">Reason (reject)</th><th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -1545,13 +1545,13 @@ export function EACaptureWorkflowList({ api = edgeApi }:
             <table className="ea-table ea-table--dense ea-table--selectable">
               <thead>
                 <tr>
-                  <th>Workflow</th>
-                  <th>DHIS2 target</th>
-                  <th className="ea-col-w-70">Version</th>
-                  <th>Partitioning &amp; handoff</th>
-                  <th className="ea-col-w-70">Runs</th>
-                  <th className="ea-col-w-90">Enabled</th>
-                  <th className="ea-col-w-90">Action</th>
+                  <th scope="col">Workflow</th>
+                  <th scope="col">DHIS2 target</th>
+                  <th scope="col" className="ea-col-w-70">Version</th>
+                  <th scope="col">Partitioning &amp; handoff</th>
+                  <th scope="col" className="ea-col-w-70">Runs</th>
+                  <th scope="col" className="ea-col-w-90">Enabled</th>
+                  <th scope="col" className="ea-col-w-90">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -2039,8 +2039,8 @@ export function EADeviceFleet({ api = edgeApi }:
         <table className="ea-devices">
           <thead>
             <tr>
-              <th>Device</th><th>Status</th><th>Last seen</th>
-              <th>User agent</th><th>Actions</th>
+              <th scope="col">Device</th><th scope="col">Status</th><th scope="col">Last seen</th>
+              <th scope="col">User agent</th><th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -2181,7 +2181,7 @@ export function EAFacilityAnalytics({ api = edgeApi }:
         <table className="ea-ana-table">
           <thead>
             <tr>
-              <th>OrgUnit</th><th>Period</th><th>Kind</th><th>n</th>
+              <th scope="col">OrgUnit</th><th scope="col">Period</th><th scope="col">Kind</th><th scope="col">n</th>
             </tr>
           </thead>
           <tbody>
@@ -2392,7 +2392,7 @@ export function EAReferralInbox({ api = edgeApi }:
         <table className="ea-ref-table">
           <thead>
             <tr>
-              <th>Kind</th><th>Source ref</th><th>Discovered</th><th>Actions</th>
+              <th scope="col">Kind</th><th scope="col">Source ref</th><th scope="col">Discovered</th><th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -2495,7 +2495,7 @@ export function EAAuditEvents({ api = edgeApi }:
             </EmptyBlock>
           : <table data-test="auditev-table">
               <thead><tr>
-                <th>When</th><th>Event</th><th>Outcome</th><th>Actor</th><th>Detail</th>
+                <th scope="col">When</th><th scope="col">Event</th><th scope="col">Outcome</th><th scope="col">Actor</th><th scope="col">Detail</th>
               </tr></thead>
               <tbody>{rows.map((r, i) => (
                 <tr key={i} data-test={`auditev-row-${i}`}>

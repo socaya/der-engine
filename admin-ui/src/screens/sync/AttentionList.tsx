@@ -194,14 +194,14 @@ export function ConflictList(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--selectable" style={{ width: '100%' }}>
               <thead><tr>
-                <th className="ea-col-w-32"></th>
-                <th>Record type</th>
-                <th>Record ID</th>
-                <th>Problem</th>
-                <th>Why</th>
-                <th className="ea-col-w-90">Priority</th>
-                <th className="ea-col-w-90">Since</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col" className="ea-col-w-32"></th>
+                <th scope="col">Record type</th>
+                <th scope="col">Record ID</th>
+                <th scope="col">Problem</th>
+                <th scope="col">Why</th>
+                <th scope="col" className="ea-col-w-90">Priority</th>
+                <th scope="col" className="ea-col-w-90">Since</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {paged.rows.map((r) => {
@@ -260,10 +260,10 @@ export function ConflictList(): JSX.Element {
             <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
               <thead>
                 <tr>
-                  <th>Workflow</th>
-                  <th>Run</th>
-                  <th>Category</th>
-                  <th className="ea-col-w-110">Detected</th>
+                  <th scope="col">Workflow</th>
+                  <th scope="col">Run</th>
+                  <th scope="col">Category</th>
+                  <th scope="col" className="ea-col-w-110">Detected</th>
                 </tr>
               </thead>
               <tbody>

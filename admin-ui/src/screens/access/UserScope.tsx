@@ -126,13 +126,13 @@ export function UserScope(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--nowrap">
               <thead><tr>
-                <th>User</th><th>Origin</th>
+                <th scope="col">User</th><th scope="col">Origin</th>
                 {CANONICAL_ROLES.map((r) => (
-                  <th key={r} style={{ textAlign: 'center' }}>{r}</th>
+                  <th scope="col" key={r} style={{ textAlign: 'center' }}>{r}</th>
                 ))}
-                <th>Other roles</th>
-                <th>Permission age</th>
-                <th>Status</th>
+                <th scope="col">Other roles</th>
+                <th scope="col">Permission age</th>
+                <th scope="col">Status</th>
               </tr></thead>
               <tbody>
                 {paged.rows.map((u) => {

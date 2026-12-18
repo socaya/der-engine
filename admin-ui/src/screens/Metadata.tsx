@@ -263,13 +263,13 @@ export function Metadata(): JSX.Element {
           <div className="ea-table-wrap">
             <table className="ea-table ea-table--dense ea-table--selectable ea-table--nowrap">
               <thead><tr>
-                <th>Name</th>
-                <th className="ea-col-w-140">ID</th>
-                <th className="ea-col-w-110">Code</th>
-                <th>Short name</th>
-                <th className="ea-col-w-100">Status</th>
-                <th className="ea-col-w-110 ea-text-right">Last updated</th>
-                <th className="ea-col-w-48" aria-label="Actions"></th>
+                <th scope="col">Name</th>
+                <th scope="col" className="ea-col-w-140">ID</th>
+                <th scope="col" className="ea-col-w-110">Code</th>
+                <th scope="col">Short name</th>
+                <th scope="col" className="ea-col-w-100">Status</th>
+                <th scope="col" className="ea-col-w-110 ea-text-right">Last updated</th>
+                <th scope="col" className="ea-col-w-48" aria-label="Actions"></th>
               </tr></thead>
               <tbody>
                 {filtered.map((r) => (
@@ -501,10 +501,10 @@ function MetadataDetailTabs({ sel, tab, setTab }: {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="meta-relationships">
               <thead><tr>
-                <th className="ea-col-w-180">Field</th>
-                <th>Name</th>
-                <th className="ea-col-w-140">UID</th>
-                <th className="ea-text-right" style={{ width: 50 }}></th>
+                <th scope="col" className="ea-col-w-180">Field</th>
+                <th scope="col">Name</th>
+                <th scope="col" className="ea-col-w-140">UID</th>
+                <th scope="col" className="ea-text-right" style={{ width: 50 }}></th>
               </tr></thead>
               <tbody>
                 {rels.map((r, i) => {
@@ -560,8 +560,8 @@ function MetadataDetailTabs({ sel, tab, setTab }: {
             <table className="ea-table ea-table--dense ea-table--nowrap"
                    data-test="meta-rules">
               <thead><tr>
-                <th className="ea-col-w-140">Kind</th>
-                <th>Expression</th>
+                <th scope="col" className="ea-col-w-140">Kind</th>
+                <th scope="col">Expression</th>
               </tr></thead>
               <tbody>
                 {rules.map((r, i) => (

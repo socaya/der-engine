@@ -146,7 +146,7 @@ export function SystemInformation(): JSX.Element {
             <div className="ea-table-wrap" style={{ marginTop: 10 }}>
               <table className="ea-table ea-table--dense ea-table--nowrap">
                 <thead>
-                  <tr><th>Key</th><th>Name</th><th>Version</th><th>Enabled</th></tr>
+                  <tr><th scope="col">Key</th><th scope="col">Name</th><th scope="col">Version</th><th scope="col">Enabled</th></tr>
                 </thead>
                 <tbody>
                   {si.apps.items.map((a) => (
