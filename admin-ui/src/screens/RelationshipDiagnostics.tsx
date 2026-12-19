@@ -186,10 +186,10 @@ export function RelationshipDiagnostics(): JSX.Element {
               <tr style={{ textAlign: 'left',
                 borderBottom: '1px solid #d9dde6' }}>
                 <th scope="col" className="ea-text-sm">
-                  Sync status
+                  Status
                 </th>
                 <th scope="col" className="ea-text-sm">
-                  Class
+                  Relationship type
                 </th>
                 <th scope="col" style={{ fontSize: 13,
                   textAlign: 'right' }}>

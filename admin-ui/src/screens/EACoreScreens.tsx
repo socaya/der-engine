@@ -612,7 +612,7 @@ export function EACompatHistory({ api = edgeApi }:
       />
       <section>
         {rows.length === 0
-          ? <EmptyBlock title="No snapshots yet" testId="ea05-empty">
+          ? <EmptyBlock title="No metadata versions saved yet" testId="ea05-empty">
               Trigger a probe refresh to populate history.</EmptyBlock>
           : <>
               <table data-test="ea05-table">

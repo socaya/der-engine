@@ -86,7 +86,7 @@ export function DataAggregateDetail(): JSX.Element {
           <Link to="/data/aggregate"
                  className="ea-btn ea-btn--ghost ea-btn--sm">
             <UiIcon icon="aggregate" size={14} />
-            <span>Back to Aggregate</span>
+            <span>← Back</span>
           </Link>
         }
       />
@@ -242,7 +242,7 @@ export function JournalPanel(
               <th scope="col" style={{ width: 170 }}>State</th>
               <th scope="col" className="ea-text-right ea-col-w-70">Attempts</th>
               <th scope="col">Last error / notes</th>
-              <th scope="col" className="ea-col-w-160">Operation ID</th>
+              <th scope="col" className="ea-col-w-160">ID</th>
             </tr></thead>
             <tbody>
               {entries.map((e) => (
