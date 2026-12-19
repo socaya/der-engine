@@ -349,8 +349,16 @@ function PullFromCentralDialog(
   const [result, setResult]
     = useState<edgeApi.PullAggregateResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  /* Audit §8: validation is lazy — we only highlight missing fields
+   * after the operator presses Pull. Pre-submit the inputs look neutral
+   * so first-time users aren't greeted with red text. */
+  const [attempted, setAttempted] = useState(false);
 
-  const canSubmit = Boolean(dataSet.trim() && orgUnit.trim() && period.trim()) && !busy;
+  const missingDataSet = !dataSet.trim();
+  const missingOrgUnit = !orgUnit.trim();
+  const missingPeriod = !period.trim();
+  const hasMissing = missingDataSet || missingOrgUnit || missingPeriod;
+
   /* focusContainer: true — the first focusable child is a lazy-loading
    * picker; moving focus there on mount would auto-open the dropdown
    * before the user interacts. Focus the dialog container instead. */
@@ -359,6 +367,11 @@ function PullFromCentralDialog(
   });
 
   async function run(): Promise<void> {
+    setAttempted(true);
+    if (hasMissing) {
+      setErr('Fill the highlighted fields and try again.');
+      return;
+    }
     setBusy(true); setErr(null); setResult(null);
     try {
       const r = await edgeApi.pullAggregateFromCentral({
@@ -373,6 +386,18 @@ function PullFromCentralDialog(
       setBusy(false);
     }
   }
+
+  /* Inline per-field validation messages, suppressed until the first
+   * submit attempt (and automatically hidden once the operator fills
+   * the field). */
+  const required = (missing: boolean, testId: string): JSX.Element | null =>
+    (attempted && missing) ? (
+      <span data-test={testId}
+            style={{ color: 'var(--der-danger-ink)',
+                      fontSize: 11, marginTop: 4, display: 'block' }}>
+        Required.
+      </span>
+    ) : null;
 
   return (
     <div role="dialog" aria-modal="true"
@@ -406,6 +431,7 @@ function PullFromCentralDialog(
                            onChange={setDataSet}
                            placeholder="Search datasets by name or UID"
                            dataTest="pull-dataset" />
+          {required(missingDataSet, 'pull-dataset-required')}
         </label>
         <label className="ea-field">
           <span className="ea-field-label">Org unit</span>
@@ -414,6 +440,7 @@ function PullFromCentralDialog(
                            onChange={setOrgUnit}
                            placeholder="Search org units by name or UID"
                            dataTest="pull-orgunit" />
+          {required(missingOrgUnit, 'pull-orgunit-required')}
         </label>
         <label className="ea-field">
           <span className="ea-field-label">Period (ISO)</span>
@@ -422,6 +449,7 @@ function PullFromCentralDialog(
                   onChange={(e) => setPeriod(e.target.value)}
                   placeholder="e.g. 202411 or 2024Q4"
                   data-test="pull-period" />
+          {required(missingPeriod, 'pull-period-required')}
         </label>
 
         {err && (
@@ -460,7 +488,7 @@ function PullFromCentralDialog(
           {!result && (
             <button type="button"
                      className="ea-btn ea-btn--primary ea-btn--sm"
-                     disabled={!canSubmit}
+                     disabled={busy}
                      onClick={() => { run().catch(() => undefined); }}
                      data-test="pull-submit">
               {busy ? 'Pulling…' : 'Pull'}

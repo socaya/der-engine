@@ -86,14 +86,20 @@ describe('DataAggregate', () => {
     });
   });
 
-  it('opens the Pull from Central dialog and lets the operator cancel', async () => {
+  it('opens the Pull from Central dialog, flags missing fields on submit, lets the operator cancel', async () => {
     renderWithProviders(<DataAggregate />);
     await waitFor(() =>
       expect(screen.getByTestId('data-aggregate')).toBeInTheDocument());
     await userEvent.click(screen.getByTestId('data-aggregate-pull-open'));
     expect(screen.getByTestId('pull-from-central-dialog')).toBeInTheDocument();
-    // Submit button disabled while fields empty.
-    expect(screen.getByTestId('pull-submit')).toBeDisabled();
+    /* Audit §8: submit button stays enabled; clicking it surfaces
+     * inline Required messages for the empty fields instead of a
+     * silent no-op. */
+    expect(screen.getByTestId('pull-submit')).not.toBeDisabled();
+    await userEvent.click(screen.getByTestId('pull-submit'));
+    expect(screen.getByTestId('pull-dataset-required')).toBeInTheDocument();
+    expect(screen.getByTestId('pull-orgunit-required')).toBeInTheDocument();
+    expect(screen.getByTestId('pull-period-required')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('pull-close'));
     await waitFor(() =>
       expect(screen.queryByTestId('pull-from-central-dialog')).toBeNull());
@@ -262,7 +268,9 @@ describe('DataAggregate', () => {
      * err + result. */
     expect(screen.getByTestId('pull-from-central-dialog'))
       .toBeInTheDocument();
-    expect(screen.getByTestId('pull-submit')).toBeDisabled();
+    /* Audit §8: submit stays enabled; field-level validation lazily
+     * fires on the first click, not on mount. */
+    expect(screen.getByTestId('pull-submit')).not.toBeDisabled();
   });
 
   async function fillPicker(
