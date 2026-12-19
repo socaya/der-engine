@@ -467,7 +467,7 @@ export function CapCentralConnection(): JSX.Element {
                 <input type="checkbox" className="ea-switch"
                        checked={!!draft.proxyAllowWrites}
                        onChange={(e) => set('proxyAllowWrites', e.target.checked)} />
-                <span className="ea-flag-name">Also pass POST / PUT / DELETE / PATCH through (bypasses the journal)</span>
+                <span className="ea-flag-name">Also pass POST / PUT / DELETE / PATCH through (bypasses the sync queue)</span>
               </label>
             </label>
             <label className="ea-field ea-grid-full">
@@ -1640,7 +1640,7 @@ export function CapDataQueues(): JSX.Element {
 
       <Panel title="Backlog by state">
         {entries.length === 0 ? (
-          <EmptyBlock title="Journal empty" testId="empty-journal-empty">
+          <EmptyBlock title="Sync queue empty" testId="empty-journal-empty">
             Every outbound operation has been accepted by DHIS2 central
             — nothing left to drain.  New records captured on the
             device land here first, then move to <strong>Sent</strong>

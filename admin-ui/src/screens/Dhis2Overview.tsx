@@ -229,7 +229,7 @@ export function Dhis2Overview(): JSX.Element {
                 <input type="checkbox" className="ea-switch"
                        checked={!!draft.proxyAllowWrites}
                        onChange={(e) => set('proxyAllowWrites', e.target.checked)} />
-                <span className="ea-flag-name">Also pass POST / PUT / DELETE / PATCH through (bypasses the journal)</span>
+                <span className="ea-flag-name">Also pass POST / PUT / DELETE / PATCH through (bypasses the sync queue)</span>
               </label>
             </label>
             <label className="ea-field ea-grid-full">

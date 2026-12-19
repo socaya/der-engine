@@ -273,7 +273,7 @@ function TeiUidMigrationPanel(
     if (!window.confirm(
         `Migrate TEI UID\n  from ${legacyTeiUid}\n  to   `
       + `${newUid.trim() || '(server-minted)'}\n\n`
-      + 'This rewrites the UID across every table + journal row that '
+      + 'This rewrites the UID across every table + sync-queue row that '
       + 'references it, and re-queues any rows stuck on the legacy '
       + 'UID. The change is transactional but irreversible.')) {
       return;

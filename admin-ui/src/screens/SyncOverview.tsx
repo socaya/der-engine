@@ -353,7 +353,7 @@ export function SyncOverview(): JSX.Element {
             </div>
           )}
           {outbox.byType.length === 0 ? (
-            <p className="ea-overview-list-empty">No captured records in the sync journal yet.</p>
+            <p className="ea-overview-list-empty">No captured records in the sync queue yet.</p>
           ) : (
             <table className="ea-overview-table">
               <thead>
