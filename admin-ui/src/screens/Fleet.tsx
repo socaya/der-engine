@@ -83,31 +83,38 @@ export function Fleet(): JSX.Element {
           </p>
         ) : (
           <div className="ea-table-wrap">
+            {/* Audit §2.3: trimmed from 7 cols → 4. Secondary fields
+                (Edge ID, Site, Version, First seen) collapse into the
+                row cells via title tooltips + muted sub-text so the
+                table scans cleanly at a glance. */}
             <table className="ea-table ea-table--dense ea-table--nowrap" aria-label="Fleet roster">
               <thead><tr>
-                <th scope="col">Edge ID</th>
                 <th scope="col">Role</th>
                 <th scope="col">Display name</th>
-                <th scope="col">Site</th>
                 <th scope="col">Version</th>
-                <th scope="col">First seen</th>
                 <th scope="col">Last seen</th>
               </tr></thead>
               <tbody>
                 {data.edges.map((e) => (
                   <tr key={e.edgeId}>
-                    <td className="ea-mono ea-text-xs"
-                        title={e.edgeId}>{e.edgeId.slice(0, 20)}…</td>
                     <td>
                       <Status tone={e.role === 'self' ? 'info' : 'muted'}>
                         {e.role === 'self' ? 'Self' : 'Peer'}
                       </Status>
                     </td>
-                    <td>{e.displayName ?? '—'}</td>
-                    <td className="ea-mono ea-text-xs">{e.siteId ?? '—'}</td>
+                    <td>
+                      <div>{e.displayName ?? '—'}</div>
+                      <div className="ea-mono ea-text-xs ea-text-muted"
+                           title={e.edgeId}>
+                        {e.edgeId.length > 20 ? e.edgeId.slice(0, 20) + '…' : e.edgeId}
+                        {e.siteId && ` · ${e.siteId}`}
+                      </div>
+                    </td>
                     <td className="ea-mono ea-text-xs">{e.announcedVersion ?? '—'}</td>
-                    <td className="ea-text-muted">{fmtAgo(e.firstSeenAt)}</td>
-                    <td className="ea-text-muted">{fmtAgo(e.lastSeenAt)}</td>
+                    <td className="ea-text-muted"
+                        title={`First seen: ${fmtAgo(e.firstSeenAt)}`}>
+                      {fmtAgo(e.lastSeenAt)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -123,22 +130,26 @@ export function Fleet(): JSX.Element {
           </p>
         ) : (
           <div className="ea-table-wrap">
+            {/* Audit §2.3: trimmed from 8 cols → 5. Endpoint sits under
+                Node as a muted mono sub-line; Remote version +
+                Samples 24h fold into the Uptime cell's title tooltip.
+                Daily scan surface is Node / Trust / Status / Latency /
+                Uptime. */}
             <table className="ea-table ea-table--dense ea-table--nowrap" aria-label="Peer health">
               <thead><tr>
                 <th scope="col">Node</th>
-                <th scope="col">Endpoint</th>
                 <th scope="col">Trust</th>
                 <th scope="col">Last outcome</th>
                 <th scope="col">Latency</th>
-                <th scope="col">Remote version</th>
                 <th scope="col">24-h uptime</th>
-                <th scope="col">Samples 24 h</th>
               </tr></thead>
               <tbody>
                 {data.peers.map((p) => (
                   <tr key={p.peerId}>
-                    <td className="ea-mono">{p.nodeId ?? '—'}</td>
-                    <td className="ea-mono ea-text-xs">{p.endpoint}</td>
+                    <td>
+                      <div className="ea-mono">{p.nodeId ?? '—'}</div>
+                      <div className="ea-mono ea-text-xs ea-text-muted">{p.endpoint}</div>
+                    </td>
                     <td>
                       <Status tone={p.trust === 'TRUSTED' ? 'success' : 'warning'}>
                         {p.trust === 'TRUSTED' ? 'Trusted' : p.trust.charAt(0) + p.trust.slice(1).toLowerCase()}
@@ -154,11 +165,11 @@ export function Fleet(): JSX.Element {
                       </Status>
                     </td>
                     <td className="ea-mono">{p.lastLatencyMs != null ? p.lastLatencyMs + ' ms' : '—'}</td>
-                    <td className="ea-mono ea-text-xs">{p.remoteVersion ?? '—'}</td>
-                    <td className="ea-mono">
+                    <td className="ea-mono"
+                        title={`Remote version: ${p.remoteVersion ?? '—'}`
+                               + ` · Samples 24 h: ${p.samples24h}`}>
                       {p.uptime24h == null ? '—' : p.uptime24h + ' %'}
                     </td>
-                    <td className="ea-mono">{p.samples24h}</td>
                   </tr>
                 ))}
               </tbody>
