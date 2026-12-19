@@ -466,11 +466,24 @@ export function WorkflowForm({ api = edgeApi }:
                      testId="wf-form-load-error">{loadError}</ErrorBlock>
       )}
 
+      {/* Audit §7.1 — the workflow-creation flow spans 4 progressively
+       * disclosed sections. Without a progress indicator, operators
+       * can't tell whether they're a quarter or three-quarters of the
+       * way through. The chips below show every step up-front, mark
+       * completed steps with a check, highlight the current step, and
+       * scroll into view when clicked. The underlying form is still
+       * one page, so nothing about save semantics changes. */}
+      <WorkflowFormSteps
+        settingsDone={Boolean(name.trim())}
+        targetDone={Boolean(type && chosenMetadata)}
+        serviceDone={includedRows.length >= 1}
+        handoverDone={canSave} />
+
       <section className="ea-card ea-form-card ea-form-card--wide ea-form-card--flat">
         <form className="ea-form ea-form--flat"
               onSubmit={(e) => { e.preventDefault(); if (canSave) void doSave(); }}>
 
-          <div className="ea-form-section">
+          <div className="ea-form-section" id="wf-step-settings">
             <div className="ea-form-section-head">
               <h2>Settings</h2>
               <p>Name, status and the default role/device for steps you
@@ -525,7 +538,7 @@ export function WorkflowForm({ api = edgeApi }:
             </div>
           </div>
 
-          <div className="ea-form-section">
+          <div className="ea-form-section" id="wf-step-target">
             <div className="ea-form-section-head">
               <h2>DHIS2 target</h2>
               <p>What this workflow captures. Pick a type, then the dataset
@@ -577,7 +590,7 @@ export function WorkflowForm({ api = edgeApi }:
           </div>
 
           {chosenMetadata && (
-            <div className="ea-form-section">
+            <div className="ea-form-section" id="wf-step-service">
               <div className="ea-form-section-head">
                 <h2>Service points</h2>
                 <p>Tick each service point the workflow should cover.
@@ -611,7 +624,7 @@ export function WorkflowForm({ api = edgeApi }:
           )}
 
           {chosenMetadata && includedRows.length >= 1 && (
-            <div className="ea-form-section">
+            <div className="ea-form-section" id="wf-step-handover">
               <div className="ea-form-section-head">
                 <h2>Handover</h2>
                 <p>How work flows between the ticked service points.
@@ -1286,5 +1299,90 @@ function fieldSummary(row: StepRow): string | null {
   const req = Object.values(row.fieldSelection)
     .filter((s) => s.included && s.requirement === 'REQUIRED').length;
   return `${total} field${total === 1 ? '' : 's'}, ${req} required`;
+}
+
+/* Workflow-creation progress indicator. Four steps are always shown
+ * so the operator can see the full flow up-front even when later
+ * sections are still gated by earlier state. Clicking a chip scrolls
+ * the corresponding section into view. */
+function WorkflowFormSteps(
+  { settingsDone, targetDone, serviceDone, handoverDone }: {
+    settingsDone: boolean;
+    targetDone: boolean;
+    serviceDone: boolean;
+    handoverDone: boolean;
+  },
+): JSX.Element {
+  /* The "active" step is the first one that isn't done yet. Once
+   * everything is done (and the form is ready to save), no chip is
+   * active — they all read as completed. */
+  const states: Array<'done' | 'active' | 'pending'> = (() => {
+    const d = [settingsDone, targetDone, serviceDone, handoverDone];
+    let hitActive = false;
+    return d.map((done) => {
+      if (done) return 'done';
+      if (!hitActive) { hitActive = true; return 'active'; }
+      return 'pending';
+    });
+  })();
+
+  const steps: ReadonlyArray<{ id: string; label: string }> = [
+    { id: 'wf-step-settings', label: 'Settings' },
+    { id: 'wf-step-target',   label: 'DHIS2 target' },
+    { id: 'wf-step-service',  label: 'Service points' },
+    { id: 'wf-step-handover', label: 'Handover' },
+  ];
+
+  const toneBg = (s: 'done' | 'active' | 'pending'): string =>
+    s === 'done'   ? 'var(--der-success-soft, #e7f6ee)'
+  : s === 'active' ? 'var(--der-primary-wash, #e4ecf5)'
+                   : 'var(--der-surface-muted, #edf1f7)';
+  const toneFg = (s: 'done' | 'active' | 'pending'): string =>
+    s === 'done'   ? 'var(--der-success-ink, #126b42)'
+  : s === 'active' ? 'var(--der-primary-ink, #13448f)'
+                   : 'var(--der-ink-500, #52627a)';
+  const toneBorder = (s: 'done' | 'active' | 'pending'): string =>
+    s === 'done'   ? 'var(--der-success-ink, #126b42)'
+  : s === 'active' ? 'var(--der-primary-ink, #13448f)'
+                   : 'var(--der-border, #d7dfe9)';
+
+  return (
+    <nav aria-label="Workflow setup progress"
+         data-test="wf-form-progress"
+         style={{ display: 'flex', flexWrap: 'wrap', gap: 8,
+                   padding: '10px 0 14px' }}>
+      {steps.map((step, i) => {
+        const state = states[i];
+        const glyph = state === 'done' ? '✓' : state === 'active' ? '•' : '○';
+        return (
+          <button key={step.id}
+                  type="button"
+                  data-test={`wf-form-step-${i + 1}`}
+                  data-state={state}
+                  aria-current={state === 'active' ? 'step' : undefined}
+                  onClick={() => {
+                    document.getElementById(step.id)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 8,
+                    padding: '6px 12px',
+                    fontSize: 12.5, fontWeight: state === 'active' ? 700 : 600,
+                    lineHeight: 1,
+                    background: toneBg(state), color: toneFg(state),
+                    border: `1px solid ${toneBorder(state)}`,
+                    borderRadius: 999, cursor: 'pointer',
+                  }}>
+            <span style={{ fontSize: 11, opacity: 0.75,
+                            fontVariantNumeric: 'tabular-nums' }}>
+              Step {i + 1}
+            </span>
+            <span aria-hidden="true">{glyph}</span>
+            <span>{step.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
 }
 
