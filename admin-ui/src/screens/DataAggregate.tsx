@@ -12,7 +12,7 @@ import { MetadataPicker } from '../components/MetadataPicker';
 import { CentralPayloadDrawer } from '../components/CentralPayloadDrawer';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { PayloadLineageDrawer } from '../components/PayloadLineageDrawer';
-import { useFocusTrap } from '../components/useFocusTrap';
+import { Dialog } from '../components/Dialog';
 
 /**
  * §2.3.81 R-C/1 — `/data/aggregate`: facility-local Aggregate data
@@ -359,13 +359,6 @@ function PullFromCentralDialog(
   const missingPeriod = !period.trim();
   const hasMissing = missingDataSet || missingOrgUnit || missingPeriod;
 
-  /* focusContainer: true — the first focusable child is a lazy-loading
-   * picker; moving focus there on mount would auto-open the dropdown
-   * before the user interacts. Focus the dialog container instead. */
-  const dialogRef = useFocusTrap<HTMLDivElement>({
-    active: true, onClose, focusContainer: true,
-  });
-
   async function run(): Promise<void> {
     setAttempted(true);
     if (hasMissing) {
@@ -400,102 +393,89 @@ function PullFromCentralDialog(
     ) : null;
 
   return (
-    <div role="dialog" aria-modal="true"
-         aria-label="Pull aggregate values from Central DHIS2"
-         data-test="pull-from-central-dialog"
-         ref={dialogRef}
-         style={{
-           position: 'fixed', inset: 0, zIndex: 1000,
-           display: 'flex', alignItems: 'center', justifyContent: 'center',
-           background: 'rgba(15, 23, 42, 0.45)',
-         }}>
-      <div style={{
-             background: 'var(--der-raised)',
-             borderRadius: 8, padding: 18, width: 'min(520px, 92vw)',
-             boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-             border: '1px solid var(--der-border)',
-           }}>
-        <h2 style={{ margin: '0 0 6px', fontSize: 16 }}>Pull from Central DHIS2</h2>
-        <p className="ea-text-muted" style={{ margin: '0 0 14px', fontSize: 12 }}>
-          Fetches existing aggregate values from Central for a specific
-          dataSet / orgUnit / period. Pulled rows are tagged with a
-          <strong> CENTRAL_DOWNLOAD </strong>
-          system workflow run so you can trace them, and re-enter the
-          sync pipeline as any other local write would.
+    <Dialog open onClose={onClose}
+             title="Pull from Central DHIS2"
+             testId="pull-from-central-dialog"
+             maxWidth={520}
+             footer={
+               <>
+                 <button type="button"
+                          className="ea-btn ea-btn--ghost ea-btn--sm"
+                          onClick={result ? onDone : onClose}
+                          data-test="pull-close">
+                   {result ? 'Done' : 'Cancel'}
+                 </button>
+                 {!result && (
+                   <button type="button"
+                            className="ea-btn ea-btn--primary ea-btn--sm"
+                            disabled={busy}
+                            onClick={() => { run().catch(() => undefined); }}
+                            data-test="pull-submit">
+                     {busy ? 'Pulling…' : 'Pull'}
+                   </button>
+                 )}
+               </>
+             }>
+      <p className="ea-text-muted" style={{ margin: '0 0 14px', fontSize: 12 }}>
+        Fetches existing aggregate values from Central for a specific
+        dataSet / orgUnit / period. Pulled rows are tagged with a
+        <strong> CENTRAL_DOWNLOAD </strong>
+        system workflow run so you can trace them, and re-enter the
+        sync pipeline as any other local write would.
+      </p>
+
+      <label className="ea-field">
+        <span className="ea-field-label">Dataset</span>
+        <MetadataPicker resource="dataSets"
+                         value={dataSet}
+                         onChange={setDataSet}
+                         placeholder="Search datasets by name or UID"
+                         dataTest="pull-dataset" />
+        {required(missingDataSet, 'pull-dataset-required')}
+      </label>
+      <label className="ea-field">
+        <span className="ea-field-label">Org unit</span>
+        <MetadataPicker resource="organisationUnits"
+                         value={orgUnit}
+                         onChange={setOrgUnit}
+                         placeholder="Search org units by name or UID"
+                         dataTest="pull-orgunit" />
+        {required(missingOrgUnit, 'pull-orgunit-required')}
+      </label>
+      <label className="ea-field">
+        <span className="ea-field-label">Period (ISO)</span>
+        <input className="ea-input ea-mono"
+                value={period}
+                onChange={(e) => setPeriod(e.target.value)}
+                placeholder="e.g. 202411 or 2024Q4"
+                data-test="pull-period" />
+        {required(missingPeriod, 'pull-period-required')}
+      </label>
+
+      {err && (
+        <p data-test="pull-error"
+           style={{ color: 'var(--der-danger-ink)', fontSize: 12,
+                     margin: '10px 0 0' }}>
+          {err}
         </p>
+      )}
 
-        <label className="ea-field">
-          <span className="ea-field-label">Dataset</span>
-          <MetadataPicker resource="dataSets"
-                           value={dataSet}
-                           onChange={setDataSet}
-                           placeholder="Search datasets by name or UID"
-                           dataTest="pull-dataset" />
-          {required(missingDataSet, 'pull-dataset-required')}
-        </label>
-        <label className="ea-field">
-          <span className="ea-field-label">Org unit</span>
-          <MetadataPicker resource="organisationUnits"
-                           value={orgUnit}
-                           onChange={setOrgUnit}
-                           placeholder="Search org units by name or UID"
-                           dataTest="pull-orgunit" />
-          {required(missingOrgUnit, 'pull-orgunit-required')}
-        </label>
-        <label className="ea-field">
-          <span className="ea-field-label">Period (ISO)</span>
-          <input className="ea-input ea-mono"
-                  value={period}
-                  onChange={(e) => setPeriod(e.target.value)}
-                  placeholder="e.g. 202411 or 2024Q4"
-                  data-test="pull-period" />
-          {required(missingPeriod, 'pull-period-required')}
-        </label>
-
-        {err && (
-          <p data-test="pull-error"
-             style={{ color: 'var(--der-danger-ink)', fontSize: 12,
-                       margin: '10px 0 0' }}>
-            {err}
-          </p>
-        )}
-
-        {result && (
-          <div data-test="pull-result"
-               style={{ marginTop: 12, padding: 10,
-                         background: 'var(--der-primary-wash, #eff6ff)',
-                         border: '1px solid var(--der-primary-ink, #2563eb)',
-                         borderRadius: 6, fontSize: 13 }}>
-            <div>Imported <strong>{result.imported.toLocaleString()}</strong>,
-              ignored <strong>{result.ignored.toLocaleString()}</strong>.</div>
-            <div style={{ marginTop: 4 }}>
-              <Link to={`/workflows/monitoring/runs/${result.runId}`}
-                     className="ea-text-xs">
-                Open workflow run →
-              </Link>
-            </div>
+      {result && (
+        <div data-test="pull-result"
+             style={{ marginTop: 12, padding: 10,
+                       background: 'var(--der-primary-wash, #eff6ff)',
+                       border: '1px solid var(--der-primary-ink, #2563eb)',
+                       borderRadius: 6, fontSize: 13 }}>
+          <div>Imported <strong>{result.imported.toLocaleString()}</strong>,
+            ignored <strong>{result.ignored.toLocaleString()}</strong>.</div>
+          <div style={{ marginTop: 4 }}>
+            <Link to={`/workflows/monitoring/runs/${result.runId}`}
+                   className="ea-text-xs">
+              Open workflow run →
+            </Link>
           </div>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end',
-                       gap: 8, marginTop: 16 }}>
-          <button type="button"
-                   className="ea-btn ea-btn--ghost ea-btn--sm"
-                   onClick={result ? onDone : onClose}
-                   data-test="pull-close">
-            {result ? 'Done' : 'Cancel'}
-          </button>
-          {!result && (
-            <button type="button"
-                     className="ea-btn ea-btn--primary ea-btn--sm"
-                     disabled={busy}
-                     onClick={() => { run().catch(() => undefined); }}
-                     data-test="pull-submit">
-              {busy ? 'Pulling…' : 'Pull'}
-            </button>
-          )}
         </div>
-      </div>
-    </div>
+      )}
+    </Dialog>
   );
 }
