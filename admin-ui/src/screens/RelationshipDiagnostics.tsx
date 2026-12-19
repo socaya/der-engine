@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as edgeApi from '../api/edgeApi';
-import { Panel, fmtAgo } from './shared';
+import { Panel, Status, fmtAgo } from './shared';
+import type { StatusTone } from './shared';
 import { ErrorBlock, LoadingBlock } from '../components/ScreenStates';
 
 /** Relationships subsystem diagnostics (spec §REL-S-015 / §REL-S-016,
@@ -580,21 +581,17 @@ function StatCard({ label, value, hint }: {
   );
 }
 
+/* Audit §5.1: sync-state rendering unified across the admin UI.
+ * SyncPill now delegates to the shared <Status> marker so the
+ * relationship-diagnostics screen uses the same vocabulary as the
+ * data-browse rails. */
 function SyncPill({ status }: { status: string }): JSX.Element {
-  const [bg, fg] =
-      status === 'SYNCED'   ? ['var(--der-success-soft)', 'var(--der-success-ink)']
-    : status === 'PENDING'  ? ['var(--der-warning-soft)', 'var(--der-warning-ink)']
-    : status === 'LOCAL'    ? ['#eef0f5', 'var(--der-ink-500)']
-    : status === 'FAILED'   ? ['var(--der-danger-soft)', 'var(--der-danger-ink)']
-    : status === 'BLOCKED'  ? ['var(--der-danger-soft)', 'var(--der-danger-ink)']
-    : status === 'CONFLICT' ? ['var(--der-warning-soft)', 'var(--der-warning-ink)']
-    : ['#eef0f5', 'var(--der-ink-500)'];
-  return (
-    <span style={{ display: 'inline-block',
-      background: bg, color: fg,
-      padding: '1px 8px', borderRadius: 10,
-      fontSize: 12, fontWeight: 500 }}>
-      {status}
-    </span>
-  );
+  const tone: StatusTone =
+      status === 'SYNCED'   ? 'success'
+    : status === 'PENDING'  ? 'warning'
+    : status === 'FAILED'   ? 'danger'
+    : status === 'BLOCKED'  ? 'danger'
+    : status === 'CONFLICT' ? 'warning'
+    :                         'muted';
+  return <Status tone={tone}>{status}</Status>;
 }

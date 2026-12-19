@@ -726,52 +726,25 @@ export function SyncPath(
        *  replaced by the icon path. */
       dataTest?: string },
 ): JSX.Element {
-  const onCentral = isCentralAccepted(state);
+  /* Audit §5.1: SyncPath previously rendered as a DER→DHIS2 icon
+   * arrow with a trailing label — visually novel and not habitual
+   * across the rest of the admin UI, which uses the quiet <Status>
+   * marker everywhere else for state. We now delegate to <Status>
+   * (same tone palette) wrapped in a span that keeps the existing
+   * data-{area}-chip-{STATE} contract for the data-browse tests. */
   const { tone, label } = syncPathDisplay(state);
-  const dhis2Tone: 'success' | 'muted' | 'warning' | 'danger' =
-    onCentral ? 'success'
-      : tone === 'danger' ? 'danger'
-      : tone === 'warning' ? 'warning'
-      : 'muted';
+  const onCentral = isCentralAccepted(state);
   const title = onCentral
     ? 'Stored locally on DER and accepted by Central DHIS2.'
     : 'Stored locally on DER. Not yet accepted by Central DHIS2.';
   return (
-    <span className="ea-sync-path"
-          title={title}
-          data-test={dataTest}>
-      <span className="ea-sync-path-node ea-sync-path-node--success"
-            aria-label="Stored on DER">
-        <img src={SYNC_PATH_DER_ICON}
-             alt="" aria-hidden="true"
-             className="ea-sync-path-icon" />
-      </span>
-      <span className="ea-sync-path-arrow" aria-hidden="true">→</span>
-      <span className={'ea-sync-path-node ea-sync-path-node--' + dhis2Tone}
-            aria-label={onCentral
-              ? 'Accepted by Central DHIS2'
-              : 'Not yet accepted by Central DHIS2'}>
-        <img src={SYNC_PATH_DHIS2_ICON}
-             alt="" aria-hidden="true"
-             className="ea-sync-path-icon" />
-      </span>
-      <span className={'ea-sync-path-label ea-sync-path-label--' + tone}>
+    <span data-test={dataTest}>
+      <Status tone={tone === 'info' ? 'info' : tone} title={title}>
         {label}
-      </span>
+      </Status>
     </span>
   );
 }
-
-/* Admin UI prefixes brand assets with `__DER_ADMIN_BASE__` so the same
- * bundle serves cleanly from `/admin/` in production and `/` in dev.
- * We reproduce the pattern NetworkNode uses so SyncPath works in both
- * modes without a separate hook. */
-const SYNC_PATH_ADMIN_BASE: string =
-  typeof __DER_ADMIN_BASE__ !== 'undefined' ? __DER_ADMIN_BASE__ : '/';
-const SYNC_PATH_DER_ICON   = SYNC_PATH_ADMIN_BASE + 'assets/der-icon.svg';
-/* Icon-only mark (hexagon) — not the full `dhis2-logo.svg` which
- * bundles the wordmark. See admin-ui/public/assets/dhis2-icon.svg. */
-const SYNC_PATH_DHIS2_ICON = SYNC_PATH_ADMIN_BASE + 'assets/dhis2-icon.svg';
 
 function syncPathDisplay(state: edgeApi.LocalDataSyncState | null | undefined):
   { tone: 'success' | 'info' | 'muted' | 'warning' | 'danger';
