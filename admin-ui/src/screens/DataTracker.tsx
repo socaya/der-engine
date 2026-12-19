@@ -305,7 +305,6 @@ function TrackerTable(
           <th scope="col">Program</th>
           <th scope="col" className="ea-col-w-110">Status</th>
           <th scope="col" className="ea-col-w-140">Sync state</th>
-          <th scope="col" className="ea-text-right" style={{ width: 50 }}>v</th>
           <th scope="col" className="ea-col-w-110 ea-text-right">Updated</th>
         </tr></thead>
         <tbody>
@@ -389,13 +388,8 @@ function TrackerTable(
                   state={r.syncState}
                   dataTest={`data-tracker-chip-${r.syncState ?? 'UNKNOWN'}`} />
               </td>
-              <td className="ea-text-muted"
-                  style={{ textAlign: 'right',
-                            fontVariantNumeric: 'tabular-nums' }}>
-                {r.version}
-              </td>
               <td className="ea-text-muted ea-text-right"
-                  title={r.sortTs ?? ''}>
+                  title={`v${r.version} · ${r.sortTs ?? ''}`}>
                 {r.sortTs ? fmtAgo(r.sortTs) : '—'}
               </td>
             </tr>

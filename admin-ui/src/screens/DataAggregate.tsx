@@ -265,7 +265,6 @@ function AggregateTable(
           <th scope="col">Data element</th>
           <th scope="col" className="ea-col-w-110">Period</th>
           <th scope="col" className="ea-text-right ea-col-w-90">Value</th>
-          <th scope="col" className="ea-text-right" style={{ width: 50 }}>v</th>
           <th scope="col" className="ea-col-w-140">Sync state</th>
           <th scope="col" className="ea-col-w-110 ea-text-right">Last updated</th>
         </tr></thead>
@@ -304,18 +303,13 @@ function AggregateTable(
                   style={{ textAlign: 'right', fontWeight: 500 }}>
                 {r.valueText}
               </td>
-              <td className="ea-text-muted"
-                  style={{ textAlign: 'right',
-                            fontVariantNumeric: 'tabular-nums' }}>
-                {r.valueVersion}
-              </td>
               <td>
                 <SyncPath
                   state={r.syncState}
                   dataTest={`data-aggregate-chip-${r.syncState ?? 'UNKNOWN'}`} />
               </td>
               <td className="ea-text-muted ea-text-right"
-                  title={r.submittedAt ?? ''}>
+                  title={`v${r.valueVersion} · ${r.submittedAt ?? ''}`}>
                 {r.submittedAt ? fmtAgo(r.submittedAt) : '—'}
               </td>
             </tr>
