@@ -1,3 +1,5 @@
+import { loadStageEditorContext } from '../shared/stageRules';
+import type { RuleContext } from '../shared/ruleEngine';
 import { RuleNotices } from '../shared/RuleNotices';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FormEngine, requiredFieldsComplete } from '../shared/FormEngine';
@@ -33,17 +35,19 @@ import { EventHeader } from '../shared/EventHeader';
  */
 export function TrackerStageEditor(
   { api, programUid, stageUid, enrolmentUid, orgUnitUid,
-    eventUid, onSaved, onCancel }: {
+    eventUid, onSaved, onCancel, attributes }: {
     api: CaptureApi;
     programUid: string;
     stageUid: string;
     enrolmentUid: string;
     orgUnitUid: string;
     eventUid: string | null;
+    attributes?: Readonly<Record<string, string>>;
     onSaved: () => void;
     onCancel: () => void;
   },
 ): JSX.Element {
+  const [ruleContext, setRuleContext] = useState<RuleContext>();
   const [sections, setSections] =
     useState<readonly CaptureFormSection[]>([]);
   const [parseIssues, setParseIssues] =
@@ -84,6 +88,11 @@ export function TrackerStageEditor(
         const parsedRules = parseProgramRules(enriched, rawVars);
         setRules(parsedRules.rules);
         setRuleVars(parsedRules.variables);
+        const context = parsedRules.rules.length > 0
+          ? await loadStageEditorContext(api, programUid, orgUnitUid, enrolmentUid, attributes)
+          : {};
+        if (cancelled) return;
+        setRuleContext(context);
         if (detail) {
           const vals = { ...detail.dataValues };
           setValues(vals);
@@ -107,11 +116,12 @@ export function TrackerStageEditor(
       }
     })();
     return () => { cancelled = true; };
-  }, [programUid, stageUid, eventUid]);
+  }, [api, programUid, stageUid, eventUid, enrolmentUid, orgUnitUid, attributes]);
 
   const ruleEffects = useMemo(
-    () => evaluateRules(rules, ruleVars, values, stageUid),
-    [rules, ruleVars, values, stageUid]);
+    () => evaluateRules(rules, ruleVars, values, stageUid, { ...ruleContext,
+      currentEventUid: eventUid, currentStageUid: stageUid, occurredAt: occurredAt + "T00:00:00Z" }),
+    [rules, ruleVars, values, stageUid, ruleContext, eventUid, occurredAt]);
   const effectiveSections = useMemo(
     () => applyRuleEffectsToSections(sections, ruleEffects),
     [sections, ruleEffects]);
@@ -124,10 +134,18 @@ export function TrackerStageEditor(
     }
     return m;
   }, [ruleEffects.warnings]);
+  const priorHidden = useMemo(() => {
+    const latest = [...(ruleContext?.history ?? [])].sort((a,b) =>
+      b.occurredAt.localeCompare(a.occurredAt) || b.eventUid.localeCompare(a.eventUid))[0];
+    return evaluateRules(rules, ruleVars, latest?.dataValues ?? {}, latest?.programStageUid ?? '',
+      { ...ruleContext, currentEventUid: latest?.eventUid, currentStageUid: latest?.programStageUid,
+        occurredAt: latest?.occurredAt }).hiddenStageIds;
+  }, [ruleContext, rules, ruleVars]);
+  const blockedStage = !eventUid && (ruleEffects.hiddenStageIds?.has(stageUid) || priorHidden?.has(stageUid));
   const canSubmit = useMemo(() => {
-    if (state === 'submitting' || state === 'loading') return false;
+    if (state === 'submitting' || state === 'loading' || blockedStage) return false;
     return requiredFieldsComplete(effectiveSections, values);
-  }, [state, effectiveSections, values]);
+  }, [state, effectiveSections, values, blockedStage]);
 
   const isDirty = useMemo(() => {
     if (state === 'submitting' || state === 'loading') return false;
@@ -145,6 +163,7 @@ export function TrackerStageEditor(
 
   async function submit(targetStatus: 'ACTIVE' | 'COMPLETED'):
       Promise<void> {
+    if (blockedStage || state === 'loading' || state === 'submitting') return;
     setState('submitting');
     setMsg(null);
     try {
@@ -277,6 +296,7 @@ export function TrackerStageEditor(
           </ul>
         </div>
       )}
+      {blockedStage && <div role="alert">This stage is hidden by a program rule. New events cannot be saved.</div>}
       <RuleNotices effects={ruleEffects} />
       {ruleEffects.warnings.length > 0 && (
         <div className="cap-strip cap-strip--info"

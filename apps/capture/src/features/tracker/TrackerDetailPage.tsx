@@ -1,3 +1,4 @@
+import { loadHiddenStages } from '../../shared/stageRules';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CaptureApi, StageOpt } from '../../shared/types';
 import { TrackerRelationshipsSection } from '../TrackerRelationshipsSection';
@@ -309,6 +310,28 @@ export function TrackerDetailPage(
     })();
     return () => { cancelled = true; };
   }, [selectedEnrolment, eventsTick]);
+
+  const [hiddenStages, setHiddenStages] = useState<ReadonlySet<string>>(new Set());
+  const [visibilityReady, setVisibilityReady] = useState(false);
+  const [visibilityIssue, setVisibilityIssue] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setVisibilityReady(false);
+    setHiddenStages(new Set());
+    setVisibilityIssue(null);
+    if (selectedEnrolment) {
+      void loadHiddenStages(api, programUid, selectedEnrolment, identity.rawAttributes)
+        .then(result => {
+          if (cancelled) return;
+          setHiddenStages(result.hidden);
+          setVisibilityReady(true);
+          setVisibilityIssue(result.issues.length ? result.issues.map(i => i.message).join('; ') : null);
+        }).catch(() => {
+          if (!cancelled) setVisibilityIssue('Unable to evaluate stage visibility. Reload before adding an event.');
+        });
+    }
+    return () => { cancelled = true; };
+  }, [api, programUid, selectedEnrolment, identity.rawAttributes, eventsTick]);
 
   // Flipping to a different stage closes any open stage form —
   // operators would otherwise see the wrong stage's form after
@@ -666,7 +689,8 @@ export function TrackerDetailPage(
               <p className="cap-sub" style={{ margin: '4px 10px 0' }}>
                 This program has no stages configured.
               </p>
-            ) : stages.map((s) => {
+            ) : stages.filter(s => !hiddenStages.has(s.id)
+              || events.some(e => e.programStageUid === s.id)).map((s) => {
               const count = eventsByStage.get(s.id)?.length ?? 0;
               const active = railKind === 'stage'
                 && selectedStage === s.id;
@@ -831,6 +855,7 @@ export function TrackerDetailPage(
                   enrolmentUid={selectedEnrolment}
                   orgUnitUid={orgUnitUid}
                   eventUid={stageFormMode.eventId}
+                  attributes={identity.rawAttributes}
                   onSaved={() => {
                     setStageFormMode(null);
                     setEventsTick((t) => t + 1);
@@ -871,15 +896,16 @@ export function TrackerDetailPage(
                   {(() => {
                     const repeatable = stageRepeatable.get(selectedStage)
                       ?? false;
-                    const disabled = !repeatable
-                      && rawStageEvents.length > 0;
+                    const hidden = hiddenStages.has(selectedStage);
+                    const disabled = hidden || !visibilityReady || (!repeatable
+                      && rawStageEvents.length > 0);
                     return (
                       <button type="button"
                               className="cap-btn cap-btn--primary"
                               data-test="tr-add-event"
                               style={{ padding: '5px 13px', fontSize: 13 }}
                               disabled={disabled || !selectedEnrolment}
-                              title={disabled
+                              title={hidden ? 'Stage hidden by program rule' : !visibilityReady ? (visibilityIssue ?? 'Evaluating stage visibility') : disabled
                                 ? 'This stage is not repeatable — one '
                                   + 'event already exists'
                                 : 'Open the stage form inline (Alt+N)'}

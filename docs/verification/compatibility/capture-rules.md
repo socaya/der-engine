@@ -19,3 +19,15 @@ From client, run `npx vitest run optionRules ruleEngine rules.test edgeApi.test`
 ## Separate server limitations
 
 At cd265e35, EventsController processes asynchronous Tracker imports inline and TrackerJobsController exposes their reports. AppShellEmptySurfacesController returns empty lists for the compatible Tracker enrolment and relationship routes. Native enrolment operations use a separate controller. Neither the job envelope nor an empty HTTP success response demonstrates full Tracker compatibility.
+
+## Stage visibility and enrolment context
+
+Web Capture evaluates HIDEPROGRAMSTAGE when loading a Tracker record and
+editing an event. A hidden stage with no events is removed from the stage
+rail. Previously saved events remain available; adding an event to an
+actively hidden stage is disabled. The evaluator accepts TEI attributes
+and previous/newest event values from the same enrolment. Missing context
+is reported as an issue, including for negated hasValue expressions.
+The stage visibility snapshot uses the newest recorded event and its
+stage; cross-program data access and server enforcement are not certified
+by these client tests. See stageRules.test.ts.

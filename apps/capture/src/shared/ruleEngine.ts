@@ -37,6 +37,7 @@ export interface RuleWarning {
 type Filters = Map<string, { hidden: Set<string>; shown?: Set<string> }>;
 
 export interface RuleEffectSet {
+  readonly hiddenStageIds?: ReadonlySet<string>;
   readonly notices?: readonly string[];
   readonly optionFilters?: ReadonlyMap<string, OptionFilter>;
   readonly hiddenFieldIds: ReadonlySet<string>;
@@ -60,14 +61,57 @@ const EMPTY_EFFECTS: RuleEffectSet = {
   issues: [],
 };
 
+export interface RuleHistoryEvent {
+  readonly eventUid: string;
+  readonly programStageUid: string;
+  readonly occurredAt: string;
+  readonly dataValues: Readonly<Record<string, string>>;
+}
+
+export interface RuleContext {
+  readonly attributes?: Readonly<Record<string, string>>;
+  readonly history?: readonly RuleHistoryEvent[];
+  readonly currentStageUid?: string;
+  readonly currentEventUid?: string | null;
+  readonly occurredAt?: string;
+}
+
+function resolveVariable(v: CaptureProgramRuleVariable,
+    values: Readonly<Record<string, string>>, context?: RuleContext): string | undefined {
+  if (v.source === 'DATAELEMENT_CURRENT_EVENT' && v.dataElementId) {
+    return values[v.dataElementId] ?? '';
+  }
+  if (v.source === 'TEI_ATTRIBUTE' && v.trackedEntityAttributeId && context?.attributes) {
+    return context.attributes[v.trackedEntityAttributeId] ?? '';
+  }
+  if (!context?.history || !v.dataElementId ||
+      !['DATAELEMENT_PREVIOUS_EVENT', 'DATAELEMENT_NEWEST_EVENT_PROGRAM',
+        'DATAELEMENT_NEWEST_EVENT_PROGRAM_STAGE'].includes(v.source)) return undefined;
+  if (v.source === 'DATAELEMENT_PREVIOUS_EVENT' && !context.occurredAt) return undefined;
+  const events = context.history.filter(e => e.eventUid !== context.currentEventUid
+    && (v.source !== 'DATAELEMENT_NEWEST_EVENT_PROGRAM_STAGE' || e.programStageUid === v.programStageId)
+    && (v.source !== 'DATAELEMENT_PREVIOUS_EVENT' || e.occurredAt < context.occurredAt!)
+    && Object.hasOwn(e.dataValues, v.dataElementId!));
+  if (v.source !== 'DATAELEMENT_PREVIOUS_EVENT' && context.occurredAt
+      && context.currentStageUid && Object.hasOwn(values, v.dataElementId)
+      && (v.source !== 'DATAELEMENT_NEWEST_EVENT_PROGRAM_STAGE' || context.currentStageUid === v.programStageId)) {
+    events.push({ eventUid: context.currentEventUid ?? '', programStageUid: context.currentStageUid,
+      occurredAt: context.occurredAt, dataValues: values });
+  }
+  events.sort((a,b) => b.occurredAt.localeCompare(a.occurredAt) || b.eventUid.localeCompare(a.eventUid));
+  return events[0]?.dataValues[v.dataElementId] ?? '';
+}
+
 export function evaluateRules(
   rules: readonly CaptureProgramRule[],
   variables: readonly CaptureProgramRuleVariable[],
   values: Readonly<Record<string, string>>,
   stageUid?: string,
+  context?: RuleContext,
 ): RuleEffectSet {
   if (rules.length === 0) return EMPTY_EFFECTS;
 
+  const hiddenStageIds = new Set<string>();
   const notices: string[] = [];
   const optionFilters: Filters = new Map();
   const hiddenFieldIds = new Set<string>();
@@ -77,28 +121,15 @@ export function evaluateRules(
   const warnings: RuleWarning[] = [];
   const issues: CaptureParseIssue[] = [];
 
-  // Variable name → current value lookup. For event programs the
-  // variable's dataElementId maps to a key in `values`; for tracker
-  // fields it'll map to a TEA UID. G3-2 only honours
-  // DATAELEMENT_CURRENT_EVENT — the common case — and surfaces
-  // an issue for everything else so an operator can see which
-  // rules are not being executed (§PR-004).
   const varLookup = new Map<string, { value: string; hasValue: boolean }>();
   for (const v of variables) {
-    if (v.source !== 'DATAELEMENT_CURRENT_EVENT' || !v.dataElementId) {
-      // Non-event sources are reported once per batch below, not
-      // per rule, to avoid flooding the issue list.
-      continue;
-    }
-    const raw = values[v.dataElementId] ?? '';
-    varLookup.set(v.name, { value: raw, hasValue: raw.trim() !== '' });
-  }
-  for (const v of variables) {
-    if (v.source !== 'DATAELEMENT_CURRENT_EVENT') {
+    const raw = resolveVariable(v, values, context);
+    if (raw === undefined) {
       issues.push({ severity: 'warning', code: 'RULE_VAR_SOURCE_UNSUPPORTED',
-        message: `Variable "${v.name}" (${v.source}) is not evaluated `
-          + 'by the G3-2 engine; rules depending on it will not fire',
+        message: `Variable "${v.name}" (${v.source}) has no available context`,
         path: 'programRuleVariables[' + v.id + ']' });
+    } else {
+      varLookup.set(v.name, { value: raw, hasValue: raw.trim() !== '' });
     }
   }
 
@@ -116,10 +147,10 @@ export function evaluateRules(
     if (!result.value) continue;
     for (const action of rule.actions) applyAction(action, rule,
       hiddenFieldIds, hiddenSectionIds, mandatoryFieldIds, assignedValues,
-      notices, optionFilters, warnings, issues, varLookup);
+      hiddenStageIds, notices, optionFilters, warnings, issues, varLookup);
   }
 
-  return { notices, optionFilters, hiddenFieldIds, hiddenSectionIds, mandatoryFieldIds,
+  return { hiddenStageIds, notices, optionFilters, hiddenFieldIds, hiddenSectionIds, mandatoryFieldIds,
     assignedValues, warnings, issues };
 }
 
@@ -130,6 +161,7 @@ function applyAction(
   hiddenSectionIds: Set<string>,
   mandatoryFieldIds: Set<string>,
   assignedValues: Map<string, string>,
+  hiddenStageIds: Set<string>,
   notices: string[],
   optionFilters: Filters,
   warnings: RuleWarning[],
@@ -251,6 +283,14 @@ function applyAction(
       return;
     }
     case 'HIDEPROGRAMSTAGE':
+      if (action.programStageId) {
+        hiddenStageIds.add(action.programStageId);
+        return;
+      }
+      issues.push({ severity: 'warning', code: 'RULE_ACTION_NOT_APPLIED',
+        message: 'HIDEPROGRAMSTAGE requires a target stage',
+        path: 'programRules[' + rule.id + '].actions[' + action.id + ']' });
+      return;
     case 'UNKNOWN':
     default:
       issues.push({ severity: 'warning', code: 'RULE_ACTION_NOT_APPLIED',
@@ -495,7 +535,7 @@ function evalFunction(
   if (close.value !== ')') return { kind: 'error',
     reason: 'missing ) for d2:hasValue' };
   const v = vars.get(varTok.value);
-  return { kind: 'ok', value: v?.hasValue ?? false };
+  return v ? { kind: 'ok', value: v.hasValue } : { kind: 'error', reason: 'unknown variable #{' + varTok.value + '}' };
 }
 
 function compare(op: string, a: EvalOk['value'], b: EvalOk['value']):
