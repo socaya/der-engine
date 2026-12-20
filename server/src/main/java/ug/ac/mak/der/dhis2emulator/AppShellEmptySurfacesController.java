@@ -429,22 +429,6 @@ public class AppShellEmptySurfacesController {
         return ResponseEntity.ok(Map.of("programs", List.of()));
     }
 
-    @GetMapping({"/api/tracker/enrollments", "/api/tracker/relationships"})
-    public ResponseEntity<Map<String, Object>> trackerSub(final Authentication auth) {
-        if (!(auth instanceof EdgeUserPrincipal)) {
-            return ResponseEntity.status(401).build();
-        }
-        final Map<String, Object> pager = new LinkedHashMap<>();
-        pager.put("page", 1);
-        pager.put("pageSize", 50);
-        pager.put("pageCount", 0);
-        pager.put("total", 0);
-        final Map<String, Object> body = new LinkedHashMap<>();
-        body.put("pager", pager);
-        body.put("instances", List.of());
-        return ResponseEntity.ok(body);
-    }
-
     @PostMapping({"/api/tracker/ownership/override",
             "/api/tracker/ownership/transfer"})
     public ResponseEntity<Map<String, Object>> trackerOwnership(final Authentication auth) {

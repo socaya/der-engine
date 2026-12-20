@@ -102,6 +102,17 @@ public class TrackerRelationshipRepository {
         return findForEntity(type, uid, Integer.MAX_VALUE, null);
     }
 
+    /** Compatibility export uses all matching rows before scoped pagination. */
+    public List<TrackerRelationship> findNativeForEntity(final TrackerRelationship.EntityType type,
+                                                         final String uid) {
+        return jdbc.query("SELECT * FROM der.edge_tracker_relationship "
+                + "WHERE deleted_at IS NULL AND rel_class = 'DHIS2_NATIVE' "
+                + "AND ((from_entity_type = ? AND from_entity_uid = ?) "
+                + "OR (to_entity_type = ? AND to_entity_uid = ? AND bidirectional = TRUE)) "
+                + "ORDER BY created_at DESC, relationship_uid DESC",
+                mapper(), type.name(), uid, type.name(), uid);
+    }
+
     /** Cursor-paginated variant (REL-S-013). Cursor is the
      *  createdAt timestamp of the last row the client already
      *  received; rows with strictly older createdAt are returned.

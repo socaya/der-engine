@@ -1892,8 +1892,8 @@ One row per (method, path, version-set) tuple. Grep-friendly: `rg '^\| GET \| /a
 | POST | `/api/tracker/#importCsv` | 42 | P1 | MISSING | Dhis2ApiProxyController.gracefulEmpty |
 | POST | `/api/tracker/#importJson` | 43,44 | P1 | MISSING | Dhis2ApiProxyController.gracefulEmpty |
 | POST | `/api/tracker/#syncPostCsvTracker` | 41 | P1 | MISSING | Dhis2ApiProxyController.gracefulEmpty |
-| GET | `/api/tracker/enrollments` | 41,42,43,44 | P1 | STUB-TAILORED | AppShellEmptySurfacesController |
-| GET | `/api/tracker/enrollments/{uid}` | 41,42,43,44 | P1 | STUB-EMPTY | Dhis2ApiProxyController.gracefulEmpty |
+| GET | `/api/tracker/enrollments` | 41,42,43,44 | P1 | NATIVE | TrackerSubresourceController |
+| GET | `/api/tracker/enrollments/{uid}` | 41,42,43,44 | P1 | NATIVE | TrackerSubresourceController |
 | POST | `/api/tracker/enrollments/{uid}/note` | 42,43,44 | P1 | MISSING | Dhis2ApiProxyController.gracefulEmpty |
 | GET | `/api/tracker/events` | 41,42,43,44 | P1 | NATIVE | EventsReadController |
 | GET | `/api/tracker/events/#getEventsAsCsv` | 41,42,43,44 | P1 | STUB-EMPTY | Dhis2ApiProxyController.gracefulEmpty |
@@ -1908,8 +1908,8 @@ One row per (method, path, version-set) tuple. Grep-friendly: `rg '^\| GET \| /a
 | GET | `/api/tracker/jobs/{uid}/report` | 41,42,43,44 | P1 | NATIVE | TrackerJobsController |
 | POST | `/api/tracker/ownership/override` | 41,42,43,44 | P1 | STUB-TAILORED | AppShellEmptySurfacesController |
 | PUT | `/api/tracker/ownership/transfer` | 41,42,43,44 | P1 | MISSING | Dhis2ApiProxyController.gracefulEmpty |
-| GET | `/api/tracker/relationships` | 41,42,43,44 | P1 | STUB-EMPTY | Dhis2ApiProxyController.gracefulEmpty |
-| GET | `/api/tracker/relationships/{uid}` | 41,42,43,44 | P1 | STUB-EMPTY | Dhis2ApiProxyController.gracefulEmpty |
+| GET | `/api/tracker/relationships` | 41,42,43,44 | P1 | NATIVE | TrackerSubresourceController |
+| GET | `/api/tracker/relationships/{uid}` | 41,42,43,44 | P1 | NATIVE | TrackerSubresourceController |
 | GET | `/api/tracker/singleEvents` | 43,44 | P1 | STUB-EMPTY | Dhis2ApiProxyController.gracefulEmpty |
 | GET | `/api/tracker/singleEvents/#getEventsAsCsv` | 43,44 | P1 | STUB-EMPTY | Dhis2ApiProxyController.gracefulEmpty |
 | GET | `/api/tracker/singleEvents/#getEventsAsCsvGZip` | 43,44 | P1 | STUB-EMPTY | Dhis2ApiProxyController.gracefulEmpty |

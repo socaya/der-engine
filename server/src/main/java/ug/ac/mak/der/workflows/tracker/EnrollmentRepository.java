@@ -90,6 +90,11 @@ public class EnrollmentRepository {
                 mapper(), programUid, limit);
     }
 
+    public List<Enrollment> findInOrgUnit(final String orgUnit) {
+        return jdbc.query("SELECT * FROM der.edge_enrollment WHERE org_unit_uid = ? "
+                + "ORDER BY updated_at DESC, enrollment_uid", mapper(), orgUnit);
+    }
+
     public int delete(final String uid) {
         return jdbc.update("DELETE FROM der.edge_enrollment WHERE enrollment_uid = ?", uid);
     }

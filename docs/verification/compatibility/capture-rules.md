@@ -49,3 +49,19 @@ than silently dropped. Generic DHIS2 UID import and full Tracker bundle
 semantics remain outside this path. Verify with EventsControllerTest,
 TrackerImportWorkerTest and TrackerJobsControllerTest; process-kill
 recovery and multi-worker PostgreSQL integration still require testing.
+
+## Local Tracker subresource reads
+
+GET /api/tracker/enrollments and /api/tracker/relationships (including
+single-record UID paths) now read persisted native records rather than
+empty mock responses. Reads are limited to the effective assigned OU;
+both endpoints of a relationship must be visible. Deleted and DER-only
+relationships are excluded. Basic filters, field projection and paged
+collections are supported. Unsupported list filters fail explicitly.
+
+This is a subset of DHIS2 v2.43 retrieval: nested resource expansion,
+descendant OU selection, full DHIS2 sharing policy and all query
+parameters are not certified. The API matrix's NATIVE designation
+describes the implementation route, not comprehensive parity.
+TrackerSubresourceControllerTest exercises filters/projection and
+out-of-scope access; live reference comparisons are pending.
