@@ -1,3 +1,4 @@
+import { RuleNotices } from '../../shared/RuleNotices';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FormEngine, requiredFieldsComplete } from '../../shared/FormEngine';
 import type { CaptureApi, StageOpt } from '../../shared/types';
@@ -141,8 +142,8 @@ export function EventFormPage(
   }, [programUid]);
 
   const ruleEffects = useMemo(
-    () => evaluateRules(rules, ruleVars, values),
-    [rules, ruleVars, values]);
+    () => evaluateRules(rules, ruleVars, values, stageUid),
+    [rules, ruleVars, values, stageUid]);
   const effectiveSections = useMemo(
     () => applyRuleEffectsToSections(sections, ruleEffects),
     [sections, ruleEffects]);
@@ -303,6 +304,7 @@ export function EventFormPage(
           </ul>
         </div>
       )}
+      <RuleNotices effects={ruleEffects} />
       {ruleEffects.warnings.length > 0 && (
         <div className="cap-strip cap-strip--info"
              data-test="ce-rule-warnings">

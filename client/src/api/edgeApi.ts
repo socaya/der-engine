@@ -1638,6 +1638,10 @@ export interface RawProgramRule {
 }
 
 export interface RawProgramRuleAction {
+  readonly option?: { id?: string } | null;
+  readonly optionGroup?: {
+    id?: string; options?: readonly { id?: string }[];
+  } | null;
   readonly id: string;
   readonly programRuleActionType?: string;
   readonly content?: string;
@@ -1695,6 +1699,7 @@ export async function listProgramRules(programUid?: string):
     + 'programStage%5Bid%5D,condition,description,priority,'
     + 'programRuleActions%5Bid,programRuleActionType,content,data,'
     + 'dataElement%5Bid%5D,trackedEntityAttribute%5Bid%5D,'
+    + 'option%5Bid%5D,optionGroup%5Bid,options%5Bid%5D%5D,'
     + 'programStage%5Bid%5D,programStageSection%5Bid%5D,location%5D',
     'programRules');
   if (!programUid) return rules;
@@ -1708,13 +1713,24 @@ export async function listProgramRules(programUid?: string):
 export async function listProgramRuleActions():
     Promise<Array<RawProgramRuleAction & {
       programRule?: { id?: string } }>> {
-  return await listAllPages<RawProgramRuleAction
+  const actions = await listAllPages<RawProgramRuleAction
     & { programRule?: { id?: string } }>(
     '/api/programRuleActions?fields=id,programRule%5Bid%5D,'
       + 'programRuleActionType,content,data,'
       + 'dataElement%5Bid%5D,trackedEntityAttribute%5Bid%5D,'
+      + 'option%5Bid%5D,optionGroup%5Bid,options%5Bid%5D%5D,'
       + 'programStage%5Bid%5D,programStageSection%5Bid%5D,location',
     'programRuleActions');
+  // The edge metadata mirror may carry only group references.
+  if (!actions.some(a => a.optionGroup?.id && !a.optionGroup.options)) return actions;
+  const groups = await listAllPages<NonNullable<RawProgramRuleAction['optionGroup']>>(
+    '/api/optionGroups?fields=id,options%5Bid%5D', 'optionGroups').catch(() => []);
+  const byId = new Map(groups.map(group => [group.id, group]));
+  return actions.map(a => {
+    const group = a.optionGroup;
+    if (!group?.id || group.options) return a;
+    return { ...a, optionGroup: byId.get(group.id) ?? group };
+  });
 }
 
 export async function listProgramRuleVariables(programUid?: string):

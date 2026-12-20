@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useOptionSetOptions } from './useOptionSetOptions';
+import { useState } from 'react';
 import type { CaptureField, CaptureFormSection } from './model';
 import type { RuleWarning } from './ruleEngine';
 import type { CaptureApi } from './types';
@@ -422,49 +423,13 @@ function SliderInput(
   );
 }
 
-/** Process-wide cache keyed by option-set UID. Hit once per app
- *  lifetime; every form on the page shares the entry. */
-const optionSetCache = new Map<string, Promise<ReadonlyArray<{
-  code: string; displayName: string; sortOrder: number;
-}>>>();
-
-function useOptionSetOptions(api: CaptureApi, uid: string): ReadonlyArray<{
-  code: string; displayName: string; sortOrder: number;
-}> | null {
-  const [options, setOptions] = useState<ReadonlyArray<{
-    code: string; displayName: string; sortOrder: number;
-  }> | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    let p = optionSetCache.get(uid);
-    if (!p) {
-      p = (async () => {
-        const r = await api.getOptionSet(uid);
-        if (!r) return [];
-        return (r.options ?? [])
-          .map((o, i) => ({
-            code: o.code ?? o.id ?? '',
-            displayName: o.displayName ?? o.name ?? o.code ?? '',
-            sortOrder: o.sortOrder ?? i,
-          }))
-          .sort((a, b) => a.sortOrder - b.sortOrder);
-      })();
-      optionSetCache.set(uid, p);
-    }
-    p.then((opts) => { if (!cancelled) setOptions(opts); })
-      .catch(() => { if (!cancelled) setOptions([]); });
-    return () => { cancelled = true; };
-  }, [uid, api]);
-  return options;
-}
-
 function OptionSetRadioGroup(
   { api, field, value, onChange, horizontal }: {
     api: CaptureApi; field: CaptureField; value: string;
     onChange: (v: string) => void; horizontal: boolean;
   },
 ): JSX.Element {
-  const options = useOptionSetOptions(api, field.optionSetId!);
+  const options = useOptionSetOptions(api, field, value);
   if (options === null) {
     return <span className="cap-input__help">loading options…</span>;
   }
@@ -477,7 +442,7 @@ function OptionSetRadioGroup(
           <input type="radio" name={'f-' + field.fieldRef}
                   value={o.code}
                   checked={value === o.code}
-                  disabled={field.readonly}
+                  disabled={field.readonly || o.restricted}
                   onChange={(e) => onChange(e.target.value)} />
           <span>{o.displayName}</span>
         </label>
@@ -492,7 +457,7 @@ function OptionSetCheckboxGroup(
     onChange: (v: string) => void; horizontal: boolean;
   },
 ): JSX.Element {
-  const options = useOptionSetOptions(api, field.optionSetId!);
+  const options = useOptionSetOptions(api, field, value, true);
   const checked = new Set(
     value === '' ? [] : value.split(',').map((s) => s.trim()));
   function toggle(code: string, on: boolean): void {
@@ -526,33 +491,8 @@ function OptionSetSelect(
     onChange: (v: string) => void;
   },
 ): JSX.Element {
-  const uid = field.optionSetId!;
-  const [options, setOptions] = useState<ReadonlyArray<{
-    code: string; displayName: string; sortOrder: number;
-  }> | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let p = optionSetCache.get(uid);
-    if (!p) {
-      p = (async () => {
-        const r = await api.getOptionSet(uid);
-        if (!r) return [];
-        return (r.options ?? [])
-          .map((o, i) => ({
-            code: o.code ?? o.id ?? '',
-            displayName: o.displayName ?? o.name ?? o.code ?? '',
-            sortOrder: o.sortOrder ?? i,
-          }))
-          .sort((a, b) => a.sortOrder - b.sortOrder);
-      })();
-      optionSetCache.set(uid, p);
-    }
-    p.then((opts) => { if (!cancelled) setOptions(opts); })
-      .catch(() => { if (!cancelled) setOptions([]); });
-    return () => { cancelled = true; };
-  }, [uid, api]);
-
+  const options = useOptionSetOptions(api, field, value);
+  if (!options && field.optionFilter) return <span>Loading options…</span>;
   // While the option set is loading, degrade to a plain text
   // input so the operator can still type a code (§MD-006 — never
   // silently block on metadata).
@@ -578,7 +518,7 @@ function OptionSetSelect(
             required={field.required}>
       <option value="">—</option>
       {options.map((o) => (
-        <option key={o.code} value={o.code}>{o.displayName}</option>
+        <option key={o.code} value={o.code} disabled={o.restricted}>{o.displayName}</option>
       ))}
     </select>
   );

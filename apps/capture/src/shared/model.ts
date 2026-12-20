@@ -66,6 +66,7 @@ export interface CaptureField {
   readonly description: string | null;
   readonly required: boolean;
   readonly readonly: boolean;
+  readonly optionFilter?: OptionFilter;
   readonly optionSetId: string | null;
   readonly sortOrder: number;
   readonly sectionId: string | null;
@@ -149,11 +150,18 @@ export type RuleActionType =
   | 'SETMANDATORYFIELD'
   | 'SHOWWARNING' | 'WARNINGONCOMPLETE'
   | 'SHOWERROR'   | 'ERRORONCOMPLETE'
+  | 'DISPLAYTEXT' | 'DISPLAYKEYVALUEPAIR' | 'CREATEEVENT'
   | 'ASSIGN'
   | 'HIDEOPTION'  | 'HIDEOPTIONGROUP' | 'SHOWOPTIONGROUP'
   | 'UNKNOWN';
 
+export interface OptionFilter {
+  readonly hidden: ReadonlySet<string>;
+  readonly shown?: ReadonlySet<string>;
+}
+
 export interface CaptureRuleAction {
+  readonly optionIds?: readonly string[];
   readonly id: string;
   readonly type: RuleActionType;
   readonly dataElementId: string | null;

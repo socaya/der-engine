@@ -1,5 +1,5 @@
 import type {
-  CaptureField, CaptureFormSection, CaptureParseIssue,
+  CaptureField, CaptureFormSection, CaptureParseIssue, OptionFilter,
   CaptureProgramRule, CaptureProgramRuleVariable, CaptureRuleAction,
 } from './model';
 
@@ -13,12 +13,6 @@ import type {
  *   • Safe: rules with unsupported expressions are skipped and
  *     surface an issue; they never silently misapply (§PR-004,
  *     §PR-008).
- *   • Narrow: start with the actions most DHIS2 programs
- *     actually ship with — HIDEFIELD, HIDESECTION,
- *     SETMANDATORYFIELD, SHOWWARNING, SHOWERROR. Richer actions
- *     (ASSIGN, HIDEOPTION, …) are flagged as "unsupported in
- *     G3-2" so operators see what still needs an admin resolve.
- *
  * <p>Expression grammar (subset of the DHIS2 rule language):</p>
  * <pre>
  *   expr    := or
@@ -40,7 +34,11 @@ export interface RuleWarning {
   readonly fieldId: string | null;
 }
 
+type Filters = Map<string, { hidden: Set<string>; shown?: Set<string> }>;
+
 export interface RuleEffectSet {
+  readonly notices?: readonly string[];
+  readonly optionFilters?: ReadonlyMap<string, OptionFilter>;
   readonly hiddenFieldIds: ReadonlySet<string>;
   readonly hiddenSectionIds: ReadonlySet<string>;
   readonly mandatoryFieldIds: ReadonlySet<string>;
@@ -66,9 +64,12 @@ export function evaluateRules(
   rules: readonly CaptureProgramRule[],
   variables: readonly CaptureProgramRuleVariable[],
   values: Readonly<Record<string, string>>,
+  stageUid?: string,
 ): RuleEffectSet {
   if (rules.length === 0) return EMPTY_EFFECTS;
 
+  const notices: string[] = [];
+  const optionFilters: Filters = new Map();
   const hiddenFieldIds = new Set<string>();
   const hiddenSectionIds = new Set<string>();
   const mandatoryFieldIds = new Set<string>();
@@ -102,6 +103,7 @@ export function evaluateRules(
   }
 
   for (const rule of rules) {
+    if (stageUid !== undefined && rule.programStageId && rule.programStageId !== stageUid) continue;
     if (rule.condition.trim() === '') continue;
     const result = evaluateExpression(rule.condition, varLookup);
     if (result.kind === 'error') {
@@ -114,10 +116,10 @@ export function evaluateRules(
     if (!result.value) continue;
     for (const action of rule.actions) applyAction(action, rule,
       hiddenFieldIds, hiddenSectionIds, mandatoryFieldIds, assignedValues,
-      warnings, issues, varLookup);
+      notices, optionFilters, warnings, issues, varLookup);
   }
 
-  return { hiddenFieldIds, hiddenSectionIds, mandatoryFieldIds,
+  return { notices, optionFilters, hiddenFieldIds, hiddenSectionIds, mandatoryFieldIds,
     assignedValues, warnings, issues };
 }
 
@@ -128,6 +130,8 @@ function applyAction(
   hiddenSectionIds: Set<string>,
   mandatoryFieldIds: Set<string>,
   assignedValues: Map<string, string>,
+  notices: string[],
+  optionFilters: Filters,
   warnings: RuleWarning[],
   issues: CaptureParseIssue[],
   varLookup: ReadonlyMap<string, { value: string; hasValue: boolean }>,
@@ -206,15 +210,52 @@ function applyAction(
         : String(r.value));
       return;
     }
-    case 'HIDEPROGRAMSTAGE':
+    case 'DISPLAYTEXT':
+    case 'DISPLAYKEYVALUEPAIR': {
+      const result = action.data ? evaluateExpression(action.data, varLookup) : null;
+      if (result && result.kind !== 'ok') {
+        issues.push({ severity: 'warning', code: 'RULE_ACTION_NOT_APPLIED',
+          message: 'Cannot evaluate display value for ' + rule.name,
+          path: 'programRules[' + rule.id + '].actions[' + action.id + ']' });
+        return;
+      }
+      const label = action.content ?? rule.name;
+      const separator = action.type === 'DISPLAYKEYVALUEPAIR' ? ': ' : ' ';
+      notices.push(result ? label + separator + String(result.value) : label);
+      return;
+    }
+    case 'CREATEEVENT': {
+      // Match the workflow evaluator: re-evaluating a form must never write an event.
+      const stage = action.programStageId ? ' in stage ' + action.programStageId : '';
+      notices.push('Suggested follow-up event' + stage + ' (not created): '
+        + (action.content ?? rule.name));
+      return;
+    }
     case 'HIDEOPTION':
     case 'HIDEOPTIONGROUP':
-    case 'SHOWOPTIONGROUP':
+    case 'SHOWOPTIONGROUP': {
+      const target = action.dataElementId ?? action.trackedEntityAttributeId;
+      const ids = action.optionIds;
+      if (!target || !ids?.length || ids.some(id => !id)) {
+        issues.push({ severity: 'warning', code: 'RULE_ACTION_NOT_APPLIED',
+          message: action.type + ' requires a field and resolved option IDs',
+          path: 'programRules[' + rule.id + '].actions[' + action.id + ']' });
+        return;
+      }
+      const filter = optionFilters.get(target) ?? { hidden: new Set<string>(), shown: undefined };
+      // Combine active show groups. Explicit hides win regardless of priority.
+      const set = action.type === 'SHOWOPTIONGROUP'
+        ? (filter.shown ??= new Set<string>()) : filter.hidden;
+      for (const id of ids) set.add(id);
+      optionFilters.set(target, filter);
+      return;
+    }
+    case 'HIDEPROGRAMSTAGE':
     case 'UNKNOWN':
     default:
       issues.push({ severity: 'warning', code: 'RULE_ACTION_NOT_APPLIED',
         message: `Action ${action.type} on rule "${rule.name}" is not `
-          + 'applied by the G3-2 engine (queued for later gates)',
+          + 'applied in Capture',
         path: 'programRules[' + rule.id + '].actions[' + action.id + ']' });
   }
 }
@@ -502,7 +543,7 @@ export function applyRuleEffectsToSections(
 ): readonly CaptureFormSection[] {
   const { hiddenFieldIds, hiddenSectionIds, mandatoryFieldIds } = effects;
   if (hiddenFieldIds.size === 0 && hiddenSectionIds.size === 0
-      && mandatoryFieldIds.size === 0) {
+      && mandatoryFieldIds.size === 0 && !effects.optionFilters?.size) {
     return sections;
   }
   const out: CaptureFormSection[] = [];
@@ -512,8 +553,9 @@ export function applyRuleEffectsToSections(
     for (const f of s.fields) {
       if (hiddenFieldIds.has(f.id)) continue;
       const mandatoryOverride = mandatoryFieldIds.has(f.id);
-      if (mandatoryOverride && !f.required) {
-        fields.push({ ...f, required: true });
+      const optionFilter = effects.optionFilters?.get(f.id);
+      if (optionFilter || (mandatoryOverride && !f.required)) {
+        fields.push({ ...f, optionFilter, required: mandatoryOverride || f.required });
       } else {
         fields.push(f);
       }

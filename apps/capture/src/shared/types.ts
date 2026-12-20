@@ -126,6 +126,8 @@ export interface CaptureApi {
       dataElement?: { id?: string } | null;
       trackedEntityAttribute?: { id?: string } | null;
       programStage?: { id?: string } | null;
+      option?: { id?: string } | null;
+      optionGroup?: { id?: string; options?: readonly { id?: string }[] } | null;
       programStageSection?: { id?: string } | null;
       location?: string;
     }>;
@@ -138,6 +140,8 @@ export interface CaptureApi {
     dataElement?: { id?: string } | null;
     trackedEntityAttribute?: { id?: string } | null;
     programStage?: { id?: string } | null;
+    option?: { id?: string } | null;
+    optionGroup?: { id?: string; options?: readonly { id?: string }[] } | null;
     programStageSection?: { id?: string } | null;
     location?: string;
   }>>;

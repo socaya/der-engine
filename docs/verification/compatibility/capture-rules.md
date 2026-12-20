@@ -1,0 +1,21 @@
+# Capture program rules (FR-05-06)
+
+The following coverage applies to DER web Capture for event forms, Tracker stage forms and event sheets. It assumes the current program, stage and option metadata have been mirrored. The reference for comparison is DHIS2 2.43. These tests use fixtures and do not certify complete server parity.
+
+| Action | Local behaviour | Boundary |
+| --- | --- | --- |
+| HIDEOPTION | Filter by option UID for the target field. | Stored values use option codes. A restricted saved value remains visible for review. |
+| HIDEOPTIONGROUP | Remove members of each active group. | Requires resolved member UIDs. |
+| SHOWOPTIONGROUP | Combine the members of active show groups and apply explicit hides last. | Missing or malformed membership produces a rule issue. |
+| DISPLAYTEXT, DISPLAYKEYVALUEPAIR | Present advisory text and evaluated values in the form or sheet status tooltip. | Only expressions understood by the local evaluator are rendered. Custom widget placement is outside this implementation. |
+| CREATEEVENT | Display the suggested stage and instructions, consistent with ProgramRuleEvaluator. | No automatic creation, scheduling or persistence. Re-evaluation can run on every edit. |
+
+Only unscoped rules and rules for the active stage run. Option visibility affects the available UI choices. It does not enforce server permissions or reject pasted or imported values. Inspect the rule issues when metadata is incomplete.
+
+## Verification
+
+From client, run `npx vitest run optionRules ruleEngine rules.test edgeApi.test` and `npm run build`. Before claiming interoperability, compare a mirrored program with the reference Capture app, including multiple active groups, switching stages, restoring saved values and repeating these operations during a WAN outage.
+
+## Separate server limitations
+
+At cd265e35, EventsController processes asynchronous Tracker imports inline and TrackerJobsController exposes their reports. AppShellEmptySurfacesController returns empty lists for the compatible Tracker enrolment and relationship routes. Native enrolment operations use a separate controller. Neither the job envelope nor an empty HTTP success response demonstrates full Tracker compatibility.

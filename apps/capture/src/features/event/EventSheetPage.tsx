@@ -650,8 +650,8 @@ export function EventSheetPage(
         issues: [],
       }));
     }
-    return rows.map((r) => evaluateRules(rules, ruleVars, r.values));
-  }, [rows, rules, ruleVars]);
+    return rows.map((r) => evaluateRules(rules, ruleVars, r.values, stageUid));
+  }, [rows, rules, ruleVars, stageUid]);
 
   /** Does row i have any blocking rule-error? Guards save. */
   function rowHasErrors(idx: number): boolean {
@@ -2154,6 +2154,9 @@ export function EventSheetPage(
                   break;
                 default: tooltipLines.push('Idle');
               }
+              const notices = effects?.notices ?? [];
+              const issues = effects?.issues ?? [];
+              tooltipLines.push(...notices, ...issues.map(issue => issue.message));
               if (errorCount > 0 || warnCount > 0) {
                 tooltipLines.push('');
                 tooltipLines.push('Program-rule notes:');
@@ -2250,6 +2253,9 @@ export function EventSheetPage(
                 <td className="cap-sheet__status-cell"
                     title={tooltipLines.join('\n')}>
                   {statusDot(r.saveState)}
+                  {(notices.length > 0 || issues.length > 0) && (
+                    <span aria-label={tooltipLines.join(' ')} role="img">ⓘ</span>
+                  )}
                   {(errorCount > 0 || warnCount > 0) && (
                     <span className={'cap-sheet__rule-badge '
                       + (errorCount > 0
@@ -2326,8 +2332,8 @@ export function EventSheetPage(
                             aria-hidden="true">—</span>
                     ) : (
                       <SheetCell api={api}
-                                 field={mandatory !== f.required
-                                   ? { ...f, required: mandatory } : f}
+                                 field={{ ...f, required: mandatory,
+                                   optionFilter: effects?.optionFilters?.get(f.id) }}
                                  value={effectiveValue}
                                  onChange={(v) =>
                                    updateCell(rowIdx, f.id, v)}
@@ -2448,7 +2454,7 @@ function ColumnsPopover(
 ): JSX.Element {
   const [filter, setFilter] = useState('');
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey as unknown as
@@ -2556,7 +2562,7 @@ function SectionHeadMenu(
   },
 ): JSX.Element {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey as unknown as
@@ -2633,7 +2639,7 @@ function RowNumMenu(
   },
 ): JSX.Element {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey as unknown as
@@ -2710,7 +2716,7 @@ function ColHeaderMenu(
   },
 ): JSX.Element {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey as unknown as
@@ -2847,7 +2853,7 @@ function ShortcutsPopover(
   { onClose }: { onClose: () => void },
 ): JSX.Element {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
+    const onKey = (e: globalThis.KeyboardEvent): void => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);

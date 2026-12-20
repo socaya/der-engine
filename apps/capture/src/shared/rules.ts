@@ -13,6 +13,10 @@ import type {
  */
 
 export interface RawProgramRuleAction {
+  readonly option?: { id?: string } | null;
+  readonly optionGroup?: {
+    id?: string; options?: readonly { id?: string }[];
+  } | null;
   readonly id: string;
   readonly programRuleActionType?: string;
   readonly content?: string;
@@ -54,6 +58,7 @@ const KNOWN_RULE_ACTIONS: ReadonlySet<RuleActionType> = new Set<
     'SETMANDATORYFIELD',
     'SHOWWARNING', 'WARNINGONCOMPLETE',
     'SHOWERROR', 'ERRORONCOMPLETE',
+    'DISPLAYTEXT', 'DISPLAYKEYVALUEPAIR', 'CREATEEVENT',
     'ASSIGN',
     'HIDEOPTION', 'HIDEOPTIONGROUP', 'SHOWOPTIONGROUP',
   ]);
@@ -153,6 +158,9 @@ export function parseProgramRuleAction(
     dataElementId: raw.dataElement?.id ?? null,
     trackedEntityAttributeId: raw.trackedEntityAttribute?.id ?? null,
     programStageId: raw.programStage?.id ?? null,
+    optionIds: type === 'HIDEOPTION'
+      ? [raw.option?.id ?? '']
+      : raw.optionGroup?.options?.map(o => o.id ?? ''),
     programStageSectionId: raw.programStageSection?.id ?? null,
     content: raw.content ?? null,
     data: raw.data ?? null,

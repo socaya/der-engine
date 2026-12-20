@@ -98,11 +98,16 @@ export default defineConfig({
     },
   },
   test: {
+    // Capture UI tests live outside client and share its React installation.
+    alias: {
+      react: resolve(here, 'node_modules/react'),
+      '@testing-library/react': resolve(here, 'node_modules/@testing-library/react'),
+    },
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: [
       'src/**/*.{test,spec}.{ts,tsx}',
-      // Framework-free app modules (parsers, pure helpers) co-locate
+      // App modules (parsers, pure helpers) co-locate
       // their tests in apps/<name>/src/**. Pick those up here so the
       // same vitest run gates them without each app owning its own
       // runner. React-dependent code in apps/* bundles through

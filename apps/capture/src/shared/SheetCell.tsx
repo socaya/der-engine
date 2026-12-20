@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useOptionSetOptions } from './useOptionSetOptions';
 import type { CaptureField } from './model';
 import type { CaptureApi } from './types';
 import { DerDatePicker } from './DerDatePicker';
@@ -101,13 +101,6 @@ export function SheetCell(
   }
 }
 
-/** Shared cache so every sheet row paints option-set <option>s from
- *  the same fetched array. Also shared with FormEngine when it
- *  ships here — the cache key is the option-set UID. */
-const sheetOptionSetCache = new Map<string, Promise<ReadonlyArray<{
-  code: string; displayName: string; sortOrder: number;
-}>>>();
-
 function OptionSetCell(
   { api, field, value, onChange, onCommit, autoFocus }: {
     api: CaptureApi; field: CaptureField; value: string;
@@ -116,31 +109,8 @@ function OptionSetCell(
     autoFocus?: boolean;
   },
 ): JSX.Element {
-  const uid = field.optionSetId!;
-  const [options, setOptions] = useState<ReadonlyArray<{
-    code: string; displayName: string; sortOrder: number;
-  }> | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    let p = sheetOptionSetCache.get(uid);
-    if (!p) {
-      p = (async () => {
-        const r = await api.getOptionSet(uid);
-        if (!r) return [];
-        return (r.options ?? [])
-          .map((o, i) => ({
-            code: o.code ?? o.id ?? '',
-            displayName: o.displayName ?? o.name ?? o.code ?? '',
-            sortOrder: o.sortOrder ?? i,
-          }))
-          .sort((a, b) => a.sortOrder - b.sortOrder);
-      })();
-      sheetOptionSetCache.set(uid, p);
-    }
-    p.then((opts) => { if (!cancelled) setOptions(opts); })
-      .catch(() => { if (!cancelled) setOptions([]); });
-    return () => { cancelled = true; };
-  }, [uid, api]);
+  const options = useOptionSetOptions(api, field, value);
+  if (!options && field.optionFilter) return <span>Loading options…</span>;
   if (options === null) {
     return (
       <input type="text"
@@ -164,7 +134,7 @@ function OptionSetCell(
             required={field.required}>
       <option value="">—</option>
       {options.map((o) => (
-        <option key={o.code} value={o.code}>{o.displayName}</option>
+        <option key={o.code} value={o.code} disabled={o.restricted}>{o.displayName}</option>
       ))}
     </select>
   );

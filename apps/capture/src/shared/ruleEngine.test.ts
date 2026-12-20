@@ -257,12 +257,9 @@ describe('evaluateRules', () => {
   });
 
   it('flags unsupported action types so they are visibly deferred', () => {
-    // HIDEOPTION is still unimplemented — it stays in the
-    // "not applied" bucket. (ASSIGN moved out of the bucket in
-    // SHEET-C1; see the dedicated ASSIGN test below.)
     const rule = mkRule({
       id: 'R1', condition: 'true',
-      actions: [{ id: 'A1', type: 'HIDEOPTION',
+      actions: [{ id: 'A1', type: 'HIDEPROGRAMSTAGE',
         dataElementId: 'DE_x', trackedEntityAttributeId: null,
         programStageId: null, programStageSectionId: null,
         content: null, data: null, location: null }],

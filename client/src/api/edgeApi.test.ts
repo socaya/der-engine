@@ -1384,3 +1384,22 @@ describe('edgeApi.listJournalStateBatch', () => {
     expect(url).toContain('refs=ev-1');
   });
 });
+
+describe('Capture option group metadata', () => {
+  const action = { id: 'a', programRuleActionType: 'SHOWOPTIONGROUP',
+    optionGroup: { id: 'g' } };
+  it('resolves shallow group references using the local group list', async () => {
+    const group = { id: 'g', options: [{ id: 'o' }] };
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () =>
+      ({ programRuleActions: [action] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ optionGroups: [group] }) });
+    expect((await api.listProgramRuleActions())[0]?.optionGroup).toEqual(group);
+    expect(fetchMock.mock.calls[1][0]).toContain('/api/optionGroups?');
+  });
+  it('retains the other actions when group metadata cannot be loaded', async () => {
+    const actions = [action, { id: 'b', programRuleActionType: 'SHOWERROR' }];
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () =>
+      ({ programRuleActions: actions }) }).mockRejectedValueOnce(new Error('offline'));
+    expect(await api.listProgramRuleActions()).toEqual(actions);
+  });
+});
