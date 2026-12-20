@@ -65,3 +65,26 @@ parameters are not certified. The API matrix's NATIVE designation
 describes the implementation route, not comprehensive parity.
 TrackerSubresourceControllerTest exercises filters/projection and
 out-of-scope access; live reference comparisons are pending.
+
+## DHIS2 v2.43 reference boundaries and remaining work
+
+References reviewed:
+- https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/metadata.html
+- https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-243/tracker.html
+
+| Capability | Reference behaviour and remaining DER work |
+| --- | --- |
+| CREATEEVENT | Creates an event in the current enrolment and optionally supplies target data values. The reference Tracker importer does not run this action. DER currently emits advice; an idempotent persisted creation path with target-stage field validation is still needed. |
+| HIDEPROGRAMSTAGE | Prevents creating new events in the target stage. DER web Capture now applies the visibility/add-event constraint; reference testing is still needed. |
+| SENDMESSAGE | Uses the referenced notification template; server-side processing must resolve the authorised recipient and channel. DER does not yet provide notification-template delivery. |
+| SCHEDULEMESSAGE | Uses a date-valued expression to schedule template delivery. DER has no equivalent durable notification scheduler or transport integration yet. |
+| Cross-program rules | Standard event variable sources are scoped to the current program/enrolment. Reading another enrolment's data would be a DER extension requiring an explicit metadata contract, access checks, conflict handling and separate evaluation. Do not label cross-program reads as standard DHIS2 rule parity. |
+| Tracker async | Durable local event-only import is implemented. Other Tracker import object types and live restart/recovery tests remain outstanding. |
+| Enrolment/relationship retrieval | Local collection and UID reads are implemented with the single-OU scope. Complete fields/filter/permission parity and live reference comparisons remain outstanding. |
+
+### Verification on the feature branch
+
+- Java 21 / Maven 3.9.9: full Maven test run passed, 2,879 tests, zero failures, errors or skips, including TrackerImportWorkerTest, EventsControllerTest, TrackerJobsControllerTest and TrackerSubresourceControllerTest.
+- Capture test suite: 690 tests passed across 64 files; production build passed.
+- Register and structural checks: 27 register checks passed; 17 critical files and 54 screens validated.
+- No live PostgreSQL process-crash or reference DHIS2 end-to-end run was performed. The unit/HTTP-slice tests are not evidence of those guarantees.
