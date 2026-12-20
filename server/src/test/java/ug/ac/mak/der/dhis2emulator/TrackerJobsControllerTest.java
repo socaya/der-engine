@@ -15,11 +15,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
 class TrackerJobsControllerTest {
+    private static final UUID OWNER = UUID.randomUUID();
+    private ug.ac.mak.der.security.EdgeUserPrincipal owner() {
+        final var principal = mock(ug.ac.mak.der.security.EdgeUserPrincipal.class);
+        when(principal.userId()).thenReturn(OWNER);
+        return principal;
+    }
+
 
     @Test
     void returns404OnMalformedId() {
         final TrackerJobRepository repo = mock(TrackerJobRepository.class);
-        final var res = new TrackerJobsController(repo).notifications("not-a-uuid");
+        final var res = new TrackerJobsController(repo).notifications("not-a-uuid", owner());
         assertThat(res.getStatusCode().value()).isEqualTo(404);
     }
 
@@ -28,7 +35,7 @@ class TrackerJobsControllerTest {
         final TrackerJobRepository repo = mock(TrackerJobRepository.class);
         when(repo.findById(any())).thenReturn(Optional.empty());
         final var res = new TrackerJobsController(repo)
-                .notifications(UUID.randomUUID().toString());
+                .notifications(UUID.randomUUID().toString(), owner());
         assertThat(res.getStatusCode().value()).isEqualTo(404);
     }
 
@@ -37,11 +44,11 @@ class TrackerJobsControllerTest {
         final TrackerJobRepository repo = mock(TrackerJobRepository.class);
         final UUID id = UUID.randomUUID();
         when(repo.findById(id)).thenReturn(Optional.of(
-                new TrackerJobRepository.Row(id, "RUNNING", UUID.randomUUID(),
+                new TrackerJobRepository.Row(id, "RUNNING", OWNER,
                         Instant.parse("2026-11-15T10:00:00Z"),
                         null, Map.of(), null)));
         final ResponseEntity<List<Map<String, Object>>> res =
-                new TrackerJobsController(repo).notifications(id.toString());
+                new TrackerJobsController(repo).notifications(id.toString(), owner());
         assertThat(res.getBody()).hasSize(1);
         assertThat(res.getBody().get(0)).containsEntry("completed", false);
         assertThat(res.getBody().get(0)).containsEntry("level", "INFO");
@@ -52,12 +59,12 @@ class TrackerJobsControllerTest {
         final TrackerJobRepository repo = mock(TrackerJobRepository.class);
         final UUID id = UUID.randomUUID();
         when(repo.findById(id)).thenReturn(Optional.of(
-                new TrackerJobRepository.Row(id, "COMPLETED", UUID.randomUUID(),
+                new TrackerJobRepository.Row(id, "COMPLETED", OWNER,
                         Instant.parse("2026-11-15T10:00:00Z"),
                         Instant.parse("2026-11-15T10:00:01Z"),
                         Map.of("imported", 3), null)));
         final ResponseEntity<List<Map<String, Object>>> res =
-                new TrackerJobsController(repo).notifications(id.toString());
+                new TrackerJobsController(repo).notifications(id.toString(), owner());
         assertThat(res.getBody()).hasSize(2);
         assertThat(res.getBody().get(1)).containsEntry("completed", true);
         assertThat(res.getBody().get(1)).containsEntry("level", "INFO");
@@ -68,12 +75,12 @@ class TrackerJobsControllerTest {
         final TrackerJobRepository repo = mock(TrackerJobRepository.class);
         final UUID id = UUID.randomUUID();
         when(repo.findById(id)).thenReturn(Optional.of(
-                new TrackerJobRepository.Row(id, "FAILED", UUID.randomUUID(),
+                new TrackerJobRepository.Row(id, "FAILED", OWNER,
                         Instant.parse("2026-11-15T10:00:00Z"),
                         Instant.parse("2026-11-15T10:00:01Z"),
                         Map.of(), "SQL boom")));
         final ResponseEntity<List<Map<String, Object>>> res =
-                new TrackerJobsController(repo).notifications(id.toString());
+                new TrackerJobsController(repo).notifications(id.toString(), owner());
         assertThat(res.getBody()).hasSize(2);
         assertThat((String) res.getBody().get(1).get("message")).contains("SQL boom");
         assertThat(res.getBody().get(1)).containsEntry("level", "ERROR");
@@ -84,12 +91,12 @@ class TrackerJobsControllerTest {
         final TrackerJobRepository repo = mock(TrackerJobRepository.class);
         final UUID id = UUID.randomUUID();
         when(repo.findById(id)).thenReturn(Optional.of(
-                new TrackerJobRepository.Row(id, "COMPLETED", UUID.randomUUID(),
+                new TrackerJobRepository.Row(id, "COMPLETED", OWNER,
                         Instant.parse("2026-11-15T10:00:00Z"),
                         Instant.parse("2026-11-15T10:00:01Z"),
                         Map.of("imported", 3, "status", "OK"), null)));
         final ResponseEntity<Map<String, Object>> res =
-                new TrackerJobsController(repo).report(id.toString());
+                new TrackerJobsController(repo).report(id.toString(), owner());
         assertThat(res.getBody()).containsEntry("imported", 3);
     }
 }

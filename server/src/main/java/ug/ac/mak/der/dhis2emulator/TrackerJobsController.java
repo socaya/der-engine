@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import ug.ac.mak.der.security.EdgeUserPrincipal;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,8 +42,8 @@ public class TrackerJobsController {
 
     @GetMapping(path = "/{jobId}")
     public ResponseEntity<List<Map<String, Object>>> notifications(
-            @PathVariable("jobId") final String jobIdString) {
-        final Optional<TrackerJobRepository.Row> row = parseAndLoad(jobIdString);
+            @PathVariable("jobId") final String jobIdString, final Authentication auth) {
+        final Optional<TrackerJobRepository.Row> row = parseAndLoad(jobIdString, auth);
         if (row.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -66,22 +68,25 @@ public class TrackerJobsController {
 
     @GetMapping(path = "/{jobId}/report")
     public ResponseEntity<Map<String, Object>> report(
-            @PathVariable("jobId") final String jobIdString) {
-        final Optional<TrackerJobRepository.Row> row = parseAndLoad(jobIdString);
+            @PathVariable("jobId") final String jobIdString, final Authentication auth) {
+        final Optional<TrackerJobRepository.Row> row = parseAndLoad(jobIdString, auth);
         if (row.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(row.get().summary());
     }
 
-    private Optional<TrackerJobRepository.Row> parseAndLoad(final String id) {
+    private Optional<TrackerJobRepository.Row> parseAndLoad(final String id, final Authentication auth) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return Optional.empty();
+        }
         final UUID uuid;
         try {
             uuid = UUID.fromString(id);
         } catch (IllegalArgumentException ex) {
             return Optional.empty();
         }
-        return repo.findById(uuid);
+        return repo.findById(uuid).filter(row -> principal.userId().equals(row.userId()));
     }
 
     private static Map<String, Object> notification(final UUID jobId,

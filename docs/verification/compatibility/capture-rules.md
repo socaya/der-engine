@@ -31,3 +31,21 @@ is reported as an issue, including for negated hasValue expressions.
 The stage visibility snapshot uses the newest recorded event and its
 stage; cross-program data access and server enforcement are not certified
 by these client tests. See stageRules.test.ts.
+
+## Durable event import jobs
+
+POST /api/tracker?async=true persists the event request and returns HTTP
+202 before invoking the event service. V136 preserves unfinished
+requests; the scheduled worker claims one with a PostgreSQL row lock
+(SKIP LOCKED) and commits the local event writes and terminal report
+together. A crash before commit releases the claim. Polling requires
+the submitting identity. Completed/failed requests are cleared and
+terminal reports follow the existing retention policy. Legacy jobs
+without requests are marked failed with recovery instructions.
+
+The queue is for the existing event-only import contract. Nonempty
+trackedEntities, enrollments and relationships arrays are rejected rather
+than silently dropped. Generic DHIS2 UID import and full Tracker bundle
+semantics remain outside this path. Verify with EventsControllerTest,
+TrackerImportWorkerTest and TrackerJobsControllerTest; process-kill
+recovery and multi-worker PostgreSQL integration still require testing.

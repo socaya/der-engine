@@ -152,6 +152,10 @@ public class EventsController {
                                                             final Authentication authentication,
                                                             final HttpServletRequest http) {
         final CapabilityFlags.ImportSummaryShape shape = resolveShape();
+        if (body != null && body.hasUnsupportedObjects()) {
+            return ResponseEntity.badRequest().body(summary(0, 0,
+                    List.of(Map.of("object", "root", "value", "Only event imports are supported")), shape));
+        }
         final List<EventRow> rows = body == null ? List.of() : body.events();
         if (!async) {
             return handle(rows, authentication, http, shape);
@@ -159,16 +163,7 @@ public class EventsController {
         return handleAsync(rows, authentication, http, shape);
     }
 
-    /**
-     * DER-APPS-DHIS2-001 FR-EMU-004 — async envelope for
-     * {@code POST /api/tracker?async=true}. DER processes the import
-     * inline (we're already on the edge DB — no benefit to a worker
-     * thread), but DHIS2 web apps and the Android Capture app
-     * hard-code the async flow, so we persist the ImportSummary under
-     * a job id and return it in the DHIS2-shaped {@code response}
-     * envelope. Clients poll {@code /api/tracker/jobs/{id}} +
-     * {@code .../report} until completion.
-     */
+    /** Persist the request before acknowledging. The worker consumes it later. */
     private ResponseEntity<Map<String, Object>> handleAsync(final List<EventRow> rows,
                                                               final Authentication authentication,
                                                               final HttpServletRequest http,
@@ -176,22 +171,17 @@ public class EventsController {
         if (!(authentication instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        final TrackerJobRepository repo = trackerJobs == null
-                ? null : trackerJobs.getIfAvailable();
+        final TrackerJobRepository repo = trackerJobs == null ? null : trackerJobs.getIfAvailable();
         if (repo == null) {
-            // Fall back to synchronous import — functionally equivalent
-            // for DER, just missing the job envelope.
-            return handle(rows, authentication, http, shape);
+            return ResponseEntity.status(503).body(Map.of("message", "Tracker job queue unavailable"));
         }
-        final UUID jobId = repo.insertRunning(principal.userId());
-        try {
-            final ResponseEntity<Map<String, Object>> inner =
-                    handle(rows, authentication, http, shape);
-            repo.markCompleted(jobId, inner.getBody());
-        } catch (RuntimeException ex) {
-            repo.markFailed(jobId, ex.getClass().getSimpleName() + ": " + ex.getMessage());
-            throw ex;
+        if (rows == null || rows.isEmpty()) {
+            return ResponseEntity.badRequest().body(summary(0, 0,
+                    List.of(Map.of("object", "root", "value", "events array is required")), shape));
         }
+        final UUID jobId = repo.enqueue(principal.userId(), new PendingImport(rows,
+                http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT),
+                http.getHeader("X-DER-Referral-Next-Hop"), shape));
         final Map<String, Object> response = new LinkedHashMap<>();
         response.put("id", jobId.toString());
         response.put("name", "trackerImport");
@@ -221,6 +211,13 @@ public class EventsController {
         if (!(authentication instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
+        return executeImport(rows, principal.userId(), http.getRemoteAddr(),
+                http.getHeader(HttpHeaders.USER_AGENT), http.getHeader("X-DER-Referral-Next-Hop"), shape);
+    }
+
+    ResponseEntity<Map<String, Object>> executeImport(final List<EventRow> rows,
+            final UUID userId, final String ip, final String userAgent, final String nextHop,
+            final CapabilityFlags.ImportSummaryShape shape) {
         if (rows == null || rows.isEmpty()) {
             return ResponseEntity.badRequest().body(summary(0, 0,
                     List.of(Map.of("object", "root", "value", "events array is required")), shape));
@@ -239,7 +236,7 @@ public class EventsController {
                     && row.orgUnit() != null && !row.orgUnit().isBlank()) {
                 eventRunId = systemWorkflows.ensureEventCaptureRun(
                         row.program(), row.programStage(), row.orgUnit(),
-                        principal.userId());
+                        userId);
                 break;
             }
         }
@@ -248,9 +245,8 @@ public class EventsController {
         for (final EventRow row : rows) {
             inputs.add(toInputWithRun(row, runId));
         }
-        final EventService.EventImportResult result = service.submit(inputs, principal.userId(),
-                http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT),
-                http.getHeader("X-DER-Referral-Next-Hop"));
+        final EventService.EventImportResult result = service.submit(inputs, userId,
+                ip, userAgent, nextHop);
         final List<Map<String, Object>> conflicts = new ArrayList<>();
         for (final EventService.Conflict c : result.conflicts()) {
             final Map<String, Object> m = new LinkedHashMap<>();
@@ -328,9 +324,21 @@ public class EventsController {
         return body;
     }
 
+    public record PendingImport(List<EventRow> events, String ip, String userAgent, String nextHop,
+                                CapabilityFlags.ImportSummaryShape shape) { }
+
     public record EventsRequest(@JsonProperty("events") List<EventRow> events) { }
 
-    public record TrackerRequest(@JsonProperty("events") List<EventRow> events) { }
+    public record TrackerRequest(@JsonProperty("events") List<EventRow> events,
+            @JsonProperty("trackedEntities") List<Map<String, Object>> trackedEntities,
+            @JsonProperty("enrollments") List<Map<String, Object>> enrollments,
+            @JsonProperty("relationships") List<Map<String, Object>> relationships) {
+        boolean hasUnsupportedObjects() {
+            return (trackedEntities != null && !trackedEntities.isEmpty())
+                    || (enrollments != null && !enrollments.isEmpty())
+                    || (relationships != null && !relationships.isEmpty());
+        }
+    }
 
     public record EventRow(
             @JsonProperty("event") String event,

@@ -45,6 +45,7 @@ class EventsControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockBean EventService service;
+    @MockBean TrackerJobRepository trackerJobs;
     @MockBean Dhis2CompatibilityEngine engine;
     @MockBean ug.ac.mak.der.workflow.SystemWorkflowService systemWorkflows;
     @MockBean ug.ac.mak.der.workflows.tracker.TrackerEventRepository trackerEvents;
@@ -121,6 +122,29 @@ class EventsControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.responseType").value("TrackerImportReport"));
+    }
+
+    @Test
+    void asyncReturnsAcceptedWithoutExecutingImport() throws Exception {
+        final UUID job = UUID.randomUUID();
+        when(trackerJobs.enqueue(any(), any())).thenReturn(job);
+        when(engine.capabilities()).thenReturn(caps());
+        mockMvc.perform(post("/api/tracker?async=true").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"events\":[{\"program\":\"p\",\"programStage\":\"ps\",\"orgUnit\":\"ou\"}]}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.response.id").value(job.toString()));
+        org.mockito.Mockito.verify(trackerJobs).enqueue(any(), any());
+        org.mockito.Mockito.verifyNoInteractions(service);
+    }
+
+    @Test
+    void mixedImportFailsRatherThanDroppingUnsupportedObjects() throws Exception {
+        mockMvc.perform(post("/api/tracker?async=true").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"events\":[{}],\"enrollments\":[{}]}"))
+                .andExpect(status().isBadRequest());
+        org.mockito.Mockito.verifyNoInteractions(service, trackerJobs);
     }
 
     @Test

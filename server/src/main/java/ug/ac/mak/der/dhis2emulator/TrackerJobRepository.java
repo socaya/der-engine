@@ -38,15 +38,55 @@ public class TrackerJobRepository {
         return id;
     }
 
+    public UUID enqueue(final UUID userId, final EventsController.PendingImport request) {
+        final UUID id = UUID.randomUUID();
+        final String payload;
+        try {
+            payload = json.writeValueAsString(request);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalArgumentException("Cannot encode Tracker import", ex);
+        }
+        jdbc.update("INSERT INTO der.tracker_job "
+                + "(job_id,status,user_id,request_json) VALUES (?, 'RUNNING', ?, ?::jsonb)",
+                id, userId, payload);
+        return id;
+    }
+
+    /** Caller must hold a database transaction until import and report commit. */
+    public Optional<Pending> lockNext() {
+        return jdbc.query("SELECT job_id,user_id,request_json::text FROM der.tracker_job "
+                + "WHERE status='RUNNING' AND request_json IS NOT NULL "
+                + "ORDER BY created_at,job_id LIMIT 1 FOR UPDATE SKIP LOCKED",
+                (rs, n) -> new Pending(rs.getObject(1, UUID.class),
+                        rs.getObject(2, UUID.class), rs.getString(3)))
+                .stream().findFirst();
+    }
+
+    public EventsController.PendingImport decode(final Pending pending) {
+        try {
+            return json.readValue(pending.requestJson(), EventsController.PendingImport.class);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalArgumentException("Invalid stored import", ex);
+        }
+    }
+
+    public record Pending(UUID jobId, UUID userId, String requestJson) { }
+
     public void markCompleted(final UUID jobId, final Map<String, Object> summary) {
         Objects.requireNonNull(jobId, "jobId");
         final String payload = serialise(summary);
         jdbc.update(
                 "UPDATE der.tracker_job SET "
                         + "status = 'COMPLETED', completed_at = now(), "
-                        + "summary_json = ?::jsonb "
+                        + "summary_json = ?::jsonb, request_json = NULL "
                         + "WHERE job_id = ?",
                 payload, jobId);
+    }
+
+    public void failPending(final UUID id, final String error) {
+        jdbc.update("UPDATE der.tracker_job SET status='FAILED', completed_at=now(), "
+                + "error_message=?, request_json=NULL WHERE job_id=? AND status='RUNNING'",
+                error, id);
     }
 
     public void markFailed(final UUID jobId, final String error) {
@@ -54,7 +94,7 @@ public class TrackerJobRepository {
         jdbc.update(
                 "UPDATE der.tracker_job SET "
                         + "status = 'FAILED', completed_at = now(), "
-                        + "error_message = ? "
+                        + "error_message = ?, request_json = NULL "
                         + "WHERE job_id = ?",
                 error == null ? "" : error, jobId);
     }
