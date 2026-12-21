@@ -1068,6 +1068,19 @@ export function Status(
   );
 }
 
+/** Canonical placeholder for a missing / unset cell value. Replaces
+ *  the one-off `<span className="ea-text-muted">—</span>` / `<td
+ *  className="ea-text-muted">—</td>` / `<span className="ea-empty-cell">`
+ *  patterns scattered across admin-ui so every blank reads the same. */
+export function NoValue({ title, dataTest }:
+  { title?: string; dataTest?: string } = {}): JSX.Element {
+  return (
+    <span className="ea-text-muted"
+          data-test={dataTest}
+          title={title}>—</span>
+  );
+}
+
 // ────────────────────────────────────────────────────────────────────
 // SyncStatusBar — compact one-liner replacement for the chunky
 // hero-style status cards. Status tone + text + optional actions on

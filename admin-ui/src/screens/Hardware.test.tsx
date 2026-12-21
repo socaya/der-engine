@@ -99,11 +99,11 @@ describe('Hardware screen', () => {
     await waitFor(() => expect(screen.getByText('status')).toBeInTheDocument());
     await user.click(screen.getByText('Seal secret'));
     expect(screen.getByText('Seal secret',
-      { selector: 'h3' })).toBeInTheDocument();
+      { selector: 'h2' })).toBeInTheDocument();
     await user.click(screen.getByText('Cancel'));
     await waitFor(() =>
       expect(screen.queryByText('Seal secret',
-        { selector: 'h3' })).toBeNull());
+        { selector: 'h2' })).toBeNull());
   });
   it('seal form submit disabled without id/plaintext; fills + submits', async () => {
     const user = userEvent.setup();

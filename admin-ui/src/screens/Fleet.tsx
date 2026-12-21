@@ -79,7 +79,16 @@ export function Fleet(): JSX.Element {
         {!data?.edges.length ? (
           <p className="ea-text-muted" style={{ margin: 0, padding: 10 }}>
             No edges discovered yet. This edge and any peers will appear
-            on the next refresh (every 5 minutes).
+            on the next refresh (every 5 minutes), or{' '}
+            <button type="button"
+                     className="ea-link"
+                     data-test="fleet-roster-refresh-now"
+                     onClick={() => { reload().catch(() => undefined); }}
+                     style={{ background: 'transparent', border: 0, padding: 0,
+                               font: 'inherit', color: 'var(--der-primary-ink)',
+                               cursor: 'pointer', textDecoration: 'underline' }}>
+              refresh now
+            </button>.
           </p>
         ) : (
           <div className="ea-table-wrap">

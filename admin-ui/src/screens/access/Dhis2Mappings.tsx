@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import * as edgeApi from '../../api/edgeApi';
 import { Panel, fmtAgo, SyncStatusBar, confirmThenRun, RowMenu, type RowMenuItem } from '../shared';
 import { UiIcon } from '../../components/UiIcon';
+import { Dialog } from '../../components/Dialog';
 import { ErrorBlock, LoadingBlock } from '../../components/ScreenStates';
 
 export function Dhis2Mappings(): JSX.Element {
@@ -231,73 +232,62 @@ export function Dhis2Mappings(): JSX.Element {
       </Panel>
 
       {editDraft && (
-        <div className="ea-modal-overlay"
-             data-test="dhis2-mappings-dialog"
-             onClick={() => (savingFor ? undefined : setEditDraft(null))}
-             style={{ position: 'fixed', inset: 0,
-                       background: 'rgba(15,28,46,0.5)',
-                       display: 'flex', alignItems: 'center',
-                       justifyContent: 'center', zIndex: 1000 }}>
-          <div className="ea-modal"
-               onClick={(e) => e.stopPropagation()}
-               style={{ background: 'var(--der-surface)',
-                         border: '1px solid var(--der-border)',
-                         padding: 24, maxWidth: 480, width: '90%',
-                         boxShadow: 'var(--el-3)' }}>
-            <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>
-              {mappings[editDraft.edgeUserId] ? 'Edit' : 'Map'} DHIS2 user
-            </h3>
-            <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
-              The DHIS2 UID is the 11-char identifier from DHIS2&apos;s
-              <code> /api/users</code> endpoint. The username is the
-              familiar sign-in handle.
-            </p>
-            <div style={{ display: 'grid', gap: 10 }}>
-              <label className="ea-text-xs">DHIS2 UID (11 chars)
-                <input className="ea-input ea-mono"
-                       value={editDraft.uid}
-                       aria-label="DHIS2 UID"
-                       data-test="dhis2-mappings-input-uid"
-                       onChange={(e) => setEditDraft(
-                         (d) => d && { ...d, uid: e.target.value })} />
-              </label>
-              <label className="ea-text-xs">DHIS2 username
-                <input className="ea-input"
-                       value={editDraft.username}
-                       aria-label="DHIS2 username"
-                       data-test="dhis2-mappings-input-username"
-                       onChange={(e) => setEditDraft(
-                         (d) => d && { ...d, username: e.target.value })} />
-              </label>
-              <label className="ea-text-xs">DHIS2 display name (optional)
-                <input className="ea-input"
-                       value={editDraft.displayName}
-                       aria-label="DHIS2 display name"
-                       data-test="dhis2-mappings-input-display"
-                       onChange={(e) => setEditDraft(
-                         (d) => d && { ...d, displayName: e.target.value })} />
-              </label>
-            </div>
-            <div style={{ marginTop: 16, display: 'flex', gap: 8,
-                            justifyContent: 'flex-end' }}>
-              <button type="button"
-                      className="ea-btn ea-btn--ghost ea-btn--sm"
-                      disabled={!!savingFor}
-                      onClick={() => setEditDraft(null)}>
-                Cancel
-              </button>
-              <button type="button"
-                      className="ea-btn ea-btn--primary ea-btn--sm"
-                      disabled={!!savingFor
-                                  || editDraft.uid.trim().length === 0
-                                  || editDraft.username.trim().length === 0}
-                      data-test="dhis2-mappings-save"
-                      onClick={() => { save().catch(() => undefined); }}>
-                {savingFor ? 'Saving…' : 'Save mapping'}
-              </button>
-            </div>
+        <Dialog open
+                 onClose={() => (savingFor ? undefined : setEditDraft(null))}
+                 title={`${mappings[editDraft.edgeUserId] ? 'Edit' : 'Map'} DHIS2 user`}
+                 testId="dhis2-mappings-dialog"
+                 maxWidth={480}
+                 footer={
+                   <>
+                     <button type="button"
+                             className="ea-btn ea-btn--ghost ea-btn--sm"
+                             disabled={!!savingFor}
+                             onClick={() => setEditDraft(null)}>
+                       Cancel
+                     </button>
+                     <button type="button"
+                             className="ea-btn ea-btn--primary ea-btn--sm"
+                             disabled={!!savingFor
+                                         || editDraft.uid.trim().length === 0
+                                         || editDraft.username.trim().length === 0}
+                             data-test="dhis2-mappings-save"
+                             onClick={() => { save().catch(() => undefined); }}>
+                       {savingFor ? 'Saving…' : 'Save mapping'}
+                     </button>
+                   </>
+                 }>
+          <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
+            The DHIS2 UID is the 11-char identifier from DHIS2&apos;s
+            <code> /api/users</code> endpoint. The username is the
+            familiar sign-in handle.
+          </p>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <label className="ea-text-xs">DHIS2 UID (11 chars)
+              <input className="ea-input ea-mono"
+                     value={editDraft.uid}
+                     aria-label="DHIS2 UID"
+                     data-test="dhis2-mappings-input-uid"
+                     onChange={(e) => setEditDraft(
+                       (d) => d && { ...d, uid: e.target.value })} />
+            </label>
+            <label className="ea-text-xs">DHIS2 username
+              <input className="ea-input"
+                     value={editDraft.username}
+                     aria-label="DHIS2 username"
+                     data-test="dhis2-mappings-input-username"
+                     onChange={(e) => setEditDraft(
+                       (d) => d && { ...d, username: e.target.value })} />
+            </label>
+            <label className="ea-text-xs">DHIS2 display name (optional)
+              <input className="ea-input"
+                     value={editDraft.displayName}
+                     aria-label="DHIS2 display name"
+                     data-test="dhis2-mappings-input-display"
+                     onChange={(e) => setEditDraft(
+                       (d) => d && { ...d, displayName: e.target.value })} />
+            </label>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

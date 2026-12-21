@@ -3,6 +3,7 @@ import {
   Panel, fmtAgo, SyncStatusBar, Status, RowMenu,
 } from './shared';
 import { UiIcon } from '../components/UiIcon';
+import { Dialog } from '../components/Dialog';
 import { HealthTabBar } from '../components/HealthTabBar';
 
 interface HardwareSummary {
@@ -318,45 +319,43 @@ function SealDialog({ onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 520, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Seal secret</h3>
-        <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
-          Stored under <code>/etc/der/sealed/</code>. TPM-sealed if <code>/dev/tpm0</code>
-          + <code>tpm2-tools</code> present, otherwise file-sealed with PBKDF2-of-machine-id.
-        </p>
-        <div style={{ display: 'grid', gap: 10 }}>
-          <label className="ea-text-xs">Secret ID
-            <input className="ea-input" value={secretId}
-                   placeholder="dhis2-token"
-                   onChange={(e) => setSecretId(e.target.value)} />
-          </label>
-          <label className="ea-text-xs">Description
-            <input className="ea-input" value={description}
-                   onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          <label className="ea-text-xs">Plaintext
-            <textarea className="ea-input" rows={4}
-                      style={{ fontFamily: 'monospace', fontSize: 12 }}
-                      value={plaintext}
-                      onChange={(e) => setPlaintext(e.target.value)} />
-          </label>
-        </div>
-        {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
-                     color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving || !secretId || !plaintext} onClick={save}>
-            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
-            <span>{saving ? 'Sealing…' : 'Seal'}</span>
-          </button>
-        </div>
+    <Dialog open onClose={onClose}
+             title="Seal secret"
+             testId="seal-secret-dialog"
+             maxWidth={520}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+                 <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                         disabled={saving || !secretId || !plaintext} onClick={save}>
+                   {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
+                   <span>{saving ? 'Sealing…' : 'Seal'}</span>
+                 </button>
+               </>
+             }>
+      <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
+        Stored under <code>/etc/der/sealed/</code>. TPM-sealed if <code>/dev/tpm0</code>
+        + <code>tpm2-tools</code> present, otherwise file-sealed with PBKDF2-of-machine-id.
+      </p>
+      <div style={{ display: 'grid', gap: 10 }}>
+        <label className="ea-text-xs">Secret ID
+          <input className="ea-input" value={secretId}
+                 placeholder="dhis2-token"
+                 onChange={(e) => setSecretId(e.target.value)} />
+        </label>
+        <label className="ea-text-xs">Description
+          <input className="ea-input" value={description}
+                 onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <label className="ea-text-xs">Plaintext
+          <textarea className="ea-input" rows={4}
+                    style={{ fontFamily: 'monospace', fontSize: 12 }}
+                    value={plaintext}
+                    onChange={(e) => setPlaintext(e.target.value)} />
+        </label>
       </div>
-    </div>
+      {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
+                   color: 'var(--der-danger-ink)' }}>{err}</div>}
+    </Dialog>
   );
 }

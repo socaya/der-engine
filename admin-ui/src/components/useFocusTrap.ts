@@ -41,6 +41,13 @@ export function useFocusTrap<T extends HTMLElement>(
 ): RefObject<T> {
   const ref = useRef<T>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  /* onClose is often an inline arrow function at the call site —
+   * including it in the effect deps re-runs the whole trap on every
+   * render, which steals focus back to the close button after every
+   * keystroke. Stash it in a ref so the effect depends only on
+   * `active` and `focusContainer`. */
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!active) return undefined;
@@ -67,9 +74,9 @@ export function useFocusTrap<T extends HTMLElement>(
     }
 
     function onKey(e: KeyboardEvent): void {
-      if (e.key === 'Escape' && onClose) {
+      if (e.key === 'Escape' && onCloseRef.current) {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -99,7 +106,7 @@ export function useFocusTrap<T extends HTMLElement>(
       const prev = restoreRef.current;
       if (prev && document.contains(prev)) prev.focus();
     };
-  }, [active, onClose, focusContainer]);
+  }, [active, focusContainer]);
 
   return ref;
 }

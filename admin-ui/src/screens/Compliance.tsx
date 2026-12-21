@@ -3,6 +3,7 @@ import {
   Panel, fmtAgo, fmtDate, SyncStatusBar, Status, RowMenu,
 } from './shared';
 import { UiIcon } from '../components/UiIcon';
+import { Dialog } from '../components/Dialog';
 
 interface RetentionPolicy {
   category: string;
@@ -293,63 +294,61 @@ function ErasureDialog({ onClose, onSaved }: {
   }
 
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 520, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Right-to-erasure request</h3>
-        <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
-          Creates a pending request. An admin approves it via <strong>Complete erasure</strong>,
-          which purges the data and records a signed receipt.
-        </p>
-        <div style={{ display: 'grid', gap: 10 }}>
-          <label className="ea-text-xs">Subject type
-            <select className="ea-input" value={subjectType}
-                    onChange={(e) => setSubjectType(e.target.value)}>
-              <option value="device">device</option>
-              <option value="patient">patient</option>
-              <option value="user">user</option>
-            </select>
-          </label>
-          <label className="ea-text-xs">Subject ID
-            <input className="ea-input" value={subjectId}
-                   onChange={(e) => setSubjectId(e.target.value)}
-                   placeholder="e.g. TAB-REG-01" />
-          </label>
-          <label className="ea-text-xs">Reason (recorded in audit)
-            <input className="ea-input" value={reason}
-                   onChange={(e) => setReason(e.target.value)}
-                   placeholder="GDPR Art. 17 · patient request · device decommission" />
-          </label>
-        </div>
-        {estimate && (
-          <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--der-raised)',
-                        border: '1px solid var(--der-border)', fontSize: 13 }}>
-            <strong>Estimated rows:</strong> {Object.entries(estimate).map(([k, v]) => `${k}=${v}`).join(' · ')}
-            <br />
-            Request is pending — an admin must click <strong>Complete erasure</strong> to purge the data.
-          </div>
-        )}
-        {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
-                     color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Close</button>
-          {!estimate && (
-            <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                    disabled={saving || !subjectId} onClick={submit}>
-              {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
-              <span>{saving ? 'Submitting…' : 'Submit request'}</span>
-            </button>
-          )}
-          {estimate && (
-            <button type="button" className="ea-btn ea-btn--primary ea-btn--sm" onClick={onSaved}>
-              Done
-            </button>
-          )}
-        </div>
+    <Dialog open onClose={onClose}
+             title="Right-to-erasure request"
+             testId="erasure-dialog"
+             maxWidth={520}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Close</button>
+                 {!estimate && (
+                   <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                           disabled={saving || !subjectId} onClick={submit}>
+                     {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
+                     <span>{saving ? 'Submitting…' : 'Submit request'}</span>
+                   </button>
+                 )}
+                 {estimate && (
+                   <button type="button" className="ea-btn ea-btn--primary ea-btn--sm" onClick={onSaved}>
+                     Done
+                   </button>
+                 )}
+               </>
+             }>
+      <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
+        Creates a pending request. An admin approves it via <strong>Complete erasure</strong>,
+        which purges the data and records a signed receipt.
+      </p>
+      <div style={{ display: 'grid', gap: 10 }}>
+        <label className="ea-text-xs">Subject type
+          <select className="ea-input" value={subjectType}
+                  onChange={(e) => setSubjectType(e.target.value)}>
+            <option value="device">device</option>
+            <option value="patient">patient</option>
+            <option value="user">user</option>
+          </select>
+        </label>
+        <label className="ea-text-xs">Subject ID
+          <input className="ea-input" value={subjectId}
+                 onChange={(e) => setSubjectId(e.target.value)}
+                 placeholder="e.g. TAB-REG-01" />
+        </label>
+        <label className="ea-text-xs">Reason (recorded in audit)
+          <input className="ea-input" value={reason}
+                 onChange={(e) => setReason(e.target.value)}
+                 placeholder="GDPR Art. 17 · patient request · device decommission" />
+        </label>
       </div>
-    </div>
+      {estimate && (
+        <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--der-raised)',
+                      border: '1px solid var(--der-border)', fontSize: 13 }}>
+          <strong>Estimated rows:</strong> {Object.entries(estimate).map(([k, v]) => `${k}=${v}`).join(' · ')}
+          <br />
+          Request is pending — an admin must click <strong>Complete erasure</strong> to purge the data.
+        </div>
+      )}
+      {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
+                   color: 'var(--der-danger-ink)' }}>{err}</div>}
+    </Dialog>
   );
 }

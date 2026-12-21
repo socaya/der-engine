@@ -4,6 +4,7 @@ import {
   Panel, fmtAgo, usePaged, TablePager, SyncStatusBar, Status, RowMenu,
 } from './shared';
 import { UiIcon } from '../components/UiIcon';
+import { Dialog } from '../components/Dialog';
 
 /** Phase N5 — DER-MSG v1 admin view.
  *
@@ -340,59 +341,57 @@ function PublishDialog({ onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 560, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Publish message</h3>
-        <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
-          Appears to every device subscribed to <code>{channel}</code>. Prefix with
-          <code> device:&lt;id&gt;</code> for direct, <code>role:&lt;role&gt;</code> for
-          role fan-out, <code>broadcast</code> for everyone.
-        </p>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <label className="ea-text-xs">From device
-            <input className="ea-input" value={fromDevice}
-                   onChange={(e) => setFromDevice(e.target.value)} />
-          </label>
-          <label className="ea-text-xs">Channel
-            <input className="ea-input" value={channel}
-                   onChange={(e) => setChannel(e.target.value)} />
-          </label>
-          <label className="ea-text-xs">Message type
-            <select className="ea-input" value={messageType}
-                    onChange={(e) => setMessageType(e.target.value)}>
-              <option value="REFERRAL_INTERNAL">REFERRAL_INTERNAL</option>
-              <option value="STOCK_ALERT">STOCK_ALERT</option>
-              <option value="PATIENT_HANDOFF">PATIENT_HANDOFF</option>
-              <option value="CHAT">CHAT</option>
-              <option value="PRESENCE">PRESENCE</option>
-            </select>
-          </label>
-          <label className="ea-text-xs">TTL (minutes, 0 = no expiry)
-            <input className="ea-input" type="number" value={ttlMinutes}
-                   onChange={(e) => setTtlMinutes(Number(e.target.value))} />
-          </label>
-          <label style={{ fontSize: 12, gridColumn: '1 / span 2' }}>Payload (JSON)
-            <textarea className="ea-input" rows={6}
-                      style={{ fontFamily: 'monospace', fontSize: 12, resize: 'vertical' }}
-                      value={payloadJson}
-                      onChange={(e) => setPayloadJson(e.target.value)} />
-          </label>
-        </div>
-        {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
-                     color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div style={{ marginTop: 16, display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving} onClick={save}>
-            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
-            <span>{saving ? 'Publishing…' : 'Publish'}</span>
-          </button>
-        </div>
+    <Dialog open onClose={onClose}
+             title="Publish message"
+             testId="publish-message-dialog"
+             maxWidth={560}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+                 <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                         disabled={saving} onClick={save}>
+                   {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
+                   <span>{saving ? 'Publishing…' : 'Publish'}</span>
+                 </button>
+               </>
+             }>
+      <p className="ea-text-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>
+        Appears to every device subscribed to <code>{channel}</code>. Prefix with
+        <code> device:&lt;id&gt;</code> for direct, <code>role:&lt;role&gt;</code> for
+        role fan-out, <code>broadcast</code> for everyone.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <label className="ea-text-xs">From device
+          <input className="ea-input" value={fromDevice}
+                 onChange={(e) => setFromDevice(e.target.value)} />
+        </label>
+        <label className="ea-text-xs">Channel
+          <input className="ea-input" value={channel}
+                 onChange={(e) => setChannel(e.target.value)} />
+        </label>
+        <label className="ea-text-xs">Message type
+          <select className="ea-input" value={messageType}
+                  onChange={(e) => setMessageType(e.target.value)}>
+            <option value="REFERRAL_INTERNAL">REFERRAL_INTERNAL</option>
+            <option value="STOCK_ALERT">STOCK_ALERT</option>
+            <option value="PATIENT_HANDOFF">PATIENT_HANDOFF</option>
+            <option value="CHAT">CHAT</option>
+            <option value="PRESENCE">PRESENCE</option>
+          </select>
+        </label>
+        <label className="ea-text-xs">TTL (minutes, 0 = no expiry)
+          <input className="ea-input" type="number" value={ttlMinutes}
+                 onChange={(e) => setTtlMinutes(Number(e.target.value))} />
+        </label>
+        <label style={{ fontSize: 12, gridColumn: '1 / span 2' }}>Payload (JSON)
+          <textarea className="ea-input" rows={6}
+                    style={{ fontFamily: 'monospace', fontSize: 12, resize: 'vertical' }}
+                    value={payloadJson}
+                    onChange={(e) => setPayloadJson(e.target.value)} />
+        </label>
       </div>
-    </div>
+      {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
+                   color: 'var(--der-danger-ink)' }}>{err}</div>}
+    </Dialog>
   );
 }
