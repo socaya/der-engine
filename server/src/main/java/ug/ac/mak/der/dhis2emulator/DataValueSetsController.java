@@ -204,7 +204,8 @@ public class DataValueSetsController {
                         deviceId);
 
         final Instant now = Instant.now(clock);
-        return ResponseEntity.ok(summary(result.imported(), result.ignored(),
+        return ResponseEntity.ok(summary(
+                result.imported(), result.ignored(), result.deleted(),
                 result.conflicts().stream()
                         .map(c -> {
                             final Map<String, Object> m = new LinkedHashMap<>();
@@ -239,17 +240,18 @@ public class DataValueSetsController {
 
     private static Map<String, Object> summary(final int imported, final int ignored,
                                                 final List<Map<String, Object>> conflicts) {
-        return summary(imported, ignored, conflicts, Instant.now());
+        return summary(imported, ignored, 0, conflicts, Instant.now());
     }
 
     private static Map<String, Object> summary(final int imported, final int ignored,
+                                                final int deleted,
                                                 final List<Map<String, Object>> conflicts,
                                                 final Instant now) {
         final Map<String, Object> importCount = new LinkedHashMap<>();
         importCount.put("imported", imported);
         importCount.put("updated", 0);
         importCount.put("ignored", ignored);
-        importCount.put("deleted", 0);
+        importCount.put("deleted", deleted);
         final Map<String, Object> body = new LinkedHashMap<>();
         body.put("status", conflicts.isEmpty() ? "SUCCESS" : "WARNING");
         body.put("importCount", importCount);

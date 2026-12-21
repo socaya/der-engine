@@ -169,6 +169,35 @@ public class AggregateDataValueRepository {
      * (merge path) from "central knows a row we don't have yet"
      * (insert path).
      */
+    /**
+     * Gap-#6 — delete the single row keyed by the DHIS2 dataValue
+     * compound key. Returns the row that was deleted (so callers can
+     * decide what to put on the journal) or empty when no row matched.
+     * The deletion is a hard DELETE: the row disappears from future
+     * GETs. Blank-value rows in a dataValueSets import route here per
+     * DHIS2 2.44 semantics.
+     */
+    public Optional<AggregateDataValue> deleteByCompoundKey(
+            final String dataElementUid, final String orgUnitUid,
+            final String periodIso, final String categoryOptionComboUid,
+            final String attributeOptionComboUid) {
+        final Optional<AggregateDataValue> existing = findByCompoundKey(
+                dataElementUid, orgUnitUid, periodIso,
+                categoryOptionComboUid, attributeOptionComboUid);
+        if (existing.isEmpty()) {
+            return Optional.empty();
+        }
+        final int rows = jdbc.update(
+                "DELETE FROM der.aggregate_data_value "
+                        + "WHERE data_element_uid = ? AND org_unit_uid = ? "
+                        + "  AND period_iso = ? "
+                        + "  AND category_option_combo_uid = ? "
+                        + "  AND attribute_option_combo_uid = ?",
+                dataElementUid, orgUnitUid, periodIso,
+                categoryOptionComboUid, attributeOptionComboUid);
+        return rows > 0 ? existing : Optional.empty();
+    }
+
     public Optional<AggregateDataValue> findByCompoundKey(
             final String dataElementUid, final String orgUnitUid,
             final String periodIso, final String categoryOptionComboUid,

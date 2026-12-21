@@ -153,6 +153,7 @@ public class AggregateDataValueService {
         final Instant now = Instant.now(clock);
         int imported = 0;
         int ignored = 0;
+        int deleted = 0;
         final List<Conflict> conflicts = new ArrayList<>();
 
         // §2.3.124 Bulk-per-form coalescing. Group every accepted row by
@@ -175,6 +176,56 @@ public class AggregateDataValueService {
                         actingUser, null, clientIp, userAgent,
                         Map.of("key", key, "reason", rejection.get())
                 ), now);
+                continue;
+            }
+
+            // Gap-#6 — blank value signals deletion (DHIS2 2.44 parity).
+            // Hard-delete the matching row and emit a dedicated journal
+            // entry carrying a dataValues row with value="" so the drain
+            // worker publishes a DELETE to central. The AggregateDataValue
+            // domain invariant rejects blank value, so we build the
+            // delete journal envelope directly instead of reusing the
+            // bucket flow for imports.
+            if (input.value() == null || input.value().isBlank()) {
+                final Optional<AggregateDataValue> removed = values.deleteByCompoundKey(
+                        input.dataElementUid(), input.orgUnitUid(),
+                        input.periodIso(),
+                        input.categoryOptionComboUid(),
+                        input.attributeOptionComboUid());
+                if (removed.isEmpty()) {
+                    ignored++;
+                    conflicts.add(new Conflict(input.compoundKey(),
+                            "NOT_FOUND — delete requested for a non-existent cell"));
+                    audit.append(new AuditEvent(
+                            "AGGREGATE_DELETE_SKIPPED",
+                            AuditEvent.Outcome.DENIED,
+                            actingUser, null, clientIp, userAgent,
+                            Map.of("key", input.compoundKey(), "reason", "NOT_FOUND")
+                    ), now);
+                    continue;
+                }
+                final OperationJournalEntry deleteEntry = buildAggregateDeleteEntry(
+                        removed.get(), actingUser, now,
+                        nextHopOrgUnitUid, submittingDeviceId);
+                journal.insert(deleteEntry);
+                if (clientOperationId != null || submittingDeviceId != null
+                        || baseRevision != null || metadataSnapshotId != null) {
+                    journal.stampProvenance(
+                            deleteEntry.operationId(),
+                            clientOperationId,
+                            submittingDeviceId == null ? null : submittingDeviceId.toString(),
+                            baseRevision,
+                            metadataSnapshotId,
+                            null);
+                }
+                audit.append(new AuditEvent(
+                        "AGGREGATE_DELETE_SUCCESS",
+                        AuditEvent.Outcome.SUCCESS,
+                        actingUser, null, clientIp, userAgent,
+                        Map.of("key", removed.get().compoundKey(),
+                                "operationId", deleteEntry.operationId().toString())
+                ), now);
+                deleted++;
                 continue;
             }
 
@@ -289,9 +340,9 @@ public class AggregateDataValueService {
             }
         }
 
-        LOG.info("aggregate submission: imported={}, ignored={}, buckets={}",
-                imported, ignored, buckets.size());
-        return new ImportSummary(imported, ignored, List.copyOf(conflicts));
+        LOG.info("aggregate submission: imported={}, deleted={}, ignored={}, buckets={}",
+                imported, deleted, ignored, buckets.size());
+        return new ImportSummary(imported, ignored, deleted, List.copyOf(conflicts));
     }
 
     /**
@@ -362,6 +413,52 @@ public class AggregateDataValueService {
                 )
         ), Instant.now(clock));
         return Optional.of(entry.operationId());
+    }
+
+    /** Gap-#6 — build the journal entry carrying a single
+     *  deletion row. The envelope mirrors the DHIS2 dataValueSets
+     *  POST shape with `value: ""` for the deleted cell; central
+     *  interprets this as a DELETE. */
+    private OperationJournalEntry buildAggregateDeleteEntry(
+            final AggregateDataValue removed,
+            final UUID actingUser,
+            final Instant at,
+            final String nextHopOrgUnitUid,
+            final UUID submittingDeviceId) {
+        final FormKey fk = FormKey.of(removed);
+        final ObjectNode envelope = mapper.createObjectNode();
+        envelope.put("dataSet", fk.dataSet);
+        envelope.put("orgUnit", fk.orgUnit);
+        envelope.put("period", fk.period);
+        envelope.put("attributeOptionCombo", fk.attributeOptionCombo);
+        envelope.put("importStrategy", "DELETE");
+        final ArrayNode arr = envelope.putArray("dataValues");
+        final ObjectNode dv = arr.addObject();
+        dv.put("dataElement", removed.dataElementUid());
+        dv.put("categoryOptionCombo", removed.categoryOptionComboUid());
+        /* Empty string is DHIS2's delete marker on dataValueSets rows. */
+        dv.put("value", "");
+        if (removed.workflowRunId() != null) {
+            dv.put("workflowRunId", removed.workflowRunId().toString());
+        }
+        if (submittingDeviceId != null) {
+            dv.put("deviceId", submittingDeviceId.toString());
+        }
+        return new OperationJournalEntry(
+                UUID.randomUUID(),
+                OperationJournalEntry.EntityType.AGGREGATE_DATA_VALUE,
+                fk.toCompoundKey(),
+                envelope,
+                OperationJournalEntry.State.PENDING,
+                0,
+                null,
+                actingUser,
+                at,
+                at,
+                nextHopOrgUnitUid == null || nextHopOrgUnitUid.isBlank()
+                        ? null : nextHopOrgUnitUid.trim(),
+                removed.workflowRunId()
+        );
     }
 
     /** Build the envelope payload + journal entry shared by submit() and replayForm(). */
@@ -440,9 +537,10 @@ public class AggregateDataValueService {
         if (input.periodIso() == null || input.periodIso().isBlank()) {
             return Optional.of("period is required");
         }
-        if (input.value() == null || input.value().isBlank()) {
-            return Optional.of("value is required");
-        }
+        // Gap-#6 — a blank value is NOT an error. DHIS2 2.44 semantics
+        // treat a dataValueSets row with an empty value as a delete
+        // request for the matching (dataElement, period, orgUnit, COC,
+        // AOC) tuple. The deletion branch in submit() handles it.
         if (input.dataSetUid() == null || input.dataSetUid().isBlank()) {
             // §2.3.84 — DER policy: every aggregate value must declare
             // its originating dataSet so facility analytics can roll
@@ -459,9 +557,12 @@ public class AggregateDataValueService {
             return Optional.of("orgUnit '" + input.orgUnitUid()
                     + "' is not in the local mirror; run metadata sync");
         }
-        final String err = typeCheck(de.get().valueType(), input.value());
-        if (err != null) {
-            return Optional.of(err);
+        // Value-type coercion is skipped for delete rows (blank value).
+        if (input.value() != null && !input.value().isBlank()) {
+            final String err = typeCheck(de.get().valueType(), input.value());
+            if (err != null) {
+                return Optional.of(err);
+            }
         }
         return Optional.empty();
     }
@@ -552,7 +653,15 @@ public class AggregateDataValueService {
         }
     }
 
-    public record ImportSummary(int imported, int ignored, List<Conflict> conflicts) { }
+    public record ImportSummary(int imported, int ignored, int deleted,
+                                 List<Conflict> conflicts) {
+        /** Back-compat ctor — pre-gap-#6 callers that don't track
+         *  deletions. Sets deleted = 0. */
+        public ImportSummary(final int imported, final int ignored,
+                              final List<Conflict> conflicts) {
+            this(imported, ignored, 0, conflicts);
+        }
+    }
 
     public record Conflict(String key, String reason) { }
 }
