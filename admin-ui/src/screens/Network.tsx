@@ -6,6 +6,7 @@ import {
   Status, RowMenu, confirmThenRun, useCentralReachable,
 } from './shared';
 import { UiIcon } from '../components/UiIcon';
+import { Dialog } from '../components/Dialog';
 import { EmptyBlock } from '../components/ScreenStates';
 
 /** Trigger a browser download of a UTF-8 blob — used by every Network
@@ -435,14 +436,20 @@ function ApEditDialog({ ap, onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 560, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">Edit Access Point</h3>
-        <p className="ea-form-intro">
+    <Dialog open onClose={onClose}
+             title="Edit Access Point"
+             maxWidth={560}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                  disabled={saving || !ssid} onClick={save}>
+            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="edit" size={14} />}
+            <span>{saving ? 'Saving…' : 'Save'}</span>
+          </button>
+               </>
+             }>
+      <p className="ea-form-intro">
           Changes take effect on the next AP (re)start. Clients will need the new PSK on security-mode change.
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -482,16 +489,7 @@ function ApEditDialog({ ap, onClose, onSaved }: {
         </div>
         {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
                      color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving || !ssid} onClick={save}>
-            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="edit" size={14} />}
-            <span>{saving ? 'Saving…' : 'Save'}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -525,17 +523,20 @@ function QrEnrolDialog({ onClose }: { onClose: () => void }): JSX.Element {
     }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 460, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">
-          Enrol a device — {qr?.ssid ?? '…'}
-        </h3>
-        <ol className="ea-text-muted" style={{ margin: '0 0 14px', paddingLeft: 20, fontSize: 13, lineHeight: 1.6 }}>
+    <Dialog open onClose={onClose}
+             title={`Enrol a device — ${qr?.ssid ?? '…'}`}
+             maxWidth={460}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
+                  disabled={!qr} onClick={copyPayload}>
+            <UiIcon icon="copy" size={14} />
+            <span>Copy payload</span>
+          </button>
+          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm" onClick={onClose}>Close</button>
+               </>
+             }>
+      <ol className="ea-text-muted" style={{ margin: '0 0 14px', paddingLeft: 20, fontSize: 13, lineHeight: 1.6 }}>
           <li>Scan the QR below on the new device.</li>
           <li>The device joins the DER-EDGE Wi-Fi automatically.</li>
           <li>Open <code>https://der.local</code> and send an enrol request.</li>
@@ -584,16 +585,7 @@ function QrEnrolDialog({ onClose }: { onClose: () => void }): JSX.Element {
             </div>
           )}
         </div>
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
-                  disabled={!qr} onClick={copyPayload}>
-            <UiIcon icon="copy" size={14} />
-            <span>Copy payload</span>
-          </button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm" onClick={onClose}>Close</button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -835,14 +827,20 @@ function ClientLabelDialog({ client, onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 460, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">Edit label — {client.deviceId}</h3>
-        <div className="ea-dialog-grid">
+    <Dialog open onClose={onClose}
+             title={`Edit label — ${client.deviceId}`}
+             maxWidth={460}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                  disabled={saving} onClick={save}>
+            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="edit" size={14} />}
+            <span>{saving ? 'Saving…' : 'Save'}</span>
+          </button>
+               </>
+             }>
+      <div className="ea-dialog-grid">
           <label className="ea-text-xs">Owner / role
             <input className="ea-input" value={owner}
                    placeholder="e.g. Registration, Laboratory"
@@ -856,16 +854,7 @@ function ClientLabelDialog({ client, onClose, onSaved }: {
         </div>
         {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
                      color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving} onClick={save}>
-            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="edit" size={14} />}
-            <span>{saving ? 'Saving…' : 'Save'}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -877,14 +866,15 @@ function DeviceCertDialog({ client, onClose }: {
     edgeApi.networkCa().then(setCa).catch(() => undefined);
   }, []);
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 560, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">Certificate — {client.deviceId}</h3>
-        <dl className="ea-def-list">
+    <Dialog open onClose={onClose}
+             title={`Certificate — ${client.deviceId}`}
+             maxWidth={560}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--primary ea-btn--sm" onClick={onClose}>Close</button>
+               </>
+             }>
+      <dl className="ea-def-list">
           <div className="ea-def-row"><dt>Trust</dt>
             <dd><Status tone={client.trust === 'APPROVED' ? 'success'
                                 : client.trust === 'PENDING' ? 'warning' : 'danger'}>{client.trust}</Status></dd></div>
@@ -914,11 +904,7 @@ function DeviceCertDialog({ client, onClose }: {
             </div>
           </div>
         )}
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm" onClick={onClose}>Close</button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -1125,14 +1111,20 @@ function StaticLeaseDialog({ onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 460, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">Pin static DHCP lease</h3>
-        <p className="ea-form-intro">
+    <Dialog open onClose={onClose}
+             title="Pin static DHCP lease"
+             maxWidth={460}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                  disabled={saving || !mac || !ip} onClick={save}>
+            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
+            <span>{saving ? 'Saving…' : 'Pin lease'}</span>
+          </button>
+               </>
+             }>
+      <p className="ea-form-intro">
           Reserve an IP for a specific MAC. The DHCP server will always
           hand out this IP when the device joins the network.
         </p>
@@ -1155,16 +1147,7 @@ function StaticLeaseDialog({ onClose, onSaved }: {
         </div>
         {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
                      color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving || !mac || !ip} onClick={save}>
-            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="plus" size={14} />}
-            <span>{saving ? 'Saving…' : 'Pin lease'}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -1186,14 +1169,20 @@ function InterfaceConfigDialog({ iface, onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 460, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">Edit interface — {iface.name}</h3>
-        <p className="ea-form-intro">
+    <Dialog open onClose={onClose}
+             title={`Edit interface — ${iface.name}`}
+             maxWidth={460}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                  disabled={saving} onClick={save}>
+            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="edit" size={14} />}
+            <span>{saving ? 'Saving…' : 'Save'}</span>
+          </button>
+               </>
+             }>
+      <p className="ea-form-intro">
           Priority drives WAN failover — lowest value wins. Purpose
           controls whether the interface is eligible as a WAN candidate.
         </p>
@@ -1215,16 +1204,7 @@ function InterfaceConfigDialog({ iface, onClose, onSaved }: {
         </div>
         {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
                      color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving} onClick={save}>
-            {saving ? <span className="ea-btn-spinner" /> : <UiIcon icon="edit" size={14} />}
-            <span>{saving ? 'Saving…' : 'Save'}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -1388,16 +1368,22 @@ function PeerDialog({ mode, peer, onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 520, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">
-          {mode === 'edit' ? 'Edit WireGuard peer' : 'Add WireGuard peer'}
-        </h3>
-        <p className="ea-text-muted" style={{ margin: '0 0 14px', fontSize: 13 }}>
+    <Dialog open onClose={onClose}
+             title={`${mode === 'edit' ? 'Edit WireGuard peer' : 'Add WireGuard peer'}`}
+             maxWidth={520}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                  disabled={saving || !endpoint || !publicKey}
+                  onClick={save}>
+            {saving ? <span className="ea-btn-spinner" />
+                     : <UiIcon icon={mode === 'edit' ? 'edit' : 'plus'} size={14} />}
+            <span>{saving ? 'Saving…' : (mode === 'edit' ? 'Save' : 'Save peer')}</span>
+          </button>
+               </>
+             }>
+      <p className="ea-text-muted" style={{ margin: '0 0 14px', fontSize: 13 }}>
           The peer&apos;s WireGuard public key + reachable endpoint are
           required. Connection is established after you click Connect
           on the Peers row.
@@ -1431,18 +1417,7 @@ function PeerDialog({ mode, peer, onClose, onSaved }: {
         </div>
         {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
                      color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving || !endpoint || !publicKey}
-                  onClick={save}>
-            {saving ? <span className="ea-btn-spinner" />
-                     : <UiIcon icon={mode === 'edit' ? 'edit' : 'plus'} size={14} />}
-            <span>{saving ? 'Saving…' : (mode === 'edit' ? 'Save' : 'Save peer')}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -1669,16 +1644,21 @@ function PolicyDialog({ mode, rule, onClose, onSaved }: {
     finally { setSaving(false); }
   }
   return (
-    <div className="ea-modal-overlay" onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div className="ea-modal" onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 520, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <h3 className="ea-dialog-section-title">
-          {mode === 'edit' ? 'Edit firewall rule' : 'Add firewall rule'}
-        </h3>
-        <div className="ea-dialog-grid">
+    <Dialog open onClose={onClose}
+             title={`${mode === 'edit' ? 'Edit firewall rule' : 'Add firewall rule'}`}
+             maxWidth={520}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
+          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
+                  disabled={saving || !dst} onClick={save}>
+            {saving ? <span className="ea-btn-spinner" />
+                     : <UiIcon icon={mode === 'edit' ? 'edit' : 'plus'} size={14} />}
+            <span>{saving ? 'Saving…' : (mode === 'edit' ? 'Save' : 'Add rule')}</span>
+          </button>
+               </>
+             }>
+      <div className="ea-dialog-grid">
           <label className="ea-text-xs">Source zone
             <input className="ea-input" value={src} onChange={(e) => setSrc(e.target.value)} />
           </label>
@@ -1707,17 +1687,7 @@ function PolicyDialog({ mode, rule, onClose, onSaved }: {
         </div>
         {err && <div className="ea-text-muted" style={{ marginTop: 10, fontSize: 12,
                      color: 'var(--der-danger-ink)' }}>{err}</div>}
-        <div className="ea-dialog-actions">
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm" onClick={onClose}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
-                  disabled={saving || !dst} onClick={save}>
-            {saving ? <span className="ea-btn-spinner" />
-                     : <UiIcon icon={mode === 'edit' ? 'edit' : 'plus'} size={14} />}
-            <span>{saving ? 'Saving…' : (mode === 'edit' ? 'Save' : 'Add rule')}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

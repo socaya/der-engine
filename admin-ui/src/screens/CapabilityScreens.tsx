@@ -4,6 +4,7 @@ import * as edgeApi from '../api/edgeApi';
 import { PageHeader } from '../components/PageHeader';
 import { useOrgUnit } from '../components/OrgUnitContext';
 import { ErrorBlock, LoadingBlock, EmptyBlock } from '../components/ScreenStates';
+import { Dialog } from '../components/Dialog';
 import { MetadataTabBar } from '../components/MetadataTabBar';
 import { HealthTabBar } from '../components/HealthTabBar';
 import { OrgUnitAssociations } from '../components/OrgUnitAssociations';
@@ -3170,57 +3171,37 @@ function DraftsTable(
 function DraftPreviewModal({ draft, onClose }:
   { draft: edgeApi.DraftRow; onClose: () => void }): JSX.Element {
   return (
-    <div className="ea-modal-overlay"
-         data-test="draft-preview-modal"
-         onClick={onClose}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  zIndex: 1000 }}>
-      <div className="ea-modal"
-           onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface, #fff)',
-                    border: '1px solid var(--der-border, #d4dae2)',
-                    borderRadius: 8,
-                    padding: 24, maxWidth: 720, width: '90%',
-                    maxHeight: '85vh', overflow: 'auto',
-                    boxShadow: 'var(--el-3, 0 10px 30px rgba(15,28,46,0.18))' }}>
-        <header style={{ display: 'flex', justifyContent: 'space-between',
-                         alignItems: 'center', margin: '0 0 16px' }}>
-          <h2 className="ea-dialog-title">
-            {draft.title ?? 'Untitled draft'}
-          </h2>
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
-                  data-test="draft-preview-close"
-                  onClick={onClose}>Close</button>
-        </header>
-        <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr',
-                     gap: '6px 16px', fontSize: 13, margin: 0 }}>
-          <dt className="ea-text-muted">Kind</dt><dd style={{ margin: 0 }}>{kindLabel(draft.kind)}</dd>
-          <dt className="ea-text-muted">Draft id</dt>
-          <dd className="ea-mono" style={{ margin: 0 }}>{draft.draftId}</dd>
-          <dt className="ea-text-muted">Updated</dt>
-          <dd style={{ margin: 0 }}>{new Date(draft.updatedAt).toLocaleString()}</dd>
-          {draft.scheduledPublishAt && (
-            <>
-              <dt className="ea-text-muted">Scheduled at</dt>
-              <dd style={{ margin: 0 }}>
-                {new Date(draft.scheduledPublishAt).toLocaleString()}
-              </dd>
-            </>
-          )}
-        </dl>
-        <h3 style={{ marginTop: 16, fontSize: 14 }}>Payload</h3>
-        <pre data-test="draft-preview-payload"
-             style={{ maxHeight: 400, overflow: 'auto',
-                      background: 'var(--der-ink-50, #f5f7fa)',
-                      padding: 12, borderRadius: 6,
-                      fontSize: 12, lineHeight: 1.5,
-                      border: '1px solid var(--der-border, #e5e9ee)',
-                      margin: 0 }}>
-          {JSON.stringify(draft.payload, null, 2)}
-        </pre>
-      </div>
-    </div>
+    <Dialog open onClose={onClose}
+             title={draft.title ?? 'Untitled draft'}
+             testId="draft-preview-modal"
+             maxWidth={720}>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr',
+                   gap: '6px 16px', fontSize: 13, margin: 0 }}>
+        <dt className="ea-text-muted">Kind</dt><dd style={{ margin: 0 }}>{kindLabel(draft.kind)}</dd>
+        <dt className="ea-text-muted">Draft id</dt>
+        <dd className="ea-mono" style={{ margin: 0 }}>{draft.draftId}</dd>
+        <dt className="ea-text-muted">Updated</dt>
+        <dd style={{ margin: 0 }}>{new Date(draft.updatedAt).toLocaleString()}</dd>
+        {draft.scheduledPublishAt && (
+          <>
+            <dt className="ea-text-muted">Scheduled at</dt>
+            <dd style={{ margin: 0 }}>
+              {new Date(draft.scheduledPublishAt).toLocaleString()}
+            </dd>
+          </>
+        )}
+      </dl>
+      <h3 style={{ marginTop: 16, fontSize: 14 }}>Payload</h3>
+      <pre data-test="draft-preview-payload"
+           style={{ maxHeight: 400, overflow: 'auto',
+                    background: 'var(--der-ink-50, #f5f7fa)',
+                    padding: 12, borderRadius: 6,
+                    fontSize: 12, lineHeight: 1.5,
+                    border: '1px solid var(--der-border, #e5e9ee)',
+                    margin: 0 }}>
+        {JSON.stringify(draft.payload, null, 2)}
+      </pre>
+    </Dialog>
   );
 }
 
@@ -3250,60 +3231,44 @@ function DraftScheduleModal({ draft, onCancel, onConfirm }:
     onConfirm(asDate.toISOString());
   }
   return (
-    <div className="ea-modal-overlay"
-         data-test="draft-schedule-modal"
-         onClick={onCancel}
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.5)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  zIndex: 1000 }}>
-      <div className="ea-modal"
-           onClick={(e) => e.stopPropagation()}
-           style={{ background: 'var(--der-surface, #fff)',
-                    border: '1px solid var(--der-border, #d4dae2)',
-                    borderRadius: 8,
-                    padding: 24, maxWidth: 480, width: '90%',
-                    boxShadow: 'var(--el-3, 0 10px 30px rgba(15,28,46,0.18))' }}>
-        <header style={{ display: 'flex', justifyContent: 'space-between',
-                         alignItems: 'center', margin: '0 0 16px' }}>
-          <h2 className="ea-dialog-title">Schedule publish</h2>
-          <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
-                  onClick={onCancel}>Close</button>
-        </header>
-        <p style={{ margin: '0 0 12px', fontSize: 13 }}>
-          The <strong>{kindLabel(draft.kind)}</strong> draft
-          {draft.title ? <> &ldquo;{draft.title}&rdquo;</> : <> {draft.draftId.slice(0, 8)}</>}
-          {' '}will be auto-published by the scheduler at the
-          selected time. You can cancel before then from this list.
-        </p>
-        <label style={{ display: 'block', margin: '12px 0', fontSize: 13 }}>
-          <span className="ea-text-muted" style={{ display: 'block', marginBottom: 4 }}>
-            Publish at
-          </span>
-          <input type="datetime-local"
-                 data-test="draft-schedule-when"
-                 value={when}
-                 onChange={(e) => setWhen(e.target.value)}
-                 className="ea-input"
-                 style={{ display: 'block', width: '100%', padding: '6px 10px' }} />
-        </label>
-        {err && (
-          <div className="ea-chip ea-chip--danger"
-               data-test="draft-schedule-err"
-               style={{ margin: '8px 0' }}>
-            {err}
-          </div>
-        )}
-        <footer style={{ display: 'flex', justifyContent: 'flex-end', gap: 8,
-                         marginTop: 16, paddingTop: 12,
-                         borderTop: '1px solid var(--der-border, #e5e9ee)' }}>
-          <button type="button" className="ea-btn ea-btn--ghost"
-                  onClick={onCancel}>Cancel</button>
-          <button type="button" className="ea-btn ea-btn--primary"
-                  data-test="draft-schedule-submit"
-                  onClick={submit}>Schedule</button>
-        </footer>
-      </div>
-    </div>
+    <Dialog open onClose={onCancel}
+             title="Schedule publish"
+             testId="draft-schedule-modal"
+             maxWidth={480}
+             footer={
+               <>
+                 <button type="button" className="ea-btn ea-btn--ghost"
+                         onClick={onCancel}>Cancel</button>
+                 <button type="button" className="ea-btn ea-btn--primary"
+                         data-test="draft-schedule-submit"
+                         onClick={submit}>Schedule</button>
+               </>
+             }>
+      <p style={{ margin: '0 0 12px', fontSize: 13 }}>
+        The <strong>{kindLabel(draft.kind)}</strong> draft
+        {draft.title ? <> &ldquo;{draft.title}&rdquo;</> : <> {draft.draftId.slice(0, 8)}</>}
+        {' '}will be auto-published by the scheduler at the
+        selected time. You can cancel before then from this list.
+      </p>
+      <label style={{ display: 'block', margin: '12px 0', fontSize: 13 }}>
+        <span className="ea-text-muted" style={{ display: 'block', marginBottom: 4 }}>
+          Publish at
+        </span>
+        <input type="datetime-local"
+               data-test="draft-schedule-when"
+               value={when}
+               onChange={(e) => setWhen(e.target.value)}
+               className="ea-input"
+               style={{ display: 'block', width: '100%', padding: '6px 10px' }} />
+      </label>
+      {err && (
+        <div className="ea-chip ea-chip--danger"
+             data-test="draft-schedule-err"
+             style={{ margin: '8px 0' }}>
+          {err}
+        </div>
+      )}
+    </Dialog>
   );
 }
 

@@ -145,29 +145,38 @@ export function Decommission(): JSX.Element {
   );
 }
 
-const SITE_CONFIG_LABELS: Record<string, { label: string; hint?: string }> = {
+type SiteConfigGroup = 'identity' | 'connectivity' | 'scheduler';
+
+const SITE_CONFIG_LABELS: Record<string,
+  { label: string; hint?: string; group: SiteConfigGroup }> = {
   'site.displayName':
-    { label: 'Display name',
+    { label: 'Display name', group: 'identity',
       hint: 'Shown in the admin shell topbar + support-bundle manifest.' },
   'site.localBaseUrl':
-    { label: 'Local base URL',
+    { label: 'Local base URL', group: 'identity',
       hint: 'How connected devices reach this edge (e.g. https://der.local).' },
   'site.timeZone':
-    { label: 'Time zone',
+    { label: 'Time zone', group: 'identity',
       hint: 'IANA zone — drives report windows + scheduler cron expansion.' },
   'site.connectivity.maxConcurrentSessions':
-    { label: 'Max concurrent sessions',
+    { label: 'Max concurrent sessions', group: 'connectivity',
       hint: 'Simultaneous logged-in operators the edge accepts.' },
   'site.connectivity.maxOfflineHours':
-    { label: 'Max offline hours',
+    { label: 'Max offline hours', group: 'connectivity',
       hint: 'How long the edge can run without Central before flagging staleness.' },
   'site.connectivity.onlineWindowCron':
-    { label: 'Online-window cron',
+    { label: 'Online-window cron', group: 'scheduler',
       hint: 'Optional cron for scheduled WAN windows. Blank = continuous.' },
   'site.connectivity.requireVpn':
-    { label: 'Require VPN',
+    { label: 'Require VPN', group: 'connectivity',
       hint: 'When true, central-sync fails unless the WireGuard tunnel is up.' },
 };
+
+const SITE_CONFIG_GROUPS: ReadonlyArray<{ id: SiteConfigGroup; label: string }> = [
+  { id: 'identity',     label: 'Identity & display' },
+  { id: 'connectivity', label: 'Connectivity' },
+  { id: 'scheduler',    label: 'Scheduler' },
+];
 
 export function SiteConfig(): JSX.Element {
   const [data, setData] = useState<edgeApi.SiteConfigResponse | null>(null);
@@ -193,6 +202,28 @@ export function SiteConfig(): JSX.Element {
       await edgeApi.writeSiteConfig({ [key]: draft[key] ?? '' });
       setMsg(`${key} saved.`);
       setTimeout(() => setMsg((m) => (m?.startsWith(key) ? null : m)), 2500);
+      await reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally { setSavingKey(null); }
+  }
+
+  /* Audit §2.5: 'Save all' — collapse every dirty row's save into a
+   * single write so operators don't have to click Save on each
+   * changed setting individually. */
+  async function saveAll(): Promise<void> {
+    if (!data) return;
+    const changed: Record<string, string> = {};
+    for (const [k, v] of Object.entries(data.values)) {
+      const next = draft[k] ?? '';
+      if (next !== v) changed[k] = next;
+    }
+    if (Object.keys(changed).length === 0) return;
+    setSavingKey('*'); setErr(null); setMsg(null);
+    try {
+      await edgeApi.writeSiteConfig(changed);
+      setMsg(`${Object.keys(changed).length} setting(s) saved.`);
+      setTimeout(() => setMsg(null), 2500);
       await reload();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -233,72 +264,75 @@ export function SiteConfig(): JSX.Element {
             </>)}
           </>
         }
+        actions={
+          <button type="button"
+                   className="ea-btn ea-btn--primary ea-btn--sm"
+                   data-test="site-config-save-all"
+                   disabled={dirty.length === 0 || savingKey === '*'}
+                   onClick={() => { saveAll().catch(() => undefined); }}>
+            {savingKey === '*' ? 'Saving…' : `Save all${dirty.length > 0 ? ` (${dirty.length})` : ''}`}
+          </button>
+        }
       />
 
       {err && <ErrorBlock title="Save failed"
                             testId="err-site-config-save">{err}</ErrorBlock>}
       {msg && <p className="ea-saved" data-test="site-config-saved">{msg}</p>}
 
-      <Panel title="Settings">
-        <div className="ea-table-wrap">
-          <table className="ea-table ea-table--dense ea-table--nowrap" style={{ width: '100%' }}>
-            <thead><tr>
-              <th scope="col">Setting</th><th scope="col">Value</th>
-              <th scope="col" className="ea-col-w-120">
-                <span className="ea-visually-hidden">Actions</span>
-              </th>
-            </tr></thead>
-            <tbody>
-              {entries.map(([k, current]) => {
-                const next = draft[k] ?? '';
-                const changed = next !== current;
-                const saving = savingKey === k;
-                const meta = SITE_CONFIG_LABELS[k] ?? { label: k };
-                const isDefault = current === data.defaults[k];
-                return (
-                  <tr key={k} data-test={`site-row-${k}`}>
-                    <td>
-                      <div className="ea-fw-medium">{meta.label}</div>
-                      <div className="ea-text-muted ea-mono ea-text-xs">
-                        {k}
-                      </div>
-                      {meta.hint && (
-                        <div className="ea-text-muted"
-                             style={{ fontSize: 12, marginTop: 2 }}>
-                          {meta.hint}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <input className="ea-input ea-mono" type="text"
-                             style={{ width: '100%', fontSize: 12 }}
-                             value={next}
-                             aria-label={`Value for ${meta.label}`}
-                             data-test={`site-input-${k}`}
-                             onChange={(e) => setDraft(
-                               (d) => ({ ...d, [k]: e.target.value }))} />
-                      {isDefault && (
-                        <span className="ea-text-muted ea-text-xs">
-                          (default)
-                        </span>
-                      )}
-                    </td>
-                    <td className="ea-text-right">
-                      <button type="button"
-                              className="ea-btn ea-btn--primary ea-btn--sm"
-                              disabled={!changed || saving}
-                              data-test={`site-save-${k}`}
-                              onClick={() => { saveKey(k).catch(() => undefined); }}>
-                        {saving ? 'Saving…' : 'Save'}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
+      {/* Audit §2.5: entries grouped by purpose (identity / connectivity /
+          scheduler) so operators can find the setting they're looking for
+          by section instead of scanning a flat list. 'Other' catches any
+          key that isn't in the labels table yet. */}
+      {SITE_CONFIG_GROUPS.map((g) => {
+        const rows = entries.filter(([k]) =>
+          (SITE_CONFIG_LABELS[k]?.group ?? null) === g.id);
+        if (rows.length === 0) return null;
+        return (
+          <Panel key={g.id} title={g.label}>
+            <div className="ea-table-wrap">
+              <table className="ea-table ea-table--dense ea-table--nowrap"
+                     style={{ width: '100%' }}
+                     data-test={`site-group-${g.id}`}>
+                <thead><tr>
+                  <th scope="col">Setting</th><th scope="col">Value</th>
+                  <th scope="col" className="ea-col-w-120">
+                    <span className="ea-visually-hidden">Actions</span>
+                  </th>
+                </tr></thead>
+                <tbody>
+                  {rows.map(([k, current]) => renderSiteConfigRow(
+                    k, current, draft, data.defaults, savingKey, setDraft, saveKey))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        );
+      })}
+
+      {(() => {
+        const other = entries.filter(([k]) => !SITE_CONFIG_LABELS[k]);
+        if (other.length === 0) return null;
+        return (
+          <Panel title="Other">
+            <div className="ea-table-wrap">
+              <table className="ea-table ea-table--dense ea-table--nowrap"
+                     style={{ width: '100%' }}
+                     data-test="site-group-other">
+                <thead><tr>
+                  <th scope="col">Setting</th><th scope="col">Value</th>
+                  <th scope="col" className="ea-col-w-120">
+                    <span className="ea-visually-hidden">Actions</span>
+                  </th>
+                </tr></thead>
+                <tbody>
+                  {other.map(([k, current]) => renderSiteConfigRow(
+                    k, current, draft, data.defaults, savingKey, setDraft, saveKey))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        );
+      })()}
 
       <Panel title="Audit"
              action={
@@ -315,6 +349,60 @@ export function SiteConfig(): JSX.Element {
         </p>
       </Panel>
     </div>
+  );
+}
+
+/* Row renderer shared across the three SiteConfig groups (identity,
+ * connectivity, scheduler) + the catch-all Other group. Extracted
+ * into a helper so the group tables stay readable. */
+function renderSiteConfigRow(
+  k: string,
+  current: string,
+  draft: Record<string, string>,
+  defaults: Record<string, string>,
+  savingKey: string | null,
+  setDraft: React.Dispatch<React.SetStateAction<Record<string, string>>>,
+  saveKey: (key: string) => Promise<void>,
+): JSX.Element {
+  const next = draft[k] ?? '';
+  const changed = next !== current;
+  const saving = savingKey === k;
+  const meta = SITE_CONFIG_LABELS[k] ?? { label: k, group: 'identity' as SiteConfigGroup };
+  const isDefault = current === defaults[k];
+  return (
+    <tr key={k} data-test={`site-row-${k}`}>
+      <td>
+        <div className="ea-fw-medium">{meta.label}</div>
+        <div className="ea-text-muted ea-mono ea-text-xs">{k}</div>
+        {meta.hint && (
+          <div className="ea-text-muted"
+               style={{ fontSize: 12, marginTop: 2 }}>
+            {meta.hint}
+          </div>
+        )}
+      </td>
+      <td>
+        <input className="ea-input ea-mono" type="text"
+               style={{ width: '100%', fontSize: 12 }}
+               value={next}
+               aria-label={`Value for ${meta.label}`}
+               data-test={`site-input-${k}`}
+               onChange={(e) => setDraft(
+                 (d) => ({ ...d, [k]: e.target.value }))} />
+        {isDefault && (
+          <span className="ea-text-muted ea-text-xs">(default)</span>
+        )}
+      </td>
+      <td className="ea-text-right">
+        <button type="button"
+                className="ea-btn ea-btn--ghost ea-btn--sm"
+                disabled={!changed || saving}
+                data-test={`site-save-${k}`}
+                onClick={() => { saveKey(k).catch(() => undefined); }}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </td>
+    </tr>
   );
 }
 
