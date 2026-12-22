@@ -11,7 +11,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.web.DraftController;
 
 /**
  * E6 — tick body for the ScheduledDraftPublishJob.

@@ -33,7 +33,7 @@ import ug.ac.mak.der.data.tracker.TrackerRelationshipRepository;
  * event }}, {@code to: {...}}, {@code createdAt}, {@code updatedAt}.
  *
  * <p>The DER-native {@code /edge-api/v1/tracker/relationships} on
- * {@link ug.ac.mak.der.web.TrackerRelationshipController} is
+ * {@link ug.ac.mak.der.data.tracker.TrackerRelationshipController} is
  * untouched — admin UI still uses it for cursor-paginated per-entity
  * drilldown. Both routes share the repository.
  */

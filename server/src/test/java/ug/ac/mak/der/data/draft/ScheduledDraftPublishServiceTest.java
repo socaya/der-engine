@@ -19,7 +19,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
-import ug.ac.mak.der.web.DraftController;
 
 /** E6 — tick behaviour. */
 class ScheduledDraftPublishServiceTest {

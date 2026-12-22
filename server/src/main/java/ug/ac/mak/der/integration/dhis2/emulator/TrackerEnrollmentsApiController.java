@@ -32,7 +32,7 @@ import ug.ac.mak.der.data.tracker.EnrollmentRepository;
  * envelope.
  *
  * <p>The DER-native {@code /edge-api/v1/tracker/enrollments} route
- * on {@link ug.ac.mak.der.web.EnrollmentController} is left
+ * on {@link ug.ac.mak.der.data.tracker.EnrollmentController} is left
  * unchanged so the admin UI's existing calls keep working; this
  * controller shares the {@link EnrollmentRepository} underneath.
  *
@@ -126,7 +126,7 @@ public class TrackerEnrollmentsApiController {
 
     /**
      * DHIS2 2.44 enrolment JSON shape (same projection as
-     * {@link ug.ac.mak.der.web.EnrollmentController#toJson}, exposed
+     * {@link ug.ac.mak.der.data.tracker.EnrollmentController#toJson}, exposed
      * here so the DHIS2-endpoint route doesn't leak DER-native
      * field names like {@code teiUid}).
      */

@@ -20,7 +20,7 @@ import ug.ac.mak.der.security.PasswordHasher;
  * DHIS2 {@code /api/auth/**} surface for DHIS2 apps that call the
  * central auth endpoints (Users app, Account Settings, login screens
  * embedded in custom apps). Named {@code Dhis2AuthController} to
- * distinguish it from DER's own {@link ug.ac.mak.der.web.AuthController}
+ * distinguish it from DER's own {@link ug.ac.mak.der.security.auth.AuthController}
  * at {@code /edge-api/v1/auth/**} which is the real edge auth path.
  *
  * <p>The two share identity state — {@code der.edge_user} +

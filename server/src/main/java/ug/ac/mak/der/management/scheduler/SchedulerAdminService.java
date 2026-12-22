@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 /**
  * SM-3b — hot-reload Quartz cron schedules + preview the next N fire
  * times. Called by {@link
- * ug.ac.mak.der.web.AdminSettingsController} after it persists the
+ * ug.ac.mak.der.management.settings.AdminSettingsController} after it persists the
  * new cron string so operators don't need a restart for a schedule
  * change to take effect.
  */

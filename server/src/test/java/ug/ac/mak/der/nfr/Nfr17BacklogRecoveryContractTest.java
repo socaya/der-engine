@@ -72,7 +72,7 @@ class Nfr17BacklogRecoveryContractTest {
         final Class<?> controller;
         try {
             controller = Class.forName(
-                    "ug.ac.mak.der.web.JournalWorkerController");
+                    "ug.ac.mak.der.sync.journal.JournalWorkerController");
         } catch (ClassNotFoundException e) {
             throw new AssertionError(
                     "JournalWorkerController missing — NFR-17 harness "

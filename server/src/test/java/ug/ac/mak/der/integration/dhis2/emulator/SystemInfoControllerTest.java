@@ -31,7 +31,7 @@ import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.web.TestSecurityConfig;
+import ug.ac.mak.der.security.TestSecurityConfig;
 
 @WebMvcTest(SystemInfoController.class)
 @ActiveProfiles("test")
