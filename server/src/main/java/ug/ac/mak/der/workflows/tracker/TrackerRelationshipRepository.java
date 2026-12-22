@@ -145,6 +145,117 @@ public class TrackerRelationshipRepository {
                 Timestamp.from(cursorBefore), cap);
     }
 
+    /**
+     * Gap-#3 — DHIS2 2.44 /api/tracker/relationships compatible
+     * filter. Dynamic SQL from the non-null fields of {@link Filter}
+     * plus an ORDER BY whitelisted to a handful of indexed columns.
+     * DHIS2 requires one of {@code trackedEntity}, {@code enrollment}
+     * or {@code event} to scope the query — enforced at the
+     * controller layer so repository callers can pass any combination.
+     */
+    public List<TrackerRelationship> findBy(final Filter f,
+                                              final int offset, final int limit) {
+        final StringBuilder sql = new StringBuilder(
+                "SELECT * FROM der.edge_tracker_relationship WHERE 1=1");
+        final List<Object> args = new java.util.ArrayList<>();
+        appendWhere(sql, args, f);
+        sql.append(" ORDER BY ").append(orderBy(f.order()))
+           .append(" LIMIT ? OFFSET ?");
+        args.add(Math.max(1, Math.min(limit, 500)));
+        args.add(Math.max(0, offset));
+        return jdbc.query(sql.toString(), mapper(), args.toArray());
+    }
+
+    public int countBy(final Filter f) {
+        final StringBuilder sql = new StringBuilder(
+                "SELECT COUNT(*) FROM der.edge_tracker_relationship WHERE 1=1");
+        final List<Object> args = new java.util.ArrayList<>();
+        appendWhere(sql, args, f);
+        final Integer n = jdbc.queryForObject(sql.toString(), Integer.class, args.toArray());
+        return n == null ? 0 : n;
+    }
+
+    private static void appendWhere(final StringBuilder sql, final List<Object> args,
+                                      final Filter f) {
+        if (!f.includeDeleted()) {
+            sql.append(" AND deleted_at IS NULL");
+        }
+        if (f.trackedEntity() != null && !f.trackedEntity().isBlank()) {
+            appendEntityFilter(sql, args,
+                    TrackerRelationship.EntityType.TRACKED_ENTITY, f.trackedEntity().trim(),
+                    f.direction());
+        }
+        if (f.enrollment() != null && !f.enrollment().isBlank()) {
+            appendEntityFilter(sql, args,
+                    TrackerRelationship.EntityType.ENROLLMENT, f.enrollment().trim(),
+                    f.direction());
+        }
+        if (f.event() != null && !f.event().isBlank()) {
+            appendEntityFilter(sql, args,
+                    TrackerRelationship.EntityType.EVENT, f.event().trim(),
+                    f.direction());
+        }
+        if (f.relationshipType() != null && !f.relationshipType().isBlank()) {
+            sql.append(" AND relationship_type = ?");
+            args.add(f.relationshipType().trim());
+        }
+    }
+
+    /** Scope the query to rows where the given entity is on the
+     *  requested side of the relationship. "from" / "to" / "both"
+     *  mirror DHIS2's direction parameter. "both" also includes
+     *  bidirectional rows regardless of side. */
+    private static void appendEntityFilter(final StringBuilder sql, final List<Object> args,
+                                             final TrackerRelationship.EntityType type,
+                                             final String uid, final String direction) {
+        final String dir = direction == null ? "both"
+                : direction.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("from".equals(dir)) {
+            sql.append(" AND from_entity_type = ? AND from_entity_uid = ?");
+            args.add(type.name());
+            args.add(uid);
+        } else if ("to".equals(dir)) {
+            sql.append(" AND to_entity_type = ? AND to_entity_uid = ?");
+            args.add(type.name());
+            args.add(uid);
+        } else {
+            sql.append(" AND ((from_entity_type = ? AND from_entity_uid = ?) "
+                    + "       OR (to_entity_type = ? AND to_entity_uid = ?))");
+            args.add(type.name());
+            args.add(uid);
+            args.add(type.name());
+            args.add(uid);
+        }
+    }
+
+    private static String orderBy(final String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "created_at DESC, relationship_uid DESC";
+        }
+        final String[] parts = raw.trim().split(":", 2);
+        final String col = switch (parts[0].trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "createdat" -> "created_at";
+            case "updatedat" -> "updated_at";
+            case "relationshiptype" -> "relationship_type";
+            default -> "created_at";
+        };
+        final String dir = parts.length > 1
+                && "asc".equalsIgnoreCase(parts[1].trim()) ? "ASC" : "DESC";
+        return col + " " + dir + ", relationship_uid DESC";
+    }
+
+    /** Gap-#3 — immutable filter payload for the DHIS2-shape list
+     *  endpoint. Null / blank fields are ignored. */
+    public record Filter(
+            String trackedEntity,
+            String enrollment,
+            String event,
+            String relationshipType,
+            String direction,
+            boolean includeDeleted,
+            String order
+    ) { }
+
     /** Dirty subset the drain worker pulls: rows that still need a
      *  central round-trip (centralUid NULL for creates, OR deleted
      *  rows that haven't been purged yet). Ordered by updatedAt so
