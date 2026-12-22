@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry.EntityType;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry.EntityType;
 
 class ApprovalRequirementsTest {
 

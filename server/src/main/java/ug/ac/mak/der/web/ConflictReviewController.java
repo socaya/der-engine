@@ -22,9 +22,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.journal.ConflictReviewService;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.sync.journal.ConflictReviewService;
 
 /** ADR-0009 admin surface for conflict review. */
 @RestController

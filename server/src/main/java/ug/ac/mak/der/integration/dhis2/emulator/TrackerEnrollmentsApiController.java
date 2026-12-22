@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.tracker.Enrollment;
-import ug.ac.mak.der.workflows.tracker.EnrollmentRepository;
+import ug.ac.mak.der.data.tracker.Enrollment;
+import ug.ac.mak.der.data.tracker.EnrollmentRepository;
 
 /**
  * Gap-#2 — DHIS2 2.44 {@code GET /api/tracker/enrollments}.

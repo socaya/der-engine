@@ -163,7 +163,7 @@ class Nfr06ConfidentialitySurfaceScenarioTest {
         // The live round-trip is the responsibility of
         // backup_integrity.py's pilot evidence run.
         final Class<?> cls = Class.forName(
-                "ug.ac.mak.der.workflows.backup.BackupEncryption");
+                "ug.ac.mak.der.sync.backup.BackupEncryption");
         // ENCRYPTED_SUFFIX pins the on-disk shape; a refactor that
         // drops it would silently turn mislabelled plaintext
         // archives into "encrypted" ones — or worse, mix formats on
@@ -204,7 +204,7 @@ class Nfr06ConfidentialitySurfaceScenarioTest {
             Class.forName("ug.ac.mak.der.security.TlsEnforcementFilter");
             Class.forName("ug.ac.mak.der.security.SecretEnvelope");
             Class.forName("ug.ac.mak.der.security.PiiMasking");
-            Class.forName("ug.ac.mak.der.workflows.backup.BackupEncryption");
+            Class.forName("ug.ac.mak.der.sync.backup.BackupEncryption");
         }).doesNotThrowAnyException();
     }
 

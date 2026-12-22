@@ -15,9 +15,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
-import ug.ac.mak.der.workflows.events.EventService;
-import ug.ac.mak.der.workflows.tracker.TrackerService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.event.EventService;
+import ug.ac.mak.der.data.tracker.TrackerService;
 
 /**
  * NFR-32 — "A successful supported local operation makes no

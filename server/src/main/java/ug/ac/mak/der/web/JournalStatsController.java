@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 /**
  * Backlog breakdown by entity type for the sync overview. Returns a

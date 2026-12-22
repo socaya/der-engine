@@ -25,8 +25,8 @@ import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.referral.ReferralInboxEntry;
-import ug.ac.mak.der.workflows.referral.ReferralInboxRepository;
+import ug.ac.mak.der.data.tracker.referral.ReferralInboxEntry;
+import ug.ac.mak.der.data.tracker.referral.ReferralInboxRepository;
 
 @WebMvcTest(ReferralInboxController.class)
 @ActiveProfiles("test")
@@ -37,7 +37,7 @@ class ReferralInboxControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockBean ReferralInboxRepository repo;
-    @MockBean ug.ac.mak.der.workflows.referral.ReferralIngestService ingest;
+    @MockBean ug.ac.mak.der.data.tracker.referral.ReferralIngestService ingest;
 
     @org.springframework.boot.test.context.TestConfiguration
     static class Beans {

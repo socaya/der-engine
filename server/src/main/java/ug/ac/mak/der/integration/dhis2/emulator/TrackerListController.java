@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository.TrackedEntity;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository.TrackedEntity;
 
 /**
  * DHIS2 {@code /api/tracker/trackedEntities} list emulator.

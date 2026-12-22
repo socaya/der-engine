@@ -25,10 +25,10 @@ import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.journal.JournalWorker;
-import ug.ac.mak.der.workflows.journal.JournalWorkerConfig;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.sync.journal.JournalWorker;
+import ug.ac.mak.der.sync.journal.JournalWorkerConfig;
 
 @WebMvcTest(JournalWorkerController.class)
 @ActiveProfiles("test")

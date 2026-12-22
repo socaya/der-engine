@@ -34,8 +34,8 @@ import ug.ac.mak.der.sync.policy.SyncDispatchMode;
 import ug.ac.mak.der.sync.policy.SyncPolicy;
 import ug.ac.mak.der.sync.policy.SyncPolicyMode;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 /** SM-2 — admin REST surface for the sync-policy model.
  *

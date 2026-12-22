@@ -13,7 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.workflows.drafts.ScheduledDraftPublishService;
+import ug.ac.mak.der.data.draft.ScheduledDraftPublishService;
 
 /**
  * E6 — Quartz tick that publishes drafts whose

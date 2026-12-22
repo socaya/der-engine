@@ -36,7 +36,7 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 @WebMvcTest(OperatorMetricsController.class)
 @ActiveProfiles("test")
@@ -233,10 +233,10 @@ class OperatorMetricsControllerTest {
     @Test
     void nfr20RejectionsAndConflictsReflectJournalCounts() throws Exception {
         org.mockito.Mockito.when(journal.countByState(
-                ug.ac.mak.der.workflows.aggregate.OperationJournalEntry.State.CENTRAL_REJECTED))
+                ug.ac.mak.der.data.aggregate.OperationJournalEntry.State.CENTRAL_REJECTED))
                 .thenReturn(3);
         org.mockito.Mockito.when(journal.countByState(
-                ug.ac.mak.der.workflows.aggregate.OperationJournalEntry.State.CONFLICT_REVIEW))
+                ug.ac.mak.der.data.aggregate.OperationJournalEntry.State.CONFLICT_REVIEW))
                 .thenReturn(2);
         mockMvc.perform(get("/edge-api/v1/admin/metrics"))
                 .andExpect(status().isOk())

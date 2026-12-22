@@ -28,8 +28,8 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.web.TestSecurityConfig;
-import ug.ac.mak.der.workflows.events.Event;
-import ug.ac.mak.der.workflows.events.EventRepository;
+import ug.ac.mak.der.data.event.Event;
+import ug.ac.mak.der.data.event.EventRepository;
 
 @WebMvcTest(EventsReadController.class)
 @ActiveProfiles("test")

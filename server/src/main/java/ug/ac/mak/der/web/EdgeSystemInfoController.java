@@ -33,8 +33,8 @@ import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
 import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
 import ug.ac.mak.der.management.ops.StorageHealthProbe;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 /**
  * Rich operator-facing system-info endpoint. The companion

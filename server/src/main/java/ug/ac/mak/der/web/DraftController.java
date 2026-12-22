@@ -24,14 +24,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
-import ug.ac.mak.der.workflows.drafts.Draft;
-import ug.ac.mak.der.workflows.drafts.DraftRepository;
-import ug.ac.mak.der.workflows.events.EventService;
-import ug.ac.mak.der.workflows.tracker.Enrollment;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerEvent;
-import ug.ac.mak.der.workflows.tracker.TrackerService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.draft.Draft;
+import ug.ac.mak.der.data.draft.DraftRepository;
+import ug.ac.mak.der.data.event.EventService;
+import ug.ac.mak.der.data.tracker.Enrollment;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
+import ug.ac.mak.der.data.tracker.TrackerEvent;
+import ug.ac.mak.der.data.tracker.TrackerService;
 
 /** DC-17 server surface — the signed-in user's drafts. */
 @RestController

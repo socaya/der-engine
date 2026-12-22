@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
 
 /**
  * Hot path for sync-policy lookups. Read-through cache with a 30-second

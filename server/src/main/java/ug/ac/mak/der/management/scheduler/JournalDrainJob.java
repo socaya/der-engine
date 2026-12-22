@@ -13,7 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.workflows.journal.JournalWorker;
+import ug.ac.mak.der.sync.journal.JournalWorker;
 
 /** Phase 04: Quartz job that drives the journal worker (ADR-0010). */
 @DisallowConcurrentExecution

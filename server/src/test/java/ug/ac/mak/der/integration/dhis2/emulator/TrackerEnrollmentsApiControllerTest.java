@@ -30,8 +30,8 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.web.TestSecurityConfig;
-import ug.ac.mak.der.workflows.tracker.Enrollment;
-import ug.ac.mak.der.workflows.tracker.EnrollmentRepository;
+import ug.ac.mak.der.data.tracker.Enrollment;
+import ug.ac.mak.der.data.tracker.EnrollmentRepository;
 
 /**
  * Gap-#2 — contract test for {@code GET /api/tracker/enrollments}.

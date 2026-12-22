@@ -33,15 +33,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.tracker.Enrollment;
-import ug.ac.mak.der.workflows.tracker.EnrollmentRepository;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerEvent;
-import ug.ac.mak.der.workflows.tracker.TrackerEventRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationship;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationshipRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.tracker.Enrollment;
+import ug.ac.mak.der.data.tracker.EnrollmentRepository;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
+import ug.ac.mak.der.data.tracker.TrackerEvent;
+import ug.ac.mak.der.data.tracker.TrackerEventRepository;
+import ug.ac.mak.der.data.tracker.TrackerRelationship;
+import ug.ac.mak.der.data.tracker.TrackerRelationshipRepository;
 
 /**
  * FR-08-06: typed relationships with referential integrity. Both

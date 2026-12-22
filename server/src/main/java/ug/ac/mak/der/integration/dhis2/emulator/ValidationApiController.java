@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.validation.ValidationRuleEvaluator;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValue;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueRepository;
+import ug.ac.mak.der.data.aggregate.AggregateDataValue;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueRepository;
 
 /**
  * Proposal §2.8 & §3.4 — Standard DHIS2 {@code GET /api/validation/dataSet/{uid}}

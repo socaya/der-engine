@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
 import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
-import ug.ac.mak.der.workflows.pull.DataPullService;
+import ug.ac.mak.der.sync.pull.DataPullService;
 
 /**
  * Phase 09.5 — Quartz job that drives the ADR-0034 inbound data

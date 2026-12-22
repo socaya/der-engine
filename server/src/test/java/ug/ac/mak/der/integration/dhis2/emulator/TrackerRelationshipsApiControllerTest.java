@@ -29,8 +29,8 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.web.TestSecurityConfig;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationship;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationshipRepository;
+import ug.ac.mak.der.data.tracker.TrackerRelationship;
+import ug.ac.mak.der.data.tracker.TrackerRelationshipRepository;
 
 /**
  * Gap-#3 — contract test for {@code GET /api/tracker/relationships}.

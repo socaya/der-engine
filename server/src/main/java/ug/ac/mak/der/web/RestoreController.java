@@ -35,8 +35,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import ug.ac.mak.der.management.scheduler.BackupDrainJob;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.backup.RestoreRepository;
-import ug.ac.mak.der.workflows.backup.RestoreRun;
+import ug.ac.mak.der.sync.backup.RestoreRepository;
+import ug.ac.mak.der.sync.backup.RestoreRun;
 
 /** Phase 07 restore surface. ADR-0012. */
 @RestController

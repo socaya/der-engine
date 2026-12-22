@@ -19,11 +19,11 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import ug.ac.mak.der.metadata.ExtendedMirrorRepository;
 import ug.ac.mak.der.metadata.MirroredTrackedEntityAttribute;
-import ug.ac.mak.der.workflows.events.Event;
-import ug.ac.mak.der.workflows.events.EventDivergenceClass;
-import ug.ac.mak.der.workflows.events.EventDivergenceClassifier;
-import ug.ac.mak.der.workflows.tracker.TeiUniquenessChecker;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository;
+import ug.ac.mak.der.data.event.Event;
+import ug.ac.mak.der.data.event.EventDivergenceClass;
+import ug.ac.mak.der.data.event.EventDivergenceClassifier;
+import ug.ac.mak.der.data.tracker.TeiUniquenessChecker;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
 
 /**
  * FR-10-10 — "Report true-positive / false-positive / false-negative

@@ -13,8 +13,8 @@ import org.slf4j.LoggerFactory;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.workflows.backup.BackupWorker;
-import ug.ac.mak.der.workflows.backup.RestoreWorker;
+import ug.ac.mak.der.sync.backup.BackupWorker;
+import ug.ac.mak.der.sync.backup.RestoreWorker;
 
 /** Phase 07 (ADR-0012): drains backup + restore worklists. */
 @DisallowConcurrentExecution

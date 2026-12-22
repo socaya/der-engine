@@ -23,7 +23,7 @@ import ug.ac.mak.der.management.monitoring.DerMetrics;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 /**
  * Phase 10.3 — ADR-0027 D-RHO-4 referral delivery receipt.

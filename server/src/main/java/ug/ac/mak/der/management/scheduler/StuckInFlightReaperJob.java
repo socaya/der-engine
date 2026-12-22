@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.workflows.journal.StuckInFlightReaperService;
+import ug.ac.mak.der.sync.journal.StuckInFlightReaperService;
 
 /** Phase 12.1 — Quartz tick for the runtime IN_FLIGHT reaper. */
 @DisallowConcurrentExecution

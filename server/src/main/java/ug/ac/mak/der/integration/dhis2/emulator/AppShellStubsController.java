@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValue;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueRepository;
+import ug.ac.mak.der.data.aggregate.AggregateDataValue;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueRepository;
 
 /**
  * DHIS2 app-shell endpoints that eregisters / Capture / other

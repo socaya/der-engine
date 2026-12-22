@@ -11,12 +11,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.journal.JournalWorker;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.sync.journal.JournalWorker;
 
 /**
  * SM-2 — INSTANT-mode drain scheduler. Called by
- * {@link ug.ac.mak.der.workflows.aggregate.OperationJournalRepository}
+ * {@link ug.ac.mak.der.data.aggregate.OperationJournalRepository}
  * right after a new row is inserted. When the effective policy for
  * that entity type is {@link SyncPolicyMode#INSTANT} the trigger
  * schedules a drain tick ~200 ms in the future, cancelling any

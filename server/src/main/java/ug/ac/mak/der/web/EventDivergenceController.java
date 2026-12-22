@@ -15,14 +15,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.workflows.events.EventDivergenceClass;
+import ug.ac.mak.der.data.event.EventDivergenceClass;
 
 /**
  * FR-07-08 — admin diagnostic listing the most-recent
  * {@code EVENT_DIVERGENCE_*} audits.
  *
  * <p>Classifications come from
- * {@link ug.ac.mak.der.workflows.pull.EventPuller} (emitted on
+ * {@link ug.ac.mak.der.sync.pull.EventPuller} (emitted on
  * overwrite and during the deletion sweep). The UI surfaces this
  * so operators can distinguish "central edited this event after
  * us" from "central deleted an event we previously published."</p>

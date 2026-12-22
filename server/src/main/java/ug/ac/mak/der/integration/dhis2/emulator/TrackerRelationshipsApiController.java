@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationship;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationshipRepository;
+import ug.ac.mak.der.data.tracker.TrackerRelationship;
+import ug.ac.mak.der.data.tracker.TrackerRelationshipRepository;
 
 /**
  * Gap-#3 — DHIS2 2.44 {@code GET /api/tracker/relationships}.

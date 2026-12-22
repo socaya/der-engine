@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.workflows.referral.ReferralEscalationService;
+import ug.ac.mak.der.data.tracker.referral.ReferralEscalationService;
 
 /**
  * Phase 10.3.2 — Quartz job that ticks the referral escalation

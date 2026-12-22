@@ -26,9 +26,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.composites.DomainComposite;
-import ug.ac.mak.der.workflows.composites.DomainCompositeItem;
-import ug.ac.mak.der.workflows.composites.DomainCompositeRepository;
+import ug.ac.mak.der.workflow.composite.DomainComposite;
+import ug.ac.mak.der.workflow.composite.DomainCompositeItem;
+import ug.ac.mak.der.workflow.composite.DomainCompositeRepository;
 
 /** CRUD for composite DER_DOMAIN entities (spec §4). Operators
  *  create / update / soft-delete composites anchored on tracker

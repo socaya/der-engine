@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
-import ug.ac.mak.der.workflows.referral.ReferralInboxScanner;
+import ug.ac.mak.der.data.tracker.referral.ReferralInboxScanner;
 
 class ReferralInboxPollJobTest {
 

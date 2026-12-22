@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.workflows.backup.BackupVerificationService;
-import ug.ac.mak.der.workflows.backup.WalArchiveService;
+import ug.ac.mak.der.sync.backup.BackupVerificationService;
+import ug.ac.mak.der.sync.backup.WalArchiveService;
 
 /** §5 — PITR + backup verification REST surface. */
 @RestController

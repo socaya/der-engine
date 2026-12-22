@@ -29,13 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
 import ug.ac.mak.der.data.attribution.CapturedByResolver;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflow.SystemWorkflowService;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.tracker.ActiveEnrollmentClashException;
-import ug.ac.mak.der.workflows.tracker.Enrollment;
-import ug.ac.mak.der.workflows.tracker.EnrollmentRepository;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerService;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.tracker.ActiveEnrollmentClashException;
+import ug.ac.mak.der.data.tracker.Enrollment;
+import ug.ac.mak.der.data.tracker.EnrollmentRepository;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
+import ug.ac.mak.der.data.tracker.TrackerService;
 
 /**
  * FR-08-06..12 tracker enrollment lifecycle. Enforces FK integrity

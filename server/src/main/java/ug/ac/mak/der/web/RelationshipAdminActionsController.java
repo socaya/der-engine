@@ -24,10 +24,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationship;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationshipRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.tracker.TrackerRelationship;
+import ug.ac.mak.der.data.tracker.TrackerRelationshipRepository;
 
 /** Admin triage actions for stuck relationship rows (spec
  *  §REL-S-015 / §REL-S-016, follow-up to the read-only diagnostics

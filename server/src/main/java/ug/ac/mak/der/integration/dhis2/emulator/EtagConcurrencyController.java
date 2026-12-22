@@ -25,13 +25,13 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.events.Event;
-import ug.ac.mak.der.workflows.events.EventRepository;
-import ug.ac.mak.der.workflows.events.EventService;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository.TrackedEntity;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.event.Event;
+import ug.ac.mak.der.data.event.EventRepository;
+import ug.ac.mak.der.data.event.EventService;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository.TrackedEntity;
 
 /**
  * DER-APPS-DHIS2-001 FR-EMU-005 — If-Match / ETag optimistic

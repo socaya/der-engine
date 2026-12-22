@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * A single sync-policy row. {@link #scope} is either {@code
  * "GLOBAL"} or the name of an {@link
- * ug.ac.mak.der.workflows.aggregate.OperationJournalEntry.EntityType}.
+ * ug.ac.mak.der.data.aggregate.OperationJournalEntry.EntityType}.
  */
 public record SyncPolicy(
         String scope,

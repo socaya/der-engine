@@ -17,13 +17,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import ug.ac.mak.der.workflows.tracker.ActiveEnrollmentClashException;
-import ug.ac.mak.der.workflows.tracker.Enrollment;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerEvent;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationship;
-import ug.ac.mak.der.workflows.tracker.TrackerRelationshipRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerService;
+import ug.ac.mak.der.data.tracker.ActiveEnrollmentClashException;
+import ug.ac.mak.der.data.tracker.Enrollment;
+import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
+import ug.ac.mak.der.data.tracker.TrackerEvent;
+import ug.ac.mak.der.data.tracker.TrackerRelationship;
+import ug.ac.mak.der.data.tracker.TrackerRelationshipRepository;
+import ug.ac.mak.der.data.tracker.TrackerService;
 
 /**
  * Gap-#1 — unit test for the combined-payload coordinator.

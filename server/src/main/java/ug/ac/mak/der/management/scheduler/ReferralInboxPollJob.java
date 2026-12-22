@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.workflows.referral.ReferralInboxScanner;
+import ug.ac.mak.der.data.tracker.referral.ReferralInboxScanner;
 
 /** Phase 13 (ADR-0027 alpha.4): polls central for referral candidates. */
 @DisallowConcurrentExecution

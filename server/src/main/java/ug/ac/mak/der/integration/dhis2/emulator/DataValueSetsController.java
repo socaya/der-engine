@@ -26,10 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflow.SystemWorkflowService;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValue;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueRepository;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService.DataValueInput;
+import ug.ac.mak.der.data.aggregate.AggregateDataValue;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueRepository;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService.DataValueInput;
 
 /**
  * DER's emulation of {@code POST /api/dataValueSets}.

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.SyncStatusService;
+import ug.ac.mak.der.sync.SyncStatusService;
 
 /**
  * Phase 03 per-record sync-status probe for the device-client chrome.

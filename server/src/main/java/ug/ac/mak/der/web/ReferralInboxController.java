@@ -21,9 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.beans.factory.ObjectProvider;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.referral.ReferralInboxEntry;
-import ug.ac.mak.der.workflows.referral.ReferralInboxRepository;
-import ug.ac.mak.der.workflows.referral.ReferralIngestService;
+import ug.ac.mak.der.data.tracker.referral.ReferralInboxEntry;
+import ug.ac.mak.der.data.tracker.referral.ReferralInboxRepository;
+import ug.ac.mak.der.data.tracker.referral.ReferralIngestService;
 
 /** ADR-0027 alpha.5 adds resolve actions; alpha.6 adds accept-ingest. */
 @RestController

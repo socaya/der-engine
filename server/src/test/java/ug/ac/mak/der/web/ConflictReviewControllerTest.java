@@ -31,8 +31,8 @@ import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.journal.ConflictReviewService;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.sync.journal.ConflictReviewService;
 
 @WebMvcTest(ConflictReviewController.class)
 @ActiveProfiles("test")
@@ -41,7 +41,7 @@ class ConflictReviewControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockBean ConflictReviewService service;
-    @MockBean ug.ac.mak.der.workflows.aggregate.OperationJournalRepository journal;
+    @MockBean ug.ac.mak.der.data.aggregate.OperationJournalRepository journal;
 
     private final ObjectMapper mapper = new ObjectMapper();
 

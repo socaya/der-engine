@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.workflows.journal.CentralRejectedReaperService;
+import ug.ac.mak.der.sync.journal.CentralRejectedReaperService;
 
 /** SM-4d — Quartz tick that flips CENTRAL_REJECTED rows past
  *  the cool-down window back to PENDING, one chance per row. */

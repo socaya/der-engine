@@ -39,9 +39,9 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.web.TestSecurityConfig;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValue;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueRepository;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValue;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueRepository;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
 
 /**
  * NFR-07 — "Every acknowledged local commit is retrievable by a

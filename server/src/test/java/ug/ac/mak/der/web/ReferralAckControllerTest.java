@@ -32,7 +32,7 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 @WebMvcTest(ReferralAckController.class)
 @ActiveProfiles("test")
@@ -122,7 +122,7 @@ class ReferralAckControllerTest {
         when(journal.markReferralDelivered(eq(opId), anyString(), any(), eq("WRONG-OU")))
                 .thenReturn(0);
         when(journal.findReferralHopState(eq(opId)))
-                .thenReturn(new ug.ac.mak.der.workflows.aggregate.OperationJournalRepository
+                .thenReturn(new ug.ac.mak.der.data.aggregate.OperationJournalRepository
                         .ReferralHopState("CORRECT-OU", false));
         mockMvc.perform(post("/edge-api/v1/referrals/ack").with(asOperator())
                         .contentType(MediaType.APPLICATION_JSON)

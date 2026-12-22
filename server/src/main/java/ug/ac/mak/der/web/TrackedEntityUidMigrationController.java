@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityUidMigrationService;
-import ug.ac.mak.der.workflows.tracker.TrackedEntityUidMigrationService.MigrationResult;
+import ug.ac.mak.der.data.tracker.TrackedEntityUidMigrationService;
+import ug.ac.mak.der.data.tracker.TrackedEntityUidMigrationService.MigrationResult;
 
 /** SM-3a — admin endpoint for migrating a legacy UUID-shaped TEI
  *  to a DHIS2-compliant 11-char UID. Call after central has rejected

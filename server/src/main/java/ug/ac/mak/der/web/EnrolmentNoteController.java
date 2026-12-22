@@ -22,10 +22,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.tracker.EnrolmentNoteRepository;
-import ug.ac.mak.der.workflows.tracker.EnrolmentNoteRepository.EnrolmentNote;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.tracker.EnrolmentNoteRepository;
+import ug.ac.mak.der.data.tracker.EnrolmentNoteRepository.EnrolmentNote;
 
 /**
  * Dashboard slice D — enrolment notes list + create. Notes are

@@ -28,8 +28,8 @@ import ug.ac.mak.der.security.EdgeSessionRepository;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecurityAuditRepository;
 import ug.ac.mak.der.security.SecurityProperties;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 /**
  * NFR-20: operator-visible health + last-successful-sync + queue size +

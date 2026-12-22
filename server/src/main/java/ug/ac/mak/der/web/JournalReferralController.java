@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
 
 /**
  * ADR-0027 D-RHO-4. ADMIN-only endpoint for tagging an existing

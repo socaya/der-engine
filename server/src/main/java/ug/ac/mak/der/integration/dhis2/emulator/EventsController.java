@@ -31,12 +31,12 @@ import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
 import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflow.SystemWorkflowService;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.events.Event;
-import ug.ac.mak.der.workflows.events.EventService;
-import ug.ac.mak.der.workflows.tracker.TrackerEvent;
-import ug.ac.mak.der.workflows.tracker.TrackerEventRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.event.Event;
+import ug.ac.mak.der.data.event.EventService;
+import ug.ac.mak.der.data.tracker.TrackerEvent;
+import ug.ac.mak.der.data.tracker.TrackerEventRepository;
 
 /**
  * DER's emulation of the DHIS2 event write endpoints.

@@ -19,9 +19,9 @@ import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.management.scheduler.ScheduledJobRepository;
 import ug.ac.mak.der.management.scheduler.ScheduledJobRun;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.pull.DataPullCursor;
-import ug.ac.mak.der.workflows.pull.DataPullCursorRepository;
-import ug.ac.mak.der.workflows.pull.DataPullService;
+import ug.ac.mak.der.sync.pull.DataPullCursor;
+import ug.ac.mak.der.sync.pull.DataPullCursorRepository;
+import ug.ac.mak.der.sync.pull.DataPullService;
 
 /**
  * Phase 09.5 — read-only surface over the ADR-0034 pull cursors.

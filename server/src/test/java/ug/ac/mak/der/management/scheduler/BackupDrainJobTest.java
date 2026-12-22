@@ -15,8 +15,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.quartz.JobExecutionException;
 
-import ug.ac.mak.der.workflows.backup.BackupWorker;
-import ug.ac.mak.der.workflows.backup.RestoreWorker;
+import ug.ac.mak.der.sync.backup.BackupWorker;
+import ug.ac.mak.der.sync.backup.RestoreWorker;
 
 class BackupDrainJobTest {
 

@@ -35,8 +35,8 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.web.TestSecurityConfig;
-import ug.ac.mak.der.workflows.events.Event;
-import ug.ac.mak.der.workflows.events.EventService;
+import ug.ac.mak.der.data.event.Event;
+import ug.ac.mak.der.data.event.EventService;
 
 @WebMvcTest(EventsController.class)
 @ActiveProfiles("test")
@@ -47,8 +47,8 @@ class EventsControllerTest {
     @MockBean EventService service;
     @MockBean Dhis2CompatibilityEngine engine;
     @MockBean ug.ac.mak.der.workflow.SystemWorkflowService systemWorkflows;
-    @MockBean ug.ac.mak.der.workflows.tracker.TrackerEventRepository trackerEvents;
-    @MockBean ug.ac.mak.der.workflows.aggregate.OperationJournalRepository journal;
+    @MockBean ug.ac.mak.der.data.tracker.TrackerEventRepository trackerEvents;
+    @MockBean ug.ac.mak.der.data.aggregate.OperationJournalRepository journal;
     /* Gap-#1: coordinator optional via ObjectProvider — must be
      * registered so the controller can detect combined bundles. */
     @MockBean TrackerImportCoordinator coordinator;

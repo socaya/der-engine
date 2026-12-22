@@ -23,7 +23,7 @@ import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.SyncStatusService;
+import ug.ac.mak.der.sync.SyncStatusService;
 
 @WebMvcTest(SyncStatusController.class)
 @ActiveProfiles("test")

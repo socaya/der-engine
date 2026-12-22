@@ -36,8 +36,8 @@ import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import org.quartz.Scheduler;
 
-import ug.ac.mak.der.workflows.backup.BackupRepository;
-import ug.ac.mak.der.workflows.backup.BackupRun;
+import ug.ac.mak.der.sync.backup.BackupRepository;
+import ug.ac.mak.der.sync.backup.BackupRun;
 
 @WebMvcTest(BackupController.class)
 @ActiveProfiles("test")

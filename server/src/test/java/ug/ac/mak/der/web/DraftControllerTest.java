@@ -31,10 +31,10 @@ import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
-import ug.ac.mak.der.workflows.drafts.Draft;
-import ug.ac.mak.der.workflows.drafts.DraftRepository;
-import ug.ac.mak.der.workflows.events.EventService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.draft.Draft;
+import ug.ac.mak.der.data.draft.DraftRepository;
+import ug.ac.mak.der.data.event.EventService;
 
 @WebMvcTest(DraftController.class)
 @ActiveProfiles("test")
@@ -45,7 +45,7 @@ class DraftControllerTest {
     @MockBean DraftRepository drafts;
     @MockBean AggregateDataValueService aggregates;
     @MockBean EventService events;
-    @MockBean ug.ac.mak.der.workflows.tracker.TrackerService tracker;
+    @MockBean ug.ac.mak.der.data.tracker.TrackerService tracker;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -247,7 +247,7 @@ class DraftControllerTest {
                 .andExpect(jsonPath("$.imported").value(1))
                 .andExpect(jsonPath("$.draftConsumed").value(true));
         org.mockito.Mockito.verify(tracker).upsertTei(
-                any(ug.ac.mak.der.workflows.tracker.TrackedEntityRepository.TrackedEntity.class),
+                any(ug.ac.mak.der.data.tracker.TrackedEntityRepository.TrackedEntity.class),
                 eq(uid), any(), any());
         org.mockito.Mockito.verify(drafts).delete(d.draftId(), uid);
     }

@@ -26,7 +26,7 @@ import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.ActivityService;
+import ug.ac.mak.der.management.activity.ActivityService;
 
 @WebMvcTest(ActivityController.class)
 @ActiveProfiles("test")

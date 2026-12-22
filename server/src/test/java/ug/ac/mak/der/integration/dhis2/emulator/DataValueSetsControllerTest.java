@@ -33,8 +33,8 @@ import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.web.TestSecurityConfig;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueRepository;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueRepository;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
 
 @WebMvcTest(DataValueSetsController.class)
 @ActiveProfiles("test")
@@ -210,7 +210,7 @@ class DataValueSetsControllerTest {
     @Test
     void getReturnsStoredValues() throws Exception {
         when(values.findByFilter(anyString(), anyString(), any(Integer.class)))
-                .thenReturn(List.of(new ug.ac.mak.der.workflows.aggregate.AggregateDataValue(
+                .thenReturn(List.of(new ug.ac.mak.der.data.aggregate.AggregateDataValue(
                         UUID.randomUUID(), "de1", "ou1", "2026Q1", "HllvX50cXC0", "HllvX50cXC0",
                         "42", null, UUID.randomUUID(), Instant.parse("2026-10-22T12:00:00Z"), 1,
                         "DS12345")));
@@ -244,10 +244,10 @@ class DataValueSetsControllerTest {
         final UUID u2 = UUID.fromString("00000000-0000-0000-0000-000000000002");
         when(values.findByFilter(anyString(), anyString(), any(Integer.class)))
                 .thenReturn(List.of(
-                        new ug.ac.mak.der.workflows.aggregate.AggregateDataValue(
+                        new ug.ac.mak.der.data.aggregate.AggregateDataValue(
                                 UUID.randomUUID(), "de1", "ou1", "2026Q1", "HllvX50cXC0", "HllvX50cXC0",
                                 "42", null, u1, Instant.parse("2026-10-22T12:00:00Z"), 1, "DS12345"),
-                        new ug.ac.mak.der.workflows.aggregate.AggregateDataValue(
+                        new ug.ac.mak.der.data.aggregate.AggregateDataValue(
                                 UUID.randomUUID(), "de2", "ou1", "2026Q1", "HllvX50cXC0", "HllvX50cXC0",
                                 "7", null, u2, Instant.parse("2026-10-22T12:00:00Z"), 1, "DS12345")
                 ));

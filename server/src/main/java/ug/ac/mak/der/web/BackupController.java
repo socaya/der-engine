@@ -34,8 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.management.scheduler.BackupDrainJob;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.backup.BackupRepository;
-import ug.ac.mak.der.workflows.backup.BackupRun;
+import ug.ac.mak.der.sync.backup.BackupRepository;
+import ug.ac.mak.der.sync.backup.BackupRun;
 
 /** Phase 07 backup surface. ADR-0012. */
 @RestController

@@ -37,12 +37,12 @@ import ug.ac.mak.der.security.EdgeUser;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.EdgeUserRepository;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.backup.BackupIntegrityService;
-import ug.ac.mak.der.workflows.backup.BackupRepository;
-import ug.ac.mak.der.workflows.backup.BackupRun;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.sync.backup.BackupIntegrityService;
+import ug.ac.mak.der.sync.backup.BackupRepository;
+import ug.ac.mak.der.sync.backup.BackupRun;
 
 /**
  * FR-15-06..10: operational admin surface.
@@ -664,7 +664,7 @@ public class OperationsAdminController {
      *       counts + samples are both empty).</li>
      *   <li>{@code total} + {@code countsByEntityType} — row counts
      *       outside the subtree, bucketed by {@link
-     *       ug.ac.mak.der.workflows.aggregate.OperationJournalEntry
+     *       ug.ac.mak.der.data.aggregate.OperationJournalEntry
      *       .EntityType}.</li>
      *   <li>{@code samplesByEntityType} — up to {@code sampleLimit}
      *       example rows per type (default 5, max 50).</li>

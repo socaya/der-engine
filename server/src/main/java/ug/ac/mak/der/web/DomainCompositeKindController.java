@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.composites.DomainCompositeRepository;
+import ug.ac.mak.der.workflow.composite.DomainCompositeRepository;
 
 /** Composite-kind catalogue CRUD (spec §4). Admins register
  *  kinds like LAB_REQUEST / PRESCRIPTION / CARE_EPISODE — or any

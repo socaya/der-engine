@@ -26,7 +26,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.common.util.DhisPeriodCodes;
-import ug.ac.mak.der.workflows.aggregate.CentralDownloadService;
+import ug.ac.mak.der.data.aggregate.CentralDownloadService;
 
 /**
  * §2.3.81 — Admin-facing read surface for the DER local data store.
@@ -1055,7 +1055,7 @@ public class DataModuleController {
             return ResponseEntity.badRequest().body(Map.of("error", "orgUnit is required"));
         }
         try {
-            final ug.ac.mak.der.workflows.aggregate.CentralDownloadService.PullResult r
+            final ug.ac.mak.der.data.aggregate.CentralDownloadService.PullResult r
                     = centralDownload.pullEvents(
                         body.program(), body.programStage(),
                         body.orgUnit(), body.startDate(), body.endDate(),
@@ -1104,7 +1104,7 @@ public class DataModuleController {
             return ResponseEntity.badRequest().body(Map.of("error", "orgUnit is required"));
         }
         try {
-            final ug.ac.mak.der.workflows.aggregate.CentralDownloadService.TrackerPullResult r
+            final ug.ac.mak.der.data.aggregate.CentralDownloadService.TrackerPullResult r
                     = centralDownload.pullTracker(
                         body.program(), body.orgUnit(),
                         principal.userId(),

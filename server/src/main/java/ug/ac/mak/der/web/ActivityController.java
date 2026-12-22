@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.security.EdgeUserPrincipal;
-import ug.ac.mak.der.workflows.ActivityService;
+import ug.ac.mak.der.management.activity.ActivityService;
 
 /**
  * Phase 03 recent-activity feed for DC-04 "Recent work". Returns rows the
