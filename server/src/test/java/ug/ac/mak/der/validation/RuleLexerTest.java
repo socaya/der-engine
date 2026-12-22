@@ -1,4 +1,4 @@
-package ug.ac.mak.der.rules;
+package ug.ac.mak.der.validation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,7 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.rules.RuleToken.RuleTokenType;
+import ug.ac.mak.der.validation.RuleToken.RuleTokenType;
 
 class RuleLexerTest {
 

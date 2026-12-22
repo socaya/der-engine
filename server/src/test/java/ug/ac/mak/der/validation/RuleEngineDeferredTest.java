@@ -1,4 +1,4 @@
-package ug.ac.mak.der.rules;
+package ug.ac.mak.der.validation;
 
 import java.util.List;
 

@@ -1,4 +1,4 @@
-package ug.ac.mak.der.rules;
+package ug.ac.mak.der.validation;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -11,7 +11,7 @@ import java.util.Objects;
  * Read-only snapshot of the data a program-rule expression can see when it
  * runs inside DER's edge engine.
  *
- * <p>Assembled by {@link ug.ac.mak.der.rules.RuleEngine} per incoming event or
+ * <p>Assembled by {@link ug.ac.mak.der.validation.RuleEngine} per incoming event or
  * tracker payload; mutable only through the builder.</p>
  */
 public final class RuleContext {

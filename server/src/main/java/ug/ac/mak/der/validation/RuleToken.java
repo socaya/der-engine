@@ -1,4 +1,4 @@
-package ug.ac.mak.der.rules;
+package ug.ac.mak.der.validation;
 
 /** Token emitted by the hand-written {@link RuleLexer}. */
 public record RuleToken(RuleTokenType type, String text, int position) {

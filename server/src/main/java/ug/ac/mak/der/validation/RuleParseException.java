@@ -1,4 +1,4 @@
-package ug.ac.mak.der.rules;
+package ug.ac.mak.der.validation;
 
 /** Raised by {@link RuleLexer} and {@link RuleParser} on malformed expressions. */
 public final class RuleParseException extends RuntimeException {

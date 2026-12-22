@@ -1,9 +1,9 @@
-package ug.ac.mak.der.rules;
+package ug.ac.mak.der.validation;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import ug.ac.mak.der.rules.RuleToken.RuleTokenType;
+import ug.ac.mak.der.validation.RuleToken.RuleTokenType;
 
 /**
  * Hand-written recursive-descent parser for DHIS2 program-rule expressions.

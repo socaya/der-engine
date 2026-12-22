@@ -1,10 +1,10 @@
-package ug.ac.mak.der.rules;
+package ug.ac.mak.der.validation;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import ug.ac.mak.der.rules.RuleToken.RuleTokenType;
+import ug.ac.mak.der.validation.RuleToken.RuleTokenType;
 
 /**
  * Hand-written lexer for the DHIS2 program-rule expression grammar.

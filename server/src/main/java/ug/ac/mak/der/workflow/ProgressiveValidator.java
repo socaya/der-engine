@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import ug.ac.mak.der.rules.ValidationRuleEvaluator;
+import ug.ac.mak.der.validation.ValidationRuleEvaluator;
 
 /**
  * Progressive validator — spec §36. Runs after every contribution to a

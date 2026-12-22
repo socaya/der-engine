@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Test;
 
 import ug.ac.mak.der.metadata.ExtendedMirrorRepository;
 import ug.ac.mak.der.metadata.MirroredProgramStage;
-import ug.ac.mak.der.rules.RuleContext;
-import ug.ac.mak.der.rules.RuleEngine;
-import ug.ac.mak.der.rules.RuleEngineResult;
+import ug.ac.mak.der.validation.RuleContext;
+import ug.ac.mak.der.validation.RuleEngine;
+import ug.ac.mak.der.validation.RuleEngineResult;
 import ug.ac.mak.der.security.SecurityAuditRepository;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
 
