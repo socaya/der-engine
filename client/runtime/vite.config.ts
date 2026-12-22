@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const version = readFileSync(resolve(here, '..', 'VERSION'), 'utf-8').trim();
+const version = readFileSync(resolve(here, '..', '..', 'VERSION'), 'utf-8').trim();
 
 // Where the server-side components actually listen in development. In packaged
 // deployments NGINX (deployment/nginx/der.conf.example) does the stitching;
@@ -83,7 +83,7 @@ export default defineConfig({
     // Allow Vitest to load *.test.ts files in apps/** which live one
     // directory above the client/ project root (G2 — framework-free
     // capture-app helpers co-locate their tests next to the code).
-    fs: { allow: [resolve(here, '..')] },
+    fs: { allow: [resolve(here, '..', '..')] },
   },
   // §2.3.131 — `vite preview` serves the production build. The PWA
   // service worker only registers in prod, so this is the real

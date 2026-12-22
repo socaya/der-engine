@@ -17,8 +17,8 @@ import { dirname, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // client/scripts/ → repo root is two levels up.
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const appsDir = resolve(root, 'apps');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const appsDir = resolve(root, 'client', 'apps');
 
 const appDirs = readdirSync(appsDir)
   .filter((n) => n !== 'app-sdk')
@@ -32,7 +32,7 @@ if (appDirs.length === 0) {
 }
 
 const nodePaths = [
-  resolve(root, 'client', 'node_modules'),
+  resolve(root, 'client', 'runtime', 'node_modules'),
   resolve(dirname(fileURLToPath(import.meta.url)), '..', 'node_modules'),
 ];
 
