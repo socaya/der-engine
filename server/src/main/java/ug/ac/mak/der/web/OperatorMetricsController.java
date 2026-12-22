@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.locale.TemporalContext;
+import ug.ac.mak.der.common.config.TemporalContext;
 import ug.ac.mak.der.scheduler.ScheduledJobRepository;
 import ug.ac.mak.der.scheduler.ScheduledJobRun;
 import ug.ac.mak.der.security.AuditEvent;

@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 
-import ug.ac.mak.der.locale.LocaleProperties;
-import ug.ac.mak.der.locale.TemporalContext;
+import ug.ac.mak.der.common.config.LocaleProperties;
+import ug.ac.mak.der.common.config.TemporalContext;
 
 class I18nControllerTest {
 

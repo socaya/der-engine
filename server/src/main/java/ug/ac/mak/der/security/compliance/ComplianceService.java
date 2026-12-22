@@ -1,4 +1,4 @@
-package ug.ac.mak.der.compliance;
+package ug.ac.mak.der.security.compliance;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

@@ -47,7 +47,7 @@ class CaptureWorkflowControllerTest {
     @MockBean ug.ac.mak.der.workflow.ProgressiveValidator validator;
     @MockBean ug.ac.mak.der.workflow.WorkflowQueueStream queueStream;
     @MockBean ug.ac.mak.der.workflow.WorkflowPinningService pinning;
-    @MockBean ug.ac.mak.der.fleet.UserPreferenceService prefs;
+    @MockBean ug.ac.mak.der.management.devices.UserPreferenceService prefs;
     @MockBean org.springframework.jdbc.core.JdbcTemplate jdbcForInbox;
     @MockBean ug.ac.mak.der.workflow.WorkflowInboxStream inboxStream;
     @MockBean ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo;

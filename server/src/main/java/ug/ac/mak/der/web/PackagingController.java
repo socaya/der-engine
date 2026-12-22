@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.packaging.PackagingService;
+import ug.ac.mak.der.management.packaging.PackagingService;
 
 /** §10 Packaging — appliance artefact registry. */
 @RestController

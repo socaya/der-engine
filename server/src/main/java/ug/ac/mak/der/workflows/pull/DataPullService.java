@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import ug.ac.mak.der.network.CentralReachabilityGate;
-import ug.ac.mak.der.observability.DerMetrics;
+import ug.ac.mak.der.management.monitoring.DerMetrics;
 import ug.ac.mak.der.workflows.tracker.TrackerGraphReconciler;
 
 /**

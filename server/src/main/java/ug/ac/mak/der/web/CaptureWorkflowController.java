@@ -38,7 +38,7 @@ import ug.ac.mak.der.workflow.CaptureWorkflowStep;
 import ug.ac.mak.der.workflow.ProgressiveValidator;
 import ug.ac.mak.der.workflow.WorkflowInboxStream;
 import ug.ac.mak.der.workflow.WorkflowPinningService;
-import ug.ac.mak.der.fleet.UserPreferenceService;
+import ug.ac.mak.der.management.devices.UserPreferenceService;
 import ug.ac.mak.der.workflow.WorkflowQueueStream;
 import ug.ac.mak.der.workflow.WorkflowRunCoordinator;
 

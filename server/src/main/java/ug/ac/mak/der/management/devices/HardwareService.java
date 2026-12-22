@@ -1,4 +1,4 @@
-package ug.ac.mak.der.hardware;
+package ug.ac.mak.der.management.devices;
 
 import java.io.File;
 import java.io.IOException;

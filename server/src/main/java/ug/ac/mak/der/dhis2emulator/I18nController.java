@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.locale.TemporalContext;
+import ug.ac.mak.der.common.config.TemporalContext;
 
 /**
  * DER-APPS-DHIS2-001 FR-EMU-003 — minimal {@code /api/i18n} stub.

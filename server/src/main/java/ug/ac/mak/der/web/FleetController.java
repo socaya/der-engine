@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.fleet.FleetService;
-import ug.ac.mak.der.fleet.UserPreferenceService;
+import ug.ac.mak.der.management.devices.FleetService;
+import ug.ac.mak.der.management.devices.UserPreferenceService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /** §8 UI maturity — fleet view + per-operator preferences. */

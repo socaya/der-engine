@@ -1,4 +1,4 @@
-package ug.ac.mak.der.locale;
+package ug.ac.mak.der.common.config;
 
 import java.time.Instant;
 import java.time.LocalDateTime;

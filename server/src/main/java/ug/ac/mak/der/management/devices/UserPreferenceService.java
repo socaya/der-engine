@@ -1,4 +1,4 @@
-package ug.ac.mak.der.fleet;
+package ug.ac.mak.der.management.devices;
 
 import java.sql.ResultSet;
 import java.util.LinkedHashMap;

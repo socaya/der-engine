@@ -1,4 +1,4 @@
-package ug.ac.mak.der.packaging;
+package ug.ac.mak.der.management.packaging;
 
 import java.sql.ResultSet;
 import java.sql.Timestamp;

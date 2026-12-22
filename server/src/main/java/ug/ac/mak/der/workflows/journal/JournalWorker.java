@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import ug.ac.mak.der.metadata.MetadataDriftDetector;
 import ug.ac.mak.der.metadata.MetadataDriftDetector.DriftReport;
 import ug.ac.mak.der.network.CentralReachabilityGate;
-import ug.ac.mak.der.observability.DerMetrics;
+import ug.ac.mak.der.management.monitoring.DerMetrics;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.SecurityAuditRepository;
 import ug.ac.mak.der.sync.policy.SyncBulkAtomicMode;

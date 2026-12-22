@@ -1,4 +1,4 @@
-package ug.ac.mak.der.locale;
+package ug.ac.mak.der.common.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.hardware.HardwareService;
+import ug.ac.mak.der.management.devices.HardwareService;
 
 /** §4 Hardware integration — admin surface for watchdog state,
  *  thermal / UPS sensors, status LEDs, and TPM-sealed secrets. */

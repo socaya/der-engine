@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.compliance.ComplianceService;
+import ug.ac.mak.der.security.compliance.ComplianceService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /** §7 Compliance + §6.5 audit tamper detection admin surface. */

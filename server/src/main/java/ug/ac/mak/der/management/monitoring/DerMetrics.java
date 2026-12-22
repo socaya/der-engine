@@ -1,4 +1,4 @@
-package ug.ac.mak.der.observability;
+package ug.ac.mak.der.management.monitoring;
 
 import java.util.Objects;
 
