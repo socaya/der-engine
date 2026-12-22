@@ -25,9 +25,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import ug.ac.mak.der.approval.ApprovalRecord;
-import ug.ac.mak.der.approval.ApprovalRepository;
-import ug.ac.mak.der.approval.ApprovalService;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalRecord;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalRepository;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalService;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;

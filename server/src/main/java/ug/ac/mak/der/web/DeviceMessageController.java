@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import ug.ac.mak.der.messaging.DeviceMessageService;
+import ug.ac.mak.der.management.messaging.DeviceMessageService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /** Phase N5 — DER-MSG v1 REST surface.

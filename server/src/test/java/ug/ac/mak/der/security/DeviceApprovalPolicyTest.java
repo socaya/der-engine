@@ -12,7 +12,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.ops.AdminSettingRepository;
+import ug.ac.mak.der.management.ops.AdminSettingRepository;
 
 class DeviceApprovalPolicyTest {
 

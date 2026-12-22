@@ -50,7 +50,7 @@ class CaptureWorkflowControllerTest {
     @MockBean ug.ac.mak.der.management.devices.UserPreferenceService prefs;
     @MockBean org.springframework.jdbc.core.JdbcTemplate jdbcForInbox;
     @MockBean ug.ac.mak.der.workflow.WorkflowInboxStream inboxStream;
-    @MockBean ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo;
+    @MockBean ug.ac.mak.der.management.devices.EdgeDeviceRepository deviceRepo;
     @MockBean ug.ac.mak.der.workflow.CaptureWorkflowStepTransitionRepository transitions;
 
     private final Instant NOW = Instant.parse("2026-10-22T00:00:00Z");
@@ -187,24 +187,24 @@ class CaptureWorkflowControllerTest {
         when(svc.get(workflowId)).thenReturn(Optional.of(workflow(workflowId)));
         final UUID approvedId = UUID.randomUUID();
         when(deviceRepo.findAll()).thenReturn(List.of(
-                new ug.ac.mak.der.device.EdgeDevice(
+                new ug.ac.mak.der.management.devices.EdgeDevice(
                         approvedId, null, "h", NOW, null, NOW, NOW,
                         "ua", "fw",
-                        ug.ac.mak.der.device.EdgeDevice.Status.APPROVED,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.APPROVED,
                         "Kiosk A",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.TABLET),
-                new ug.ac.mak.der.device.EdgeDevice(
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET),
+                new ug.ac.mak.der.management.devices.EdgeDevice(
                         UUID.randomUUID(), null, "h", NOW, null, null, null,
                         "ua", null,
-                        ug.ac.mak.der.device.EdgeDevice.Status.PENDING,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.PENDING,
                         "Kiosk P",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE),
-                new ug.ac.mak.der.device.EdgeDevice(
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE),
+                new ug.ac.mak.der.management.devices.EdgeDevice(
                         UUID.randomUUID(), null, "h", NOW, null, null, null,
                         "ua", null,
-                        ug.ac.mak.der.device.EdgeDevice.Status.REVOKED,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.REVOKED,
                         "Kiosk R",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
         mockMvc.perform(get("/edge-api/v1/workflows/" + workflowId + "/eligible-devices")
                         .with(as(EdgeRole.ADMIN)))
                 .andExpect(status().isOk())

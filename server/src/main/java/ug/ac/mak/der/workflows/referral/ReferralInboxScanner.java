@@ -12,8 +12,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.orgunit.EdgeOrgUnitBinding;
-import ug.ac.mak.der.orgunit.OrgUnitBindingService;
+import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 
 /**
  * ADR-0027 alpha.4 scaffolding. Pulls referral candidates from central

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.messaging.WebRtcSignallingService;
+import ug.ac.mak.der.management.messaging.WebRtcSignallingService;
 
 /** §1 WebRTC signalling broker. Devices exchange SDP + ICE here,
  *  then stream data channels / audio / video peer-to-peer. */

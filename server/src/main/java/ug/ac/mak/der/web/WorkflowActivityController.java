@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.device.EdgeDeviceRepository;
+import ug.ac.mak.der.management.devices.EdgeDeviceRepository;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflow.CaptureWorkflow;
 import ug.ac.mak.der.workflow.CaptureWorkflowService;

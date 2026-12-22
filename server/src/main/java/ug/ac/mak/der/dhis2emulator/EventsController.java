@@ -184,7 +184,7 @@ public class EventsController {
     /**
      * Gap-#4 — enqueue the bundle on {@code der.tracker_job} and
      * return 202 with the job id. The actual import runs out of band
-     * in {@link ug.ac.mak.der.scheduler.TrackerImportWorker} which
+     * in {@link ug.ac.mak.der.management.scheduler.TrackerImportWorker} which
      * polls the queue on a short cron.
      */
     private ResponseEntity<Map<String, Object>> enqueueAsync(

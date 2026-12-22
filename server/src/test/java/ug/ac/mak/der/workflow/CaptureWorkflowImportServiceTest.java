@@ -17,8 +17,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.device.EdgeDevice;
-import ug.ac.mak.der.device.EdgeDeviceRepository;
+import ug.ac.mak.der.management.devices.EdgeDevice;
+import ug.ac.mak.der.management.devices.EdgeDeviceRepository;
 import ug.ac.mak.der.workflow.CaptureWorkflowImportService.CanonicalDependency;
 import ug.ac.mak.der.workflow.CaptureWorkflowImportService.CanonicalField;
 import ug.ac.mak.der.workflow.CaptureWorkflowImportService.CanonicalStep;

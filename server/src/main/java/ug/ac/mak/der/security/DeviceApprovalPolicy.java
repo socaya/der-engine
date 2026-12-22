@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.ops.AdminSettingRepository;
+import ug.ac.mak.der.management.ops.AdminSettingRepository;
 
 /**
  * Runtime-mutable read model of the ADR-0019 slice B

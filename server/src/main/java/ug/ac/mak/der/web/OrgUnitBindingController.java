@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.orgunit.EdgeOrgUnitBinding;
-import ug.ac.mak.der.orgunit.OrgUnitBindingService;
+import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /** ADR-0015 orgUnit binding surface — read current + bind/rebind. */

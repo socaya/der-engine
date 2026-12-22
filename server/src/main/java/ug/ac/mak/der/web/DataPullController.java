@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.orgunit.EdgeOrgUnitBinding;
-import ug.ac.mak.der.orgunit.OrgUnitBindingService;
-import ug.ac.mak.der.scheduler.ScheduledJobRepository;
-import ug.ac.mak.der.scheduler.ScheduledJobRun;
+import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
+import ug.ac.mak.der.management.scheduler.ScheduledJobRepository;
+import ug.ac.mak.der.management.scheduler.ScheduledJobRun;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflows.pull.DataPullCursor;
 import ug.ac.mak.der.workflows.pull.DataPullCursorRepository;

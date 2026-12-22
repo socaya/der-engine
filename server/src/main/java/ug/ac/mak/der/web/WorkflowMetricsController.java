@@ -18,7 +18,7 @@ import ug.ac.mak.der.workflow.CaptureWorkflowService;
 import ug.ac.mak.der.workflow.CaptureWorkflowStepTransitionRepository;
 import ug.ac.mak.der.workflow.CaptureWorkflowStepTransitionRepository.DeviceMetric;
 import ug.ac.mak.der.workflow.CaptureWorkflowStepTransitionRepository.StepMetric;
-import ug.ac.mak.der.device.EdgeDeviceRepository;
+import ug.ac.mak.der.management.devices.EdgeDeviceRepository;
 
 /**
  * §2.3.60 — admin-side workflow metrics. Aggregates step-transition

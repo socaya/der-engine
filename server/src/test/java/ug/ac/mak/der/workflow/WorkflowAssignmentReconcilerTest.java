@@ -14,8 +14,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.device.DeviceStatusChangedEvent;
-import ug.ac.mak.der.device.EdgeDevice;
+import ug.ac.mak.der.management.devices.DeviceStatusChangedEvent;
+import ug.ac.mak.der.management.devices.EdgeDevice;
 
 class WorkflowAssignmentReconcilerTest {
 

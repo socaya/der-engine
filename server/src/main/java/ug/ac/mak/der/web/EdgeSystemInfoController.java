@@ -23,15 +23,15 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.apps.InstalledAppRepository;
-import ug.ac.mak.der.attribution.EdgeUserDhis2MappingRepository;
+import ug.ac.mak.der.management.applications.InstalledAppRepository;
+import ug.ac.mak.der.data.attribution.EdgeUserDhis2MappingRepository;
 import ug.ac.mak.der.build.BuildInfo;
 import ug.ac.mak.der.build.BuildInfoProvider;
 import ug.ac.mak.der.dhis2.Dhis2Properties;
 import ug.ac.mak.der.dhis2.compatibility.CapabilitySnapshot;
 import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityEngine;
 import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
-import ug.ac.mak.der.ops.StorageHealthProbe;
+import ug.ac.mak.der.management.ops.StorageHealthProbe;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
@@ -287,8 +287,8 @@ public class EdgeSystemInfoController {
         if (r == null) {
             return Map.of("configured", false);
         }
-        final List<ug.ac.mak.der.apps.InstalledApp> all = r.findAll();
-        final long enabled = all.stream().filter(ug.ac.mak.der.apps.InstalledApp::enabled).count();
+        final List<ug.ac.mak.der.management.applications.InstalledApp> all = r.findAll();
+        final long enabled = all.stream().filter(ug.ac.mak.der.management.applications.InstalledApp::enabled).count();
         final Map<String, Object> m = new LinkedHashMap<>();
         m.put("installed", all.size());
         m.put("enabled", enabled);

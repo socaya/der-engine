@@ -26,8 +26,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import ug.ac.mak.der.device.DeviceService;
-import ug.ac.mak.der.device.EdgeDevice;
+import ug.ac.mak.der.management.devices.DeviceService;
+import ug.ac.mak.der.management.devices.EdgeDevice;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;
@@ -40,8 +40,8 @@ class DeviceControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockBean DeviceService svc;
-    @MockBean ug.ac.mak.der.device.DeviceAdjacencyService adjacency;
-    @MockBean ug.ac.mak.der.device.UnifiedDeviceService unified;
+    @MockBean ug.ac.mak.der.management.devices.DeviceAdjacencyService adjacency;
+    @MockBean ug.ac.mak.der.management.devices.UnifiedDeviceService unified;
 
     private final Instant NOW = Instant.parse("2026-10-22T00:00:00Z");
 

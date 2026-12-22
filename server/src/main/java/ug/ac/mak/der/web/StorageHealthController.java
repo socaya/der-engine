@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.ops.StorageHealthProbe;
+import ug.ac.mak.der.management.ops.StorageHealthProbe;
 
 /**
  * FR-14-09: durable storage alarm readback. Operator UIs and health

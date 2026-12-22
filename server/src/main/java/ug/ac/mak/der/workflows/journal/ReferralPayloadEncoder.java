@@ -12,7 +12,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import ug.ac.mak.der.attribution.CapturedByResolver;
+import ug.ac.mak.der.data.attribution.CapturedByResolver;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 
 /**

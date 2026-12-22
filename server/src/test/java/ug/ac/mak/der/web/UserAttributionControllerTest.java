@@ -29,12 +29,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import ug.ac.mak.der.attribution.EdgeUserDhis2Mapping;
-import ug.ac.mak.der.attribution.EdgeUserDhis2MappingRepository;
+import ug.ac.mak.der.data.attribution.EdgeUserDhis2Mapping;
+import ug.ac.mak.der.data.attribution.EdgeUserDhis2MappingRepository;
 import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
-import ug.ac.mak.der.ops.AdminSettingRepository;
-import ug.ac.mak.der.orgunit.EdgeOrgUnitBinding;
-import ug.ac.mak.der.orgunit.OrgUnitBindingService;
+import ug.ac.mak.der.management.ops.AdminSettingRepository;
+import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
@@ -295,7 +295,7 @@ class UserAttributionControllerTest {
     void defaultAuthTypeReadsSettingOrFallsBack() throws Exception {
         when(settings.read("dhis2.user_credentials.default_auth_type"))
                 .thenReturn(java.util.Optional.of(
-                        new ug.ac.mak.der.ops.AdminSettingRepository.Entry(
+                        new ug.ac.mak.der.management.ops.AdminSettingRepository.Entry(
                                 "dhis2.user_credentials.default_auth_type",
                                 "\"TOKEN\"", UUID.randomUUID(),
                                 Instant.parse("2026-11-03T10:00:00Z"))));

@@ -152,7 +152,7 @@ public class DraftController {
     }
 
     /**
-     * Package-private so the {@link ug.ac.mak.der.scheduler.ScheduledDraftPublishJob}
+     * Package-private so the {@link ug.ac.mak.der.management.scheduler.ScheduledDraftPublishJob}
      * can reuse the same dispatch without a servlet request. Marked
      * {@code public} for Spring MVC — the surrounding controller
      * annotations already prevent external routing to it.

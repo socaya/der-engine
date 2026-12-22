@@ -29,9 +29,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import ug.ac.mak.der.apps.AppInstaller;
-import ug.ac.mak.der.apps.InstalledApp;
-import ug.ac.mak.der.apps.InstalledAppRepository;
+import ug.ac.mak.der.management.applications.AppInstaller;
+import ug.ac.mak.der.management.applications.InstalledApp;
+import ug.ac.mak.der.management.applications.InstalledAppRepository;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 

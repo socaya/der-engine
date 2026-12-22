@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 
-import ug.ac.mak.der.attribution.CapturedByResolver;
+import ug.ac.mak.der.data.attribution.CapturedByResolver;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 
 /**

@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import ug.ac.mak.der.approval.ApprovalRequirements;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalRequirements;
 import ug.ac.mak.der.metadata.MetadataMirrorRepository;
 import ug.ac.mak.der.metadata.MirroredDataElement;
 import ug.ac.mak.der.metadata.MirroredOrganisationUnit;

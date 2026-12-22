@@ -9,8 +9,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import ug.ac.mak.der.device.DeviceStatusChangedEvent;
-import ug.ac.mak.der.device.EdgeDevice;
+import ug.ac.mak.der.management.devices.DeviceStatusChangedEvent;
+import ug.ac.mak.der.management.devices.EdgeDevice;
 
 /** Workflow-UI step 6: keeps capture_workflow_run in sync with device
  *  approval state. On a {@code *→REVOKED} transition the reconciler

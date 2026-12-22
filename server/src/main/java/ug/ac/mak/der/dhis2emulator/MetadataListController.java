@@ -20,8 +20,8 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import ug.ac.mak.der.metadata.MetadataMirrorRepository;
 import ug.ac.mak.der.metadata.MirroredEntity;
-import ug.ac.mak.der.orgunit.EdgeOrgUnitBinding;
-import ug.ac.mak.der.orgunit.OrgUnitBindingService;
+import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /**

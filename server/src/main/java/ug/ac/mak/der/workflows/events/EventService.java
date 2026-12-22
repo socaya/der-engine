@@ -23,7 +23,7 @@ import ug.ac.mak.der.rules.RuleEngine;
 import ug.ac.mak.der.rules.RuleEngineResult;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.approval.ApprovalRequirements;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalRequirements;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
 

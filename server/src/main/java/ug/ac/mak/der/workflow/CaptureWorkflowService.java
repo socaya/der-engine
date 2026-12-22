@@ -13,8 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.device.EdgeDevice;
-import ug.ac.mak.der.device.EdgeDeviceRepository;
+import ug.ac.mak.der.management.devices.EdgeDevice;
+import ug.ac.mak.der.management.devices.EdgeDeviceRepository;
 
 /**
  * ADR-0018 slice A: catalogue + CRUD + first-step hand-off semantics.

@@ -71,8 +71,8 @@ class Nfr32NoCentralCouplingTest {
             "org.springframework.web.reactive.function.client.WebClient",
             "ug.ac.mak.der.dhis2.Dhis2ReferenceClient",
             "ug.ac.mak.der.dhis2.CentralReferralSearchClient",
-            "ug.ac.mak.der.apps.central.CentralAppClient",
-            "ug.ac.mak.der.apps.central.AppHubClient");
+            "ug.ac.mak.der.management.applications.central.CentralAppClient",
+            "ug.ac.mak.der.management.applications.central.AppHubClient");
 
     @Test
     void noHotPathServiceDependsOnACentralHttpClient() {

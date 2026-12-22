@@ -13,9 +13,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.apps.InstalledAppRepository;
-import ug.ac.mak.der.apps.central.AppHubClient;
-import ug.ac.mak.der.apps.central.CentralApp;
+import ug.ac.mak.der.management.applications.InstalledAppRepository;
+import ug.ac.mak.der.management.applications.central.AppHubClient;
+import ug.ac.mak.der.management.applications.central.CentralApp;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 

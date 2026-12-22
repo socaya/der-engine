@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.approval.ApprovalRecord;
-import ug.ac.mak.der.approval.ApprovalRepository;
-import ug.ac.mak.der.approval.ApprovalService;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalRecord;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalRepository;
+import ug.ac.mak.der.data.aggregate.approval.ApprovalService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /** ADR-0016 approval surface. REVIEWER + ADMIN can approve or reject. */

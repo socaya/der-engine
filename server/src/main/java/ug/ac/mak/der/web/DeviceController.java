@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.device.DeviceAdjacencyService;
-import ug.ac.mak.der.device.DeviceService;
-import ug.ac.mak.der.device.EdgeDevice;
-import ug.ac.mak.der.device.UnifiedDeviceService;
+import ug.ac.mak.der.management.devices.DeviceAdjacencyService;
+import ug.ac.mak.der.management.devices.DeviceService;
+import ug.ac.mak.der.management.devices.EdgeDevice;
+import ug.ac.mak.der.management.devices.UnifiedDeviceService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /** ADR-0019 device-management REST surface. */

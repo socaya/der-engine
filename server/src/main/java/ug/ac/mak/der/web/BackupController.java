@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.scheduler.BackupDrainJob;
+import ug.ac.mak.der.management.scheduler.BackupDrainJob;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.workflows.backup.BackupRepository;
 import ug.ac.mak.der.workflows.backup.BackupRun;

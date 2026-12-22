@@ -13,7 +13,7 @@ import ug.ac.mak.der.build.BuildInfo;
 import ug.ac.mak.der.build.BuildInfoProvider;
 import ug.ac.mak.der.dhis2.Dhis2ConnectionConfig;
 import ug.ac.mak.der.dhis2.Dhis2ConnectionConfigRepository;
-import ug.ac.mak.der.ops.PreflightService;
+import ug.ac.mak.der.management.ops.PreflightService;
 import ug.ac.mak.der.security.DeviceApprovalPolicy;
 
 /**

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.quartz.DisallowConcurrentExecution;
 import org.springframework.transaction.annotation.Transactional;
 
-import ug.ac.mak.der.scheduler.JournalDrainJob;
+import ug.ac.mak.der.management.scheduler.JournalDrainJob;
 import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
 import ug.ac.mak.der.workflows.events.EventService;
 import ug.ac.mak.der.workflows.tracker.TrackerService;

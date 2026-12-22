@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
  * comment noted 7-day retention as the design intent; this service
  * enforces it.
  *
- * <p>Pairs with {@link ug.ac.mak.der.apps.central.CentralAppSyncRunRetentionService}
+ * <p>Pairs with {@link ug.ac.mak.der.management.applications.central.CentralAppSyncRunRetentionService}
  * — both run on a daily cron, offset from the Phase 5c
  * {@code AppVersionRetentionService} + the compliance sweep so no two
  * daily jobs hit the same tables concurrently.</p>

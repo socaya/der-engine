@@ -27,9 +27,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import ug.ac.mak.der.apps.AppInstaller;
-import ug.ac.mak.der.apps.InstalledApp;
-import ug.ac.mak.der.apps.InstalledAppRepository;
+import ug.ac.mak.der.management.applications.AppInstaller;
+import ug.ac.mak.der.management.applications.InstalledApp;
+import ug.ac.mak.der.management.applications.InstalledAppRepository;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeSession;
 import ug.ac.mak.der.security.EdgeUser;

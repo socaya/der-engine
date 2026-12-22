@@ -16,8 +16,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.orgunit.EdgeOrgUnitBinding;
-import ug.ac.mak.der.orgunit.OrgUnitBindingService;
+import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 
 class ReferralInboxScannerTest {
 
