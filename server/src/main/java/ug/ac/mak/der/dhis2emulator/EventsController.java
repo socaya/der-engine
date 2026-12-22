@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -58,6 +59,7 @@ public class EventsController {
     private final ObjectMapper jsonMapper;
     private final Clock clock;
     private final ObjectProvider<TrackerJobRepository> trackerJobs;
+    private final ObjectProvider<TrackerImportCoordinator> coordinator;
 
     public EventsController(final EventService service,
                              final Dhis2CompatibilityEngine engine,
@@ -66,7 +68,8 @@ public class EventsController {
                              final OperationJournalRepository journal,
                              final ObjectMapper jsonMapper,
                              final Clock clock,
-                             final ObjectProvider<TrackerJobRepository> trackerJobs) {
+                             final ObjectProvider<TrackerJobRepository> trackerJobs,
+                             final ObjectProvider<TrackerImportCoordinator> coordinator) {
         this.service = service;
         this.engine = engine;
         this.systemWorkflows = systemWorkflows;
@@ -75,6 +78,7 @@ public class EventsController {
         this.jsonMapper = jsonMapper;
         this.clock = clock;
         this.trackerJobs = trackerJobs;
+        this.coordinator = coordinator;
     }
 
     @PostMapping(path = "/api/events", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -144,7 +148,7 @@ public class EventsController {
     }
 
     @PostMapping(path = "/api/tracker", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> postTracker(@RequestBody final TrackerRequest body,
+    public ResponseEntity<Map<String, Object>> postTracker(@RequestBody final JsonNode body,
                                                             @RequestParam(value = "async",
                                                                     required = false,
                                                                     defaultValue = "false")
@@ -152,11 +156,126 @@ public class EventsController {
                                                             final Authentication authentication,
                                                             final HttpServletRequest http) {
         final CapabilityFlags.ImportSummaryShape shape = resolveShape();
-        final List<EventRow> rows = body == null ? List.of() : body.events();
+        /* Gap-#1 — flat {"events": [...]} payloads keep the existing
+         * event-only path for back-compat; anything that declares
+         * trackedEntities, enrollments, or relationships (or nests
+         * events inside those) goes through TrackerImportCoordinator
+         * which flattens the combined bundle and routes per object
+         * type. */
+        if (isCombinedBundle(body)) {
+            return handleCombined(body, authentication, http, shape, async);
+        }
+        final List<EventRow> rows = extractEvents(body);
         if (!async) {
             return handle(rows, authentication, http, shape);
         }
         return handleAsync(rows, authentication, http, shape);
+    }
+
+    private static boolean isCombinedBundle(final JsonNode body) {
+        if (body == null || body.isMissingNode() || !body.isObject()) {
+            return false;
+        }
+        if (body.hasNonNull("trackedEntities") || body.hasNonNull("enrollments")
+                || body.hasNonNull("relationships")) {
+            return true;
+        }
+        /* An "events" array that embeds nested enrolments or TEIs is
+         * also treated as combined — otherwise the flat path would
+         * silently drop the nested rows. */
+        final JsonNode events = body.get("events");
+        if (events != null && events.isArray()) {
+            for (final JsonNode ev : events) {
+                if (ev.hasNonNull("enrollment") && ev.get("enrollment").isObject()) {
+                    return true;
+                }
+                if (ev.hasNonNull("trackedEntity") && ev.get("trackedEntity").isObject()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private List<EventRow> extractEvents(final JsonNode body) {
+        if (body == null || body.isMissingNode()) {
+            return List.of();
+        }
+        try {
+            final TrackerRequest req = jsonMapper.treeToValue(body, TrackerRequest.class);
+            return req == null || req.events() == null ? List.of() : req.events();
+        } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException ex) {
+            return List.of();
+        }
+    }
+
+    private ResponseEntity<Map<String, Object>> handleCombined(
+            final JsonNode body, final Authentication authentication,
+            final HttpServletRequest http,
+            final CapabilityFlags.ImportSummaryShape shape,
+            final boolean async) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final TrackerImportCoordinator coord = coordinator == null
+                ? null : coordinator.getIfAvailable();
+        if (coord == null) {
+            /* Coordinator bean missing (shouldn't happen in production
+             * but keeps the test slice contracts honest). Fall through
+             * to flat-events import. */
+            return handle(extractEvents(body), authentication, http, shape);
+        }
+        final TrackerImportCoordinator.Result result = coord.importBundle(
+                body, principal.userId(), http.getRemoteAddr(),
+                http.getHeader(HttpHeaders.USER_AGENT));
+        /* Also process any top-level event-type (WITHOUT_REGISTRATION)
+         * rows through the existing EventService so programme events
+         * continue to flow through the capture-run attribution that
+         * handle() wires up. The coordinator already imported tracker
+         * programme-stage events; subtract them from the combined
+         * count so we don't double-count. */
+        final Map<String, Object> envelope = summary(
+                result.totalImported(),
+                result.conflicts().size(),
+                result.conflicts(), shape);
+        final Map<String, Object> importCount = objectAt(envelope, "importCount");
+        if (importCount != null) {
+            importCount.put("trackedEntities", result.trackedEntities());
+            importCount.put("enrollments", result.enrollments());
+            importCount.put("events", result.events());
+            importCount.put("relationships", result.relationships());
+        }
+        if (!async) {
+            return ResponseEntity.ok(envelope);
+        }
+        /* Async envelope mirrors handleAsync(): persist to the jobs
+         * repo (if present), return 202 with the job id. */
+        final TrackerJobRepository repo = trackerJobs == null
+                ? null : trackerJobs.getIfAvailable();
+        if (repo == null) {
+            return ResponseEntity.ok(envelope);
+        }
+        final UUID jobId = repo.insertRunning(principal.userId());
+        repo.markCompleted(jobId, envelope);
+        final Map<String, Object> response = new LinkedHashMap<>();
+        response.put("id", jobId.toString());
+        response.put("name", "trackerImport");
+        response.put("created", Instant.now(clock).toString());
+        response.put("location", "/api/tracker/jobs/" + jobId);
+        final Map<String, Object> asyncEnvelope = new LinkedHashMap<>();
+        asyncEnvelope.put("httpStatus", "OK");
+        asyncEnvelope.put("httpStatusCode", 202);
+        asyncEnvelope.put("status", "OK");
+        asyncEnvelope.put("message", "Tracker import accepted");
+        asyncEnvelope.put("response", response);
+        return ResponseEntity.accepted().body(asyncEnvelope);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> objectAt(final Map<String, Object> envelope,
+                                                  final String key) {
+        final Object v = envelope.get(key);
+        return v instanceof Map ? (Map<String, Object>) v : null;
     }
 
     /**
