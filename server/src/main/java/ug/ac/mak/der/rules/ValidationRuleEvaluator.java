@@ -49,7 +49,22 @@ public class ValidationRuleEvaluator {
     private static final Logger LOG = LoggerFactory.getLogger(ValidationRuleEvaluator.class);
 
     private static final Pattern DE_REF = Pattern.compile("#\\{([A-Za-z0-9_]+)(?:\\.([A-Za-z0-9_]+))?\\}");
-    private static final Pattern UNSUPPORTED_REF = Pattern.compile("\\b(?:[AIRDC]|OUG)\\{[^}]+\\}|\\b(?:if|isNull|isNotNull|firstNonNull|greatest|least|log|log10|avg|stdDev|median|percentileCont)\\s*\\(");
+    /* Gap-#9 — only indicator / program-indicator / reporting-rate /
+     * org-unit-group tokens remain deferred. The function names
+     * previously flagged here (if, isNull, isNotNull, firstNonNull,
+     * greatest, least, log, log10, avg, stdDev, median,
+     * percentileCont) are now evaluated locally by
+     * {@link #expandFunctions}. */
+    private static final Pattern UNSUPPORTED_REF =
+            Pattern.compile("\\b(?:[AIR]|OUG)\\{[^}]+\\}");
+    /* Gap-#9 — an innermost function call: a supported function name
+     * followed by a parenthesised arg list that contains no further
+     * parentheses. Repeated application resolves nested calls from
+     * the inside out. */
+    private static final Pattern INNERMOST_FN = Pattern.compile(
+            "\\b(if|isNull|isNotNull|firstNonNull|greatest|least|log|log10"
+          + "|avg|stdDev|median|percentileCont)"
+          + "\\(([^()]*)\\)");
     private static final double EPSILON = 1e-9;
 
     private final MetadataCatalogRepository catalog;
@@ -258,13 +273,298 @@ public class ValidationRuleEvaluator {
         return found ? sum : null;
     }
 
+    /* ──────────────────────────────────────────────────────────────
+     * Gap-#9 — statistical / null-handling function expansion.
+     * Rewrites the expression so every supported function call
+     * becomes a literal number the arithmetic parser can consume.
+     * Supported functions:
+     *   isNull(#{ref})             → 1.0 if the ref is missing from
+     *                                the values map, else 0.0.
+     *   isNotNull(#{ref})          → inverse of isNull.
+     *   firstNonNull(a, b, ...)    → first non-null arg (0.0 if all
+     *                                missing).
+     *   greatest(a, b, ...)        → max of non-null args.
+     *   least(a, b, ...)           → min of non-null args.
+     *   avg(a, b, ...)             → arithmetic mean of non-null args.
+     *   stdDev(a, b, ...)          → sample standard deviation.
+     *   median(a, b, ...)          → median of non-null args.
+     *   percentileCont(q, a, ...)  → continuous percentile at
+     *                                quantile q (0..1).
+     *   log(x)                     → natural log; log of 0 or
+     *                                negative is 0.0 (DHIS2 behaviour).
+     *   log10(x)                   → base-10 log, same 0-guard.
+     *   if(cond, t, f)             → t when cond != 0 and not null,
+     *                                else f. cond may be an
+     *                                arithmetic expression (resolved
+     *                                by the inner parser).
+     * Each arg is itself an arithmetic sub-expression; evaluation is
+     * recursive via {@link ArithmeticParser#parse} so the args can
+     * contain {@code +} / {@code -} / {@code *} / nested function
+     * calls. Args that resolve to a missing data-element produce
+     * null (not 0), which lets the aggregates ignore the gap. */
+    private static String expandFunctions(final String input,
+                                            final Map<String, Double> values) {
+        String expr = input;
+        for (int guard = 0; guard < 128; guard++) {
+            final Matcher m = INNERMOST_FN.matcher(expr);
+            if (!m.find()) {
+                return expr;
+            }
+            final String name = m.group(1);
+            final String argsRaw = m.group(2);
+            final List<Double> args = evalArgs(argsRaw, values);
+            final double result = applyFn(name, argsRaw, args, values);
+            expr = expr.substring(0, m.start())
+                    + Double.toString(result)
+                    + expr.substring(m.end());
+        }
+        /* If we hit the guard, something looks pathological (likely a
+         * crafted payload) — surface as an unparseable expression and
+         * let the outer catch mark the rule DEFERRED. */
+        throw new IllegalStateException("function expansion exceeded depth guard");
+    }
+
+    /** Split a function's raw arg list on top-level commas (so a
+     *  nested arithmetic expression like {@code #{a} * 2, #{b}} is
+     *  split into two args). Each arg is then evaluated via the
+     *  arithmetic parser (after re-substituting its own refs).
+     *  Missing refs produce null. */
+    private static List<Double> evalArgs(final String argsRaw,
+                                           final Map<String, Double> values) {
+        if (argsRaw == null || argsRaw.isBlank()) {
+            return List.of();
+        }
+        final List<String> parts = splitTopLevel(argsRaw);
+        final List<Double> out = new ArrayList<>(parts.size());
+        for (final String part : parts) {
+            out.add(evalArg(part.trim(), values));
+        }
+        return out;
+    }
+
+    /** Evaluate a single function-arg expression. Returns null if any
+     *  {@code #{ref}} inside resolved to missing — the containing
+     *  function uses this signal to skip the arg in aggregates. */
+    private static Double evalArg(final String part, final Map<String, Double> values) {
+        if (part.isEmpty()) {
+            return null;
+        }
+        final Matcher m = DE_REF.matcher(part);
+        boolean missing = false;
+        final StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            final String de = m.group(1);
+            final String coc = m.group(2);
+            final String ref = coc != null && !coc.isEmpty() ? de + "." + coc : de;
+            final Double val = lookupValue(ref, values);
+            if (val == null) {
+                missing = true;
+                m.appendReplacement(sb, "0.0");
+            } else {
+                m.appendReplacement(sb, Double.toString(val));
+            }
+        }
+        m.appendTail(sb);
+        if (missing) {
+            return null;
+        }
+        try {
+            return new ArithmeticParser(sb.toString()).parse();
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    private static List<String> splitTopLevel(final String s) {
+        final List<String> out = new ArrayList<>();
+        int depth = 0;
+        int last = 0;
+        for (int i = 0; i < s.length(); i++) {
+            final char c = s.charAt(i);
+            if (c == '(') {
+                depth++;
+            } else if (c == ')') {
+                depth--;
+            } else if (c == ',' && depth == 0) {
+                out.add(s.substring(last, i));
+                last = i + 1;
+            }
+        }
+        out.add(s.substring(last));
+        return out;
+    }
+
+    /** Apply one function. {@code argsRaw} is only inspected for
+     *  {@code isNull}/{@code isNotNull} which care about the raw
+     *  reference text (to detect missing refs); all others operate
+     *  on the already-resolved numeric args. */
+    private static double applyFn(final String name, final String argsRaw,
+                                     final List<Double> args,
+                                     final Map<String, Double> values) {
+        switch (name) {
+            case "isNull":
+            case "isNotNull": {
+                final List<String> parts = splitTopLevel(argsRaw);
+                if (parts.size() != 1) {
+                    return 0.0;
+                }
+                final Matcher ref = DE_REF.matcher(parts.get(0).trim());
+                final boolean missing = ref.find()
+                        && lookupValue(ref.group(2) == null || ref.group(2).isEmpty()
+                                ? ref.group(1)
+                                : ref.group(1) + "." + ref.group(2), values) == null;
+                final boolean nullResult = "isNull".equals(name) == missing;
+                return nullResult ? 1.0 : 0.0;
+            }
+            case "firstNonNull":
+                for (final Double a : args) {
+                    if (a != null) {
+                        return a;
+                    }
+                }
+                return 0.0;
+            case "greatest": {
+                Double max = null;
+                for (final Double a : args) {
+                    if (a == null) {
+                        continue;
+                    }
+                    if (max == null || a > max) {
+                        max = a;
+                    }
+                }
+                return max == null ? 0.0 : max;
+            }
+            case "least": {
+                Double min = null;
+                for (final Double a : args) {
+                    if (a == null) {
+                        continue;
+                    }
+                    if (min == null || a < min) {
+                        min = a;
+                    }
+                }
+                return min == null ? 0.0 : min;
+            }
+            case "avg": {
+                double sum = 0.0;
+                int count = 0;
+                for (final Double a : args) {
+                    if (a == null) {
+                        continue;
+                    }
+                    sum += a;
+                    count++;
+                }
+                return count == 0 ? 0.0 : sum / count;
+            }
+            case "stdDev": {
+                final List<Double> xs = new ArrayList<>();
+                for (final Double a : args) {
+                    if (a != null) {
+                        xs.add(a);
+                    }
+                }
+                if (xs.size() < 2) {
+                    return 0.0;
+                }
+                double mean = 0.0;
+                for (final Double x : xs) {
+                    mean += x;
+                }
+                mean /= xs.size();
+                double sqSum = 0.0;
+                for (final Double x : xs) {
+                    final double d = x - mean;
+                    sqSum += d * d;
+                }
+                return Math.sqrt(sqSum / (xs.size() - 1));
+            }
+            case "median": {
+                final List<Double> xs = new ArrayList<>();
+                for (final Double a : args) {
+                    if (a != null) {
+                        xs.add(a);
+                    }
+                }
+                if (xs.isEmpty()) {
+                    return 0.0;
+                }
+                java.util.Collections.sort(xs);
+                final int mid = xs.size() / 2;
+                return xs.size() % 2 == 1
+                        ? xs.get(mid)
+                        : (xs.get(mid - 1) + xs.get(mid)) / 2.0;
+            }
+            case "percentileCont": {
+                if (args.size() < 2 || args.get(0) == null) {
+                    return 0.0;
+                }
+                final double q = Math.max(0.0, Math.min(1.0, args.get(0)));
+                final List<Double> xs = new ArrayList<>();
+                for (int i = 1; i < args.size(); i++) {
+                    if (args.get(i) != null) {
+                        xs.add(args.get(i));
+                    }
+                }
+                if (xs.isEmpty()) {
+                    return 0.0;
+                }
+                java.util.Collections.sort(xs);
+                /* PostgreSQL-compatible linear interpolation. */
+                final double pos = q * (xs.size() - 1);
+                final int lo = (int) Math.floor(pos);
+                final int hi = (int) Math.ceil(pos);
+                if (lo == hi) {
+                    return xs.get(lo);
+                }
+                return xs.get(lo) + (pos - lo) * (xs.get(hi) - xs.get(lo));
+            }
+            case "log": {
+                if (args.isEmpty() || args.get(0) == null || args.get(0) <= 0) {
+                    return 0.0;
+                }
+                return Math.log(args.get(0));
+            }
+            case "log10": {
+                if (args.isEmpty() || args.get(0) == null || args.get(0) <= 0) {
+                    return 0.0;
+                }
+                return Math.log10(args.get(0));
+            }
+            case "if": {
+                /* if(cond, then, else) — cond is non-zero && not null
+                 * → then, otherwise → else. Nulls map to 0.0 on both
+                 * branches so the surrounding arithmetic doesn't
+                 * explode. */
+                if (args.size() != 3) {
+                    return 0.0;
+                }
+                final boolean truthy = args.get(0) != null && args.get(0) != 0.0;
+                final Double branch = truthy ? args.get(1) : args.get(2);
+                return branch == null ? 0.0 : branch;
+            }
+            default:
+                /* Unreachable given INNERMOST_FN whitelist. */
+                return 0.0;
+        }
+    }
+
     private record SideEval(boolean skipped, double value) { }
 
     private static SideEval evalSide(final String expr, final String strategy,
                                       final Map<String, Double> values) {
         final String strat = strategy == null ? "SKIP_IF_ANY_VALUE_MISSING"
                 : strategy.toUpperCase(Locale.ROOT);
-        final Matcher m = DE_REF.matcher(expr);
+        /* Gap-#9 — expand supported statistical / null-handling
+         * functions into their numeric result BEFORE the arithmetic
+         * parser sees the expression. Innermost calls resolve first
+         * so nested forms (e.g. greatest(#{a}, log(#{b}))) collapse
+         * correctly. isNull / isNotNull consult the raw values map
+         * so they can distinguish "present and zero" from "missing". */
+        final String expanded = expandFunctions(expr, values);
+        final Matcher m = DE_REF.matcher(expanded);
         final StringBuffer sb = new StringBuffer();
         int totalRefs = 0;
         int missingRefs = 0;
