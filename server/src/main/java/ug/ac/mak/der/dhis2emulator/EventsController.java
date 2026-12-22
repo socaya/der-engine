@@ -166,14 +166,68 @@ public class EventsController {
          * `events`, because the legacy EventService.submit path is
          * create-only. The combined-bundle detector handles everything
          * else per Gap-#1. */
+        /* Gap-#4 — async requests short-circuit to the persistent
+         * queue BEFORE the combined/flat split. The worker is
+         * perfectly capable of flattening either shape, and running
+         * import inline in the request thread defeats the point of
+         * the async envelope. */
+        if (async) {
+            return enqueueAsync(body, authentication, http, strategy);
+        }
         if (strategy == TrackerImportCoordinator.Strategy.DELETE || isCombinedBundle(body)) {
-            return handleCombined(body, authentication, http, shape, async, strategy);
+            return handleCombined(body, authentication, http, shape, false, strategy);
         }
         final List<EventRow> rows = extractEvents(body);
-        if (!async) {
-            return handle(rows, authentication, http, shape);
+        return handle(rows, authentication, http, shape);
+    }
+
+    /**
+     * Gap-#4 — enqueue the bundle on {@code der.tracker_job} and
+     * return 202 with the job id. The actual import runs out of band
+     * in {@link ug.ac.mak.der.scheduler.TrackerImportWorker} which
+     * polls the queue on a short cron.
+     */
+    private ResponseEntity<Map<String, Object>> enqueueAsync(
+            final JsonNode body, final Authentication authentication,
+            final HttpServletRequest http,
+            final TrackerImportCoordinator.Strategy strategy) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
         }
-        return handleAsync(rows, authentication, http, shape);
+        final TrackerJobRepository repo = trackerJobs == null
+                ? null : trackerJobs.getIfAvailable();
+        if (repo == null) {
+            /* No queue repo — fall back to synchronous. Preserves
+             * test-slice contracts that don't register the repo. */
+            final CapabilityFlags.ImportSummaryShape shape = resolveShape();
+            if (strategy == TrackerImportCoordinator.Strategy.DELETE || isCombinedBundle(body)) {
+                return handleCombined(body, authentication, http, shape, false, strategy);
+            }
+            return handle(extractEvents(body), authentication, http, shape);
+        }
+        final String payloadJson;
+        try {
+            payloadJson = body == null ? "{}" : jsonMapper.writeValueAsString(body);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "ERROR",
+                    "message", "payload is not valid JSON"));
+        }
+        final UUID jobId = repo.enqueue(
+                principal.userId(), payloadJson, strategy.name(),
+                http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT));
+        final Map<String, Object> response = new LinkedHashMap<>();
+        response.put("id", jobId.toString());
+        response.put("name", "trackerImport");
+        response.put("created", Instant.now(clock).toString());
+        response.put("location", "/api/tracker/jobs/" + jobId);
+        final Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("httpStatus", "OK");
+        envelope.put("httpStatusCode", 202);
+        envelope.put("status", "OK");
+        envelope.put("message", "Tracker import accepted");
+        envelope.put("response", response);
+        return ResponseEntity.accepted().body(envelope);
     }
 
     private static boolean isCombinedBundle(final JsonNode body) {
@@ -254,30 +308,12 @@ public class EventsController {
             importCount.put("events", result.events());
             importCount.put("relationships", result.relationships());
         }
-        if (!async) {
-            return ResponseEntity.ok(envelope);
-        }
-        /* Async envelope mirrors handleAsync(): persist to the jobs
-         * repo (if present), return 202 with the job id. */
-        final TrackerJobRepository repo = trackerJobs == null
-                ? null : trackerJobs.getIfAvailable();
-        if (repo == null) {
-            return ResponseEntity.ok(envelope);
-        }
-        final UUID jobId = repo.insertRunning(principal.userId());
-        repo.markCompleted(jobId, envelope);
-        final Map<String, Object> response = new LinkedHashMap<>();
-        response.put("id", jobId.toString());
-        response.put("name", "trackerImport");
-        response.put("created", Instant.now(clock).toString());
-        response.put("location", "/api/tracker/jobs/" + jobId);
-        final Map<String, Object> asyncEnvelope = new LinkedHashMap<>();
-        asyncEnvelope.put("httpStatus", "OK");
-        asyncEnvelope.put("httpStatusCode", 202);
-        asyncEnvelope.put("status", "OK");
-        asyncEnvelope.put("message", "Tracker import accepted");
-        asyncEnvelope.put("response", response);
-        return ResponseEntity.accepted().body(asyncEnvelope);
+        /* async=true is handled upstream in {@link #enqueueAsync}; by
+         * the time we get here we're on the synchronous path. The
+         * {@code async} flag is kept for the fallback case where the
+         * jobs repo is absent (sliced tests) — behaves exactly like
+         * the sync response. */
+        return ResponseEntity.ok(envelope);
     }
 
     @SuppressWarnings("unchecked")
@@ -285,53 +321,6 @@ public class EventsController {
                                                   final String key) {
         final Object v = envelope.get(key);
         return v instanceof Map ? (Map<String, Object>) v : null;
-    }
-
-    /**
-     * DER-APPS-DHIS2-001 FR-EMU-004 — async envelope for
-     * {@code POST /api/tracker?async=true}. DER processes the import
-     * inline (we're already on the edge DB — no benefit to a worker
-     * thread), but DHIS2 web apps and the Android Capture app
-     * hard-code the async flow, so we persist the ImportSummary under
-     * a job id and return it in the DHIS2-shaped {@code response}
-     * envelope. Clients poll {@code /api/tracker/jobs/{id}} +
-     * {@code .../report} until completion.
-     */
-    private ResponseEntity<Map<String, Object>> handleAsync(final List<EventRow> rows,
-                                                              final Authentication authentication,
-                                                              final HttpServletRequest http,
-                                                              final CapabilityFlags.ImportSummaryShape shape) {
-        if (!(authentication instanceof EdgeUserPrincipal principal)) {
-            return ResponseEntity.status(401).build();
-        }
-        final TrackerJobRepository repo = trackerJobs == null
-                ? null : trackerJobs.getIfAvailable();
-        if (repo == null) {
-            // Fall back to synchronous import — functionally equivalent
-            // for DER, just missing the job envelope.
-            return handle(rows, authentication, http, shape);
-        }
-        final UUID jobId = repo.insertRunning(principal.userId());
-        try {
-            final ResponseEntity<Map<String, Object>> inner =
-                    handle(rows, authentication, http, shape);
-            repo.markCompleted(jobId, inner.getBody());
-        } catch (RuntimeException ex) {
-            repo.markFailed(jobId, ex.getClass().getSimpleName() + ": " + ex.getMessage());
-            throw ex;
-        }
-        final Map<String, Object> response = new LinkedHashMap<>();
-        response.put("id", jobId.toString());
-        response.put("name", "trackerImport");
-        response.put("created", Instant.now(clock).toString());
-        response.put("location", "/api/tracker/jobs/" + jobId);
-        final Map<String, Object> envelope = new LinkedHashMap<>();
-        envelope.put("httpStatus", "OK");
-        envelope.put("httpStatusCode", 202);
-        envelope.put("status", "OK");
-        envelope.put("message", "Tracker import accepted");
-        envelope.put("response", response);
-        return ResponseEntity.accepted().body(envelope);
     }
 
     private CapabilityFlags.ImportSummaryShape resolveShape() {

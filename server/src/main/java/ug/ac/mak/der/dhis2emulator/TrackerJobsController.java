@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,21 +48,72 @@ public class TrackerJobsController {
         }
         final TrackerJobRepository.Row r = row.get();
         final List<Map<String, Object>> notifications = new java.util.ArrayList<>();
-        notifications.add(notification(r.jobId(), "INFO",
-                r.createdAt().toString(), false, "Tracker import started"));
+        /* Gap-#4 — QUEUED jobs haven't started yet; emit a single
+         * "accepted" notification so pollers can distinguish from
+         * RUNNING/COMPLETED and render a waiting state. */
+        if ("QUEUED".equals(r.status())) {
+            final Map<String, Object> n = notification(r.jobId(), "INFO",
+                    r.createdAt().toString(), false, "Tracker import queued");
+            n.put("progress", r.progress());
+            notifications.add(n);
+            return ResponseEntity.ok(notifications);
+        }
+        final Map<String, Object> started = notification(r.jobId(), "INFO",
+                r.createdAt().toString(), false, "Tracker import started");
+        started.put("progress", r.progress());
+        notifications.add(started);
         if ("COMPLETED".equals(r.status())) {
-            notifications.add(notification(r.jobId(), "INFO",
+            final Map<String, Object> n = notification(r.jobId(), "INFO",
                     r.completedAt() == null ? r.createdAt().toString()
                             : r.completedAt().toString(),
-                    true, "Tracker import complete"));
+                    true, "Tracker import complete");
+            n.put("progress", r.progress());
+            notifications.add(n);
         } else if ("FAILED".equals(r.status())) {
-            notifications.add(notification(r.jobId(), "ERROR",
+            final Map<String, Object> n = notification(r.jobId(), "ERROR",
                     r.completedAt() == null ? r.createdAt().toString()
                             : r.completedAt().toString(),
                     true, "Tracker import failed: "
-                            + (r.errorMessage() == null ? "" : r.errorMessage())));
+                            + (r.errorMessage() == null ? "" : r.errorMessage()));
+            n.put("progress", r.progress());
+            notifications.add(n);
+        } else if ("CANCELLED".equals(r.status())) {
+            final Map<String, Object> n = notification(r.jobId(), "WARNING",
+                    r.completedAt() == null ? r.createdAt().toString()
+                            : r.completedAt().toString(),
+                    true, "Tracker import cancelled");
+            n.put("progress", r.progress());
+            notifications.add(n);
         }
         return ResponseEntity.ok(notifications);
+    }
+
+    /**
+     * Gap-#4 — cancel a QUEUED or RUNNING job. QUEUED jobs are
+     * dropped before the worker claims them; RUNNING jobs get a
+     * cancellation marker and the worker stops at the next object-
+     * type boundary. Returns 200 iff a row was transitioned,
+     * 404 otherwise.
+     */
+    @DeleteMapping(path = "/{jobId}")
+    public ResponseEntity<Map<String, Object>> cancel(
+            @PathVariable("jobId") final String jobIdString) {
+        final UUID uuid;
+        try {
+            uuid = UUID.fromString(jobIdString);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.notFound().build();
+        }
+        final boolean cancelled = repo.markCancelled(uuid);
+        if (!cancelled) {
+            return ResponseEntity.notFound().build();
+        }
+        final Map<String, Object> body = new LinkedHashMap<>();
+        body.put("httpStatus", "OK");
+        body.put("status", "OK");
+        body.put("message", "Tracker import job cancelled");
+        body.put("id", uuid.toString());
+        return ResponseEntity.ok(body);
     }
 
     @GetMapping(path = "/{jobId}/report")
