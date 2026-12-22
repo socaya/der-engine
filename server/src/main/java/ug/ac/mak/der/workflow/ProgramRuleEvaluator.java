@@ -459,8 +459,103 @@ public class ProgramRuleEvaluator {
                 createEventIssue(runId, rule, action, values);
             case "DISPLAYTEXT", "DISPLAYKEYVALUEPAIR" ->
                 displayIssue(runId, rule, action);
-            default -> null;
+            /* Gap-#8 — remaining DHIS2 2.44 program-rule actions.
+             * Each emits a structured INFO / WARNING cue carrying
+             * the action's target reference so a client that cares
+             * can react deterministically. No action silently falls
+             * through to null anymore. */
+            case "HIDEPROGRAMSTAGE" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_HIDE_PROGRAMSTAGE",
+                        "hides program stage",
+                        refFromPayload(action, "programStage"));
+            case "HIDEOPTION" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_HIDE_OPTION",
+                        "hides option",
+                        refFromPayload(action, "option"));
+            case "HIDEOPTIONGROUP" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_HIDE_OPTIONGROUP",
+                        "hides option group",
+                        refFromPayload(action, "optionGroup"));
+            case "SHOWOPTIONGROUP" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_SHOW_OPTIONGROUP",
+                        "shows option group",
+                        refFromPayload(action, "optionGroup"));
+            case "SENDMESSAGE" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_SEND_MESSAGE",
+                        "sends message template",
+                        refFromPayload(action, "messageUid"));
+            case "SCHEDULEMESSAGE" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_SCHEDULE_MESSAGE",
+                        "schedules message template",
+                        refFromPayload(action, "messageUid"));
+            case "WARNONCOMPLETION_ON_FIELD" ->
+                targetedWarningIssue(runId, rule, action,
+                        refFromPayload(action, "dataElement") != null
+                            ? refFromPayload(action, "dataElement")
+                            : refFromPayload(action, "trackedEntityAttribute"));
+            default -> {
+                /* Still unknown — emit a WARNING so the operator
+                 * knows a rule fired that DER couldn't act on, rather
+                 * than silently dropping it. Previously this returned
+                 * null and the operator had no signal. */
+                LOG.debug("program rule {} action type '{}' is not implemented",
+                        rule.dhis2Uid(), type);
+                yield new ProgressiveValidator.Issue(
+                        UUID.randomUUID(), runId, null,
+                        "PROGRAM_RULE_UNSUPPORTED_ACTION",
+                        ProgressiveValidator.Severity.WARNING,
+                        "Rule '" + rule.displayName()
+                            + "' fired with action type '" + type
+                            + "' which DER does not implement; "
+                            + "no field-level enforcement will apply.",
+                        rule.dhis2Uid());
+            }
         };
+    }
+
+    /** Gap-#8 — common INFO-cue shape for the extended action
+     *  handlers. Carries the rule's display name + verb + target
+     *  reference so a client that renders the cue can present a
+     *  coherent message without re-fetching the rule. */
+    private ProgressiveValidator.Issue targetedCueIssue(final UUID runId,
+                                                          final MirroredProgramRule rule,
+                                                          final MirroredProgramRuleAction action,
+                                                          final String code,
+                                                          final String verb,
+                                                          final String targetUid) {
+        final String message = "Rule '" + rule.displayName() + "' " + verb
+                + (targetUid == null ? "" : " " + targetUid)
+                + (action.content() == null || action.content().isBlank()
+                    ? "." : ": " + action.content());
+        return new ProgressiveValidator.Issue(
+                UUID.randomUUID(), runId, null,
+                code, ProgressiveValidator.Severity.INFO,
+                message, targetUid);
+    }
+
+    /** Gap-#8 — WARNONCOMPLETION_ON_FIELD maps to a field-targeted
+     *  WARNING. DER evaluates on every contribute (not on a separate
+     *  completion event), so the warning surfaces at capture time
+     *  rather than being deferred to a non-existent complete signal. */
+    private ProgressiveValidator.Issue targetedWarningIssue(final UUID runId,
+                                                               final MirroredProgramRule rule,
+                                                               final MirroredProgramRuleAction action,
+                                                               final String fieldUid) {
+        final String content = action.content();
+        final String message = "Rule '" + rule.displayName() + "' warns"
+                + (fieldUid == null ? "" : " on field " + fieldUid)
+                + (content == null || content.isBlank() ? "." : ": " + content);
+        return new ProgressiveValidator.Issue(
+                UUID.randomUUID(), runId, null,
+                "PROGRAM_RULE_WARN_ON_COMPLETION",
+                ProgressiveValidator.Severity.WARNING,
+                message, fieldUid);
     }
 
     /** §2.3.28 — HIDEFIELD / HIDESECTION. INFO-severity, carries the
