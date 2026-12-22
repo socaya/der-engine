@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
  * {@code newSensitiveColumnsLandWithoutExemption} assertion.</p>
  *
  * <p>Works by scanning every migration under
- * {@code database/migrations/} for column definitions whose name
+ * {@code src/main/resources/db/migration/} for column definitions whose name
  * matches the PII-shape regex, then verifying each is in the
  * inventory with a declared protection class. Companion to
  * {@code Nfr06ConfidentialitySurfaceScenarioTest} (which pins the
@@ -156,7 +156,7 @@ class Fr1607DataAtRestSweepScenarioTest {
         // inventory. A new sensitive-shaped column landing
         // without a row here fails explicitly.
         final Path migrationDir = Paths.get(System.getProperty("user.dir"))
-                .resolve("../database/migrations").normalize();
+                .resolve("src/main/resources/db/migration").normalize();
         assertThat(Files.isDirectory(migrationDir))
                 .as("migrations present on disk at %s", migrationDir)
                 .isTrue();

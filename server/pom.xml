@@ -169,18 +169,6 @@
         <directory>src/main/resources</directory>
         <filtering>false</filtering>
       </resource>
-      <!-- Phase 02: Flyway reads its migrations from classpath:db/migration/.
-           The authoritative files live at repo-root `database/migrations/` per
-           repo layout; copy them into the server classpath at build time so a
-           packaged JAR carries them without a filesystem path dependency. -->
-      <resource>
-        <directory>${project.basedir}/../database/migrations</directory>
-        <targetPath>db/migration</targetPath>
-        <filtering>false</filtering>
-        <includes>
-          <include>**/*.sql</include>
-        </includes>
-      </resource>
       <!-- D4: package the admin UI dist (built with
            DER_ADMIN_UI_BASE=/admin/ npm run build) into the server
            JAR under static/admin/ so a single artifact runs end-to-end.
