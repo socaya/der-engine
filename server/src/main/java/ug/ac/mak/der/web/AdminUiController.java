@@ -121,7 +121,7 @@ public class AdminUiController {
                 .body(("{\"code\":\"ADMIN_UI_NOT_BUILT\",\"message\":"
                         + "\"admin-ui dist not found at " + distRoot
                         + " and not packaged on the classpath; run "
-                        + "`cd admin-ui && DER_ADMIN_UI_BASE=/admin/ npm run build` "
+                        + "`cd server/admin-ui && DER_ADMIN_UI_BASE=/admin/ npm run build` "
                         + "then rebuild the server JAR.\"}")
                         .getBytes());
     }

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const version = readFileSync(resolve(here, '..', 'VERSION'), 'utf-8').trim();
+const version = readFileSync(resolve(here, '..', '..', 'VERSION'), 'utf-8').trim();
 
 const DER_SERVER = process.env.DER_SERVER_URL ?? 'http://127.0.0.1:8085';
 
