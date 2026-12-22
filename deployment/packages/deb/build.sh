@@ -20,7 +20,7 @@ trap 'rm -rf "${STAGING}"' EXIT
 echo "deb/build: version=${VERSION} staging=${STAGING}"
 
 # 1. Lay out the package tree.
-cp -r "${ROOT}/packaging/deb/DEBIAN" "${STAGING}/"
+cp -r "${ROOT}/deployment/packages/deb/DEBIAN" "${STAGING}/"
 mkdir -p "${STAGING}/opt/der" "${STAGING}/etc/der" \
          "${STAGING}/etc/systemd/system" \
          "${STAGING}/etc/apparmor.d" \

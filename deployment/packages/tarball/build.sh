@@ -49,7 +49,7 @@ fi
 cp "${ROOT}/deployment/pilot/env.pilot.example" "${PKG_ROOT}/etc/der/pilot.env.example"
 
 # 2. install.sh — distro-agnostic installer baked into the archive.
-cp "${ROOT}/packaging/tarball/install.sh" "${PKG_ROOT}/install.sh"
+cp "${ROOT}/deployment/packages/tarball/install.sh" "${PKG_ROOT}/install.sh"
 chmod 0755 "${PKG_ROOT}/install.sh"
 cat > "${PKG_ROOT}/README.txt" <<EOF
 DER ${VERSION} — portable appliance release

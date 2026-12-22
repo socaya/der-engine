@@ -159,13 +159,13 @@ export function Packaging(): JSX.Element {
           <p>
             <strong>Debian / Ubuntu (.deb):</strong>
             <code style={{ display: 'block', padding: '6px 10px', margin: '4px 0' }}>
-              bash packaging/deb/build.sh
+              bash deployment/packages/deb/build.sh
             </code>
           </p>
           <p>
             <strong>Any systemd distro (portable tarball):</strong>
             <code style={{ display: 'block', padding: '6px 10px', margin: '4px 0' }}>
-              bash packaging/tarball/build.sh
+              bash deployment/packages/tarball/build.sh
             </code>
           </p>
           <p className="ea-text-muted ea-text-xs">
