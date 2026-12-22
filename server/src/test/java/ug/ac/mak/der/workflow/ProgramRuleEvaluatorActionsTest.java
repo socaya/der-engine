@@ -58,11 +58,17 @@ class ProgramRuleEvaluatorActionsTest {
     private ProgressiveValidator.Issue invokeCreateEvent(final ProgramRuleEvaluator ev,
                                                           final MirroredProgramRule r,
                                                           final MirroredProgramRuleAction a) throws Exception {
+        /* Gap-#7 — the signature gained a merged-values map so the
+         * auto-create path can read enrollment/program/orgUnit from
+         * the run context. Pass an empty map here; without context
+         * the method falls back to the pre-gap INFO cue path, which
+         * is exactly what these tests want to exercise. */
         final Method m = ProgramRuleEvaluator.class.getDeclaredMethod(
                 "createEventIssue", UUID.class, MirroredProgramRule.class,
-                MirroredProgramRuleAction.class);
+                MirroredProgramRuleAction.class, java.util.Map.class);
         m.setAccessible(true);
-        return (ProgressiveValidator.Issue) m.invoke(ev, UUID.randomUUID(), r, a);
+        return (ProgressiveValidator.Issue) m.invoke(ev, UUID.randomUUID(), r, a,
+                java.util.Map.<String, String>of());
     }
 
     @Test
