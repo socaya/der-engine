@@ -38,6 +38,111 @@ public class TrackerJobRepository {
         return id;
     }
 
+    /* ──────────────────────────────────────────────────────────────
+     * Gap-#4 — persistent-queue operations. QUEUED rows carry the
+     * raw bundle; the worker claims one at a time with an atomic
+     * SKIP LOCKED to avoid double-dispatch under a multi-instance
+     * DER (future), updates progress as it goes, and transitions to
+     * COMPLETED / FAILED / CANCELLED when done.
+     * ────────────────────────────────────────────────────────────── */
+
+    public UUID enqueue(final UUID userId, final String payloadJson,
+                          final String strategy, final String clientIp,
+                          final String userAgent) {
+        final UUID id = UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO der.tracker_job "
+                        + "(job_id, status, user_id, created_at, "
+                        + "summary_json, payload_json, strategy, "
+                        + "client_ip, user_agent) "
+                        + "VALUES (?, 'QUEUED', ?, now(), '{}'::jsonb, "
+                        + "?::jsonb, ?, ?, ?)",
+                id, userId,
+                payloadJson == null ? "{}" : payloadJson,
+                strategy == null ? "CREATE_AND_UPDATE" : strategy,
+                clientIp, userAgent);
+        return id;
+    }
+
+    /** Atomically claim the oldest QUEUED job. Uses SELECT ... FOR
+     *  UPDATE SKIP LOCKED so a future multi-instance DER won't
+     *  double-dispatch the same row. Returns empty when the queue
+     *  is drained. The row is flipped to RUNNING + started_at = now
+     *  in the same transaction. */
+    public Optional<ClaimedJob> claimNext() {
+        /* Concurrent-safe queue pop via SKIP LOCKED. The subquery
+         * picks one QUEUED row (oldest first); the outer UPDATE
+         * flips it to RUNNING and returns the payload for the
+         * worker. No row → RETURNING is empty. */
+        final var rows = jdbc.query(
+                "UPDATE der.tracker_job "
+                        + "SET status = 'RUNNING', started_at = now() "
+                        + "WHERE job_id = ( "
+                        + "    SELECT job_id FROM der.tracker_job "
+                        + "    WHERE status = 'QUEUED' "
+                        + "    ORDER BY created_at ASC "
+                        + "    FOR UPDATE SKIP LOCKED LIMIT 1 "
+                        + ") "
+                        + "RETURNING job_id, user_id, payload_json::text, "
+                        + "strategy, client_ip, user_agent",
+                (rs, n) -> new ClaimedJob(
+                        (UUID) rs.getObject(1),
+                        (UUID) rs.getObject(2),
+                        rs.getString(3),
+                        rs.getString(4),
+                        rs.getString(5),
+                        rs.getString(6)));
+        return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
+    }
+
+    public void updateProgress(final UUID jobId, final Map<String, Object> progress) {
+        if (jobId == null) {
+            return;
+        }
+        final String payload = serialise(progress);
+        jdbc.update(
+                "UPDATE der.tracker_job "
+                        + "SET progress_json = ?::jsonb "
+                        + "WHERE job_id = ? AND status = 'RUNNING'",
+                payload, jobId);
+    }
+
+    /** Cancel a QUEUED or RUNNING job. QUEUED rows flip directly to
+     *  CANCELLED and never run; RUNNING rows get a cancellation
+     *  marker — the worker checks {@link #isCancelled} at object-
+     *  type boundaries and aborts cleanly. Returns true iff a row
+     *  was transitioned. */
+    public boolean markCancelled(final UUID jobId) {
+        if (jobId == null) {
+            return false;
+        }
+        final int n = jdbc.update(
+                "UPDATE der.tracker_job "
+                        + "SET status = 'CANCELLED', cancelled_at = now() "
+                        + "WHERE job_id = ? AND status IN ('QUEUED', 'RUNNING')",
+                jobId);
+        return n > 0;
+    }
+
+    public boolean isCancelled(final UUID jobId) {
+        if (jobId == null) {
+            return false;
+        }
+        final Integer n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM der.tracker_job "
+                        + "WHERE job_id = ? AND status = 'CANCELLED'",
+                Integer.class, jobId);
+        return n != null && n > 0;
+    }
+
+    /** Row shape returned by {@link #claimNext}. payload_json is the
+     *  raw JSON string the controller handed to {@link #enqueue}.
+     *  strategy is {@code CREATE_AND_UPDATE} (default) or
+     *  {@code DELETE} per the ?importStrategy= query param. */
+    public record ClaimedJob(UUID jobId, UUID userId,
+                                String payloadJson, String strategy,
+                                String clientIp, String userAgent) { }
+
     public void markCompleted(final UUID jobId, final Map<String, Object> summary) {
         Objects.requireNonNull(jobId, "jobId");
         final String payload = serialise(summary);
@@ -81,7 +186,8 @@ public class TrackerJobRepository {
         }
         final var rows = jdbc.query(
                 "SELECT job_id, status, user_id, created_at, completed_at, "
-                        + "summary_json, error_message "
+                        + "summary_json, error_message, "
+                        + "progress_json::text "
                         + "FROM der.tracker_job WHERE job_id = ?",
                 (rs, n) -> new Row(
                         (UUID) rs.getObject(1),
@@ -90,7 +196,8 @@ public class TrackerJobRepository {
                         timestamp(rs.getTimestamp(4)),
                         timestamp(rs.getTimestamp(5)),
                         parse(rs.getString(6)),
-                        rs.getString(7)),
+                        rs.getString(7),
+                        parse(rs.getString(8))),
                 jobId);
         return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
     }
@@ -125,5 +232,6 @@ public class TrackerJobRepository {
                       Instant createdAt,
                       Instant completedAt,
                       Map<String, Object> summary,
-                      String errorMessage) { }
+                      String errorMessage,
+                      Map<String, Object> progress) { }
 }

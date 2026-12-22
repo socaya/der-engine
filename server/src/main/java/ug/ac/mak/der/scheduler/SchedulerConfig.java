@@ -60,6 +60,31 @@ public class SchedulerConfig {
                 .build();
     }
 
+    /* Gap-#4 — background worker that drains the QUEUED tracker-
+     * import jobs. Short cron (default every 5s) because the typical
+     * site queues at most a handful of imports per minute; bursts
+     * drain at roughly queueSize × cadence. */
+    @Bean
+    public JobDetail trackerImportWorkerJobDetail() {
+        return JobBuilder.newJob(TrackerImportWorker.class)
+                .withIdentity(TrackerImportWorker.JOB_NAME)
+                .storeDurably()
+                .requestRecovery()
+                .build();
+    }
+
+    @Bean
+    public Trigger trackerImportWorkerTrigger(
+            final JobDetail trackerImportWorkerJobDetail,
+            @Value("${der.sync.tracker-import.cron:0/5 * * * * ?}")
+            final String cron) {
+        return TriggerBuilder.newTrigger()
+                .forJob(trackerImportWorkerJobDetail)
+                .withIdentity(TrackerImportWorker.JOB_NAME + "_TRIGGER")
+                .withSchedule(CronScheduleBuilder.cronSchedule(cron))
+                .build();
+    }
+
     @Bean
     public JobDetail driftSnapshotJobDetail() {
         return JobBuilder.newJob(DriftSnapshotJob.class)

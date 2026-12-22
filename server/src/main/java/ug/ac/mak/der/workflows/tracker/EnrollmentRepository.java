@@ -90,6 +90,103 @@ public class EnrollmentRepository {
                 mapper(), programUid, limit);
     }
 
+    /**
+     * Gap-#2 — DHIS2 2.44 /api/tracker/enrollments compatible filter.
+     * Builds dynamic SQL from the non-null fields of {@link Filter}
+     * plus an ORDER BY whitelisted to a handful of indexed columns.
+     * Callers that need a total for the pager envelope use
+     * {@link #countBy}.
+     */
+    public List<Enrollment> findBy(final Filter f, final int offset, final int limit) {
+        final StringBuilder sql = new StringBuilder("SELECT * FROM der.edge_enrollment WHERE 1=1");
+        final List<Object> args = new java.util.ArrayList<>();
+        appendWhere(sql, args, f);
+        sql.append(" ORDER BY ").append(orderBy(f.order()))
+           .append(" LIMIT ? OFFSET ?");
+        args.add(Math.max(1, Math.min(limit, 500)));
+        args.add(Math.max(0, offset));
+        return jdbc.query(sql.toString(), mapper(), args.toArray());
+    }
+
+    public int countBy(final Filter f) {
+        final StringBuilder sql = new StringBuilder(
+                "SELECT COUNT(*) FROM der.edge_enrollment WHERE 1=1");
+        final List<Object> args = new java.util.ArrayList<>();
+        appendWhere(sql, args, f);
+        final Integer n = jdbc.queryForObject(sql.toString(), Integer.class, args.toArray());
+        return n == null ? 0 : n;
+    }
+
+    private static void appendWhere(final StringBuilder sql, final List<Object> args,
+                                      final Filter f) {
+        if (f.program() != null && !f.program().isBlank()) {
+            sql.append(" AND program_uid = ?");
+            args.add(f.program().trim());
+        }
+        if (f.programStatus() != null && !f.programStatus().isBlank()) {
+            sql.append(" AND status = ?");
+            args.add(f.programStatus().trim());
+        }
+        if (f.trackedEntity() != null && !f.trackedEntity().isBlank()) {
+            sql.append(" AND tei_uid = ?");
+            args.add(f.trackedEntity().trim());
+        }
+        if (f.orgUnit() != null && !f.orgUnit().isBlank()) {
+            sql.append(" AND org_unit_uid = ?");
+            args.add(f.orgUnit().trim());
+        }
+        if (f.enrollmentDateFrom() != null) {
+            sql.append(" AND enrollment_date >= ?");
+            args.add(java.sql.Date.valueOf(f.enrollmentDateFrom()));
+        }
+        if (f.enrollmentDateTo() != null) {
+            sql.append(" AND enrollment_date <= ?");
+            args.add(java.sql.Date.valueOf(f.enrollmentDateTo()));
+        }
+        if (f.incidentDateFrom() != null) {
+            sql.append(" AND incident_date >= ?");
+            args.add(java.sql.Date.valueOf(f.incidentDateFrom()));
+        }
+        if (f.incidentDateTo() != null) {
+            sql.append(" AND incident_date <= ?");
+            args.add(java.sql.Date.valueOf(f.incidentDateTo()));
+        }
+    }
+
+    private static String orderBy(final String raw) {
+        /* Whitelist — guard against SQL injection by only accepting
+         * known columns + direction. */
+        if (raw == null || raw.isBlank()) {
+            return "enrollment_date DESC";
+        }
+        final String[] parts = raw.trim().split(":", 2);
+        final String col = switch (parts[0].trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "enrollmentdate" -> "enrollment_date";
+            case "incidentdate"   -> "incident_date";
+            case "createdat"      -> "created_at";
+            case "updatedat"      -> "updated_at";
+            case "status"         -> "status";
+            default               -> "enrollment_date";
+        };
+        final String dir = parts.length > 1
+                && "asc".equalsIgnoreCase(parts[1].trim()) ? "ASC" : "DESC";
+        return col + " " + dir;
+    }
+
+    /** Gap-#2 — immutable filter payload for the DHIS2-shape list
+     *  endpoint. Any null / blank field is ignored. */
+    public record Filter(
+            String program,
+            String programStatus,
+            String trackedEntity,
+            String orgUnit,
+            java.time.LocalDate enrollmentDateFrom,
+            java.time.LocalDate enrollmentDateTo,
+            java.time.LocalDate incidentDateFrom,
+            java.time.LocalDate incidentDateTo,
+            String order
+    ) { }
+
     public int delete(final String uid) {
         return jdbc.update("DELETE FROM der.edge_enrollment WHERE enrollment_uid = ?", uid);
     }

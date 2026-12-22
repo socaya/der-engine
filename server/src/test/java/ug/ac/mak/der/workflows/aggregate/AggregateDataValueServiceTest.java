@@ -494,6 +494,88 @@ class AggregateDataValueServiceTest {
         verify(journal, never()).markRequiresApproval(any(UUID.class));
     }
 
+    /* ──────────────────────────────────────────────────────────────
+     *  Gap #6 — aggregate deletion via dataValueSet blank-value row.
+     *  DHIS2 2.44 treats a row with an empty value as a delete
+     *  request for the matching compound key. Tests below assert
+     *  the deletion path hard-deletes the row, counts it in the
+     *  summary, and emits a journal envelope that drains to central.
+     * ────────────────────────────────────────────────────────────── */
+
+    @Test
+    void gap6_blankValueDeletesExistingRow() {
+        final AggregateDataValueRepository values = mock(AggregateDataValueRepository.class);
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        final AggregateDataValue existing = new AggregateDataValue(
+                UUID.randomUUID(), "de", "ou", "2026Q1", "coc", "aoc",
+                "42", null, UUID.randomUUID(), NOW, 3, "DS12345", null);
+        when(values.deleteByCompoundKey("de", "ou", "2026Q1", "coc", "aoc"))
+                .thenReturn(Optional.of(existing));
+
+        final AggregateDataValueService svc = service(values, journal, metadataWith("NUMBER"), audit);
+        final AggregateDataValueService.ImportSummary summary = svc.submit(
+                List.of(new AggregateDataValueService.DataValueInput(
+                        "de", "ou", "2026Q1", "coc", "aoc", "", null, "DS12345")),
+                UUID.randomUUID(), "1.1.1.1", "ua");
+
+        assertThat(summary.deleted()).isEqualTo(1);
+        assertThat(summary.imported()).isZero();
+        assertThat(summary.ignored()).isZero();
+        verify(values).deleteByCompoundKey("de", "ou", "2026Q1", "coc", "aoc");
+        verify(values, never()).upsert(any());
+        // Tombstone goes on the journal with the same form key so the
+        // drain worker publishes the delete to central.
+        verify(journal).insert(any(OperationJournalEntry.class));
+    }
+
+    @Test
+    void gap6_blankValueForNonExistentRowIsIgnoredNotError() {
+        final AggregateDataValueRepository values = mock(AggregateDataValueRepository.class);
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        when(values.deleteByCompoundKey(any(), any(), any(), any(), any()))
+                .thenReturn(Optional.empty());
+
+        final AggregateDataValueService svc = service(values, journal, metadataWith("NUMBER"), audit);
+        final AggregateDataValueService.ImportSummary summary = svc.submit(
+                List.of(new AggregateDataValueService.DataValueInput(
+                        "de", "ou", "2026Q1", "coc", "aoc", "", null, "DS12345")),
+                UUID.randomUUID(), "1.1.1.1", "ua");
+
+        assertThat(summary.deleted()).isZero();
+        assertThat(summary.ignored()).isEqualTo(1);
+        assertThat(summary.conflicts()).hasSize(1);
+        assertThat(summary.conflicts().get(0).reason()).contains("NOT_FOUND");
+        verify(journal, never()).insert(any());
+    }
+
+    @Test
+    void gap6_mixedBatchCountsImportedAndDeletedSeparately() {
+        final AggregateDataValueRepository values = mock(AggregateDataValueRepository.class);
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        when(values.upsert(any())).thenAnswer(inv -> inv.getArgument(0));
+        final AggregateDataValue existing = new AggregateDataValue(
+                UUID.randomUUID(), "de", "ou", "2026Q1", "coc", "aoc",
+                "10", null, UUID.randomUUID(), NOW, 1, "DS12345", null);
+        when(values.deleteByCompoundKey(any(), any(), any(), any(), any()))
+                .thenReturn(Optional.of(existing));
+
+        final AggregateDataValueService svc = service(values, journal, metadataWith("NUMBER"), audit);
+        final AggregateDataValueService.ImportSummary summary = svc.submit(
+                List.of(
+                        validInput("1"),
+                        new AggregateDataValueService.DataValueInput(
+                                "de", "ou", "2026Q1", "coc", "aoc", "", null, "DS12345"),
+                        validInput("3")),
+                UUID.randomUUID(), "1.1.1.1", "ua");
+
+        assertThat(summary.imported()).isEqualTo(2);
+        assertThat(summary.deleted()).isEqualTo(1);
+        assertThat(summary.ignored()).isZero();
+    }
+
     @Test
     void marksRequiresApprovalWhenConfigured() {
         final AggregateDataValueRepository values = mock(AggregateDataValueRepository.class);

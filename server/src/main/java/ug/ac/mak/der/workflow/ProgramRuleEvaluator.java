@@ -104,17 +104,36 @@ public class ProgramRuleEvaluator {
     private final JdbcTemplate jdbc;
     private final WorkflowPinningService pinning;
     private final ug.ac.mak.der.security.SecurityAuditRepository audit;
+    /** Gap-#7 — optional because the CREATEEVENT auto-create service
+     *  depends on TrackerService + JdbcTemplate, which some evaluator
+     *  tests mock out. Null = fall back to the pre-gap INFO cue. */
+    private final org.springframework.beans.factory.ObjectProvider<
+            ProgramRuleCreatedEventService> createEventSvc;
 
     public ProgramRuleEvaluator(final ExtendedMirrorRepository mirror,
                                   final ObjectMapper mapper,
                                   final JdbcTemplate jdbc,
                                   final WorkflowPinningService pinning,
-                                  final ug.ac.mak.der.security.SecurityAuditRepository audit) {
+                                  final ug.ac.mak.der.security.SecurityAuditRepository audit,
+                                  final org.springframework.beans.factory.ObjectProvider<
+                                          ProgramRuleCreatedEventService> createEventSvc) {
         this.mirror = Objects.requireNonNull(mirror, "mirror");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.pinning = Objects.requireNonNull(pinning, "pinning");
         this.audit = Objects.requireNonNull(audit, "audit");
+        this.createEventSvc = createEventSvc;
+    }
+
+    /** Back-compat ctor — pre-gap-#7 callers that don't wire the
+     *  CREATEEVENT service compile unchanged; createEventIssue falls
+     *  back to the INFO-only cue path. */
+    public ProgramRuleEvaluator(final ExtendedMirrorRepository mirror,
+                                  final ObjectMapper mapper,
+                                  final JdbcTemplate jdbc,
+                                  final WorkflowPinningService pinning,
+                                  final ug.ac.mak.der.security.SecurityAuditRepository audit) {
+        this(mirror, mapper, jdbc, pinning, audit, null);
     }
 
     /**
@@ -125,6 +144,21 @@ public class ProgramRuleEvaluator {
     public List<ProgressiveValidator.Issue> evaluate(final CaptureWorkflow workflow,
                                                         final UUID runId,
                                                         final List<CaptureWorkflowContribution> all) {
+        return evaluate(workflow, runId, all, null);
+    }
+
+    /**
+     * Gap-#7 overload — accepts the acting user so a CREATEEVENT rule
+     * can attribute the auto-created event correctly. Legacy callers
+     * that don't know the actor (ProgressiveValidator, test fixtures)
+     * continue to call the 3-arg form; when actor is null the auto-
+     * create path short-circuits and the evaluator emits the pre-gap
+     * INFO cue.
+     */
+    public List<ProgressiveValidator.Issue> evaluate(final CaptureWorkflow workflow,
+                                                        final UUID runId,
+                                                        final List<CaptureWorkflowContribution> all,
+                                                        final UUID actor) {
         if (workflow.boundMetadataKind() != CaptureWorkflow.BindingKind.PROGRAM) {
             return List.of();
         }
@@ -185,6 +219,10 @@ public class ProgramRuleEvaluator {
         // Expose lastSeen to callD2 via thread-local so we don't have
         // to thread a context record through every helper.
         LAST_SEEN.set(lastSeenAll);
+        /* Gap-#7 — publish actor via thread-local so createEventIssue
+         * can attribute the auto-created event. Null-safe: the service
+         * short-circuits when actor is null. */
+        CURRENT_ACTOR.set(actor);
         /* Phase 14.1 — ordered record of which rules fired on this
          * evaluate() call. The post-loop audit event lets operators
          * answer "what rules fired, in what order, on this run?"
@@ -221,6 +259,7 @@ public class ProgramRuleEvaluator {
         }
         } finally {
             LAST_SEEN.remove();
+            CURRENT_ACTOR.remove();
         }
         if (!firedRuleUids.isEmpty()) {
             auditRulesEvaluated(runId, workflow.boundMetadataId(), firedRuleUids,
@@ -417,11 +456,106 @@ public class ProgramRuleEvaluator {
             case "ASSIGN" ->
                 assignIssue(runId, rule, action, values);
             case "CREATEEVENT" ->
-                createEventIssue(runId, rule, action);
+                createEventIssue(runId, rule, action, values);
             case "DISPLAYTEXT", "DISPLAYKEYVALUEPAIR" ->
                 displayIssue(runId, rule, action);
-            default -> null;
+            /* Gap-#8 — remaining DHIS2 2.44 program-rule actions.
+             * Each emits a structured INFO / WARNING cue carrying
+             * the action's target reference so a client that cares
+             * can react deterministically. No action silently falls
+             * through to null anymore. */
+            case "HIDEPROGRAMSTAGE" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_HIDE_PROGRAMSTAGE",
+                        "hides program stage",
+                        refFromPayload(action, "programStage"));
+            case "HIDEOPTION" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_HIDE_OPTION",
+                        "hides option",
+                        refFromPayload(action, "option"));
+            case "HIDEOPTIONGROUP" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_HIDE_OPTIONGROUP",
+                        "hides option group",
+                        refFromPayload(action, "optionGroup"));
+            case "SHOWOPTIONGROUP" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_SHOW_OPTIONGROUP",
+                        "shows option group",
+                        refFromPayload(action, "optionGroup"));
+            case "SENDMESSAGE" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_SEND_MESSAGE",
+                        "sends message template",
+                        refFromPayload(action, "messageUid"));
+            case "SCHEDULEMESSAGE" ->
+                targetedCueIssue(runId, rule, action,
+                        "PROGRAM_RULE_SCHEDULE_MESSAGE",
+                        "schedules message template",
+                        refFromPayload(action, "messageUid"));
+            case "WARNONCOMPLETION_ON_FIELD" ->
+                targetedWarningIssue(runId, rule, action,
+                        refFromPayload(action, "dataElement") != null
+                            ? refFromPayload(action, "dataElement")
+                            : refFromPayload(action, "trackedEntityAttribute"));
+            default -> {
+                /* Still unknown — emit a WARNING so the operator
+                 * knows a rule fired that DER couldn't act on, rather
+                 * than silently dropping it. Previously this returned
+                 * null and the operator had no signal. */
+                LOG.debug("program rule {} action type '{}' is not implemented",
+                        rule.dhis2Uid(), type);
+                yield new ProgressiveValidator.Issue(
+                        UUID.randomUUID(), runId, null,
+                        "PROGRAM_RULE_UNSUPPORTED_ACTION",
+                        ProgressiveValidator.Severity.WARNING,
+                        "Rule '" + rule.displayName()
+                            + "' fired with action type '" + type
+                            + "' which DER does not implement; "
+                            + "no field-level enforcement will apply.",
+                        rule.dhis2Uid());
+            }
         };
+    }
+
+    /** Gap-#8 — common INFO-cue shape for the extended action
+     *  handlers. Carries the rule's display name + verb + target
+     *  reference so a client that renders the cue can present a
+     *  coherent message without re-fetching the rule. */
+    private ProgressiveValidator.Issue targetedCueIssue(final UUID runId,
+                                                          final MirroredProgramRule rule,
+                                                          final MirroredProgramRuleAction action,
+                                                          final String code,
+                                                          final String verb,
+                                                          final String targetUid) {
+        final String message = "Rule '" + rule.displayName() + "' " + verb
+                + (targetUid == null ? "" : " " + targetUid)
+                + (action.content() == null || action.content().isBlank()
+                    ? "." : ": " + action.content());
+        return new ProgressiveValidator.Issue(
+                UUID.randomUUID(), runId, null,
+                code, ProgressiveValidator.Severity.INFO,
+                message, targetUid);
+    }
+
+    /** Gap-#8 — WARNONCOMPLETION_ON_FIELD maps to a field-targeted
+     *  WARNING. DER evaluates on every contribute (not on a separate
+     *  completion event), so the warning surfaces at capture time
+     *  rather than being deferred to a non-existent complete signal. */
+    private ProgressiveValidator.Issue targetedWarningIssue(final UUID runId,
+                                                               final MirroredProgramRule rule,
+                                                               final MirroredProgramRuleAction action,
+                                                               final String fieldUid) {
+        final String content = action.content();
+        final String message = "Rule '" + rule.displayName() + "' warns"
+                + (fieldUid == null ? "" : " on field " + fieldUid)
+                + (content == null || content.isBlank() ? "." : ": " + content);
+        return new ProgressiveValidator.Issue(
+                UUID.randomUUID(), runId, null,
+                "PROGRAM_RULE_WARN_ON_COMPLETION",
+                ProgressiveValidator.Severity.WARNING,
+                message, fieldUid);
     }
 
     /** §2.3.28 — HIDEFIELD / HIDESECTION. INFO-severity, carries the
@@ -492,19 +626,62 @@ public class ProgramRuleEvaluator {
      *  "schedule a follow-up visit in 7 days"). */
     private ProgressiveValidator.Issue createEventIssue(final UUID runId,
                                                            final MirroredProgramRule rule,
-                                                           final MirroredProgramRuleAction action) {
+                                                           final MirroredProgramRuleAction action,
+                                                           final Map<String, String> values) {
         final String stageUid = refFromPayload(action, "programStage");
+        /* Gap-#7 — when the service bean is available AND the merged
+         * payload carries the context the created event will reference
+         * (enrollment, program, orgUnit), ask the service to create
+         * (or find the existing) auto-event. Dedupe is backed by
+         * der.program_rule_created_event so repeated firings never
+         * produce duplicates. Success turns the INFO cue from a
+         * "please create" into a "created event X" that the client
+         * can jump to; failure or missing context silently falls back
+         * to the pre-gap cue. */
+        String createdEventUid = null;
+        final ProgramRuleCreatedEventService svc = createEventSvc == null
+                ? null : createEventSvc.getIfAvailable();
+        if (svc != null && stageUid != null) {
+            final String enrolmentUid = values == null ? null : values.get("enrollment");
+            final String programUid = values == null ? null : values.get("program");
+            final String orgUnitUid = values == null ? null : values.get("orgUnit");
+            final UUID actor = CURRENT_ACTOR.get();
+            try {
+                createdEventUid = svc.maybeCreate(
+                        rule.dhis2Uid(), enrolmentUid, stageUid,
+                        programUid, orgUnitUid, actor,
+                        null, null).orElse(null);
+            } catch (RuntimeException ex) {
+                LOG.debug("CREATEEVENT auto-create skipped (rule {}): {}",
+                        rule.dhis2Uid(), ex.getMessage());
+            }
+        }
+
+        final String message;
+        if (createdEventUid != null) {
+            message = "Rule '" + rule.displayName() + "' created follow-up event "
+                    + createdEventUid
+                    + (stageUid == null ? "" : " in stage " + stageUid);
+        } else {
+            message = "Rule '" + rule.displayName() + "' asks for a follow-up event "
+                    + (stageUid == null ? "" : "in stage " + stageUid + " ")
+                    + (action.content() == null || action.content().isBlank()
+                        ? "to be created."
+                        : "to be created: " + action.content());
+        }
         return new ProgressiveValidator.Issue(
                 UUID.randomUUID(), runId, null,
                 "PROGRAM_RULE_CREATEEVENT",
                 ProgressiveValidator.Severity.INFO,
-                "Rule '" + rule.displayName() + "' asks for a follow-up event "
-                        + (stageUid == null ? "" : "in stage " + stageUid + " ")
-                        + (action.content() == null || action.content().isBlank()
-                            ? "to be created."
-                            : "to be created: " + action.content()),
-                stageUid);
+                message,
+                createdEventUid != null ? createdEventUid : stageUid);
     }
+
+    /** Gap-#7 — actor-of-this-evaluate thread-local. Set by the
+     *  outer evaluate() call so createEventIssue() can attribute the
+     *  auto-created event to the right user without widening the
+     *  evaluator's visible signature. Cleared after every evaluate(). */
+    private static final ThreadLocal<UUID> CURRENT_ACTOR = new ThreadLocal<>();
 
     /** Phase 12.2 — DHIS2 {@code DISPLAYTEXT} / {@code DISPLAYKEYVALUEPAIR}.
      *  Both emit a form-time INFO cue carrying the rule's content.

@@ -49,6 +49,9 @@ class EventsControllerTest {
     @MockBean ug.ac.mak.der.workflow.SystemWorkflowService systemWorkflows;
     @MockBean ug.ac.mak.der.workflows.tracker.TrackerEventRepository trackerEvents;
     @MockBean ug.ac.mak.der.workflows.aggregate.OperationJournalRepository journal;
+    /* Gap-#1: coordinator optional via ObjectProvider — must be
+     * registered so the controller can detect combined bundles. */
+    @MockBean TrackerImportCoordinator coordinator;
 
     @org.springframework.boot.test.context.TestConfiguration
     static class Config {
@@ -217,5 +220,100 @@ class EventsControllerTest {
         return new Event(UUID.randomUUID(), null, "p", "ps", "ou",
                 Instant.parse("2026-10-22T10:00:00Z"), Event.Status.ACTIVE, null,
                 UUID.randomUUID(), 1, java.util.Map.of("de1", "1"));
+    }
+
+    /* ──────────────────────────────────────────────────────────────
+     * Gap-#1 — combined-payload routing.
+     * Flat {"events": [...]} must stay on the event-only path (back-
+     * compat); payloads that declare trackedEntities, enrollments or
+     * relationships must route through the coordinator.
+     * ────────────────────────────────────────────────────────────── */
+
+    @Test
+    void gap1_combinedBundleRoutesThroughCoordinator() throws Exception {
+        when(engine.capabilities()).thenReturn(caps());
+        when(coordinator.importBundle(any(), any(),
+                any(), any(), any())).thenReturn(
+                new TrackerImportCoordinator.Result(1, 1, 1, 0, java.util.List.of()));
+        mockMvc.perform(post("/api/tracker").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "trackedEntities": [{
+                                "trackedEntity": "TEI00000001",
+                                "trackedEntityType": "TET00000001",
+                                "orgUnit": "OU000000001"
+                              }]
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importCount.trackedEntities").value(1))
+                .andExpect(jsonPath("$.importCount.enrollments").value(1))
+                .andExpect(jsonPath("$.importCount.events").value(1));
+        /* Flat EventService path must NOT be touched for a combined
+         * bundle — the coordinator owns it end-to-end. */
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never())
+                .submit(any(), any(), anyString(), any(), any());
+    }
+
+    @Test
+    void gap5_importStrategyDeleteRoutesToCoordinator() throws Exception {
+        when(engine.capabilities()).thenReturn(caps());
+        when(coordinator.importBundle(any(),
+                org.mockito.ArgumentMatchers.eq(TrackerImportCoordinator.Strategy.DELETE),
+                any(), any(), any())).thenReturn(
+                new TrackerImportCoordinator.Result(1, 1, 1, 0, java.util.List.of()));
+        mockMvc.perform(post("/api/tracker?importStrategy=DELETE").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "trackedEntities": [{ "trackedEntity": "TEI00000001" }],
+                              "enrollments":    [{ "enrollment":    "ENRL0000001" }],
+                              "events":         [{ "event":         "EVT00000001" }]
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importCount.imported").value(0))
+                .andExpect(jsonPath("$.importCount.deleted").value(3))
+                .andExpect(jsonPath("$.importCount.trackedEntities").value(1))
+                .andExpect(jsonPath("$.importCount.enrollments").value(1))
+                .andExpect(jsonPath("$.importCount.events").value(1));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never())
+                .submit(any(), any(), anyString(), any(), any());
+    }
+
+    @Test
+    void gap5_importStrategyDeleteRoutesFlatEventsPayloadToCoordinator() throws Exception {
+        when(engine.capabilities()).thenReturn(caps());
+        when(coordinator.importBundle(any(),
+                org.mockito.ArgumentMatchers.eq(TrackerImportCoordinator.Strategy.DELETE),
+                any(), any(), any())).thenReturn(
+                new TrackerImportCoordinator.Result(0, 0, 1, 0, java.util.List.of()));
+        /* A flat {"events":[...]} payload normally keeps the legacy
+         * EventService path, but importStrategy=DELETE forces it into
+         * the coordinator because the legacy path is create-only. */
+        mockMvc.perform(post("/api/tracker?importStrategy=DELETE").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"events\":[{\"event\":\"EVT00000001\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importCount.deleted").value(1));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never())
+                .submit(any(), any(), anyString(), any(), any());
+    }
+
+    @Test
+    void gap1_flatEventsPayloadKeepsLegacyPath() throws Exception {
+        when(engine.capabilities()).thenReturn(caps());
+        when(service.submit(any(), any(), anyString(), any(), any())).thenReturn(
+                new EventService.EventImportResult(List.of(sampleEvent()), List.of()));
+        mockMvc.perform(post("/api/tracker").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"events\":[{\"event\":\"" + UUID.randomUUID()
+                                + "\",\"program\":\"p\",\"programStage\":\"ps\","
+                                + "\"orgUnit\":\"ou\",\"occurredAt\":\"2026-10-22T10:00:00Z\","
+                                + "\"status\":\"ACTIVE\"}]}"))
+                .andExpect(status().isOk());
+        org.mockito.Mockito.verify(coordinator, org.mockito.Mockito.never())
+                .importBundle(any(), any(), any(), any(), any());
     }
 }
