@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.testing.TestingHarnessService;
 
 /** §9 Testing — operator-triggered chaos / load / soak runs. */
 @RestController

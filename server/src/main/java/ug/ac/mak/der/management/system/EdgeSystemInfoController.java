@@ -25,8 +25,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import ug.ac.mak.der.management.applications.InstalledAppRepository;
 import ug.ac.mak.der.data.attribution.EdgeUserDhis2MappingRepository;
-import ug.ac.mak.der.build.BuildInfo;
-import ug.ac.mak.der.build.BuildInfoProvider;
 import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 import ug.ac.mak.der.integration.dhis2.compatibility.CapabilitySnapshot;
 import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;

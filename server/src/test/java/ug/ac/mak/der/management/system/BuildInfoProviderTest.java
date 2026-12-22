@@ -1,4 +1,4 @@
-package ug.ac.mak.der.build;
+package ug.ac.mak.der.management.system;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.build.BuildInfoProvider;
+import ug.ac.mak.der.management.system.BuildInfoProvider;
 import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
 import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityUnavailableException;

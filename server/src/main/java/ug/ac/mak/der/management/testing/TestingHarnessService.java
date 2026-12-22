@@ -1,4 +1,4 @@
-package ug.ac.mak.der.testing;
+package ug.ac.mak.der.management.testing;
 
 import java.net.URI;
 import java.net.http.HttpClient;

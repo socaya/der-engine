@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.build.BuildInfoProvider;
+import ug.ac.mak.der.management.system.BuildInfoProvider;
 
 /** §10 Packaging — artefact registry.
  *

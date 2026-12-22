@@ -22,8 +22,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import ug.ac.mak.der.build.BuildInfo;
-import ug.ac.mak.der.build.BuildInfoProvider;
+import ug.ac.mak.der.management.system.BuildInfo;
+import ug.ac.mak.der.management.system.BuildInfoProvider;
 import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
 import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
