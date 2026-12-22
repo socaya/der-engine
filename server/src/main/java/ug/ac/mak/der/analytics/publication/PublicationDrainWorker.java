@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 
 /**
  * Drains APPROVED analytics publication proposals to DHIS2 central by

@@ -3,7 +3,7 @@ package ug.ac.mak.der.workflows.periods;
 import java.time.LocalDate;
 import java.util.Objects;
 
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
 
 /**
  * Immutable representation of a DHIS2 period code (e.g. {@code 2026Q1},

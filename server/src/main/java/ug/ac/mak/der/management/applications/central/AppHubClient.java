@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 
 /**
  * Central-sync upstream for the DHIS2 App Hub

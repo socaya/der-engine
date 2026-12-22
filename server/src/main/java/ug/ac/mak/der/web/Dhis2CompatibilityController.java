@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.dhis2.Dhis2CompatibilityGuard;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
-import ug.ac.mak.der.dhis2.Dhis2Version;
+import ug.ac.mak.der.integration.dhis2.Dhis2CompatibilityGuard;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2Version;
 import ug.ac.mak.der.network.CentralReachabilityGate;
 
 /**

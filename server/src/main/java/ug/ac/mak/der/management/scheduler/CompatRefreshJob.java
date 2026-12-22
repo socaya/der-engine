@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import ug.ac.mak.der.sync.policy.SyncPolicyService;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityEngine;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
 
 @DisallowConcurrentExecution
 public class CompatRefreshJob implements Job {

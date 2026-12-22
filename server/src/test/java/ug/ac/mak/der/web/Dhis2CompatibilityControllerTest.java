@@ -12,9 +12,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import ug.ac.mak.der.dhis2.Dhis2CompatibilityGuard;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
-import ug.ac.mak.der.dhis2.Dhis2Version;
+import ug.ac.mak.der.integration.dhis2.Dhis2CompatibilityGuard;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2Version;
 import ug.ac.mak.der.network.CentralReachabilityGate;
 
 @WebMvcTest(Dhis2CompatibilityController.class)

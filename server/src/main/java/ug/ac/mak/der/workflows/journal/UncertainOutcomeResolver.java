@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.SecurityAuditRepository;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;

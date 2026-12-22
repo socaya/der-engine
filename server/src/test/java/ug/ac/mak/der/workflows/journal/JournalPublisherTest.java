@@ -15,11 +15,11 @@ import java.util.UUID;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityEngine;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
-import ug.ac.mak.der.dhis2.compatibility.profiles.V244Profile;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
+import ug.ac.mak.der.integration.dhis2.compatibility.profiles.V244Profile;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 
 class JournalPublisherTest {
@@ -223,7 +223,7 @@ class JournalPublisherTest {
         when(resp.body()).thenReturn("");
         when(http.send(any(HttpRequest.class), any())).thenReturn(resp);
         final CapabilityFlags.Builder b = new CapabilityFlags.Builder();
-        new ug.ac.mak.der.dhis2.compatibility.profiles.V241Profile().apply(b);
+        new ug.ac.mak.der.integration.dhis2.compatibility.profiles.V241Profile().apply(b);
         final Dhis2CompatibilityEngine engine = mock(Dhis2CompatibilityEngine.class);
         when(engine.capabilities()).thenReturn(b.build());
         final JournalPublisher p = new JournalPublisher(http, props("http://x/dhis"), engine, encoder());

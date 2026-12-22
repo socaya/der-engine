@@ -24,7 +24,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 
 /**
  * ADR-0027 alpha.5. Queries central's {@code /api/dataValueSets} for

@@ -15,8 +15,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import ug.ac.mak.der.dhis2emulator.TrackerImportCoordinator;
-import ug.ac.mak.der.dhis2emulator.TrackerJobRepository;
+import ug.ac.mak.der.integration.dhis2.emulator.TrackerImportCoordinator;
+import ug.ac.mak.der.integration.dhis2.emulator.TrackerJobRepository;
 
 /**
  * Gap-#4 — background worker for the async tracker-import queue.

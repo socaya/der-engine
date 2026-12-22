@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags;
-import ug.ac.mak.der.dhis2.compatibility.profiles.V244Profile;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
+import ug.ac.mak.der.integration.dhis2.compatibility.profiles.V244Profile;
 
 class PeriodParserBranchesTest {
 

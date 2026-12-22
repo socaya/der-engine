@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import ug.ac.mak.der.dhis2.Dhis2ConnectionConfig;
-import ug.ac.mak.der.dhis2.Dhis2ConnectionConfigRepository;
+import ug.ac.mak.der.integration.dhis2.Dhis2ConnectionConfig;
+import ug.ac.mak.der.integration.dhis2.Dhis2ConnectionConfigRepository;
 import ug.ac.mak.der.network.CentralReachabilityGate;
 
 class PreflightServiceTest {

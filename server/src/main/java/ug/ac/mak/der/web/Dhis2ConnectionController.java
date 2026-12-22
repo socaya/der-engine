@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.dhis2.Dhis2ConnectionConfig;
-import ug.ac.mak.der.dhis2.Dhis2ConnectionConfigRepository;
+import ug.ac.mak.der.integration.dhis2.Dhis2ConnectionConfig;
+import ug.ac.mak.der.integration.dhis2.Dhis2ConnectionConfigRepository;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.security.SecretEnvelope;
 

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
  * retention so operators can still dig into "what changed last
  * quarter?" when a facility surfaces a complaint.
  *
- * <p>Pairs with {@link ug.ac.mak.der.dhis2emulator.TrackerJobRetentionService}
+ * <p>Pairs with {@link ug.ac.mak.der.integration.dhis2.emulator.TrackerJobRetentionService}
  * — both run on a daily cron, offset from Phase 5c's version sweep
  * + the compliance sweep so no two daily jobs hit the same tables
  * concurrently.</p>

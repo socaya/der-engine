@@ -19,7 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 
 /**
  * DER-APPS-DHIS2-001 FR-SYNC-002/003 — thin HTTP client over central

@@ -22,11 +22,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityEngine;
-import ug.ac.mak.der.dhis2.compatibility.EndpointId;
-import ug.ac.mak.der.dhis2.compatibility.EndpointPolicy;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
+import ug.ac.mak.der.integration.dhis2.compatibility.EndpointId;
+import ug.ac.mak.der.integration.dhis2.compatibility.EndpointPolicy;
 import ug.ac.mak.der.sync.policy.SyncBulkAtomicMode;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
 import ug.ac.mak.der.workflows.journal.JournalPublisher.PublishResult;

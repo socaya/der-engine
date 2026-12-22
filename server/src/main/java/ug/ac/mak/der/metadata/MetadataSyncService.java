@@ -20,9 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ug.ac.mak.der.Generated;
-import ug.ac.mak.der.dhis2.Dhis2Properties;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
-import ug.ac.mak.der.dhis2.Dhis2Version;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2Version;
 
 /**
  * Phase 03b metadata sync.

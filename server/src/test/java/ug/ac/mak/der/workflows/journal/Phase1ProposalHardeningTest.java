@@ -18,12 +18,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityEngine;
-import ug.ac.mak.der.dhis2.compatibility.EndpointId;
-import ug.ac.mak.der.dhis2.compatibility.EndpointPolicy;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
+import ug.ac.mak.der.integration.dhis2.compatibility.EndpointId;
+import ug.ac.mak.der.integration.dhis2.compatibility.EndpointPolicy;
 import ug.ac.mak.der.metadata.MetadataDriftDetector;
 import ug.ac.mak.der.metadata.MetadataMirrorRepository;
 import ug.ac.mak.der.security.SecurityAuditRepository;

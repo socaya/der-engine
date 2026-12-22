@@ -14,7 +14,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.dhis2emulator.SystemSettingsRepository;
+import ug.ac.mak.der.integration.dhis2.emulator.SystemSettingsRepository;
 
 class CentralSyncPolicyServiceTest {
 

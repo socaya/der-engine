@@ -13,8 +13,8 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags;
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags.PeriodType;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags.PeriodType;
 
 /**
  * Parser for DHIS2 period codes.

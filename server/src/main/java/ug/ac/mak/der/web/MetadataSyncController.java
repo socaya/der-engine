@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
 import ug.ac.mak.der.metadata.MetadataSnapshot;
 import ug.ac.mak.der.metadata.MetadataSyncService;
 import ug.ac.mak.der.security.AuditEvent;

@@ -21,8 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.quartz.JobExecutionContext;
 
-import ug.ac.mak.der.dhis2emulator.TrackerImportCoordinator;
-import ug.ac.mak.der.dhis2emulator.TrackerJobRepository;
+import ug.ac.mak.der.integration.dhis2.emulator.TrackerImportCoordinator;
+import ug.ac.mak.der.integration.dhis2.emulator.TrackerJobRepository;
 
 /**
  * Gap-#4 — unit tests for the Quartz worker that drains

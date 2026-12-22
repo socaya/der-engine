@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.dhis2.compatibility.CapabilitySnapshot;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityEngine;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilitySnapshot;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
 import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 

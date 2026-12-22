@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 import ug.ac.mak.der.common.util.DhisPeriodCodes;
 import ug.ac.mak.der.workflows.aggregate.CentralDownloadService;

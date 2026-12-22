@@ -28,11 +28,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.dhis2.Dhis2Properties;
-import ug.ac.mak.der.dhis2.compatibility.CapabilityFlags;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityEngine;
-import ug.ac.mak.der.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
-import ug.ac.mak.der.dhis2.compatibility.EndpointId;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.compatibility.CapabilityFlags;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
+import ug.ac.mak.der.integration.dhis2.compatibility.EndpointId;
 import ug.ac.mak.der.sync.policy.SyncBulkAtomicMode;
 import ug.ac.mak.der.sync.policy.SyncPolicy;
 import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;

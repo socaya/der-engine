@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import ug.ac.mak.der.data.attribution.EdgeUserDhis2Mapping;
 import ug.ac.mak.der.data.attribution.EdgeUserDhis2MappingRepository;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
 import ug.ac.mak.der.management.ops.AdminSettingRepository;
 import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
 import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;

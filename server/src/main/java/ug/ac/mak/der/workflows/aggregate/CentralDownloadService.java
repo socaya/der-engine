@@ -17,9 +17,9 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient.Dhis2ResponseException;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient.Dhis2UnreachableException;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient.Dhis2ResponseException;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient.Dhis2UnreachableException;
 import ug.ac.mak.der.workflow.SystemWorkflowService;
 import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService.DataValueInput;
 import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService.ImportSummary;

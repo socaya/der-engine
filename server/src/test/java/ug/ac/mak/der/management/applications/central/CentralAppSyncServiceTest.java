@@ -35,7 +35,7 @@ class CentralAppSyncServiceTest {
     private SecurityAuditRepository audit;
     private CentralSyncPolicyService policies;
     private CentralSigningVerifier verifier;
-    private ug.ac.mak.der.dhis2emulator.SystemSettingsRepository systemSettings;
+    private ug.ac.mak.der.integration.dhis2.emulator.SystemSettingsRepository systemSettings;
 
     @BeforeEach
     void setUp() {
@@ -46,7 +46,7 @@ class CentralAppSyncServiceTest {
         audit = mock(SecurityAuditRepository.class);
         policies = mock(CentralSyncPolicyService.class);
         verifier = mock(CentralSigningVerifier.class);
-        systemSettings = mock(ug.ac.mak.der.dhis2emulator.SystemSettingsRepository.class);
+        systemSettings = mock(ug.ac.mak.der.integration.dhis2.emulator.SystemSettingsRepository.class);
         when(runs.insertStarted(anyBoolean(), any())).thenReturn(UUID.randomUUID());
         when(policies.read()).thenReturn(CentralSyncPolicy.allowAll());
         // Default: no pinned key → FR-SYNC-008 falls through to legacy

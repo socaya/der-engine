@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import ug.ac.mak.der.management.applications.AppCatalogueController;
 import ug.ac.mak.der.management.applications.InstalledApp;
 import ug.ac.mak.der.management.applications.InstalledAppRepository;
-import ug.ac.mak.der.dhis2emulator.SystemSettingsRepository;
+import ug.ac.mak.der.integration.dhis2.emulator.SystemSettingsRepository;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.SecurityAuditRepository;
 

@@ -21,9 +21,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient.Dhis2ResponseException;
-import ug.ac.mak.der.dhis2.Dhis2ReferenceClient.Dhis2UnreachableException;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient.Dhis2ResponseException;
+import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient.Dhis2UnreachableException;
 
 /**
  * FR-02-02 + FR-02-08 — mirror DHIS2 users into {@code der.edge_user}
