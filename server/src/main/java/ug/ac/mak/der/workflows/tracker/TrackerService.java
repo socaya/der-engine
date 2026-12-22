@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -239,5 +240,120 @@ public class TrackerService {
         ), now);
         LOG.debug("tracker evt upsert: uid={} runId={}", stored.eventUid(), stored.workflowRunId());
         return stored;
+    }
+
+    /* ────────────────────────────────────────────────────────────── */
+    /* Gap-#5 — delete-by-import helpers. Each method soft-deletes
+     * (or hard-deletes, for the TEI cascade) the matching row and
+     * enqueues a tombstone journal entry so the drain worker posts
+     * the matching DELETE to central. Return true iff a row was
+     * removed; false when the uid was unknown so callers can report
+     * NOT_FOUND per DHIS2 import-strategy semantics.               */
+    /* ────────────────────────────────────────────────────────────── */
+
+    @Transactional
+    public boolean deleteTei(final String teiUid, final UUID actor,
+                               final String ip, final String userAgent) {
+        Objects.requireNonNull(teiUid, "teiUid");
+        Objects.requireNonNull(actor, "actor");
+        final Optional<TrackedEntityRepository.TrackedEntity> existing =
+                teis.findById(teiUid);
+        if (existing.isEmpty()) {
+            return false;
+        }
+        final TrackedEntityRepository.TrackedEntity row = existing.get();
+        teis.delete(teiUid);
+        final Instant now = Instant.now(clock);
+        final Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("teiUid",            row.teiUid());
+        payload.put("trackedEntityType", row.trackedEntityType());
+        payload.put("orgUnit",           row.orgUnitUid());
+        payload.put("operation",         "DELETE");
+        journal.insert(new OperationJournalEntry(
+                UUID.randomUUID(),
+                OperationJournalEntry.EntityType.TRACKED_ENTITY,
+                row.teiUid(),
+                mapper.valueToTree(payload),
+                OperationJournalEntry.State.PENDING,
+                0, null, actor, now, now, null, row.workflowRunId()));
+        audit.append(new AuditEvent(
+                "TRACKED_ENTITY_DELETE_SUCCESS", AuditEvent.Outcome.SUCCESS,
+                actor, null, ip, userAgent,
+                Map.of("teiUid", row.teiUid())
+        ), now);
+        LOG.debug("tei delete: uid={}", row.teiUid());
+        return true;
+    }
+
+    @Transactional
+    public boolean deleteEnrolment(final String enrolmentUid, final UUID actor,
+                                      final String ip, final String userAgent) {
+        Objects.requireNonNull(enrolmentUid, "enrolmentUid");
+        Objects.requireNonNull(actor, "actor");
+        final Optional<Enrollment> existing = enrolments.findById(enrolmentUid);
+        if (existing.isEmpty()) {
+            return false;
+        }
+        final Enrollment row = existing.get();
+        enrolments.delete(enrolmentUid);
+        final Instant now = Instant.now(clock);
+        final Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("enrollmentUid", row.enrollmentUid());
+        payload.put("teiUid",        row.teiUid());
+        payload.put("program",       row.programUid());
+        payload.put("orgUnit",       row.orgUnitUid());
+        payload.put("enrollmentDate", row.enrollmentDate().toString());
+        payload.put("operation",     "DELETE");
+        journal.insert(new OperationJournalEntry(
+                UUID.randomUUID(),
+                OperationJournalEntry.EntityType.ENROLLMENT,
+                row.enrollmentUid(),
+                mapper.valueToTree(payload),
+                OperationJournalEntry.State.PENDING,
+                0, null, actor, now, now, null, row.workflowRunId()));
+        audit.append(new AuditEvent(
+                "ENROLLMENT_DELETE_SUCCESS", AuditEvent.Outcome.SUCCESS,
+                actor, null, ip, userAgent,
+                Map.of("enrollmentUid", row.enrollmentUid(),
+                        "teiUid", row.teiUid())
+        ), now);
+        LOG.debug("enrolment delete: uid={}", row.enrollmentUid());
+        return true;
+    }
+
+    @Transactional
+    public boolean deleteTrackerEvent(final String eventUid, final UUID actor,
+                                        final String ip, final String userAgent) {
+        Objects.requireNonNull(eventUid, "eventUid");
+        Objects.requireNonNull(actor, "actor");
+        final Optional<TrackerEvent> existing = trackerEvents.findById(eventUid);
+        if (existing.isEmpty()) {
+            return false;
+        }
+        final TrackerEvent row = existing.get();
+        trackerEvents.delete(eventUid);
+        final Instant now = Instant.now(clock);
+        final Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("eventUid",      row.eventUid());
+        payload.put("enrollmentUid", row.enrollmentUid());
+        payload.put("program",       row.programUid());
+        payload.put("programStage",  row.programStageUid());
+        payload.put("orgUnit",       row.orgUnitUid());
+        payload.put("occurredDate",  row.occurredDate().toString());
+        payload.put("operation",     "DELETE");
+        journal.insert(new OperationJournalEntry(
+                UUID.randomUUID(),
+                OperationJournalEntry.EntityType.PROGRAM_STAGE_EVENT,
+                row.eventUid(),
+                mapper.valueToTree(payload),
+                OperationJournalEntry.State.PENDING,
+                0, null, actor, now, now, null, row.workflowRunId()));
+        audit.append(new AuditEvent(
+                "TRACKER_EVENT_DELETE_SUCCESS", AuditEvent.Outcome.SUCCESS,
+                actor, null, ip, userAgent,
+                Map.of("eventUid", row.eventUid())
+        ), now);
+        LOG.debug("tracker evt delete: uid={}", row.eventUid());
+        return true;
     }
 }

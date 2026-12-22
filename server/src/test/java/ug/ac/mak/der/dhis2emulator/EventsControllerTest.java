@@ -232,7 +232,8 @@ class EventsControllerTest {
     @Test
     void gap1_combinedBundleRoutesThroughCoordinator() throws Exception {
         when(engine.capabilities()).thenReturn(caps());
-        when(coordinator.importBundle(any(), any(), any(), any())).thenReturn(
+        when(coordinator.importBundle(any(), any(),
+                any(), any(), any())).thenReturn(
                 new TrackerImportCoordinator.Result(1, 1, 1, 0, java.util.List.of()));
         mockMvc.perform(post("/api/tracker").with(as())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -256,6 +257,51 @@ class EventsControllerTest {
     }
 
     @Test
+    void gap5_importStrategyDeleteRoutesToCoordinator() throws Exception {
+        when(engine.capabilities()).thenReturn(caps());
+        when(coordinator.importBundle(any(),
+                org.mockito.ArgumentMatchers.eq(TrackerImportCoordinator.Strategy.DELETE),
+                any(), any(), any())).thenReturn(
+                new TrackerImportCoordinator.Result(1, 1, 1, 0, java.util.List.of()));
+        mockMvc.perform(post("/api/tracker?importStrategy=DELETE").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "trackedEntities": [{ "trackedEntity": "TEI00000001" }],
+                              "enrollments":    [{ "enrollment":    "ENRL0000001" }],
+                              "events":         [{ "event":         "EVT00000001" }]
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importCount.imported").value(0))
+                .andExpect(jsonPath("$.importCount.deleted").value(3))
+                .andExpect(jsonPath("$.importCount.trackedEntities").value(1))
+                .andExpect(jsonPath("$.importCount.enrollments").value(1))
+                .andExpect(jsonPath("$.importCount.events").value(1));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never())
+                .submit(any(), any(), anyString(), any(), any());
+    }
+
+    @Test
+    void gap5_importStrategyDeleteRoutesFlatEventsPayloadToCoordinator() throws Exception {
+        when(engine.capabilities()).thenReturn(caps());
+        when(coordinator.importBundle(any(),
+                org.mockito.ArgumentMatchers.eq(TrackerImportCoordinator.Strategy.DELETE),
+                any(), any(), any())).thenReturn(
+                new TrackerImportCoordinator.Result(0, 0, 1, 0, java.util.List.of()));
+        /* A flat {"events":[...]} payload normally keeps the legacy
+         * EventService path, but importStrategy=DELETE forces it into
+         * the coordinator because the legacy path is create-only. */
+        mockMvc.perform(post("/api/tracker?importStrategy=DELETE").with(as())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"events\":[{\"event\":\"EVT00000001\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importCount.deleted").value(1));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never())
+                .submit(any(), any(), anyString(), any(), any());
+    }
+
+    @Test
     void gap1_flatEventsPayloadKeepsLegacyPath() throws Exception {
         when(engine.capabilities()).thenReturn(caps());
         when(service.submit(any(), any(), anyString(), any(), any())).thenReturn(
@@ -268,6 +314,6 @@ class EventsControllerTest {
                                 + "\"status\":\"ACTIVE\"}]}"))
                 .andExpect(status().isOk());
         org.mockito.Mockito.verify(coordinator, org.mockito.Mockito.never())
-                .importBundle(any(), any(), any(), any());
+                .importBundle(any(), any(), any(), any(), any());
     }
 }

@@ -197,6 +197,103 @@ class TrackerImportCoordinatorTest {
         verify(svc, never()).upsertTei(any(), any(), any(), any());
     }
 
+    /* ──────────────────────────────────────────────────────────────
+     * Gap-#5 — DELETE strategy.
+     * ────────────────────────────────────────────────────────────── */
+
+    @Test
+    void gap5_deleteBundleRoutesEachTypeToDeleteHelper() throws Exception {
+        final TrackerService svc = mock(TrackerService.class);
+        when(svc.deleteTrackerEvent(any(), any(), any(), any())).thenReturn(true);
+        when(svc.deleteEnrolment(any(), any(), any(), any())).thenReturn(true);
+        when(svc.deleteTei(any(), any(), any(), any())).thenReturn(true);
+        final TrackerRelationshipRepository rels = mock(TrackerRelationshipRepository.class);
+        when(rels.softDelete(any(), any())).thenReturn(1);
+        final TrackerImportCoordinator coord = coordinator(svc, rels);
+
+        final JsonNode bundle = mapper.readTree("""
+            {
+              "trackedEntities": [{ "trackedEntity": "TEI00000001" }],
+              "enrollments":    [{ "enrollment":    "ENRL0000001" }],
+              "events":         [{ "event":         "EVT00000001" }],
+              "relationships":  [{ "relationship":  "RELA0000001" }]
+            }
+            """);
+        final TrackerImportCoordinator.Result r = coord.importBundle(
+                bundle, TrackerImportCoordinator.Strategy.DELETE,
+                actor, "1.1.1.1", "ua");
+
+        assertThat(r.trackedEntities()).isEqualTo(1);
+        assertThat(r.enrollments()).isEqualTo(1);
+        assertThat(r.events()).isEqualTo(1);
+        assertThat(r.relationships()).isEqualTo(1);
+        assertThat(r.conflicts()).isEmpty();
+        verify(svc).deleteTrackerEvent("EVT00000001", actor, "1.1.1.1", "ua");
+        verify(svc).deleteEnrolment("ENRL0000001", actor, "1.1.1.1", "ua");
+        verify(svc).deleteTei("TEI00000001", actor, "1.1.1.1", "ua");
+        verify(rels).softDelete(org.mockito.ArgumentMatchers.eq("RELA0000001"),
+                org.mockito.ArgumentMatchers.any());
+        /* No upserts happen on a DELETE bundle. */
+        verify(svc, never()).upsertTei(any(), any(), any(), any());
+        verify(svc, never()).upsertEnrollment(any(), any(), any(), any());
+        verify(svc, never()).upsertEvent(any(), any(), any(), any());
+    }
+
+    @Test
+    void gap5_deleteForUnknownUidReportsNotFoundAsConflict() throws Exception {
+        final TrackerService svc = mock(TrackerService.class);
+        when(svc.deleteTrackerEvent(any(), any(), any(), any())).thenReturn(false);
+        final TrackerRelationshipRepository rels = mock(TrackerRelationshipRepository.class);
+        final TrackerImportCoordinator coord = coordinator(svc, rels);
+
+        final JsonNode bundle = mapper.readTree("""
+            { "events": [{ "event": "EVT0000MISS" }] }
+            """);
+        final TrackerImportCoordinator.Result r = coord.importBundle(
+                bundle, TrackerImportCoordinator.Strategy.DELETE,
+                actor, "1.1.1.1", "ua");
+
+        assertThat(r.events()).isZero();
+        assertThat(r.conflicts()).hasSize(1);
+        assertThat(r.conflicts().get(0).get("value").toString())
+                .contains("NOT_FOUND");
+    }
+
+    @Test
+    void gap5_deleteWithMissingUidIsConflict() throws Exception {
+        final TrackerService svc = mock(TrackerService.class);
+        final TrackerRelationshipRepository rels = mock(TrackerRelationshipRepository.class);
+        final TrackerImportCoordinator coord = coordinator(svc, rels);
+
+        final JsonNode bundle = mapper.readTree("""
+            { "enrollments": [{ "program": "PRG00000001" }] }
+            """);
+        final TrackerImportCoordinator.Result r = coord.importBundle(
+                bundle, TrackerImportCoordinator.Strategy.DELETE,
+                actor, "1.1.1.1", "ua");
+
+        assertThat(r.enrollments()).isZero();
+        assertThat(r.conflicts()).hasSize(1);
+        assertThat(r.conflicts().get(0).get("value").toString())
+                .contains("enrollment uid is required");
+        verify(svc, never()).deleteEnrolment(any(), any(), any(), any());
+    }
+
+    @Test
+    void gap5_strategyParseIsLenient() {
+        assertThat(TrackerImportCoordinator.Strategy.parse("delete"))
+                .isEqualTo(TrackerImportCoordinator.Strategy.DELETE);
+        assertThat(TrackerImportCoordinator.Strategy.parse("DELETE"))
+                .isEqualTo(TrackerImportCoordinator.Strategy.DELETE);
+        assertThat(TrackerImportCoordinator.Strategy.parse("CREATE_AND_UPDATE"))
+                .isEqualTo(TrackerImportCoordinator.Strategy.CREATE_AND_UPDATE);
+        assertThat(TrackerImportCoordinator.Strategy.parse(null))
+                .isEqualTo(TrackerImportCoordinator.Strategy.CREATE_AND_UPDATE);
+        /* Any unknown value falls back to the default upsert strategy. */
+        assertThat(TrackerImportCoordinator.Strategy.parse("WOBBLE"))
+                .isEqualTo(TrackerImportCoordinator.Strategy.CREATE_AND_UPDATE);
+    }
+
     @Test
     void missingRequiredFieldsReportedAsConflict() throws Exception {
         final TrackerService svc = mock(TrackerService.class);

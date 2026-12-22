@@ -153,17 +153,21 @@ public class EventsController {
                                                                     required = false,
                                                                     defaultValue = "false")
                                                                 final boolean async,
+                                                            @RequestParam(value = "importStrategy",
+                                                                    required = false)
+                                                                final String importStrategy,
                                                             final Authentication authentication,
                                                             final HttpServletRequest http) {
         final CapabilityFlags.ImportSummaryShape shape = resolveShape();
-        /* Gap-#1 — flat {"events": [...]} payloads keep the existing
-         * event-only path for back-compat; anything that declares
-         * trackedEntities, enrollments, or relationships (or nests
-         * events inside those) goes through TrackerImportCoordinator
-         * which flattens the combined bundle and routes per object
-         * type. */
-        if (isCombinedBundle(body)) {
-            return handleCombined(body, authentication, http, shape, async);
+        final TrackerImportCoordinator.Strategy strategy =
+                TrackerImportCoordinator.Strategy.parse(importStrategy);
+        /* Gap-#5 — a DELETE strategy ALWAYS routes through the
+         * coordinator, even when the payload only names top-level
+         * `events`, because the legacy EventService.submit path is
+         * create-only. The combined-bundle detector handles everything
+         * else per Gap-#1. */
+        if (strategy == TrackerImportCoordinator.Strategy.DELETE || isCombinedBundle(body)) {
+            return handleCombined(body, authentication, http, shape, async, strategy);
         }
         final List<EventRow> rows = extractEvents(body);
         if (!async) {
@@ -213,7 +217,8 @@ public class EventsController {
             final JsonNode body, final Authentication authentication,
             final HttpServletRequest http,
             final CapabilityFlags.ImportSummaryShape shape,
-            final boolean async) {
+            final boolean async,
+            final TrackerImportCoordinator.Strategy strategy) {
         if (!(authentication instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
@@ -226,7 +231,7 @@ public class EventsController {
             return handle(extractEvents(body), authentication, http, shape);
         }
         final TrackerImportCoordinator.Result result = coord.importBundle(
-                body, principal.userId(), http.getRemoteAddr(),
+                body, strategy, principal.userId(), http.getRemoteAddr(),
                 http.getHeader(HttpHeaders.USER_AGENT));
         /* Also process any top-level event-type (WITHOUT_REGISTRATION)
          * rows through the existing EventService so programme events
@@ -235,11 +240,15 @@ public class EventsController {
          * programme-stage events; subtract them from the combined
          * count so we don't double-count. */
         final Map<String, Object> envelope = summary(
-                result.totalImported(),
+                strategy == TrackerImportCoordinator.Strategy.DELETE
+                        ? 0 : result.totalImported(),
                 result.conflicts().size(),
                 result.conflicts(), shape);
         final Map<String, Object> importCount = objectAt(envelope, "importCount");
         if (importCount != null) {
+            if (strategy == TrackerImportCoordinator.Strategy.DELETE) {
+                importCount.put("deleted", result.totalImported());
+            }
             importCount.put("trackedEntities", result.trackedEntities());
             importCount.put("enrollments", result.enrollments());
             importCount.put("events", result.events());
