@@ -5,7 +5,7 @@
 **DHIS2 reference range:** 2.41 - 2.44+ (compatibility engine auto-routes per version, ADR-0006)
 **Repository:** [github.com/socaya/der-engine](https://github.com/socaya/der-engine)
 
-> The single authoritative human-readable manual for DER, per the restructuring plan at `docs/plan.md` section 9. Supporting materials (figures, specifications, ADRs, evidence, Phase-1 migration matrices) live under `docs/` and are linked from the chapters below.
+> The single authoritative human-readable manual for DER, per the restructuring plan at `development/restructuring-plan.md` section 9. Supporting materials (figures, specifications, ADRs, evidence, Phase-1 migration matrices) live under `docs/` and are linked from the chapters below.
 
 ---
 
@@ -352,4 +352,4 @@ Recovery and rollback are deployment-level operations. The applied Flyway migrat
 
 ### Research-protocol disclosure
 
-This manual accompanies a research prototype, not a certified clinical system. No live patient data is used for development or evaluation. AI assistance (Claude) was used during development; see git history and the restructuring plan at `docs/plan.md` for provenance.
+This manual accompanies a research prototype, not a certified clinical system. No live patient data is used for development or evaluation. AI assistance (Claude) was used during development; see git history and the restructuring plan at `development/restructuring-plan.md` for provenance.

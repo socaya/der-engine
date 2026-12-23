@@ -1,6 +1,6 @@
 # DER Phase 1 -- Web Controllers Migration Matrix
 
-Scope: every `*Controller.java` under `server/src/main/java/ug/ac/mak/der/web/` (89 files). Target domain per `docs/plan.md` section 5.8 ("controllers distributed to owning domains"). Route prefixes extracted mechanically from each file's `@RequestMapping` declaration at commit `6b067015`.
+Scope: every `*Controller.java` under `server/src/main/java/ug/ac/mak/der/web/` (89 files). Target domain per `development/restructuring-plan.md` section 5.8 ("controllers distributed to owning domains"). Route prefixes extracted mechanically from each file's `@RequestMapping` declaration at commit `6b067015`.
 
 **Conventions**:
 - All DER-native routes are under `/edge-api/v1/*` (admin-ui + client call these). None of them move paths in Phase 3 -- only the Java source file moves.

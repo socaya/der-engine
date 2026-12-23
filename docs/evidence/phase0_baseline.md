@@ -1,6 +1,6 @@
 # DER Phase 0 -- Baseline Evidence
 
-Captured on branch `refactor/der-engine-structure` immediately after branch creation. Scope per `docs/plan.md` section 2, section 3 and section 12 Phase 0 exit gate.
+Captured on branch `refactor/der-engine-structure` immediately after branch creation. Scope per `development/restructuring-plan.md` section 2, section 3 and section 12 Phase 0 exit gate.
 
 ## 1. Repository state
 

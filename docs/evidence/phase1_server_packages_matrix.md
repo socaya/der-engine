@@ -1,6 +1,6 @@
 # DER Phase 1 -- Server Package Migration Matrix
 
-Scope: every top-level Java package under `server/src/main/java/ug/ac/mak/der/`, classified against the target ownership in `docs/plan.md` section 5 and section 5.8. File counts from `find` at commit `18fc2e48`; test counts are the parallel directory under `src/test/java/ug/ac/mak/der/`.
+Scope: every top-level Java package under `server/src/main/java/ug/ac/mak/der/`, classified against the target ownership in `development/restructuring-plan.md` section 5 and section 5.8. File counts from `find` at commit `18fc2e48`; test counts are the parallel directory under `src/test/java/ug/ac/mak/der/`.
 
 **Target domain names** (section 5): `metadata · data/{aggregate,event,tracker} · validation · workflow · sync · integration/dhis2 · security · network · analytics · management · common`.
 

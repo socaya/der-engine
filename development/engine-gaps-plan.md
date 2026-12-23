@@ -7,7 +7,7 @@ deletion semantics, program-rule actions and aggregate validation expressions.
 **Target coverage:** 100% of the items enumerated below.
 
 > Pair this plan with the audit report
-> `docs/DER_Admin_UI_UX_Audit_2026-12-18.md` (UI) and the design baselines in
+> `development/admin-ui-ux-audit.md` (UI) and the design baselines in
 > `docs/*.md`. This is the **server-side** gap plan.
 
 ---

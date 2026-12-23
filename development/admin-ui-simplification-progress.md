@@ -2,7 +2,7 @@
 
 **Baseline HEAD:** `41bdc38d` (DER 2.3.124)
 **Source plan:** `docs/DER_Admin_UI_Simplification_Enhancement_Plan.md`
-**Execution brief:** `docs/Claude_Instruction_DER_Admin_UI_Full_Implementation.md`
+**Execution brief:** (Claude role brief; gitignored per DER-ENG-001 section 0)
 
 This file records *what has actually landed*, *what has been verified*,
 and *what remains open*, so a future pass can resume without
