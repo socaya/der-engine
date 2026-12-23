@@ -9,7 +9,7 @@
 
 ## Context
 
-DER-ENG-001 §1 and §3 and `docs/README.md` prescribe pinning **one 2.43.x
+DER-ENG-001 section 1 and section 3 and `docs/README.md` prescribe pinning **one 2.43.x
 patch** of DHIS2 for the baseline. The dev reference instance available for
 Phase 01 (Tomcat 10 + PostgreSQL 17 on this engineering workstation) runs an
 extended `2.44-SNAPSHOT` build (`dhis-service-core-2.44-SNAPSHOT.jar`,
@@ -26,7 +26,7 @@ proof real but widens the gap to the long-term "2.43+" target.
 **Pin `dhis2.reference.version = 2.44-SNAPSHOT`** for the Phase 01 baseline,
 recorded in:
 
-1. `server/pom.xml` → `spring-boot-maven-plugin` `build-info` additional
+1. `server/pom.xml` -> `spring-boot-maven-plugin` `build-info` additional
    property `dhis2.reference.version`.
 2. `/edge-api/v1/system/health` response `dhis2Reference.version` field.
 3. `docs/releases/der-0.2.0.md` as the authoritative supported matrix header.
@@ -50,7 +50,7 @@ that wording because:
   Docker, none of which are available on this machine without extra setup the
   user has declined for Phase 01.
 - The DER coordination service and its public contract do not depend on
-  changes between 2.43.1 and 2.44 — the Web API endpoints DER uses
+  changes between 2.43.1 and 2.44 -- the Web API endpoints DER uses
   (`/api/system/info`, `/api/dataElements`, `/api/organisationUnits`,
   `/api/trackedEntityInstances`, `/api/events`, `/api/tracker`,
   `/api/metadata`) are available on both.

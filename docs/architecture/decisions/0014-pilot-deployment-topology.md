@@ -8,9 +8,9 @@
 
 ## Context
 
-Phase 09 ships DER to pilot operators. The question is **how** — bare
+Phase 09 ships DER to pilot operators. The question is **how** -- bare
 metal via systemd, containers via Docker, or Kubernetes. The pilot
-hardware fingerprint (Phase 08 methodology §1) is a modest Debian/Ubuntu
+hardware fingerprint (Phase 08 methodology section 1) is a modest Debian/Ubuntu
 box with no container runtime pre-installed; adding Docker/K8s doubles
 the install footprint and the surface area that must be documented and
 secured.
@@ -53,8 +53,8 @@ supervisor other than systemd.
 
 ### Why bare metal
 
-- Pilot hardware: 2–4 vCPU, 4–8 GB RAM. Docker overhead + an extra
-  TCP hop (host → container network → host) measurably costs on
+- Pilot hardware: 2-4 vCPU, 4-8 GB RAM. Docker overhead + an extra
+  TCP hop (host -> container network -> host) measurably costs on
   arm64 boards running Ubuntu. Phase 08 numbers must be portable.
 - One package per service. `apt install postgresql-17`, `apt install
   openjdk-21-jre-headless`, drop a jar. Operator can read every file.
@@ -86,16 +86,16 @@ The `deployment/pilot/install.sh` idempotent installer handles all of:
   restart (`spring.flyway.enabled=true`); Flyway failures leave the
   previous schema version in place so the old jar can be restored.
 - **Rollback** is swap the previous jar back. If a Flyway migration
-  ran, forward-only rollback via the Phase 07 backup/restore engine —
-  we do **not** ship a down-migration path (ADR-0012 §non-goals).
+  ran, forward-only rollback via the Phase 07 backup/restore engine --
+  we do **not** ship a down-migration path (ADR-0012 sectionnon-goals).
 
 ### Not in scope
 
-- Container packaging (Docker/OCI image) — a post-pilot concern.
+- Container packaging (Docker/OCI image) -- a post-pilot concern.
 - Kubernetes manifests, Helm charts.
-- Multi-node HA — a single pilot host has no concept of leader
+- Multi-node HA -- a single pilot host has no concept of leader
   election; horizontal scaling is Phase 10+ work.
-- TLS termination inside DER — nginx handles it with a certbot
+- TLS termination inside DER -- nginx handles it with a certbot
   cert; the included server block is HTTP-on-:8080 for the LAN
   topology (TLS runbook under `deployment/tls/README.md`).
 

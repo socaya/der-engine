@@ -1,4 +1,4 @@
-# verification — documentation guide
+# verification -- documentation guide
 
 This directory contains implementation-level DER specifications for verification. The source of truth remains the academic proposal and stable requirement IDs. Files are **design specifications**, not verified implementation evidence.
 

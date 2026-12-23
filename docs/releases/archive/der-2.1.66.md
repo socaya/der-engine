@@ -7,7 +7,7 @@
 
 Three items from the ongoing UI polish pass:
 
-1. **`admin-ui/src/screens/mockups/` → `admin-ui/src/screens/`.**
+1. **`admin-ui/src/screens/mockups/` -> `admin-ui/src/screens/`.**
    The sub-directory name was a legacy artefact from Phase 03b
    when those files held mockup-aesthetic re-skins; today they
    are the real shipped screens. The `mockups/` layer is gone;
@@ -25,7 +25,7 @@ Three items from the ongoing UI polish pass:
 ### Mechanics
 
 ```
-admin-ui/src/screens/mockups/*.tsx   →   admin-ui/src/screens/*.tsx
+admin-ui/src/screens/mockups/*.tsx   ->   admin-ui/src/screens/*.tsx
 ```
 
 - 15 files moved with `git mv` so blame history is preserved.
@@ -37,17 +37,17 @@ admin-ui/src/screens/mockups/*.tsx   →   admin-ui/src/screens/*.tsx
 - `App.tsx`'s 12 `./screens/mockups/*` imports became
   `./screens/*`.
 
-Component names (`MockupDashboard`, `MockupSyncOverview`, …)
+Component names (`MockupDashboard`, `MockupSyncOverview`, ...)
 are left as-is for now so the diff stays focused on the folder
 layout. Those identifiers can get renamed in a later pass if the
-"Mockup…" prefix also wants to go.
+"Mockup..." prefix also wants to go.
 
 ### Why
 
 The `mockups/` label suggested these were throwaway scratch code
 when they are the sole UI operators ever see. New contributors
 reading the tree would reasonably expect `mockups/` to be
-non-production — this rename removes that confusion.
+non-production -- this rename removes that confusion.
 
 ## 2. Stray hero / stat-strip removals
 
@@ -61,24 +61,24 @@ non-production — this rename removes that confusion.
   moved into the SyncStatusBar status label.
 
 Local `Stat` helper and `IconClock` icon function removed from
-`MoreScreens.tsx` — unused after the migration.
+`MoreScreens.tsx` -- unused after the migration.
 
-## 3. Offline resilience sweep — DHIS2 Tomcat stopped
+## 3. Offline resilience sweep -- DHIS2 Tomcat stopped
 
 With `brew services stop tomcat@10` (DHIS2 unreachable on 8080)
 and DER running on 8085, Playwright swept the full nav tree:
 
 | Module | Page | Status | Non-empty | Error block |
 |---|---|---|---|---|
-| Overview | `/` | 200 | ✓ | ✗ |
-| DHIS2 | `/dhis2`, `/dhis2/compat`, `/dhis2/metadata`, `/dhis2/metadata-drift`, `/dhis2/organisation-unit` | 200 | ✓ | ✗ |
-| Sync | `/sync`, `/sync/metadata`, `/sync/data`, `/sync/attention`, `/sync/worker`, `/sync/history` | 200 | ✓ | ✗ |
-| Workflows | `/workflows`, `/approvals`, `/referral/inbox` | 200 | ✓ | ✗ |
-| Data | `/data`, `/data/drafts` | 200 | ✓ | ✗ |
-| Administration | `/provisioning/users`, `/devices` | 200 | ✓ | ✗ |
-| System | `/monitoring/health`, `/monitoring/metrics`, `/monitoring/storage`, `/analytics` | 200 | ✓ | ✗ |
-| Security & Audit | `/audit/verify`, `/audit/events`, `/backup`, `/restore` | 200 | ✓ | ✗ |
-| Settings | `/settings` | 200 | ✓ | ✗ |
+| Overview | `/` | 200 | [x] | [-] |
+| DHIS2 | `/dhis2`, `/dhis2/compat`, `/dhis2/metadata`, `/dhis2/metadata-drift`, `/dhis2/organisation-unit` | 200 | [x] | [-] |
+| Sync | `/sync`, `/sync/metadata`, `/sync/data`, `/sync/attention`, `/sync/worker`, `/sync/history` | 200 | [x] | [-] |
+| Workflows | `/workflows`, `/approvals`, `/referral/inbox` | 200 | [x] | [-] |
+| Data | `/data`, `/data/drafts` | 200 | [x] | [-] |
+| Administration | `/provisioning/users`, `/devices` | 200 | [x] | [-] |
+| System | `/monitoring/health`, `/monitoring/metrics`, `/monitoring/storage`, `/analytics` | 200 | [x] | [-] |
+| Security & Audit | `/audit/verify`, `/audit/events`, `/backup`, `/restore` | 200 | [x] | [-] |
+| Settings | `/settings` | 200 | [x] | [-] |
 
 28 / 28 pages pass. DER's "offline-first" contract is intact:
 operators keep working against the local mirror; queued data
@@ -91,7 +91,7 @@ when the upstream probe fails.
   switching to *Offline-first* when central is unreachable.
   Root cause: `/edge-api/v1/system/health` reports
   `status:starter-ready` indefinitely rather than transitioning
-  to `UP`. Logged as a 2.2.x item — purely a label issue, not a
+  to `UP`. Logged as a 2.2.x item -- purely a label issue, not a
   functional regression.
 - **`/edge-api/v1/compat`** returns the last-known-good snapshot
   (reachable:true) even after central drops; `POST
@@ -99,14 +99,14 @@ when the upstream probe fails.
   the UI's `centralReachable` check can lag by up to 15s.
   Same 2.2.x bucket.
 
-Neither gap affects what DER can *do* while offline — only the
+Neither gap affects what DER can *do* while offline -- only the
 visual status label the operator reads.
 
 ## Build + test
 
 ```
-tsc -b && vite build         ✓ 1733 modules transformed
-./mvnw -q -DskipTests package  ✓ 2.1.66 JAR built
+tsc -b && vite build         [x] 1733 modules transformed
+./mvnw -q -DskipTests package  [x] 2.1.66 JAR built
 Playwright offline sweep       28/28 pages non-empty, 0 errors
 Playwright post-rename smoke    6/6 target pages non-empty
 ```

@@ -1,4 +1,4 @@
-# DER 2.0.1 — stable
+# DER 2.0.1 -- stable
 
 > **Fifth stable release.** Honest FR/NFR implementation sweep.
 > Bundles alphas 2.0.1-alpha.1..3; no code change versus
@@ -16,7 +16,7 @@
 | Alpha | Deliverable |
 |---|---|
 | 2.0.1-alpha.1 | `docs/implementation_status.md` catalog + strict CSV status refresh (5 DONE verified; 23 PENDING flagged) |
-| 2.0.1-alpha.2 | 21 FR gaps closed — deployment lifecycle, ops admin, testability harness, dataset completeness, event version check, TEI capture surface, dep-ordered batching |
+| 2.0.1-alpha.2 | 21 FR gaps closed -- deployment lifecycle, ops admin, testability harness, dataset completeness, event version check, TEI capture surface, dep-ordered batching |
 | 2.0.1-alpha.3 | 7 NFRs + 125 code-sweep DONE promotions (158/211 total) |
 
 ## New (vs 2.0.0)
@@ -38,29 +38,29 @@
 
 - `scripts/deploy/{install,upgrade,rollback}.sh` + `connectivity-policy.yml`.
 - `scripts/evaluation/{nfr_sweep,regression_suite}.sh`.
-- `docs/evaluation/evidence/phase-15/sample-template/` — bundle shape
+- `docs/evaluation/evidence/phase-15/sample-template/` -- bundle shape
   template.
 
 ### Docs
 
-- `docs/implementation_status.md` — single source of truth for
+- `docs/implementation_status.md` -- single source of truth for
   per-FR/NFR status (158 DONE verified, 53 PARTIAL with named gaps,
   0 PENDING).
-- `docs/operations/component-and-portability.md` — NFR-23/24/25/28.
+- `docs/operations/component-and-portability.md` -- NFR-23/24/25/28.
 
 ## Honest status
 
 **158 / 211 (75%) verified DONE.** 53 remain `in-progress` with
 specific gaps documented. The 53 cluster into:
 
-- **Pilot-hardware evidence runs** (18 items — NFR-02/03/04/08..13/33,
+- **Pilot-hardware evidence runs** (18 items -- NFR-02/03/04/08..13/33,
   FR-17-01..07, FR-14-06..10). Harness ships; operators run on target
   hardware.
-- **Narrow extensions to existing shipped code** (26 items — specific
+- **Narrow extensions to existing shipped code** (26 items -- specific
   detection classifications, retention knobs, enforcement tests,
   oracle fixture corpus; e.g. FR-05-10..12, FR-07-08, FR-08-06..12,
   FR-10-04/05/10, FR-11-09/10, FR-13-02..09).
-- **Policy/UX extensions** (9 items — FR-02-07/09/10, FR-04-02/06/09,
+- **Policy/UX extensions** (9 items -- FR-02-07/09/10, FR-04-02/06/09,
   FR-09-10, FR-14-10, FR-16-07).
 
 **None of the 53 is scoped to a new feature.** Each is either

@@ -5,7 +5,7 @@
 
 ## Headline
 
-The two trigger pages — `/sync/metadata` and `/sync/data` — now
+The two trigger pages -- `/sync/metadata` and `/sync/data` -- now
 carry the same directional model established on the Sync hub,
 plus a payload-exploration tile grid at the bottom. One click
 takes operators from "trigger the job" to "see the data it
@@ -31,7 +31,7 @@ touched".
 
 **`CapMetadataSync`** (`/sync/metadata`)
 
-- Direction `Central → DER (pull only)` · `one-way` chip.
+- Direction `Central -> DER (pull only)` · `one-way` chip.
 - Rationale: "DHIS2 is the source of truth for metadata. DER
   mirrors it locally so capture surfaces keep running when the
   WAN drops; no metadata is written back from DER."
@@ -49,7 +49,7 @@ touched".
 
 | Check                                          | Observed                                                 |
 |------------------------------------------------|----------------------------------------------------------|
-| `/sync/metadata` direction panel               | `Central → DER (pull only)` + `one-way`                  |
+| `/sync/metadata` direction panel               | `Central -> DER (pull only)` + `one-way`                  |
 | `/sync/metadata` trigger button                | `Trigger now`                                            |
 | `/sync/metadata` related tiles                 | Metadata browser · Metadata drift                        |
 | `/sync/data` direction panel                   | `Central ↔ DER (push + pull)` + `two-way`                |

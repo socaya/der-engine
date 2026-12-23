@@ -4,7 +4,7 @@ Workflow-run capture app (C-UI-5c slice 5). Replaces
 `client/src/screens/CaptureRunList.tsx` and
 `client/src/screens/CaptureRunForm.tsx` (ADR-0036) over the
 slice-5 rollout. The shell screens are **unchanged** by this
-slice — this app and the shell screens coexist. The shell screens
+slice -- this app and the shell screens coexist. The shell screens
 flip to a redirect in a later release.
 
 ## Build
@@ -13,13 +13,13 @@ flip to a redirect in a later release.
 cd client && node scripts/build-apps.mjs
 ```
 
-Output: `apps/workflow-capture/dist/bundle.js` — a single ESM
+Output: `apps/workflow-capture/dist/bundle.js` -- a single ESM
 module externalling react, react/jsx-runtime, react-dom,
 react-router-dom and `@der/app-sdk`.
 
 ## Install
 
-From **Admin UI → Settings → App catalogue → Install app**:
+From **Admin UI -> Settings -> App catalogue -> Install app**:
 
 - App key: `workflow-capture`
 - Display name: `Workflow capture`
@@ -42,7 +42,7 @@ From **Admin UI → Settings → App catalogue → Install app**:
 - **Start run** inline (operator enters a business key) via
   `useDerApi().startCaptureRun()`.
 - **Advance** button on the open run calls
-  `useDerApi().advanceCaptureRun()` — slice-5 submit path
+  `useDerApi().advanceCaptureRun()` -- slice-5 submit path
   (no data-value editing yet; see follow-ups).
 - Online StatusPill reflects `useOnlineStatus()`.
 
@@ -53,5 +53,5 @@ Full capture-form parity (per-field editing via the shell's
 context merge, D-CAP-8 error-code surfacing) lives in the shell's
 `CaptureRunForm.tsx` and migrates in later slice-5 follow-ups.
 The slice-5 app surfaces the run and advance path but does not
-yet submit field values — the Advance control is the only
+yet submit field values -- the Advance control is the only
 writable action.

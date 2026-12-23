@@ -20,7 +20,7 @@ rolls to the next minor to flag the start of that phase.
 
 ## Changes
 
-### `/sync` — Sync hub (`admin-ui/src/screens/mockups/SyncOverview.tsx`)
+### `/sync` -- Sync hub (`admin-ui/src/screens/mockups/SyncOverview.tsx`)
 
 Rebuild from the previous "overview" into a single landing hub:
 
@@ -33,11 +33,11 @@ Rebuild from the previous "overview" into a single landing hub:
   from the live data (worker success/muted, backlog
   warning/success, reliability success/warning threshold).
 - Kept the two-column middle: Synchronisation progress diagram
-  (DER → DHIS2 arrow + last-batch/last-tick/backlog rows) and
+  (DER -> DHIS2 arrow + last-batch/last-tick/backlog rows) and
   24h activity bar chart with success/failure/reliability
   stats.
 - Kept the Journal-by-data-type mini table.
-- **New** Sync sub-modules tile grid — 9 tiles linking into
+- **New** Sync sub-modules tile grid -- 9 tiles linking into
   `/sync/jobs`, `/sync/history`, `/sync/queues`,
   `/journal/conflicts`, `/journal/worker`, `/sync/metadata`,
   `/sync/data`, `/sync/schedule`, `/sync/drift`. Each tile
@@ -47,7 +47,7 @@ Rebuild from the previous "overview" into a single landing hub:
 - Compact Recent-activity table at the bottom + "View all"
   link to `/sync/history`.
 
-### `/sync/jobs` — paginated
+### `/sync/jobs` -- paginated
 
 `MockupJobsList` in `admin-ui/src/screens/mockups/MoreScreens.tsx`:
 
@@ -55,7 +55,7 @@ Rebuild from the previous "overview" into a single landing hub:
   `listJobs(500)` so the pager has material to page through.
 - `usePaged(filtered, 50)` replaces the `.slice(0, 100)` hack.
 - `<TablePager {...paged.pagerProps} />` renders below the
-  table. Verified at `1–50 of 200 · Page 1 of 4`.
+  table. Verified at `1-50 of 200 · Page 1 of 4`.
 
 ## Live verification (all green)
 
@@ -77,7 +77,7 @@ Server identity: v2.1.0.
 | Check                             | Observed                                                 |
 |-----------------------------------|----------------------------------------------------------|
 | Pager present                     | yes                                                      |
-| Range label                       | `1–50 of 200`                                            |
+| Range label                       | `1-50 of 200`                                            |
 | Rows per page selector            | 25 / 50 / 100 / 200                                      |
 | Page count                        | Page 1 of 4                                              |
 | Rendered rows on page 1           | 50                                                       |

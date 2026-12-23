@@ -1,18 +1,18 @@
-# DER Analytics — requirements traceability matrix
+# DER Analytics -- requirements traceability matrix
 
 **Document ID:** DER-AN-TRACE-001
 **Baseline:** 2026-11-12 (post-Gate-7 operational verification)
 **SRS:** DER-AN-SRS-001
 
-Gate 0 artefact per SRS §14, refreshed after verified publication,
+Gate 0 artefact per SRS section 14, refreshed after verified publication,
 compaction, controlled benchmarking, and API/UI contract repair.
-Legend: ✅ implemented · ⚠️ partial · ❌ missing · 🛈 reference-
+Legend: ✅ implemented · ⚠️ partial · [REMOVED] missing · 🛈 reference-
 engine-only (mirrored in columnar via oracle verifier). File
 paths relative to repo root.
 
 ---
 
-## FR-ING — ingestion and lifecycle (SRS §4)
+## FR-ING -- ingestion and lifecycle (SRS section 4)
 
 | ID | Status | Evidence / gap |
 |---|---|---|
@@ -25,13 +25,13 @@ paths relative to repo root.
 | FR-ING-007 | ✅ | Postgres version-guard in `AnalyticsContributionRepository.upsert` |
 | FR-ING-008 | ⚠️ partial | Partition shape implicit; no explicit scheduler partitioning |
 | FR-ING-009 | ⚠️ partial | Worker batch size configurable; no adaptive back-pressure |
-| FR-ING-010 | ❌ | No bulk-backfill-with-pause tool |
+| FR-ING-010 | [REMOVED] | No bulk-backfill-with-pause tool |
 | FR-ING-011 | ⚠️ partial | V116 live DLQ + retry; batch ingest still lacks quarantine |
 | FR-ING-012 | ✅ | `AnalyticsBaselineVerifier.verify` |
 | FR-ING-013 | ⚠️ partial | AFTER_COMMIT isolation; no throttle under pressure |
-| FR-ING-014 | ❌ | No authorised historical import |
+| FR-ING-014 | [REMOVED] | No authorised historical import |
 
-## FR-STO — native analytical storage (SRS §5)
+## FR-STO -- native analytical storage (SRS section 5)
 
 | ID | Status | Evidence / gap |
 |---|---|---|
@@ -47,10 +47,10 @@ paths relative to repo root.
 | FR-STO-010 | ✅ | Scheduled lifecycle retains a rollback window and removes unreferenced manifests, segments, and statistics sidecars |
 | FR-STO-011 | ⚠️ partial | Deterministic metadata revision + shadow columnar rebuild are automatic; row-store definition recomputation on metadata edit remains explicit |
 | FR-STO-012 | ⚠️ partial | Spill limits enforced (`SpillStore`); no global disk quota yet |
-| FR-STO-013 | ❌ | No secondary projections |
-| FR-STO-014 | ❌ | No cold tiering |
+| FR-STO-013 | [REMOVED] | No secondary projections |
+| FR-STO-014 | [REMOVED] | No cold tiering |
 
-## FR-QRY — planner and execution (SRS §6)
+## FR-QRY -- planner and execution (SRS section 6)
 
 | ID | Status | Evidence / gap |
 |---|---|---|
@@ -63,17 +63,17 @@ paths relative to repo root.
 | FR-QRY-007 | ✅ | `ColumnarExplainer` returns static plan |
 | FR-QRY-008 | ✅ | `ColumnStatistics` (min / max / null / distinct sample) |
 | FR-QRY-009 | ✅ | `PlanCoster` + selectivity estimates |
-| FR-QRY-010 | ❌ | No joins yet (not required for current metric shape) |
+| FR-QRY-010 | [REMOVED] | No joins yet (not required for current metric shape) |
 | FR-QRY-011 | ⚠️ partial | `QueryGovernor.maxConcurrent`; no parallel-segment execution |
 | FR-QRY-012 | ⚠️ partial | Batches are fixed-size; adaptive batch sizing deferred |
 | FR-QRY-013 | ✅ core | `SpillStore` + `QueryToken` abort path; operator spill adoption pending |
 | FR-QRY-014 | ✅ | Per-query byte + deadline ceilings via `QueryToken` |
 | FR-QRY-015 | ✅ | `PlanFeedbackStore` observations adjust `PlanCoster` estimates by stable query shape |
-| FR-QRY-016 | ❌ | No plan cache |
-| FR-QRY-017 | ❌ | No SIMD path |
+| FR-QRY-016 | [REMOVED] | No plan cache |
+| FR-QRY-017 | [REMOVED] | No SIMD path |
 | FR-QRY-018 | ⚠️ partial | `EXPLAIN` returns cost + segments; no per-operator wall-time ANALYZE yet |
 
-## FR-INC — incremental computation + analytical products (SRS §7)
+## FR-INC -- incremental computation + analytical products (SRS section 7)
 
 | ID | Status | Evidence / gap |
 |---|---|---|
@@ -88,11 +88,11 @@ paths relative to repo root.
 | FR-INC-009 | ⚠️ partial | Columnar shadow build, full parity gate, metadata revision, and atomic switch shipped; automatic row-store definition recompute remains |
 | FR-INC-010 | ⚠️ partial | Aggregate facts + PI results shipped; event / tracker / line-list products not first-class |
 | FR-INC-011 | ⚠️ partial | Enrollment-grain evaluation present; no first-class cohort API |
-| FR-INC-012 | ❌ | No relationship-derived measures |
+| FR-INC-012 | [REMOVED] | No relationship-derived measures |
 | FR-INC-013 | ⏳ Gate 7 | No auto-propose preaggregations |
-| FR-INC-014 | ❌ | No sketches |
+| FR-INC-014 | [REMOVED] | No sketches |
 
-## FR-DIS — distributed Site / Server computation (SRS §8)
+## FR-DIS -- distributed Site / Server computation (SRS section 8)
 
 | ID | Status | Evidence / gap |
 |---|---|---|
@@ -102,19 +102,19 @@ paths relative to repo root.
 | FR-DIS-004 | ✅ | `ConsolidatedCell` carries reporting / missing / stale / completeness |
 | FR-DIS-005 | ✅ | Distinct-count metrics deliberately absent from packet shape |
 | FR-DIS-006 | ⚠️ partial | HMAC + checksum integrity; retry/backoff not shipped |
-| FR-DIS-007 | ❌ | Ownership-transfer history not tracked |
+| FR-DIS-007 | [REMOVED] | Ownership-transfer history not tracked |
 | FR-DIS-008 | ⚠️ partial | Signed transport; per-site data-sharing policy not surfaced |
-| FR-DIS-009 | ❌ | No parallel server partitioning |
-| FR-DIS-010 | ❌ | No distributed query execution |
-| FR-DIS-011 | ❌ | No reshard operations |
+| FR-DIS-009 | [REMOVED] | No parallel server partitioning |
+| FR-DIS-010 | [REMOVED] | No distributed query execution |
+| FR-DIS-011 | [REMOVED] | No reshard operations |
 
-## FR-API — APIs and consumer contracts (SRS §9)
+## FR-API -- APIs and consumer contracts (SRS section 9)
 
 | Endpoint | Status | Notes |
 |---|---|---|
 | `GET /capabilities` | ✅ | |
 | `GET /catalog` | ⚠️ partial | `/metrics` acts as the catalogue |
-| `GET /products` + `/products/{id}` | ❌ | Product concept not a first-class API shape |
+| `GET /products` + `/products/{id}` | [REMOVED] | Product concept not a first-class API shape |
 | `POST /query` | ✅ | Row-store + columnar via `PlanSelector` |
 | `POST /drilldown` | ✅ | V114 audit |
 | `POST /explain` | ✅ | `/admin/segments/explain` |
@@ -146,35 +146,35 @@ Admin surface added in Gates 2-6:
 | `POST /admin/publication/drain` | Run the real publication drain worker |
 | `POST /admin/benchmark/{latency,freshness,seed,seed/cleanup}` + `GET /admin/benchmark/runs` | NFR harness |
 
-## FR-NFR — non-functional (SRS §11)
+## FR-NFR -- non-functional (SRS section 11)
 
-### Performance (SRS §11.1)
+### Performance (SRS section 11.1)
 
 | ID | Status |
 |---|---|
-| NFR-PERF-01 (p95 ≤ 500 ms warm) | ✅ controlled smoke: p95 0 ms over 500 warm iterations; larger pilot still required |
-| NFR-PERF-02 (p95 ≤ 2 s on 10M facts) | ⚠️ fixture generator ready; no measured pilot result |
-| NFR-PERF-03 (p95 ≤ 10 s on 100M facts) | ❌ no 100M fixture / hardware |
-| NFR-PERF-04 (ingest-to-visible p95 ≤ 5 s) | ✅ controlled smoke: p95 0 ms over 200 samples |
-| NFR-PERF-05 (retraction ≤ 10 s) | ⚠️ not yet benchmarked |
-| NFR-PERF-06 (Capture degradation ≤ 10 %) | ❌ no comparison harness |
+| NFR-PERF-01 (p95 <= 500 ms warm) | ✅ controlled smoke: p95 0 ms over 500 warm iterations; larger pilot still required |
+| NFR-PERF-02 (p95 <= 2 s on 10M facts) | ⚠️ fixture generator ready; no measured pilot result |
+| NFR-PERF-03 (p95 <= 10 s on 100M facts) | [REMOVED] no 100M fixture / hardware |
+| NFR-PERF-04 (ingest-to-visible p95 <= 5 s) | ✅ controlled smoke: p95 0 ms over 200 samples |
+| NFR-PERF-05 (retraction <= 10 s) | ⚠️ not yet benchmarked |
+| NFR-PERF-06 (Capture degradation <= 10 %) | [REMOVED] no comparison harness |
 | NFR-PERF-07 (replay zero duplicate) | ✅ `AnalyticsReplayAcceptanceTest` |
 | NFR-PERF-08 (memory governor) | ✅ `QueryGovernor` + `QueryToken.accountBytes` |
 | NFR-PERF-09 (rebuild throughput) | ⚠️ verified lifecycle records rows and bytes per generation; large-scale throughput run pending |
-| NFR-PERF-10 (plan regression ≤ 20 %) | ⚠️ planner exists; no regression harness |
+| NFR-PERF-10 (plan regression <= 20 %) | ⚠️ planner exists; no regression harness |
 
-### Reliability (SRS §11.2)
+### Reliability (SRS section 11.2)
 
 | ID | Status |
 |---|---|
 | NFR-REL-01 | ✅ Cursor advances after durable upsert |
 | NFR-REL-02 | ✅ Baseline verifier confirms replay = fresh recompute |
-| NFR-REL-03 | ⚠️ partial — metadata-revision shadow publication shipped; source definition recompute trigger deferred |
+| NFR-REL-03 | ⚠️ partial -- metadata-revision shadow publication shipped; source definition recompute trigger deferred |
 | NFR-REL-04 | ✅ Manifest atomic generation swap |
 | NFR-REL-05 | ⚠️ DLQ + retry cover transient; disk-full handling partial |
 | NFR-REL-06 | ✅ Flyway V110..V118 |
 
-### Security (SRS §11.3)
+### Security (SRS section 11.3)
 
 | ID | Status |
 |---|---|
@@ -187,21 +187,21 @@ Admin surface added in Gates 2-6:
 | NFR-SEC-07 | ⚠️ Single-tenant assumption today |
 | NFR-SEC-08 | ✅ Parameterised JDBC + AST-based PI evaluation |
 
-### Operational (SRS §11.4)
+### Operational (SRS section 11.4)
 
 | ID | Status |
 |---|---|
 | NFR-OPS-01 | ⚠️ AFTER_COMMIT listener drains; no explicit worker drain-on-shutdown |
 | NFR-OPS-02 | ✅ Governor properties per runtime profile |
 | NFR-OPS-03 | ⚠️ In-memory counters; no Prometheus export |
-| NFR-OPS-04 | ❌ no backfill tool |
+| NFR-OPS-04 | [REMOVED] no backfill tool |
 | NFR-OPS-05 | ⚠️ correlation partial |
 | NFR-OPS-06 | ⚠️ standard DER backup covers analytics tables; lifecycle/benchmark procedure is documented, restore drill pending |
 | NFR-OPS-07 | ✅ JDK portable; SIMD deferred |
 
 ---
 
-## §12 correctness fixture coverage — refreshed
+## section 12 correctness fixture coverage -- refreshed
 
 | Fixture | Covered by | Status |
 |---|---|---|
@@ -210,19 +210,19 @@ Admin surface added in Gates 2-6:
 | 3 Same-event retry (AT-05) | `AnalyticsReplayAcceptanceTest.at05*` | ✅ |
 | 4 Repeatable stage | `AnalyticsSrsFixtureTest.fixture04*` | ✅ |
 | 5 Deleted data value | `AnalyticsSrsFixtureTest.fixture05*` | ✅ |
-| 6 Age change | ❌ | ❌ |
+| 6 Age change | [REMOVED] | [REMOVED] |
 | 7 Out-of-order change | `AnalyticsReplayAcceptanceTest.fixture7*` | ✅ |
-| 8 Cross-site patient | ❌ | ❌ |
-| 9 Metadata edit → rebuild | Columnar metadata-revision shadow lifecycle; row recompute trigger outstanding | ⚠️ |
-| 10 Permission change → cache invalidation | ❌ | ❌ |
+| 8 Cross-site patient | [REMOVED] | [REMOVED] |
+| 9 Metadata edit -> rebuild | Columnar metadata-revision shadow lifecycle; row recompute trigger outstanding | ⚠️ |
+| 10 Permission change -> cache invalidation | [REMOVED] | [REMOVED] |
 | 11 Partial sync | ✅ `SiteConsolidator` completeness attribution | ✅ |
-| 12 Rebuild race | ❌ | ❌ |
+| 12 Rebuild race | [REMOVED] | [REMOVED] |
 | 13 Precision | `AnalyticsSrsFixtureTest.fixture13*` | ✅ |
-| 14 Null vs blank | ⚠️ partial — evaluator null semantics correct, no dedicated fixture | ⚠️ |
-| 15 Relationship edit | ❌ | ❌ |
-| 16 Expired cached query | ❌ (no plan cache) | ❌ |
+| 14 Null vs blank | ⚠️ partial -- evaluator null semantics correct, no dedicated fixture | ⚠️ |
+| 15 Relationship edit | [REMOVED] | [REMOVED] |
+| 16 Expired cached query | [REMOVED] (no plan cache) | [REMOVED] |
 
-**8 of 16 §12 fixtures have dedicated regressions**, with fixture 9 now
+**8 of 16 section 12 fixtures have dedicated regressions**, with fixture 9 now
 partially covered by the shadow lifecycle. Fixture 11 (partial sync) landed
 implicitly via Gate 6.3 completeness attribution.
 
@@ -232,14 +232,14 @@ implicitly via Gate 6.3 completeness attribution.
 
 Ordered by remaining value:
 
-1. **Auto-propose preaggregations** — complete the remaining Gate 7
+1. **Auto-propose preaggregations** -- complete the remaining Gate 7
    materialisation-budget work (FR-INC-013).
-2. **Operator spill adoption** — vectorised operators call
+2. **Operator spill adoption** -- vectorised operators call
    `SpillStore.allocate()` when intermediate state would exceed
    the memory budget (FR-QRY-013 operator-level).
-3. **Metadata-edit recompute trigger** — rebuild row-store definitions before
-   the already-automatic shadow columnar publication (§12 fixture 9).
-4. **Structured observability** — Micrometer exports for ingest
+3. **Metadata-edit recompute trigger** -- rebuild row-store definitions before
+   the already-automatic shadow columnar publication (section 12 fixture 9).
+4. **Structured observability** -- Micrometer exports for ingest
    lag, query p95, DLQ depth, compression ratios (NFR-OPS-03).
-5. **Age-band / cross-site identity** — §12 fixtures 6 + 8;
+5. **Age-band / cross-site identity** -- section 12 fixtures 6 + 8;
    requires a dedicated identity resolution service.

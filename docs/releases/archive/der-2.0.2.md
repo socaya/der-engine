@@ -36,11 +36,11 @@ operator's identity, not the service account.
 A custom DHIS2 app installed on DER serves identically to one installed
 on central.
 
-- `GET /api/apps` → DHIS2-compat JSON array; `@dhis2/app-runtime`
+- `GET /api/apps` -> DHIS2-compat JSON array; `@dhis2/app-runtime`
   discovers DER-hosted apps the same way as central-hosted ones.
-- `/dhis-web-<key>` (no slash) → 301 to `/`.
-- `/dhis-web-<key>/` → `index.html` with correct cache headers.
-- `/dhis-web-<key>/manifest.webapp` → served from the DB-stored
+- `/dhis-web-<key>` (no slash) -> 301 to `/`.
+- `/dhis-web-<key>/` -> `index.html` with correct cache headers.
+- `/dhis-web-<key>/manifest.webapp` -> served from the DB-stored
   manifest, not the extracted zip.
 - Disabled apps return 404.
 - Correct MIME for `.svg`, `.woff2`, `.woff`, `.mjs`.
@@ -57,7 +57,7 @@ stock DHIS2 apps calling `/api/analytics`, `/api/dataStore`,
 `/api/visualizations`, `/api/sqlViews`, `/api/me/*`, etc., reach
 central with Basic auth from the configured service account.
 
-- `der.dhis2.proxy.enabled=true` (default off → 501 NotImplemented).
+- `der.dhis2.proxy.enabled=true` (default off -> 501 NotImplemented).
 - Reads only by default; `der.dhis2.proxy.allow-writes=true` to opt in.
 - Operator-tunable allow-list (`der.dhis2.proxy.allow-paths`).
 - Distinct response taxonomy (501 / 403 / 405 / 502 / 503 / 504).
@@ -102,7 +102,7 @@ proxy allow-list, attribution mapping, custom-app index + manifest
 Removed `@ConditionalOnBean(JdbcTemplate.class)` from 10 repositories
 and `@ConditionalOnMissingBean(CentralReferralSearchClient.class)`
 from the NoOp fallback. These misfire on `@Component`-scanned beans
-before auto-config ordering completes — a latent bug since Phase 10
+before auto-config ordering completes -- a latent bug since Phase 10
 that blocked live boot against a real database. Server now boots
 cleanly in ~1.75s.
 
@@ -119,9 +119,9 @@ policy (FR-02-07), emergency access (FR-02-09), clock skew
 
 ## Verification
 
-- `./mvnw test` → 1360 passed, 0 failures, 0 errors.
+- `./mvnw test` -> 1360 passed, 0 failures, 0 errors.
 - `DER_LIVE_SMOKE=true npx playwright test live-dc-smoke
-   --project chromium-desktop` → 9 passed.
+   --project chromium-desktop` -> 9 passed.
 - Server boot against local Postgres 17 + DHIS2 2.44-SNAPSHOT:
   Started DerApplication in 1.7s.
 

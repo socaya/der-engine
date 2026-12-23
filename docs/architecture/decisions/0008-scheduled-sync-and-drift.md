@@ -11,12 +11,12 @@
 DER schedules three durable jobs via Quartz with the Postgres JobStore
 (`spring-boot-starter-quartz`):
 
-- **`METADATA_SYNC_FULL`** — invokes `MetadataSyncService.syncAll(null)`,
+- **`METADATA_SYNC_FULL`** -- invokes `MetadataSyncService.syncAll(null)`,
   then feeds `DriftDetectionService.recordLatestDelta(...)`.
   Default cron: every 4 h.
-- **`COMPAT_PROBE_REFRESH`** — invokes
+- **`COMPAT_PROBE_REFRESH`** -- invokes
   `Dhis2CompatibilityEngine.refresh(systemUser)`. Default cron: nightly 03:00.
-- **`DRIFT_SNAPSHOT`** — stand-alone drift re-run (admin can trigger
+- **`DRIFT_SNAPSHOT`** -- stand-alone drift re-run (admin can trigger
   without a full metadata pull). Default cron: 10 min after metadata sync.
 
 All cadences are configurable via `der.sync.*.cron` properties.

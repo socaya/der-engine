@@ -26,23 +26,23 @@ Topbar OU: `A&A Medcare Medical Centre/Clinic`.
 | `[object Object]` on page        | no                                                                |
 | JSON `<pre>` block count         | 1 (`endpointPolicies`)                                            |
 
-### Regression — pager survey
+### Regression -- pager survey
 
 | Page                       | Rows / page | Pager |
 |----------------------------|-------------|-------|
-| `/dhis2/metadata`          | 50          | ✓     |
-| `/provisioning/users`      | 4           | ✓     |
-| `/sync/history`            | 50          | ✓     |
-| `/audit/events`            | 50          | ✓     |
-| `/compat/history`          | 50          | ✓     |
-| `/dhis2/program-rules`     | 50          | ✓     |
+| `/dhis2/metadata`          | 50          | [x]     |
+| `/provisioning/users`      | 4           | [x]     |
+| `/sync/history`            | 50          | [x]     |
+| `/audit/events`            | 50          | [x]     |
+| `/compat/history`          | 50          | [x]     |
+| `/dhis2/program-rules`     | 50          | [x]     |
 
-### Regression — hub + OU
+### Regression -- hub + OU
 
 | Check                      | Observed                                                   |
 |----------------------------|------------------------------------------------------------|
 | DHIS2 hub title            | `DHIS2`                                                    |
 | DHIS2 sub-nav tabs         | Overview · Organisation unit · Compatibility · Metadata    |
-| OU cascade                 | 484 → 278                                                  |
+| OU cascade                 | 484 -> 278                                                  |
 
 Evidence: `docs/evaluation/evidence/alpha.35-der-2.0.36/V236-compat.png`.

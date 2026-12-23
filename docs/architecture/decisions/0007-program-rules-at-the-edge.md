@@ -3,15 +3,15 @@
 - Status: **ACCEPTED**
 - Date decided: 2026-10-22
 - Deciders: socaya
-- Related requirements: FR-07-01 … FR-07-08, FR-08-01 … FR-08-06, FR-11-03
-- Related ADRs: ADR-0004 (hybrid architecture), ADR-0005 (custom DHIS2 apps —
+- Related requirements: FR-07-01 ... FR-07-08, FR-08-01 ... FR-08-06, FR-11-03
+- Related ADRs: ADR-0004 (hybrid architecture), ADR-0005 (custom DHIS2 apps --
   deferred), ADR-0006 (compatibility engine)
 
 ## Context
 
 The hybrid architecture (ADR-0004) requires DER to emulate DHIS2's `/api/*`
 write path end-to-end at the edge. For `POST /api/dataValueSets` (Phase 03.5)
-that is tractable because aggregate values have no rule-driven side effects —
+that is tractable because aggregate values have no rule-driven side effects --
 the DHIS2 server-side pipeline for aggregates only validates value types,
 option-set membership and simple numeric ranges.
 
@@ -20,7 +20,7 @@ Tracker + event writes (Phase 03.6b) are different. DHIS2 programs can attach
 actions determine whether the write is even accepted. The rules reference
 data-elements, tracked-entity attributes, constants, previous events, and a
 handful of environment variables (`V{current_date}`, `V{enrollment_date}`,
-`V{org_unit_count}`, …). They evaluate against a context DHIS2 assembles
+`V{org_unit_count}`, ...). They evaluate against a context DHIS2 assembles
 server-side; mobile clients receive the rule metadata via
 `/api/programRules*` and run their own (JavaScript) `@dhis2/rules-engine`
 for UI effects.
@@ -33,7 +33,7 @@ DER has three ways to behave:
    because DER must be a drop-in `/api/*` emulator for every DHIS2 client.
 2. **Defer every action to central**: DER accepts writes locally, journals them,
    and lets DHIS2 reject on drain. Fast to ship but destroys the "offline-first
-   with real guard-rails" thesis — a clinic staffer wouldn't know the write
+   with real guard-rails" thesis -- a clinic staffer wouldn't know the write
    broke a mandatory-field rule until the journal attempts central import days
    later. **Rejected** by the Phase 03.6b scope agreement.
 3. **Reimplement the server-impacting rule actions in Java inside DER.** DER's
@@ -53,7 +53,7 @@ Build a lean Java **program-rule engine** inside DER at
 
 ### Expression grammar
 
-Hand-written recursive-descent parser (not ANTLR — keeps the build toolchain
+Hand-written recursive-descent parser (not ANTLR -- keeps the build toolchain
 unchanged; the DHIS2 program-rule syntax is a small, stable subset).
 
 Supported syntax:
@@ -95,16 +95,16 @@ reference packages. Add-on functions tracked in
 
 **Server-impacting (executed by DER on write):**
 
-- `ASSIGN` — compute `data` expression; apply as value in the derived
+- `ASSIGN` -- compute `data` expression; apply as value in the derived
   output map; persist alongside the write.
-- `SHOWERROR` — if `condition` evaluates true, reject the write with the
+- `SHOWERROR` -- if `condition` evaluates true, reject the write with the
   rule's `content` as the error message.
-- `SHOWWARNING` — if true, emit a warning in the response; the write
+- `SHOWWARNING` -- if true, emit a warning in the response; the write
   continues.
-- `WARNINGONCOMPLETE` — fires only when the event's `status` transitions
+- `WARNINGONCOMPLETE` -- fires only when the event's `status` transitions
   to COMPLETED. Non-blocking.
-- `ERRORONCOMPLETE` — fires only on COMPLETED transition. Rejects.
-- `SETMANDATORYFIELD` — marks a field required for this write; the service
+- `ERRORONCOMPLETE` -- fires only on COMPLETED transition. Rejects.
+- `SETMANDATORYFIELD` -- marks a field required for this write; the service
   rejects when the field is blank.
 
 **UI-only (recorded in the mirror; ignored by DER's write path):**
@@ -114,7 +114,7 @@ reference packages. Add-on functions tracked in
 
 **Explicitly deferred (not Phase 03.6b):**
 
-- `CREATEEVENT` — mutates graph structure; deferred to Phase 05 because the
+- `CREATEEVENT` -- mutates graph structure; deferred to Phase 05 because the
   local-store answer for cascading inserts needs its own ADR.
 
 ### Rule context
@@ -148,7 +148,7 @@ read-only view of:
   tracked and added per-release as real pilot program rules surface them.
 - Rule-side `createEvent` cascades (Phase 05).
 - Lint / compile step for rules at metadata-sync time (Phase 05).
-- UI-side rendering of HIDEFIELD/HIDESECTION/… — that is the device-client's
+- UI-side rendering of HIDEFIELD/HIDESECTION/... -- that is the device-client's
   job and `@dhis2/rules-engine` already handles it in the DER UI.
 
 ### Observability

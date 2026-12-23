@@ -37,13 +37,13 @@ builds. Centralising on `<Status>` closes that gap.
 
 Because `.ea-chip` and `.ea-status` already render identically
 (transparent background, tone-coloured dot + text), nothing
-looks different today. The payoff is maintainability — one
+looks different today. The payoff is maintainability -- one
 component to update if the tone mapping ever changes again.
 
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.74 JAR built
-Server serves 2.1.74           ✓
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.74 JAR built
+Server serves 2.1.74           [x]
 ```

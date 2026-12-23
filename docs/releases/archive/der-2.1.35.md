@@ -22,7 +22,7 @@ Server identity: v2.1.34 · commit `d9cfc22` · status
 |-----------------------------------------------|------------------------------------------------------------------------------------------|
 | Lane body contains "source of truth"          | absent (moved to tooltip)                                                                |
 | Lane body contains "Local captures journal"   | absent (moved to tooltip)                                                                |
-| Data lane `title=` tooltip                    | `Local captures journal up to central; central-held OU data syncs down…`                 |
+| Data lane `title=` tooltip                    | `Local captures journal up to central; central-held OU data syncs down...`                 |
 | Jobs tile caption                             | `100 recent runs`                                                                        |
 | Worker health tile caption                    | `Running smoothly.`                                                                      |
 | Schedule tile caption                         | `When each background flow runs.`                                                        |
@@ -53,11 +53,11 @@ Server identity: v2.1.34 · commit `d9cfc22` · status
 | Check                              | Observed                                                   |
 |------------------------------------|------------------------------------------------------------|
 | OU breadcrumb                      | `Mauritius › Plaines Wilhems › Town of Quatre Bornes - Ward 4 › A&A Medcare Medical Centre/Clinic` (no raw UID) |
-| `/dhis2/metadata` pager            | ✓                                                          |
-| `/provisioning/users` pager        | ✓                                                          |
-| `/audit/events` pager              | ✓                                                          |
-| `/compat/history` pager            | ✓                                                          |
-| `/dhis2/program-rules` pager       | ✓                                                          |
+| `/dhis2/metadata` pager            | [x]                                                          |
+| `/provisioning/users` pager        | [x]                                                          |
+| `/audit/events` pager              | [x]                                                          |
+| `/compat/history` pager            | [x]                                                          |
+| `/dhis2/program-rules` pager       | [x]                                                          |
 | Compat matrix                      | 4 rows, no `[object Object]`                               |
 | DHIS2 hub                          | `DHIS2` · Overview · Organisation unit · Compatibility · Metadata |
 

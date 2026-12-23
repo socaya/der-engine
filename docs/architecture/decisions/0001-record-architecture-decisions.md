@@ -24,10 +24,10 @@ in the repository to preserve history.
 
 Valid statuses:
 
-- `PROPOSED` — written but not yet reviewed; may change wording.
-- `ACCEPTED` — reviewed and in force. Reference it from code or docs.
-- `SUPERSEDED by ADR-NNNN` — kept for history, no longer binding.
-- `REJECTED` — recorded explicitly so the rejection reason survives.
+- `PROPOSED` -- written but not yet reviewed; may change wording.
+- `ACCEPTED` -- reviewed and in force. Reference it from code or docs.
+- `SUPERSEDED by ADR-NNNN` -- kept for history, no longer binding.
+- `REJECTED` -- recorded explicitly so the rejection reason survives.
 
 ## Consequences
 

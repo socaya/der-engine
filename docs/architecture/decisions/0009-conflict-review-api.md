@@ -10,13 +10,13 @@
 
 Admin REST surface at `/edge-api/v1/journal/conflicts` with three endpoints:
 
-- `GET /edge-api/v1/journal/conflicts?limit=` — list rows in
+- `GET /edge-api/v1/journal/conflicts?limit=` -- list rows in
   `CONFLICT_REVIEW` state.
-- `POST /edge-api/v1/journal/conflicts/{id}/resolve` (ADMIN) — body
+- `POST /edge-api/v1/journal/conflicts/{id}/resolve` (ADMIN) -- body
   `{outcome: ACCEPTED|REJECTED, rationale: ...}`. Transitions the row to
   `CENTRAL_ACCEPTED` or `CENTRAL_REJECTED`; stamps `resolved_by`,
   `resolved_at` and `resolution_rationale`.
-- `POST /edge-api/v1/journal/conflicts/{id}/re-journal` (ADMIN) — clones
+- `POST /edge-api/v1/journal/conflicts/{id}/re-journal` (ADMIN) -- clones
   the row to a new `PENDING` entry with the `supersedes` column referencing
   the original. Phase 04's worker then retries without losing the audit
   trail.

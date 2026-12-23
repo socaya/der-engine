@@ -15,7 +15,7 @@ screen header subtitle. Four unused helper components removed.
 
 ### `/provisioning/users` (Users list)
 
-Was: 3 stat cards — Total users / Administrators / Operators —
+Was: 3 stat cards -- Total users / Administrators / Operators --
 in an `ea-stat-strip`.
 
 Now: inline on the screen-header subtitle:
@@ -29,7 +29,7 @@ muted.
 
 ### `/audit/events` (Alerts & activity)
 
-Was: `Hero` + 3-up `ea-kpi-grid` — Events / Success / Failures.
+Was: `Hero` + 3-up `ea-kpi-grid` -- Events / Success / Failures.
 
 Now: `SyncStatusBar` subtitle:
 
@@ -75,7 +75,7 @@ PENDING 12 · IN FLIGHT 2 · CENTRAL ACCEPTED 847 · RETRYABLE 3
 ```
 
 Each state picks up the same success/warning/danger ink it had
-on the old card variant, so the signal is preserved — just
+on the old card variant, so the signal is preserved -- just
 without the card chrome.
 
 ### EA-06 "Synchronisation jobs" summary (/sync/jobs-legacy)
@@ -89,19 +89,19 @@ Now: inline subtitle, consistent with every other list page.
 - `StatCard` helper in `EACoreScreens.tsx` (used only by the
   stat strips just removed).
 - `AppStat` helper in `EARemainderScreens.tsx` (ditto).
-- `Hero` adapter in `MoreScreens.tsx` — no call sites remain
-  after the Hero → SyncStatusBar migration completed.
+- `Hero` adapter in `MoreScreens.tsx` -- no call sites remain
+  after the Hero -> SyncStatusBar migration completed.
 - `IconList`, `IconCheck`, `IconX`, `IconHash`, `sIcon` factory
-  — all were used only by the removed Hero/KpiTile call sites.
+  -- all were used only by the removed Hero/KpiTile call sites.
 - `KpiTile` dropped from the MoreScreens barrel import.
 
 ## Live assertions
 
 ```
-/provisioning/users  — .ea-kpi-grid + .ea-stat-strip + .ea-dash-hero: 0
-/audit/events        — ...                                          : 0
-/analytics           — ...                                          : 0
-/apps                — ...                                          : 0
+/provisioning/users  -- .ea-kpi-grid + .ea-stat-strip + .ea-dash-hero: 0
+/audit/events        -- ...                                          : 0
+/analytics           -- ...                                          : 0
+/apps                -- ...                                          : 0
 ```
 
 Screenshots: `/tmp/der-2.1.70-analytics.png`,

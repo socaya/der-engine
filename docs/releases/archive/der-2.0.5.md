@@ -13,7 +13,7 @@ DHIS2 instance, and a proper single-select OU picker.
 ## Changes
 
 ### Backend
-- `V029__dhis2_connection_config.sql` — new singleton table
+- `V029__dhis2_connection_config.sql` -- new singleton table
   `der.dhis2_connection_config` for the editable connection payload.
 - `Dhis2ConnectionConfig` + `Repository` + `Dhis2ConnectionController`
   exposing `GET` and `PUT` `/edge-api/v1/admin/dhis2-connection` with
@@ -25,10 +25,10 @@ DHIS2 instance, and a proper single-select OU picker.
   added to the default allow-list.
 
 ### Admin UI
-- New `MockupDhis2Overview` component at `/integration` — primary
+- New `MockupDhis2Overview` component at `/integration` -- primary
   entry for the DHIS2 sidebar group. Shows reachability, OU binding,
   compat profile, drift status, plus 8 sub-module tiles.
-- `NAV_GROUPS.integration.primaryId` flipped from `compat` →
+- `NAV_GROUPS.integration.primaryId` flipped from `compat` ->
   `dhis2-overview`.
 - `CapCentralConnection` rebuilt as a 3-section editable form
   (Connection / Compatibility / Proxy) with password + PAT fields.

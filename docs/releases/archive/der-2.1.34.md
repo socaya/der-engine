@@ -18,9 +18,9 @@ already carry that information.
 User audit of `/admin/sync`:
 
 - Direction lanes each carried a two-line rationale ("DHIS2 is
-  the source of truth…", "Local captures journal up to
-  central…") that an operator doesn't need to re-read every
-  visit — the directional arrow + one-/two-way chip is enough.
+  the source of truth...", "Local captures journal up to
+  central...") that an operator doesn't need to re-read every
+  visit -- the directional arrow + one-/two-way chip is enough.
 - Sub-module tile captions mixed in internal terms ("Quartz
   scheduler", "tick heartbeats", "cron expressions driving the
   scheduler", "fingerprints match central") that only an
@@ -31,7 +31,7 @@ User audit of `/admin/sync`:
 
 ## Changes
 
-### `admin-ui/src/screens/mockups/SyncOverview.tsx` — `SyncLane`
+### `admin-ui/src/screens/mockups/SyncOverview.tsx` -- `SyncLane`
 
 - Rationale text removed from the lane body. Moved onto the
   wrapping `<div>` as a `title=` tooltip and surfaced through a
@@ -45,7 +45,7 @@ User audit of `/admin/sync`:
 ### Panel head
 
 - The "metadata = one-way, data = two-way" eyebrow is dropped
-  from the `Synchronisation directions` panel head — the one-
+  from the `Synchronisation directions` panel head -- the one-
   /two-way chips on each lane carry it.
 
 ### Sub-module tile captions humanised
@@ -56,7 +56,7 @@ User audit of `/admin/sync`:
 | History           | `All synchronisation operations across every job.`      | `Every sync run on this edge.`             |
 | Queues            | `2 items pending in the journal`                        | `2 items waiting to send`                  |
 | Conflicts         | `No conflicts pending review.`                          | `No conflicts to review.`                  |
-| Worker health     | `Worker running — tick heartbeats are healthy.`         | `Running smoothly.`                        |
+| Worker health     | `Worker running -- tick heartbeats are healthy.`         | `Running smoothly.`                        |
 | Metadata sync     | `Trigger an immediate metadata pull from central.`      | `Pull the latest DHIS2 metadata now.`      |
 | Data exchange     | `Push + pull coordination for aggregate / event / tracker.` | `Push + pull data between DER and DHIS2.` |
 | Schedule          | `Cron expressions driving the scheduler.`               | `When each background flow runs.`          |
@@ -71,7 +71,7 @@ User audit of `/admin/sync`:
 - Outcome chip uses `humaniseState(j.outcome)` so `SUCCESS`
   reads as `Succeeded` end-to-end.
 
-### `admin-ui/src/screens/mockups/shared.tsx` — state alias fix
+### `admin-ui/src/screens/mockups/shared.tsx` -- state alias fix
 
 - `humaniseState` now maps `SUCCESS`, `FAILURE`, `ERROR` as
   explicit aliases of `SUCCEEDED` / `FAILED`. Without this the
@@ -85,7 +85,7 @@ User audit of `/admin/sync`:
 | Check                                      | Observed                                                               |
 |--------------------------------------------|------------------------------------------------------------------------|
 | Rationale text in the lane body            | removed                                                                |
-| Data lane `title=` attribute               | `Local captures journal up to central; central-held OU data syncs down…` |
+| Data lane `title=` attribute               | `Local captures journal up to central; central-held OU data syncs down...` |
 | Jobs tile caption                          | `100 recent runs`                                                      |
 | Schedule tile caption                      | `When each background flow runs.`                                      |
 | Metadata drift tile caption                | `Mirror matches DHIS2.`                                                |

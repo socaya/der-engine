@@ -14,25 +14,25 @@ sub-nav.
 ## Changes
 
 ### Metadata screen (`/admin/dhis2/metadata`)
-- Sidebar label `"Metadata browser"` → `"Metadata"`.
-- Hero title `"Metadata browser"` → `"Metadata"`.
+- Sidebar label `"Metadata browser"` -> `"Metadata"`.
+- Hero title `"Metadata browser"` -> `"Metadata"`.
 - Hero copy clarifies the DER posture: *read-only mirror; DHIS2
   owns metadata; DER does not create, update or delete it*.
 - Added two hero action buttons:
-  - **Metadata sync** → `/admin/dhis2/metadata-sync`
-  - **Metadata drift** → `/admin/dhis2/metadata-drift`
+  - **Metadata sync** -> `/admin/dhis2/metadata-sync`
+  - **Metadata drift** -> `/admin/dhis2/metadata-drift`
 - No change to the resource picker, counts, table, drawer or
-  search — same 45-resource browser from der-2.0.20.
+  search -- same 45-resource browser from der-2.0.20.
 
 ### Navigation
-`admin-ui/src/app/navigation.ts` — DHIS2 group item id `metadata-mirror`
+`admin-ui/src/app/navigation.ts` -- DHIS2 group item id `metadata-mirror`
 label renamed. Routes unchanged; the sub-nav still exposes
 `Metadata · Metadata drift · Metadata sync` as discoverable tabs
 for direct deep-linking.
 
 ### No CRUD, by design
 Metadata authoring stays in DHIS2 Core. DER mirrors it and
-performs edge-side activities **on** the mirror — sync (pull from
+performs edge-side activities **on** the mirror -- sync (pull from
 central) and drift detection (compare fingerprints). The hero
 copy makes that posture explicit.
 
@@ -41,9 +41,9 @@ copy makes that posture explicit.
 | Check                              | Observed                                           |
 |------------------------------------|----------------------------------------------------|
 | Hero title                         | "Metadata" (was "Metadata browser")                |
-| Hero copy                          | "Read-only mirror …DER does not create, update or delete" |
+| Hero copy                          | "Read-only mirror ...DER does not create, update or delete" |
 | Sub-nav tabs                       | Overview · Connection · Organisation unit · Compatibility · **Metadata** · Metadata drift · Metadata sync |
-| Legacy label present               | No — "Metadata browser" removed everywhere          |
+| Legacy label present               | No -- "Metadata browser" removed everywhere          |
 | Sync button route                  | `/admin/dhis2/metadata-sync` (200)                 |
 | Drift button route                 | `/admin/dhis2/metadata-drift` (200)                |
 

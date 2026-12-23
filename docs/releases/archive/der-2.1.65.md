@@ -11,7 +11,7 @@ Three continued-polish items, all driven by review feedback:
    amber soft-filled pills that still appeared on module pages
    (status chips, role chips, binding chips, topbar operating
    mode) are gone. Chips now render as inline-flex
-   `● tone-coloured text` tokens — a small coloured dot
+   `● tone-coloured text` tokens -- a small coloured dot
    prefixing tone-coloured text, no background, no border, no
    border-radius.
 2. **KPI tile strips stripped from more sub-module pages.**
@@ -21,11 +21,11 @@ Three continued-polish items, all driven by review feedback:
    `/admin/devices`, `/admin/backup`, and the DHIS2
    organisation-unit page. The same facts move inline into the
    `SyncStatusBar` subtitle.
-3. **Local `Hero` component in MoreScreens → adapter over
+3. **Local `Hero` component in MoreScreens -> adapter over
    `SyncStatusBar`**, so Devices / Backup / Drift etc. pick up
    the standard screen-header pattern automatically.
 
-## 1. Chip pills → quiet markers
+## 1. Chip pills -> quiet markers
 
 ### CSS: `.ea-chip` and all tone variants
 
@@ -54,7 +54,7 @@ Three continued-polish items, all driven by review feedback:
 .ea-chip--info    { color: var(--der-primary-ink) }
 ```
 
-Table-dense + panel-action chip overrides also updated — those
+Table-dense + panel-action chip overrides also updated -- those
 previously forced extra padding on the pills.
 
 ### Topbar operating-mode indicator
@@ -65,7 +65,7 @@ way as every module page.
 
 ### SyncStatusBar
 
-Status label now renders via `<Status tone={…}>` (the quiet
+Status label now renders via `<Status tone={...}>` (the quiet
 icon + tone-text marker introduced in 2.1.59) instead of
 `<span className="ea-chip ea-chip--*">`. So every page header
 across the admin UI gets the same quiet treatment.
@@ -95,10 +95,10 @@ colour of `.ea-chip` elements is **transparent**:
 | `/dhis2/organisation-unit` | Custom `ea-dash-hero` card | Standard `SyncStatusBar` with status marker + action button |
 
 The three module-overview pages (Dashboard, DHIS2 overview,
-System overview) keep their KPI grids — those pages exist to
+System overview) keep their KPI grids -- those pages exist to
 summarise state.
 
-## 3. MoreScreens `Hero` → SyncStatusBar adapter
+## 3. MoreScreens `Hero` -> SyncStatusBar adapter
 
 The local `Hero({eyebrow,title,sub,actions,chip})` helper that
 rendered `ea-dash-hero` chrome is replaced with a thin adapter

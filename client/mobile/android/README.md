@@ -8,10 +8,10 @@ supported for operator read-mostly scenarios.
 
 ## Status
 
-**Phase 1 — scaffold.** Compose + Hilt + Navigation wired up; sign-in
+**Phase 1 -- scaffold.** Compose + Hilt + Navigation wired up; sign-in
 + home screens render; unit tests green. Subsequent phases bring QR
 enrol, aggregate + tracker capture, dashboards, approvals and device
-admin. See ADR-0041 §Phased delivery for the roadmap.
+admin. See ADR-0041 sectionPhased delivery for the roadmap.
 
 ## Prerequisites
 
@@ -46,7 +46,7 @@ Plugin; expect a few minutes. Subsequent builds are incremental.
 ### Release build + Play Internal upload
 
 The release build is minified + resource-shrunk by R8. Release
-signing uses a keystore configured via Gradle properties — never
+signing uses a keystore configured via Gradle properties -- never
 checked in.
 
 In `~/.gradle/gradle.properties` (or `android/local.properties` for
@@ -63,7 +63,7 @@ Then produce an Android App Bundle for Play:
 
 ```sh
 ./gradlew :app:bundleRelease
-# → app/build/outputs/bundle/release/app-release.aab
+# -> app/build/outputs/bundle/release/app-release.aab
 ```
 
 Upload the `.aab` to the Play Console's **Internal testing** track.
@@ -76,17 +76,17 @@ production key.
 Per ADR-0041 the Android client **must** strictly implement DER
 concepts, not generic Android patterns:
 
-- **Inbuilt DER Data Entry** (`feature/dataentry`) — aggregate
+- **Inbuilt DER Data Entry** (`feature/dataentry`) -- aggregate
   dataset capture for HMIS-style reporting.
-- **Inbuilt DER Capture** (`feature/capture`) — tracker + event
+- **Inbuilt DER Capture** (`feature/capture`) -- tracker + event
   capture for individual-level programs, with client-side program
   rules.
 - **Distributed workflows across service points**
-  (`feature/workflow`) — Reception → Triage → Clinician → Lab →
-  Pharmacy → Exit routing. Tiles are gated by the server's
+  (`feature/workflow`) -- Reception -> Triage -> Clinician -> Lab ->
+  Pharmacy -> Exit routing. Tiles are gated by the server's
   workflow `READY/BLOCKED/PENDING` semantics; only steps the
   current user's service-point role can perform are enabled.
-- **Offline-first journal mirror** (`core/offline` + `core/sync`) —
+- **Offline-first journal mirror** (`core/offline` + `core/sync`) --
   every capture writes locally first; a WorkManager chain drains
   to the edge when online.
 
@@ -99,7 +99,7 @@ android/
     data/                 # Retrofit services, Room, DataStore, repos
     domain/               # Pure Kotlin models + use-cases
     design/               # DER Material 3 theme (tokens.css mirror)
-    sync/                 # WorkManager drain → pull → reconcile
+    sync/                 # WorkManager drain -> pull -> reconcile
     offline/              # Journal mirror, conflict replay
     auth/                 # Session, QR enrol, biometric unlock
   feature/
@@ -112,12 +112,12 @@ android/
     settings/             # Local config, server URL, about
 ```
 
-## Screens → web-client parity
+## Screens -> web-client parity
 
 | Web client screen (`client/src/screens/`) | Android module |
 |---|---|
 | `SignIn`, `signin/*` | `app/ui/signin` |
-| `DerHome` | `app/ui/home` (Phase 3 → feature/dashboard) |
+| `DerHome` | `app/ui/home` (Phase 3 -> feature/dashboard) |
 | `AggregateDatasetPicker`, `AggregateEntry` | `feature/dataentry` |
 | `EventList`, `EventNew`, `ProgramPicker` | `feature/capture` |
 | `TrackerSearch`, `TrackerDashboard`, `EnrollmentCreate` | `feature/capture` |
@@ -129,7 +129,7 @@ android/
 
 ## Testing
 
-- **Unit:** `./gradlew test` — JUnit 4 + MockK + Turbine.
+- **Unit:** `./gradlew test` -- JUnit 4 + MockK + Turbine.
 - **Compose UI (Phase 2+):** `./gradlew :app:connectedDebugAndroidTest`
 - Each feature module owns its own `src/test` + `src/androidTest`
   tree. The app module hosts cross-module integration tests.
@@ -138,6 +138,6 @@ android/
 
 - ADR-0041 `docs/architecture/decisions/0041-native-android-client.md`
 - ADR-0030 (Capacitor wrap, now scope-limited to admin read-mostly)
-- ADR-0036 (capture-form API — the backend contract this client
+- ADR-0036 (capture-form API -- the backend contract this client
   consumes)
-- ADR-0019 (edge device management — QR enrol pipeline)
+- ADR-0019 (edge device management -- QR enrol pipeline)

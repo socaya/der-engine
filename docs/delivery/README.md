@@ -1,4 +1,4 @@
-# delivery — documentation guide
+# delivery -- documentation guide
 
 This directory contains implementation-level DER specifications for delivery. The source of truth remains the academic proposal and stable requirement IDs. Files are **design specifications**, not verified implementation evidence.
 

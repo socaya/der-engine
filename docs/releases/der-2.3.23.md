@@ -20,7 +20,7 @@ captured by the same workflow.
 `listProgramStages(programId)` now also makes one batched
 `GET /api/programStageSections?paging=false&fields=id,displayName,programStage`,
 groups the sections by `programStage.id`, and interleaves them under
-their stage in the returned breakable list — one network round-trip
+their stage in the returned breakable list -- one network round-trip
 regardless of stage count.
 
 Each section breakable carries:
@@ -43,7 +43,7 @@ Falls back to the parent stage's data elements if the section payload
 doesn't carry an explicit element list (common for DHIS2 instances
 that keep elements only on the parent stage).
 
-## 2. UI — step 3 tree
+## 2. UI -- step 3 tree
 
 - Sub-rows render with:
   - A row-level `.is-nested` class on the row,
@@ -54,7 +54,7 @@ that keep elements only on the parent stage).
   section rows; ticking any section auto-unticks the parent. Prevents
   double-capture of the same data in one workflow.
 - The field-level selector (2.3.22) works at section granularity too
-  — expanding a section fetches `/field-candidates?kind=
+  -- expanding a section fetches `/field-candidates?kind=
   PROGRAM_STAGE_SECTION`, operator ticks the data elements the
   section captures and marks REQUIRED / OPTIONAL per field.
 
@@ -72,46 +72,46 @@ that keep elements only on the parent stage).
 ## 4. Verified live
 
 ```
-Phase A  GET /field-candidates?kind=PROGRAM_STAGE_SECTION       ✓ 0 fields on
+Phase A  GET /field-candidates?kind=PROGRAM_STAGE_SECTION       [x] 0 fields on
          (no sections mirrored in test DHIS2)                    unknown ref
 
-Phase B  tracker wizard — HIV Pro Patient Identity Registry     ✓ 50 stage rows
-                                                                  0 nested (expected —
+Phase B  tracker wizard -- HIV Pro Patient Identity Registry     [x] 50 stage rows
+                                                                  0 nested (expected --
                                                                   no sections in mirror)
 
-Phase C  pick stage, save                                       ✓ sectionKind=PROGRAM_STAGE
+Phase C  pick stage, save                                       [x] sectionKind=PROGRAM_STAGE
                                                                   ref=<stage uid>
                                                                   (unchanged behaviour)
-pageerrors                                                      ✓ 0
+pageerrors                                                      [x] 0
 ```
 
 The local DHIS2 2.44 metadata set has no `programStageSections` rows,
 so the behavioural proof is "no regression against the 2.3.22 flow".
 A pilot facility that uses stage sections will see them appear
-automatically — the plumbing is wired end-to-end.
+automatically -- the plumbing is wired end-to-end.
 
 ## 5. Files changed
 
 ```
-admin-ui/src/screens/workflow/wizardMetadata.ts            — Breakable.parentId,
+admin-ui/src/screens/workflow/wizardMetadata.ts            -- Breakable.parentId,
                                                              PROGRAM_STAGE_SECTION,
                                                              listSectionsForStages()
                                                              (batched), compat guard
-admin-ui/src/screens/workflow/WorkflowWizard.tsx           — tree render + stage ↔
+admin-ui/src/screens/workflow/WorkflowWizard.tsx           -- tree render + stage ↔
                                                              section mutual-exclusion
-admin-ui/src/styles.css                                    — tr.is-nested backdrop
-server/.../web/MetadataFieldCandidatesController.java      — PROGRAM_STAGE_SECTION branch
+admin-ui/src/styles.css                                    -- tr.is-nested backdrop
+server/.../web/MetadataFieldCandidatesController.java      -- PROGRAM_STAGE_SECTION branch
                                                              walks catalog payload + parent
                                                              stage fallback
-VERSION / server/pom.xml / admin-ui/package.json / sw.js   — 2.3.23
+VERSION / server/pom.xml / admin-ui/package.json / sw.js   -- 2.3.23
 ```
 
 ## 6. Build + test
 
 ```
-tsc -b && vite build                 ✓
-mvn -q -DskipTests package           ✓ 2.3.23 JAR
-End-to-end: no regressions           ✓ tracker flow with stageSection plumbing
+tsc -b && vite build                 [x]
+mvn -q -DskipTests package           [x] 2.3.23 JAR
+End-to-end: no regressions           [x] tracker flow with stageSection plumbing
                                        behaves identically for metadata without
                                        sections (expected)
 ```

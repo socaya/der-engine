@@ -1,4 +1,4 @@
-# NFR-07 — Two-client local retrieval (local-first)
+# NFR-07 -- Two-client local retrieval (local-first)
 
 **ID:** nfr-07-two-client-local-retrieval
 **Status:** PINNED
@@ -24,7 +24,7 @@ retrievable by a second authorised client without central access."
   OPERATOR, DHIS2-origin.
 - Bob:   `userId=b0000000-...-b22`, username `bob`,   role
   OPERATOR, DHIS2-origin.
-- DataValue triple: `DE_WEIGHT` × `OU_CLINIC_A` × `2026W46`,
+- DataValue triple: `DE_WEIGHT` x `OU_CLINIC_A` x `2026W46`,
   value `"42"`, dataSet `DS_WEEKLY`.
 
 ## Scenario
@@ -42,25 +42,25 @@ retrievable by a second authorised client without central access."
    - `dataValues[0].orgUnit     == OU_CLINIC_A`
    - `dataValues[0].period      == 2026W46`
    - `dataValues[0].value       == "42"`
-   - `dataValues[0].stored_by   == <Alice's UUID>` — the load-
+   - `dataValues[0].stored_by   == <Alice's UUID>` -- the load-
      bearing claim: identity carries across clients.
-   - `dataValues[0].lastUpdated == T0` — the exact submittedAt
+   - `dataValues[0].lastUpdated == T0` -- the exact submittedAt
      the service produced, not a repo-side adjustment.
 
 ## Invariants pinned
 
-1. **Write-then-read across sessions** — Bob observes the exact
+1. **Write-then-read across sessions** -- Bob observes the exact
    value Alice wrote. The share-visibility is at the storage
    layer (same repo row); neither client makes a central call.
-2. **Identity preservation** — `stored_by` is Alice's UUID even
+2. **Identity preservation** -- `stored_by` is Alice's UUID even
    when Bob is the reader. Pins the "every acknowledged local
    commit" phrasing against a silent downgrade that would re-stamp
    stored_by with the reader's id.
-3. **Timestamp preservation** — `lastUpdated == submittedAt`,
+3. **Timestamp preservation** -- `lastUpdated == submittedAt`,
    not `now()`. Guards against the repo accidentally stamping a
    read-time timestamp that would make the row look fresher
    than it is.
-4. **Zero data leak to anonymous callers** — the third test case
+4. **Zero data leak to anonymous callers** -- the third test case
    pins that an unauthenticated GET returns 401. "Second
    authorised client" is read strictly; no backdoor retrieval.
 
@@ -73,7 +73,7 @@ the every-release gate output.
 
 ## Reset instructions
 
-None required — all state is in-process (`AtomicReference` sink).
+None required -- all state is in-process (`AtomicReference` sink).
 No DB fixtures.
 
 ## Cross-references

@@ -12,7 +12,7 @@
 
 ## Context
 
-The DER client-ui ships as a React PWA and — via ADR-0030 — a
+The DER client-ui ships as a React PWA and -- via ADR-0030 -- a
 Capacitor WebView wrap for Android. That wrap is adequate for admins
 and supervisors who mostly *read* (dashboards, approvals, queues),
 but field CHW capture on low-end Android has repeatedly surfaced
@@ -62,7 +62,7 @@ ADR-0039). No shared on-device state between them.
   `gradle/libs.versions.toml` version catalog.
 - **UI:** Jetpack Compose + Material 3. A DER theme module mirrors
   the canonical tokens from `apps/app-sdk/src/tokens.css`
-  (`--der-primary` → `MaterialTheme.colorScheme.primary`, etc.).
+  (`--der-primary` -> `MaterialTheme.colorScheme.primary`, etc.).
 - **Navigation:** Compose Navigation with type-safe routes.
 - **DI:** Hilt.
 - **Networking:** Retrofit + OkHttp + kotlinx-serialization against
@@ -70,7 +70,7 @@ ADR-0039). No shared on-device state between them.
   introduced by this ADR.
 - **Persistence:** Room (SQLite) for the local journal mirror;
   Jetpack DataStore for prefs and session.
-- **Background work:** WorkManager chains for drain → pull →
+- **Background work:** WorkManager chains for drain -> pull ->
   reconcile.
 - **QR enrol:** ML Kit Barcode Scanning (bundled).
 - **Biometrics:** AndroidX Biometric.
@@ -79,13 +79,13 @@ ADR-0039). No shared on-device state between them.
 
 ### DER concepts the Android client MUST implement
 
-The native client is not a generic "forms app" — it enforces DER
+The native client is not a generic "forms app" -- it enforces DER
 concepts that already exist on the server. These are non-negotiable:
 
 1. **Inbuilt DER Data Entry app** (`feature/dataentry`). Aggregate
    dataset entry for monthly/quarterly reporting (HMIS, DHIS2
    dataset forms). Honours the DER data-entry contract exposed at
-   `/edge-api/v1/aggregate/*`. No external DHIS2 app launch — the
+   `/edge-api/v1/aggregate/*`. No external DHIS2 app launch -- the
    Compose UI *is* the Data Entry app on Android.
 2. **Inbuilt DER Capture app** (`feature/capture`). Tracker + event
    capture for individual-level programs (TEI search, enrol, event
@@ -93,17 +93,17 @@ concepts that already exist on the server. These are non-negotiable:
    (ADR-0036). Program rules run client-side via the ported rule
    engine. No external DHIS2 Capture app launch.
 3. **Distributed workflows across service points**
-   (`feature/workflow`). DER's workflow module (ADR-0022…ADR-0026,
-   §2.3.58..§2.3.104) routes a patient encounter through ordered
-   service-point steps: Reception → Triage → Clinician → Lab →
-   Pharmacy → Exit (names vary per clinic). The Android client:
+   (`feature/workflow`). DER's workflow module (ADR-0022...ADR-0026,
+   section 2.3.58..section 2.3.104) routes a patient encounter through ordered
+   service-point steps: Reception -> Triage -> Clinician -> Lab ->
+   Pharmacy -> Exit (names vary per clinic). The Android client:
    - Fetches the clinic's workflow catalogue + the current user's
      service-point role.
    - Shows only the tiles the current step permits (readiness ≠
      READY blocks downstream steps).
    - Enforces the "queue blocked / ready / pending predecessor"
      semantics the server already exposes under `workflowQueue`.
-   - Records who did which step as an attributable action — same
+   - Records who did which step as an attributable action -- same
      audit shape as the web client.
    - Supports referrals: a Supervisor on the Android client can
      accept/reject a referral the same way the web supervisor does.
@@ -129,10 +129,10 @@ concepts that already exist on the server. These are non-negotiable:
    Android client both consumes incoming handoffs (auto-apply +
    advance the run) and originates outgoing handoffs when the
    next owner is another Android device. No operator "Push"
-   button is required — the baton routes itself.
+   button is required -- the baton routes itself.
 7. **Role-aware shell**. CHW / facility operator / supervisor /
    admin see role-appropriate top-level routes. The Android role
-   derives from the authenticated session, not device profile —
+   derives from the authenticated session, not device profile --
    same model as the web client.
 
 ### Module layout
@@ -144,7 +144,7 @@ android/
     data/                 # Retrofit services, Room, DataStore, repos
     domain/               # Pure Kotlin models + use-cases
     design/               # DER Material 3 theme (tokens.css mirror)
-    sync/                 # WorkManager drain → pull → reconcile
+    sync/                 # WorkManager drain -> pull -> reconcile
     offline/              # Journal mirror, conflict replay
     auth/                 # Session, QR enrol, biometric unlock
     p2p/                  # WebRTC peer mesh + DPP/1 (ADR-0038)
@@ -174,7 +174,7 @@ the next starts; no half-finished scaffolding on main.
 | 1 | Scaffold + CI + sign-in placeholder | `./gradlew :app:assembleDebug` succeeds; unit tests green; SignIn renders |
 | 2 | QR enrol + session round-trip | Device appears in admin-ui enrolment queue; approved device signs in |
 | 3 | Shell nav + role routing | CHW / operator / supervisor / admin see role-appropriate top nav |
-| 4 | DER Data Entry MVP | Aggregate form entry → Room → drain to DER → row visible in Data overview |
+| 4 | DER Data Entry MVP | Aggregate form entry -> Room -> drain to DER -> row visible in Data overview |
 | 5 | DER Capture MVP | Tracker TEI search, enrol, stage new; rule engine port |
 | 6 | Distributed workflow enforcement | Service-point routing: tiles gated by current step; blocked/ready semantics match server |
 | 7 | Dashboard + sync read views | SyncStatus, NetworkStatus, Dhis2Status, RecentWork at web parity |
@@ -186,11 +186,11 @@ the next starts; no half-finished scaffolding on main.
 ### Non-goals (for this ADR)
 
 - Replacing admin-ui in the browser.
-- Running on iOS — out of scope for the foundation release.
-- Shared code between Compose and the web client via KMP — considered
+- Running on iOS -- out of scope for the foundation release.
+- Shared code between Compose and the web client via KMP -- considered
   but rejected for now; the capture logic footprint doesn't yet
   justify the KMP build complexity.
-- A second native binary for the admin surface — admins stay on
+- A second native binary for the admin surface -- admins stay on
   the web admin-ui.
 
 ## Consequences
@@ -214,7 +214,7 @@ the next starts; no half-finished scaffolding on main.
   invest in shared contract tests. Mitigated by (a) keeping
   `/edge-api/v1/*` as the single source of truth and (b) screenshot
   tests on both clients driven from the same backend fixtures.
-- 3–6 months to full web parity. Phased delivery keeps main stable
+- 3-6 months to full web parity. Phased delivery keeps main stable
   throughout.
 
 ## Links

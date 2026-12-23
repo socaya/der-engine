@@ -14,7 +14,7 @@ tone-coloured left border and no fill.
 
 ## Before vs after
 
-### Before — @dhis2/ui NoticeBox
+### Before -- @dhis2/ui NoticeBox
 
 ```
 ┌───────────────────────────────────────────────┐
@@ -25,10 +25,10 @@ tone-coloured left border and no fill.
 ```
 
 Three soft background colours (success / warning / error) sat
-inside the DER screen chrome like a different design system —
+inside the DER screen chrome like a different design system --
 because they were.
 
-### After — DER-native state block
+### After -- DER-native state block
 
 ```
 ▌ [icon]  Title
@@ -63,18 +63,18 @@ Icon vocabulary added:
 | Block type | Icon |
 |---|---|
 | ErrorBlock | `attention` (triangle + dot) |
-| EmptyBlock | `overview` (dashboard grid — neutral placeholder) |
-| OfflineBanner | `compat` (plug — Central connection) |
+| EmptyBlock | `overview` (dashboard grid -- neutral placeholder) |
+| OfflineBanner | `compat` (plug -- Central connection) |
 
 ## Playwright verification
 
 ```
-Workflows (empty) → ea-state-block present: true
+Workflows (empty) -> ea-state-block present: true
                     background: rgba(0, 0, 0, 0) (transparent)
                     border-left-color: tone-ink (danger / warning / muted)
 ```
 
-Screenshot `/tmp/der-2.1.75-empty.png` — the empty-workflows
+Screenshot `/tmp/der-2.1.75-empty.png` -- the empty-workflows
 block now reads as:
 
 ```
@@ -88,8 +88,8 @@ dominate every other DER screen.
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.75 JAR built
-Server serves 2.1.75           ✓
-Playwright render check       ✓ /workflows empty state renders quietly
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.75 JAR built
+Server serves 2.1.75           [x]
+Playwright render check       [x] /workflows empty state renders quietly
 ```

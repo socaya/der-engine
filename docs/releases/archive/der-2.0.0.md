@@ -1,4 +1,4 @@
-# DER 2.0.0 — stable (post-1.0 roadmap closeout)
+# DER 2.0.0 -- stable (post-1.0 roadmap closeout)
 
 > **Fourth stable release.** Closes out the post-1.0 roadmap:
 > every initiative is either shipped, scaffolded, or has a formal
@@ -30,7 +30,7 @@ status by initiative:
 | 9 | Cleanup / Playwright | ✅ Shipped | der-1.1.0 |
 | 10 | Capture-workflow config | ✅ Slice A + B shipped | der-1.2.0 + der-1.3.0 (ADR-0018 / 0022-26) |
 
-## Open scope — flagged for 2.1.0+
+## Open scope -- flagged for 2.1.0+
 
 - **Agent polling + webhook dispatch** inside `agents/dhis2-edge-agent/`.
   Alpha.9 shipped the shell; the DHIS2 polling + fan-out logic
@@ -47,7 +47,7 @@ status by initiative:
 - **Multi-hop referral chaining** on Initiative 3.
 - **ENROLLMENT / TRACKED_ENTITY accept-ingest** on referrals.
 - **Pilot acceptance** against DHIS2 2.44 under
-  `docs/evaluation/evidence/phase-14/` — same policy as previous
+  `docs/evaluation/evidence/phase-14/` -- same policy as previous
   stables (operator-driven).
 
 ## Test state
@@ -66,5 +66,5 @@ status by initiative:
    `cd client && npm run build && cd ../android-capacitor && npx cap add android`
    (first-time only).
 
-The Android project is scaffold-only in 2.0.0 — do not expect a
+The Android project is scaffold-only in 2.0.0 -- do not expect a
 production APK yet. Agent polling likewise ships later.

@@ -9,7 +9,7 @@
 
 ## Context
 
-DHIS2 operators routinely rely on custom installable apps — Uganda MoH's
+DHIS2 operators routinely rely on custom installable apps -- Uganda MoH's
 eRegister is the motivating example. These are React applications built
 with `@dhis2/app-platform`, uploaded to a central DHIS2 via
 `POST /api/apps`, served under `/api/apps/{appKey}/*` and listed via
@@ -25,7 +25,7 @@ the edge:
   open at all. That contradicts the whole point of the edge runtime.
 - Even if the bundle is cached in the browser, its subsequent
   `/api/trackedEntities` / `/api/events` / custom endpoint calls go
-  through the same origin, so DER must be ready to answer them — but DER
+  through the same origin, so DER must be ready to answer them -- but DER
   cannot know a given custom app's endpoint matrix in advance.
 
 ## Decision (proposed)
@@ -45,7 +45,7 @@ DER becomes a local **DHIS2 app host**, not just an API emulator:
 3. **DER serves `/api/apps`.** The DHIS2-emulator gains
    `GET /api/apps` returning the mirrored catalogue in DHIS2 shape and
    `GET /api/apps/{appKey}/*` serving the extracted bundle's static
-   files. From the custom app's perspective nothing changes — same URL
+   files. From the custom app's perspective nothing changes -- same URL
    contract as against central DHIS2.
 4. **Admin install endpoint.** `POST /edge-api/v1/apps/install` accepts
    an uploaded ZIP so admins can bootstrap an app without reaching
@@ -71,7 +71,7 @@ DER becomes a local **DHIS2 app host**, not just an API emulator:
 
 Transparent reverse-proxying `/api/apps/*` to central would be the
 smallest change but it binds every app launch to WAN availability. That
-breaks the fundamental promise of DER (ADR-0004 §Consequences). Rejected.
+breaks the fundamental promise of DER (ADR-0004 sectionConsequences). Rejected.
 
 ## Rejected: ask every custom app to be rebuilt against DER
 
@@ -88,7 +88,7 @@ DER must honour.
 - Phase 06 operations guide covers bundle disk-space budgeting
   (`~/.der/apps/` can grow to hundreds of MB per app).
 - Attempting to install an unsafe bundle (zip-slip, over-large files)
-  is a security concern — the install endpoint must validate.
+  is a security concern -- the install endpoint must validate.
 - Per-app endpoint-coverage declarations become a maintenance surface:
   every new custom app that lands on an edge needs a review and a
   compatibility matrix entry.
@@ -96,7 +96,7 @@ DER must honour.
 ## Non-decisions / out of scope here
 
 - Which specific endpoints Uganda MoH eRegister requires beyond the
-  current Phase 03b surface — captured in Phase 05 analysis.
+  current Phase 03b surface -- captured in Phase 05 analysis.
 - Signed app bundles / app provenance (Phase 09).
 - App version rollback and A/B comparison (future).
 

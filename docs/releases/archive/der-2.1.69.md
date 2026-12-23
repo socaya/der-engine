@@ -7,17 +7,17 @@
 
 Two UI polish wins from the continued review pass:
 
-1. **`/dhis2` overview — stat strip removed.** The user-reported
+1. **`/dhis2` overview -- stat strip removed.** The user-reported
    top-of-page card row ("Reachable yes / Central version 2.44 /
-   Profile V2_44 / Probe RTT 882 ms / Auth Basic / Last probe …")
+   Profile V2_44 / Probe RTT 882 ms / Auth Basic / Last probe ...")
    is gone. Facts move inline into the standard `SyncStatusBar`
    subtitle, matching every other DER screen header.
-2. **Metadata page — domain Section Tabs.** The flat 42-item
+2. **Metadata page -- domain Section Tabs.** The flat 42-item
    `<optgroup>` resource picker now sits behind seven horizontal
-   section tabs, one per §14.1 domain, with per-domain mirrored
+   section tabs, one per section 14.1 domain, with per-domain mirrored
    counts.
 
-## 1. `/dhis2` overview — SyncStatusBar replaces stat strip
+## 1. `/dhis2` overview -- SyncStatusBar replaces stat strip
 
 ### Before
 
@@ -51,7 +51,7 @@ dhis2 overview old shells count
   (.ea-kpi-grid + .ea-stat-strip + .ea-dash-hero): 0
 ```
 
-## 2. Metadata page — domain Section Tabs
+## 2. Metadata page -- domain Section Tabs
 
 ### Before
 
@@ -80,7 +80,7 @@ Clicking a tab:
    domain.
 
 The resource picker, "mirrored count" chip, search box, and
-table all behave as before — the change is purely navigational:
+table all behave as before -- the change is purely navigational:
 operators scan ~7 top-level domains instead of a 42-item flat
 list.
 
@@ -94,15 +94,15 @@ metadata domain tabs:
 
 click metadata-domain-tracker:
   resource options filter to:
-    ["Programs — 31", "Program stages — 76",
-     "Program stage sections — 0", "Program notifications — 1",
-     "Tracked entity types — 1", "Tracked entity attributes — 54",
-     "Relationships — 16"]
+    ["Programs -- 31", "Program stages -- 76",
+     "Program stage sections -- 0", "Program notifications -- 1",
+     "Tracked entity types -- 1", "Tracked entity attributes -- 54",
+     "Relationships -- 16"]
 ```
 
 Screenshot: `/tmp/der-2.1.69-metadata.png`.
 
-## 3. Metadata details — Raw JSON pane now full-height
+## 3. Metadata details -- Raw JSON pane now full-height
 
 `.ea-log-tail` had a hard-coded `max-height: 420px` which capped
 the Raw JSON diagnostic tab on
@@ -117,11 +117,11 @@ remaining viewport height:
 }}>
 ```
 
-Playwright on a 1440×900 viewport:
+Playwright on a 1440x900 viewport:
 
 ```
-before fix: height 420 px   (bottom 811 of 900 vh — ~89 px wasted)
-after fix:  height 580 px   (bottom 971 of 900 vh — fills screen,
+before fix: height 420 px   (bottom 811 of 900 vh -- ~89 px wasted)
+after fix:  height 580 px   (bottom 971 of 900 vh -- fills screen,
                              internal scrollbar for overflow)
 ```
 

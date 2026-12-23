@@ -5,7 +5,7 @@
 
 ## Headline
 
-**Mesh topology layout fix** — nodes no longer overlap when the facility
+**Mesh topology layout fix** -- nodes no longer overlap when the facility
 has 6 devices + peer edges. The hex-6 layout from the reference image is
 now pinned explicitly instead of being approximated by evenly-spaced
 ring positions.
@@ -24,11 +24,11 @@ device cards at the same compass positions.
 
 `admin-ui/src/components/network/topologyLayout.ts`:
 
-- Canvas grown from 900×620 to **1000×760** so there's room for the full
+- Canvas grown from 900x620 to **1000x760** so there's room for the full
   hex pattern + peers.
 - CENTRE raised to y=390 so the WAN cloud + top-device slot both fit
   above the DER card with 30+ px clearance.
-- Introduced `DEVICE_SLOTS` — six fixed `(x, y)` positions matching the
+- Introduced `DEVICE_SLOTS` -- six fixed `(x, y)` positions matching the
   reference image:
 
   ```
@@ -40,7 +40,7 @@ device cards at the same compass positions.
   slot 5 upper-left      (CENTRE.x - 290, CENTRE.y - 125)
   ```
 
-- Introduced `PEER_SLOTS` — six positions chosen to fall **between**
+- Introduced `PEER_SLOTS` -- six positions chosen to fall **between**
   device slots so cards never collide:
 
   ```
@@ -73,16 +73,16 @@ pageerrors:                   0
 Node positions:
 
 ```
-WAN connection               (643, 318) 161×54
-DER Edge Runtime             (625, 608) 196×80
-Community Device (slot 0)    (648, 409) 152×68
-Pharmacy        (slot 1)     (906, 502) 152×68
-Consultation    (slot 2)     (906, 726) 152×68
-Laboratory      (slot 3)     (648, 819) 152×68
-Triage Tablet   (slot 4)     (389, 726) 152×68
-Registration    (slot 5)     (389, 502) 152×68
-Peer east                    (1005, 614) 152×68
-Peer west                    ( 290, 614) 152×68
+WAN connection               (643, 318) 161x54
+DER Edge Runtime             (625, 608) 196x80
+Community Device (slot 0)    (648, 409) 152x68
+Pharmacy        (slot 1)     (906, 502) 152x68
+Consultation    (slot 2)     (906, 726) 152x68
+Laboratory      (slot 3)     (648, 819) 152x68
+Triage Tablet   (slot 4)     (389, 726) 152x68
+Registration    (slot 5)     (389, 502) 152x68
+Peer east                    (1005, 614) 152x68
+Peer west                    ( 290, 614) 152x68
 ```
 
 Slots are populated in the order the server returns devices
@@ -92,16 +92,16 @@ can enrol / rename devices in that order.
 ## 4. Files changed
 
 ```
-admin-ui/src/components/network/topologyLayout.ts    — DEVICE_SLOTS + PEER_SLOTS + layout helpers
-admin-ui/src/components/network/TopologyCanvas.tsx   — use layoutDevices/layoutPeers + maxHeight 760
-VERSION / server/pom.xml / admin-ui/package.json     — bumped
-admin-ui/public/sw.js                                — SW_VERSION → 2.2.8
+admin-ui/src/components/network/topologyLayout.ts    -- DEVICE_SLOTS + PEER_SLOTS + layout helpers
+admin-ui/src/components/network/TopologyCanvas.tsx   -- use layoutDevices/layoutPeers + maxHeight 760
+VERSION / server/pom.xml / admin-ui/package.json     -- bumped
+admin-ui/public/sw.js                                -- SW_VERSION -> 2.2.8
 ```
 
 ## Build + test
 
 ```
-tsc -b && vite build                      ✓ 90 modules
-./mvnw -q -DskipTests clean package       ✓ 2.2.8 JAR (no server changes)
-Playwright overlap sweep                  ✓ 10 nodes, 0 overlaps, 0 escapes, 0 pageerrors
+tsc -b && vite build                      [x] 90 modules
+./mvnw -q -DskipTests clean package       [x] 2.2.8 JAR (no server changes)
+Playwright overlap sweep                  [x] 10 nodes, 0 overlaps, 0 escapes, 0 pageerrors
 ```

@@ -1,9 +1,9 @@
-# ADR-0023 — Device-owner enforcement for capture-workflow writes
+# ADR-0023 -- Device-owner enforcement for capture-workflow writes
 
 - **Status:** Accepted (Phase 12 / der-1.3.0-alpha.2)
 - **Related:** ADR-0018 (capture-workflow config), ADR-0019 (edge
   device identity), ADR-0022 (device-owned steps)
-- **Roadmap:** Initiative 10 slice B — "device-owners" enforcement
+- **Roadmap:** Initiative 10 slice B -- "device-owners" enforcement
 
 ## Context
 
@@ -21,21 +21,21 @@ workflow") without needing run state.
 
 ## Decisions
 
-### D-DOE-1 — New request header `X-DER-Device-Id`
+### D-DOE-1 -- New request header `X-DER-Device-Id`
 
 The client appends `X-DER-Device-Id: <uuid>` to data-write requests
 when a device id is stored locally. The header is optional on paths
 that aren't workflow-bound. The server does not trust the header
 beyond the enforcement check (membership in a workflow's device-owned
-step set) — the device identity contract from ADR-0019 is unchanged.
+step set) -- the device identity contract from ADR-0019 is unchanged.
 
-### D-DOE-2 — Interceptor on `/api/dataValueSets`, `/api/events`, `/api/tracker/**`
+### D-DOE-2 -- Interceptor on `/api/dataValueSets`, `/api/events`, `/api/tracker/**`
 
 Reuses the `OrgUnitScopeInterceptor` registration path
 (`OrgUnitWebConfig`). Runs after org-unit scope so a
 device-owner-mismatch 403 is only emitted when the OU check passed.
 
-### D-DOE-3 — Rule: "device must own some step in the applicable workflow"
+### D-DOE-3 -- Rule: "device must own some step in the applicable workflow"
 
 For a POST / PUT / PATCH on a guarded path:
 
@@ -53,13 +53,13 @@ For a POST / PUT / PATCH on a guarded path:
    `{ code, message, workflowId }`. On missing header, the code is
    `MISSING_DEVICE_HEADER`.
 
-### D-DOE-4 — Fail-open when the lookup fails
+### D-DOE-4 -- Fail-open when the lookup fails
 
 If the workflow lookup throws (DB down, repository unavailable), the
 interceptor allows the request and logs WARN. This preserves "capture
 is always available" ADR-0004.
 
-### D-DOE-5 — Client appends the header automatically
+### D-DOE-5 -- Client appends the header automatically
 
 `client/src/api/edgeApi.ts` learns a tiny request-interceptor hook
 that reads the installation-UUID from `localStorage` via the
@@ -69,7 +69,7 @@ existing `getStoredDeviceId()` helper and attaches
 ## Non-goals
 
 - Per-step binding ("this payload belongs to step S, require S's
-  owner device") — needs run-contribution tracking (later alpha).
+  owner device") -- needs run-contribution tracking (later alpha).
 - Device-user composition.
 - Device-tag membership.
 - Enforcement on read endpoints (reads remain any-authenticated).
@@ -81,9 +81,9 @@ existing `getStoredDeviceId()` helper and attaches
 - Workflows with no device-owned steps continue to work exactly as
   today; enforcement is strictly additive.
 - Any client that doesn't send the header (CLI operators, older
-  integrations) will fail against a device-owned workflow — operators
+  integrations) will fail against a device-owned workflow -- operators
   must either enrol a device for those clients or remove the step
   owner. This is intentional; the "no device-owner, no change"
   property keeps the migration zero-blast-radius.
-- `DEVICE_OWNER_MISMATCH` is a new audit event — the chain picks it up
+- `DEVICE_OWNER_MISMATCH` is a new audit event -- the chain picks it up
   via the ADR-0021 trigger with no code change.

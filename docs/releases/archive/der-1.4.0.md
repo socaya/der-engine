@@ -1,4 +1,4 @@
-# DER 1.4.0 — stable
+# DER 1.4.0 -- stable
 
 > **Third stable release.** Bundles alphas 1-9. Closes Initiative 3
 > (chain-via-hub referral option A). Scaffolds Initiative 2 (Edge
@@ -16,15 +16,15 @@
 |---|---|---|---|
 | alpha.1 | 3 | 0027 | `next_hop_org_unit_uid` journal column + admin tag endpoint |
 | alpha.2 | 3 | 0027 | Write-time `X-DER-Referral-Next-Hop` header capture |
-| alpha.3 | 3 | 0027 | Outbound `[DER-next-hop:…]` marker on comment / notes |
+| alpha.3 | 3 | 0027 | Outbound `[DER-next-hop:...]` marker on comment / notes |
 | alpha.4 | 3 | 0027 | `referral_inbox` schema + no-op scanner |
 | alpha.5 | 3 | 0027 | HTTP central scan + resolve endpoints |
 | alpha.6 | 3 | 0027 | Outbound orgUnit rewrite + aggregate accept-ingest |
-| alpha.7 | 3 | 0027 | Events + tracker scan + ingest — Initiative 3 complete |
+| alpha.7 | 3 | 0027 | Events + tracker scan + ingest -- Initiative 3 complete |
 | alpha.8 | 8 part 3 | 0028 | TOTP MFA enrol / verify / disable |
 | alpha.9 | 2 | 0029 | Edge Agent scaffold + edge-side `/sync/notify` |
 
-## Open scope — items deferred to post-1.4.0
+## Open scope -- items deferred to post-1.4.0
 
 - **Initiative 2 continuations:** DHIS2 polling + webhook dispatch
   logic inside `agents/dhis2-edge-agent/`. Webhook signing / mTLS
@@ -46,7 +46,7 @@
 
 ## Promotion path
 
-`der-1.4.0` → `der-2.0.0` roadmap:
+`der-1.4.0` -> `der-2.0.0` roadmap:
 - Initiative 6 (Android Capacitor wrap).
 - Initiative 3 option B / C design spike.
 - Agent polling + webhook dispatch to continue Initiative 2.

@@ -1,4 +1,4 @@
-# DER 1.0.0-rc.1 — Phase 09: pilot deployment runbook (release candidate)
+# DER 1.0.0-rc.1 -- Phase 09: pilot deployment runbook (release candidate)
 
 > **Scope:** The first release packaged for pilot deployment. Topology
 > is ADR-0014 (systemd-on-Debian/Ubuntu, bare metal, no containers).
@@ -11,31 +11,31 @@
 
 ## New
 
-- `ADR-0014 Pilot deployment topology` — accepted. Decision: bare
+- `ADR-0014 Pilot deployment topology` -- accepted. Decision: bare
   metal + systemd + nginx + Postgres from distro. No Docker, no
   Kubernetes.
 - `deployment/pilot/`:
-  - `install.sh` — idempotent installer: creates `der` user, lays out
+  - `install.sh` -- idempotent installer: creates `der` user, lays out
     `/opt/der`, `/etc/der`, `/var/lib/der`, `/var/log/der`, bootstraps
     Postgres role + DB, installs systemd unit and nginx server block.
-  - `smoke_test.sh` — five-step post-install check (health,
+  - `smoke_test.sh` -- five-step post-install check (health,
     sign-in, metadata read, backup round-trip, journal worker).
-  - `upgrade.sh` — snapshot `/opt/der.<ts>`, swap jar + SPAs, restart;
+  - `upgrade.sh` -- snapshot `/opt/der.<ts>`, swap jar + SPAs, restart;
     Flyway advances on service start.
-  - `rollback.sh <ts>` — restore the snapshot; the runbook spells
+  - `rollback.sh <ts>` -- restore the snapshot; the runbook spells
     out the pg_restore prerequisite when Flyway advanced the schema.
-  - `env.pilot.example` — operator env template with every tunable
+  - `env.pilot.example` -- operator env template with every tunable
     (DHIS2 pin, bootstrap admin, backup paths, Quartz crons, JVM).
-  - `systemd/der-server.service` — hardened unit with
+  - `systemd/der-server.service` -- hardened unit with
     `MemoryMax=2G`, `TasksMax=512`, read-write path allowlist.
-  - `nginx/der-edge.conf` — reverse-proxy block for `/`, `/admin/`,
+  - `nginx/der-edge.conf` -- reverse-proxy block for `/`, `/admin/`,
     `/api/`, `/edge-api/`, `/dhis-web-*/`.
-  - `postgres/bootstrap.sql` — idempotent role + database SQL.
-- `docs/operations/pilot-runbook.md` — authoritative install → day-2 →
-  troubleshoot → upgrade → rollback → acceptance-evidence runbook.
+  - `postgres/bootstrap.sql` -- idempotent role + database SQL.
+- `docs/operations/pilot-runbook.md` -- authoritative install -> day-2 ->
+  troubleshoot -> upgrade -> rollback -> acceptance-evidence runbook.
   Includes the TLS switch via certbot, log-rotation drop-in, and the
   RPM-family adaptation guidance.
-- `docs/evaluation/evidence/phase-09/` — expected directory layout
+- `docs/evaluation/evidence/phase-09/` -- expected directory layout
   for the pilot acceptance bundle produced by the Phase 08 harness
   running on real hardware.
 
@@ -44,24 +44,24 @@
 - All 835 server tests pass; JaCoCo + SpotBugs + Checkstyle green.
 - Pilot shell scripts parse cleanly (`bash -n`); the runbook
   mandates `shellcheck` as part of per-site hardening.
-- No new server code — this release is runbook-only.
+- No new server code -- this release is runbook-only.
 
 ## Deliberate non-goals
 
-- Container packaging (Docker/OCI image, Compose, Helm) — a
+- Container packaging (Docker/OCI image, Compose, Helm) -- a
   post-pilot concern.
-- Multi-node HA — the pilot host is single-tenant.
-- Automatic nightly backup inside DER — operators drive the schedule
-  via `cron` + `curl` (runbook §7.1). Admin-triggered on-demand
+- Multi-node HA -- the pilot host is single-tenant.
+- Automatic nightly backup inside DER -- operators drive the schedule
+  via `cron` + `curl` (runbook section 7.1). Admin-triggered on-demand
   backups remain the primary surface.
 - Down-migrations. Rollback through a schema advance uses Phase 07
   restore (`POST /edge-api/v1/restore/request`), consistent with
-  ADR-0012 §non-goals.
+  ADR-0012 sectionnon-goals.
 
 ## Promotion to stable 1.0.0
 
 Pilot operator produces an acceptance evidence bundle via
-`scripts/evaluation/run_phase_08.sh` on the pilot host (runbook §11).
+`scripts/evaluation/run_phase_08.sh` on the pilot host (runbook section 11).
 If the bundle shows:
 
 - NFR-15 p95 under 2 s on the health probe,

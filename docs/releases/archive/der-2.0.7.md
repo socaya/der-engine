@@ -6,14 +6,14 @@
 ## Headline
 
 Verification-only release for the OU filter cascade shipped in
-`der-2.0.6`. No code changes — this cut bundles the end-to-end
+`der-2.0.6`. No code changes -- this cut bundles the end-to-end
 browser-level evidence that the fix behaves as described.
 
 ## Evidence (Playwright, live DER + DHIS2 2.44-SNAPSHOT)
 
 | Step | Filters                             | OU count label |
 |------|-------------------------------------|---------------:|
-| 1    | — initial —                         |        **484** |
+| 1    | -- initial --                         |        **484** |
 | 2    | Level 4 (Health Facility)           |        **278** |
 | 3    | Level 4 + search `medcare`          |          **1** |
 | 4    | Level 1 (National)                  |          **1** |

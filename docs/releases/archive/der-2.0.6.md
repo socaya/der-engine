@@ -15,7 +15,7 @@ Cascade-filter fix for the OU binding form.
   `organisationUnitGroups.id` (reads group ids out of the mirrored
   JSONB payload). AND semantics across repeated `filter=` params.
   Unknown fields pass through so a typo yields a response, not a 400.
-- `CapOrgUnitBinding` bumps `pageSize` 200 → 1000 (small facility
+- `CapOrgUnitBinding` bumps `pageSize` 200 -> 1000 (small facility
   corpus) and now reloads when the group-set filter changes.
 
 ## Why

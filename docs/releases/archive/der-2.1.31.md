@@ -31,7 +31,7 @@ Server identity: v2.1.30 · commit `f46d19a` · status
 | Stat labels                        | worker · backlog · last sync · last duration · reliability (24h) · last tick |
 | Tile grid                          | Jobs · History · Queues · Conflicts · Worker health · Metadata sync · Data exchange · Schedule · Metadata drift |
 | Lane gaps                          | both positive (no overlap)                               |
-| `/sync/metadata` direction + tiles | `Central → DER (one-way)` · Metadata browser · Metadata drift |
+| `/sync/metadata` direction + tiles | `Central -> DER (one-way)` · Metadata browser · Metadata drift |
 | `/sync/data` direction + tiles     | `Central ↔ DER (two-way)` · Queues · Conflicts · Sync history |
 
 ### Drift hub
@@ -41,21 +41,21 @@ Server identity: v2.1.30 · commit `f46d19a` · status
 | Hero title                         | `Metadata drift`                                                |
 | Status chip                        | `In sync`                                                       |
 | Stat labels                        | status · added · removed · modified · entities · snapshot to    |
-| Directional lane text              | contains `Central → DER`                                        |
+| Directional lane text              | contains `Central -> DER`                                        |
 | Related tiles                      | Metadata browser · Metadata sync · Sync history                 |
 
 ### Jobs + big-list pagers
 
 | Check                              | Observed                                                   |
 |------------------------------------|------------------------------------------------------------|
-| Jobs pager                         | `1–50 of 200` · Page 1 of 4                                |
+| Jobs pager                         | `1-50 of 200` · Page 1 of 4                                |
 | Jobs drawer `EXPLORE PAYLOAD`      | present                                                    |
-| `/dhis2/metadata`                  | ✓                                                          |
-| `/provisioning/users`              | ✓                                                          |
-| `/sync/history`                    | ✓                                                          |
-| `/audit/events`                    | ✓                                                          |
-| `/compat/history`                  | ✓                                                          |
-| `/dhis2/program-rules`             | ✓                                                          |
+| `/dhis2/metadata`                  | [x]                                                          |
+| `/provisioning/users`              | [x]                                                          |
+| `/sync/history`                    | [x]                                                          |
+| `/audit/events`                    | [x]                                                          |
+| `/compat/history`                  | [x]                                                          |
+| `/dhis2/program-rules`             | [x]                                                          |
 
 ### Other regressions
 

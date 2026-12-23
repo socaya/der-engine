@@ -1,4 +1,4 @@
-# DER 0.4.0-alpha.3 — Phase 03.6a, intelligent DHIS2 compatibility engine
+# DER 0.4.0-alpha.3 -- Phase 03.6a, intelligent DHIS2 compatibility engine
 
 > **Project baseline:** Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. **Phase scope:** replace the Phase 01 fail-closed prefix pin with a dynamic probe-driven compatibility engine that resolves to a per-minor profile for DHIS2 2.41 through 2.44, caches the resolved snapshot to Postgres for offline reboot, and exposes an admin surface at `/edge-api/v1/compat`. **Architecture:** hybrid per [ADR-0004](../architecture/decisions/0004-hybrid-dhis2-edge-emulation.md); engine policy per [ADR-0006](../architecture/decisions/0006-dhis2-compatibility-engine.md).
 
@@ -13,12 +13,12 @@
 | Area | Deliverable |
 |---|---|
 | ADR | [ADR-0006](../architecture/decisions/0006-dhis2-compatibility-engine.md) accepted; ADR-0002 marked SUPERSEDED. |
-| Schema | `V004__phase03_6a_capability_snapshot.sql` — `dhis2_capability_snapshot` with full probe report + resolved capability JSON + trigger (`STARTUP`, `ADMIN_REFRESH`, `SCHEDULED`, `TEST`). |
+| Schema | `V004__phase03_6a_capability_snapshot.sql` -- `dhis2_capability_snapshot` with full probe report + resolved capability JSON + trigger (`STARTUP`, `ADMIN_REFRESH`, `SCHEDULED`, `TEST`). |
 | Engine | `ug.ac.mak.der.dhis2.compatibility.*` package: `Dhis2SemanticVersion`, `CapabilityFlags`, `EndpointId`, `EndpointPolicy`, `Dhis2CapabilityProbe`, `Dhis2ProfileRegistry`, `Dhis2CompatibilityEngine`, `CapabilitySnapshotRepository`, `CompatibilityStartup`, four `V2_4x` profile classes. |
 | Config | `der.dhis2.compatibility.{min-supported-version, max-tested-version, mode, allow-unsupported, snapshot-ttl-hours, cached-only}`; legacy `pinned-version` / `allow-mismatch` retained as deprecated aliases. |
 | Admin REST | `GET /edge-api/v1/compat`, `POST /edge-api/v1/compat/refresh` (ADMIN), `GET /edge-api/v1/compat/history`. |
 | Routing | `SystemInfoController` emits the engine's observed version when available. `MetadataSyncService` field lists are now capability-driven. |
-| Endpoint matrix | `docs/verification/compatibility/version-endpoint-matrix.csv` captures every DER-relevant endpoint × DHIS2 2.41/2.42/2.43/2.44 status with replacement pointers. |
+| Endpoint matrix | `docs/verification/compatibility/version-endpoint-matrix.csv` captures every DER-relevant endpoint x DHIS2 2.41/2.42/2.43/2.44 status with replacement pointers. |
 
 ## Release-note-driven version policy
 
@@ -39,7 +39,7 @@ With DER pointed at DHIS2 2.44-SNAPSHOT on `localhost:8080/dhis`:
 
 1. **Startup probe writes snapshot 1.** `CompatibilityStartup` fires on `ApplicationReadyEvent`, probes 10 endpoints in `/api/*`, parses `/api/system/info`, resolves to `V2_44` profile with the probe overlay, inserts a `dhis2_capability_snapshot` row.
 2. **`GET /edge-api/v1/compat`** returns the resolved snapshot: `profile=V2_44`, `trackerApi=TRACKER_ONLY`, `importSummaryShape=TRACKER_IMPORT_REPORT`, `auditSurface=CHANGELOG_API`, `supportedProgramTypes=[TRACKER, EVENT]`, 32 endpoint policies with the right legacy-removed / changelog-present states.
-3. **`POST /edge-api/v1/compat/refresh`** (ADMIN) → snapshot 2 written in <2 s, flags flipped atomically.
+3. **`POST /edge-api/v1/compat/refresh`** (ADMIN) -> snapshot 2 written in <2 s, flags flipped atomically.
 4. **`GET /edge-api/v1/compat/history?limit=20`** shows both snapshots in reverse order with their trigger types.
 5. **`GET /api/system/info`** emits the engine's observed version string rather than a static pin.
 
@@ -65,13 +65,13 @@ Scripted verification of the three cold-boot scenarios is Phase 05 (scheduled re
 
 ## Deliberate non-goals (deferred)
 
-- **Event writes** (`POST /api/events`) + **tracker writes** (`POST /api/tracker`) + **GET readbacks** for aggregate / events — Phase 03.6b (alpha.4).
-- **Period-format validation** and **category-option-combo validity** — Phase 03.6b.
-- **Full program-rule engine** at the edge — Phase 03.6b per [ADR-0007 PROPOSED].
-- **Scheduled re-probe + metadata drift detection + conflict review UI** — Phase 05.
-- **Custom DHIS2 app hosting** — Phase 05 per [ADR-0005](../architecture/decisions/0005-custom-dhis2-apps-at-the-edge.md).
-- **Phase 04 journal worker** draining PENDING → central — unchanged deferral.
-- **Playwright E2E / OWASP scan** — opt-in.
+- **Event writes** (`POST /api/events`) + **tracker writes** (`POST /api/tracker`) + **GET readbacks** for aggregate / events -- Phase 03.6b (alpha.4).
+- **Period-format validation** and **category-option-combo validity** -- Phase 03.6b.
+- **Full program-rule engine** at the edge -- Phase 03.6b per [ADR-0007 PROPOSED].
+- **Scheduled re-probe + metadata drift detection + conflict review UI** -- Phase 05.
+- **Custom DHIS2 app hosting** -- Phase 05 per [ADR-0005](../architecture/decisions/0005-custom-dhis2-apps-at-the-edge.md).
+- **Phase 04 journal worker** draining PENDING -> central -- unchanged deferral.
+- **Playwright E2E / OWASP scan** -- opt-in.
 
 ## Reproducing
 

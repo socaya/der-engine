@@ -7,16 +7,16 @@
 
 Two correctness fixes:
 
-1. **Manual-trigger attribution** — `scheduled_job_run.triggered_by`
+1. **Manual-trigger attribution** -- `scheduled_job_run.triggered_by`
    now carries the actual operator username when a human kicks a
    job off from the UI. Previously it logged "SCHEDULED" regardless.
-2. **Pagination on every list table** — the Recent pulls,
+2. **Pagination on every list table** -- the Recent pulls,
    Workflow runs, Referral history and Drafts tables all now
    paginate via `usePaged` + `<TablePager>`. Standard table styles
    also applied globally so new tables inherit width:100% + 5 px
    padding without having to opt in.
 
-## 1. Attribution — `triggered_by` reflects reality
+## 1. Attribution -- `triggered_by` reflects reality
 
 ### Server
 
@@ -36,8 +36,8 @@ Two correctness fixes:
 ### UI
 
 - New `humaniseTrigger()` helper in `shared.tsx`:
-  - `"SCHEDULED"` → `"Scheduled"` (cron)
-  - anything else → raw value (preserves usernames exactly)
+  - `"SCHEDULED"` -> `"Scheduled"` (cron)
+  - anything else -> raw value (preserves usernames exactly)
 - `CapabilityScreens.tsx` Recent pulls table and
   `SyncHistory.tsx` detail panel both use `humaniseTrigger`
   instead of `humaniseState` (which would title-case
@@ -47,10 +47,10 @@ Two correctness fixes:
 
 ```
 POST /edge-api/v1/sync/jobs/METADATA_SYNC_FULL/trigger  (as der-admin)
-→ GET  /edge-api/v1/sync/jobs?jobName=METADATA_SYNC_FULL&limit=3
-    runId 5780  outcome SUCCESS  triggeredBy "der-admin"   ← new behaviour
-    runId 5661  outcome STARTED  triggeredBy "SCHEDULED"   ← cron
-    runId 5469  outcome SUCCESS  triggeredBy "SCHEDULED"   ← cron
+-> GET  /edge-api/v1/sync/jobs?jobName=METADATA_SYNC_FULL&limit=3
+    runId 5780  outcome SUCCESS  triggeredBy "der-admin"   <- new behaviour
+    runId 5661  outcome STARTED  triggeredBy "SCHEDULED"   <- cron
+    runId 5469  outcome SUCCESS  triggeredBy "SCHEDULED"   <- cron
 
 Playwright on /admin/sync/metadata reads the same values:
     ["der-admin", "Scheduled", "Scheduled", "Scheduled", "Scheduled", "Scheduled"]
@@ -83,15 +83,15 @@ selection behaviour; everything else is now consistent by default.
 
 The Workflow runs and Referral history tables previously rendered
 their status column as a filled chip pill. They now use
-`<Status tone="…">` just like `/sync` and `/sync/data`, so the
+`<Status tone="...">` just like `/sync` and `/sync/data`, so the
 Result/Status columns across all list screens look the same.
 
 ## Live assertions
 
 | Check | Observed |
 |---|---|
-| Manual trigger attributes to username | runId 5780 → `triggeredBy: "der-admin"` |
-| Scheduler-fired runs stay as SCHEDULED | runIds 5661, 5469 → `triggeredBy: "SCHEDULED"` |
+| Manual trigger attributes to username | runId 5780 -> `triggeredBy: "der-admin"` |
+| Scheduler-fired runs stay as SCHEDULED | runIds 5661, 5469 -> `triggeredBy: "SCHEDULED"` |
 | UI humanises SCHEDULED | `"Scheduled"` |
 | UI preserves usernames | `"der-admin"` |
-| Recent pulls table has pager | ✓ |
+| Recent pulls table has pager | [x] |

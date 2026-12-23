@@ -8,11 +8,11 @@
 Three review notes addressed:
 
 1. **Row context menu was hidden** behind the table container's clip
-   on screens like `/sync/metadata` — fixed by lifting the clip.
+   on screens like `/sync/metadata` -- fixed by lifting the clip.
 2. **Metadata pull detail now shows the complete inventory**, not
    just a 3-key summary. All 10 mirrored metadata collections are
    rendered, every record included.
-3. Mirror-type labels humanised (`Organisationunits` → `Organisation
+3. Mirror-type labels humanised (`Organisationunits` -> `Organisation
    units`).
 
 ## Changes
@@ -27,7 +27,7 @@ Three review notes addressed:
 - Verified on `/sync/metadata` (Recent pulls, single row) where the
   dropdown was previously invisible.
 
-### Metadata pull detail — `/sync/history/:runId` for `METADATA_SYNC_FULL`
+### Metadata pull detail -- `/sync/history/:runId` for `METADATA_SYNC_FULL`
 
 - `metadataInventory()` API expanded from a 4-type / 5-record sample
   into a full-mirror fetcher covering **10 metadata collections**:
@@ -38,8 +38,8 @@ Three review notes addressed:
 - Each collection is now rendered as a collapsed `<details>` card
   showing its record count on the right. Click to expand and
   inspect the full `JsonViewer` tree of all records in that
-  collection — the previous "First 5 shown" sample is gone.
-- Panel renamed from "Sample records" → **"Records"** to match the
+  collection -- the previous "First 5 shown" sample is gone.
+- Panel renamed from "Sample records" -> **"Records"** to match the
   "all records" semantics.
 - `mirrorCountLabel()` helper fixes raw camelCase keys from
   `/edge-api/v1/metadata/diagnostics` into friendly labels. The

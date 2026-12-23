@@ -13,7 +13,7 @@ accidental scroll past.
 
 ## Changes
 
-### `admin-ui/src/screens/CapabilityScreens.tsx` — `CapOrgUnitBinding`
+### `admin-ui/src/screens/CapabilityScreens.tsx` -- `CapOrgUnitBinding`
 
 **Current binding card (shown when bound)**
 
@@ -71,7 +71,7 @@ Replaced the plain `DefinitionCard` with an interactive block:
 | After Change click: Cancel button                 | visible                                                |
 | After Cancel: rebind form                         | hidden                                                 |
 | After Cancel: Change button                       | restored                                               |
-| OU-list filter cascade                            | 484 total → 278 at level 4                             |
+| OU-list filter cascade                            | 484 total -> 278 at level 4                             |
 
 Evidence: `docs/evaluation/evidence/alpha.35-der-2.0.37/V237-ou-collapsed.png`
 + `V237-ou-rebind-open.png`.

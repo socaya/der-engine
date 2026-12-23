@@ -13,23 +13,23 @@ routing, and destructive-action safety.
 
 Seven changes carry most of the P1 weight:
 
-1. **Primary navigation consolidated to 9 domains** (§28).
+1. **Primary navigation consolidated to 9 domains** (section 28).
 2. **Functional Attention Centre** replacing the non-interactive bell
-   (§6.2, §17).
+   (section 6.2, section 17).
 3. **Non-functional search removed** from the topbar until global
-   search is implemented (§18).
-4. **User authorization freshness surfaced** per §20.
+   search is implemented (section 18).
+4. **User authorization freshness surfaced** per section 20.
 5. **Destructive actions require typed confirmation + effect
    explanation** across Workflows, Drafts, Attention, Approvals, and
-   Referrals (§16).
+   Referrals (section 16).
 6. **Metadata screen** now groups resources by domain, surfaces a
-   health summary, and relegates Raw JSON to a diagnostic tab (§14).
-7. **Flat UI** — surface border-radii collapsed to 0 across panels /
+   health summary, and relegates Raw JSON to a diagnostic tab (section 14).
+7. **Flat UI** -- surface border-radii collapsed to 0 across panels /
    cards / drawers / dls; pills and dots retain intentional shape.
 
-## 1. Navigation IA — 10 → 9 domains (§28)
+## 1. Navigation IA -- 10 -> 9 domains (section 28)
 
-`admin-ui/src/app/navigation.ts` collapsed and relabelled per the §28
+`admin-ui/src/app/navigation.ts` collapsed and relabelled per the section 28
 information-architecture spec. The new primary nav reads:
 
 | Domain | Scope |
@@ -45,35 +45,35 @@ information-architecture spec. The new primary nav reads:
 | Settings | Scheduler, feature flags, operator preferences |
 
 Routes that previously lived under "Monitoring" are now surfaced under
-**System**, resolving the §25 Workspace/Monitoring duplication. The
+**System**, resolving the section 25 Workspace/Monitoring duplication. The
 contextual sub-nav for Administration keeps Ownership + Connections
 visible only when the user is on a related route.
 
-## 2. Attention Centre (§6.2, §17)
+## 2. Attention Centre (section 6.2, section 17)
 
 Replaced the inert bell icon with a native `<details>`-backed popover
 anchored to the topbar. On open it polls:
 
-- `/edge-api/v1/journal/conflicts?status=OPEN` — attention items that
+- `/edge-api/v1/journal/conflicts?status=OPEN` -- attention items that
   need operator decisions.
-- `/edge-api/v1/approvals?status=PENDING` — operator approvals.
-- `/edge-api/v1/referral/inbox?status=PENDING` — pending referrals.
-- `/edge-api/v1/sync/worker/health` — worker degradation signals.
+- `/edge-api/v1/approvals?status=PENDING` -- operator approvals.
+- `/edge-api/v1/referral/inbox?status=PENDING` -- pending referrals.
+- `/edge-api/v1/sync/worker/health` -- worker degradation signals.
 
 Every item renders a tone-coloured chip (danger / warning / primary),
 the entity label, and a deep link to its details page. Footer links to
 `/sync/attention` for the full list. Count badge appears on the bell
 icon only when there is at least one open item.
 
-## 3. Search box removed from topbar (§18)
+## 3. Search box removed from topbar (section 18)
 
 The topbar previously carried a non-functional "Search operators,
-runs, resources…" input. Per §18 — *"never ship a search box that
-doesn't search"* — it has been removed and replaced with a flex spacer
+runs, resources..." input. Per section 18 -- *"never ship a search box that
+doesn't search"* -- it has been removed and replaced with a flex spacer
 until a real global search ships. The sidebar workspace search
 (scoped to screens the user can see) remains in place.
 
-## 4. User authorization freshness (§20)
+## 4. User authorization freshness (section 20)
 
 `UsersDashboard.tsx` grew a **Central permissions verified** column
 showing a tone-coloured chip:
@@ -86,7 +86,7 @@ The `title=` attribute carries the exact last-verified timestamp.
 Falls back to the system-wide last Central compat probe when a
 per-user timestamp is not yet available.
 
-## 5. Destructive-action confirmations (§16)
+## 5. Destructive-action confirmations (section 16)
 
 New shared helper `confirmThenRun(effect, onConfirm)` renders a
 native `window.confirm` with the full effect description plus the
@@ -97,32 +97,32 @@ every destructive action the operator can trigger from a row menu:
 |---|---|---|
 | Workflows | Delete workflow | *"Delete the workflow 'X'? Existing runs will remain in history but no new runs can start on this workflow."* |
 | Drafts | Discard draft | *"Discard draft 'X'? The captured values will be lost."* |
-| Attention | Accept local version | *"Accept the local version of … and send it to Central DHIS2?"* |
-| Attention | Reject local version | *"Reject the local version of … The local change will be dropped."* |
-| Approvals | Approve | *"Approve the … It will be queued for sync to Central DHIS2."* |
-| Approvals | Reject | *"Reject the … The captured record will not be sent to Central DHIS2."* |
+| Attention | Accept local version | *"Accept the local version of ... and send it to Central DHIS2?"* |
+| Attention | Reject local version | *"Reject the local version of ... The local change will be dropped."* |
+| Approvals | Approve | *"Approve the ... It will be queued for sync to Central DHIS2."* |
+| Approvals | Reject | *"Reject the ... The captured record will not be sent to Central DHIS2."* |
 | Referral inbox | Accept referral | *"Accept the referral 'X' and import it locally?"* |
 | Referral inbox | Dismiss referral | *"Dismiss the referral 'X'? It will be marked as handled on this edge."* |
 
-## 6. Metadata screen — §14 fully implemented
+## 6. Metadata screen -- section 14 fully implemented
 
-`admin-ui/src/screens/mockups/Metadata.tsx` rewritten to meet §14.1–14.3:
+`admin-ui/src/screens/mockups/Metadata.tsx` rewritten to meet section 14.1-14.3:
 
-- **§14.1 Grouped resources** — the flat 40-item resource dropdown is now
+- **section 14.1 Grouped resources** -- the flat 40-item resource dropdown is now
   grouped into **Aggregate / Tracker / Rules & Validation / Organisation
   / Options / Analytics / Administration / Other** via `<optgroup>`.
   Operators scan a short grouped list instead of a wall of labels.
-- **§14.2 Metadata health summary** — a dedicated panel at the top shows:
-  - Last sync (with tone — success / warning / neutral)
+- **section 14.2 Metadata health summary** -- a dedicated panel at the top shows:
+  - Last sync (with tone -- success / warning / neutral)
   - Central snapshot ID (from `/edge-api/v1/sync/drift`)
   - Edge snapshot ID
   - Drift state (`IN_SYNC` / `DRIFT` / `STALE`)
   The hero box is gone; the new `.ea-screen-header` sits above the
   health panel, with Metadata sync + Metadata drift as the primary
   actions.
-- **§14.3 Detail tabs** — the right-side drawer now has
+- **section 14.3 Detail tabs** -- the right-side drawer now has
   **Summary | Relationships | Rules | Raw JSON** tabs. Raw JSON opens
-  with the explicit note *"Diagnostic view … prefer the Summary /
+  with the explicit note *"Diagnostic view ... prefer the Summary /
   Relationships / Rules tabs for operator work"*, keeping it secondary.
 - Relationships tab extracts referenced IDs from the mirrored payload
   (programType, categoryCombo, dataSet, programStages, dataElements,
@@ -150,7 +150,7 @@ Bare `dl` lost its `border-radius:var(--r-xl)` rule and
 `.ea-def-list` gained `padding:10px` so key/value pairs breathe
 inside the surface they sit on.
 
-## Table row-menu escape (follow-up on §10)
+## Table row-menu escape (follow-up on section 10)
 
 `.ea-table-wrap { overflow: visible; max-width: 100%; margin: 0 }`
 stays in place from 2.1.54 so the row kebab menu never clips inside
@@ -163,17 +163,17 @@ Playwright-swept against the running local DER on 2026-10-28:
 | Check | Observed |
 |---|---|
 | Primary nav group count | 9 |
-| Topbar search input present | ✗ (removed) |
-| Attention bell is `<details>` with popover | ✓ |
-| Attention popover deep-links to item details | ✓ |
-| Users dashboard "Central permissions verified" column | ✓ |
-| Workflow delete prompts with effect text | ✓ |
-| Draft discard prompts with effect text | ✓ |
-| Attention / Approvals / Referral destructive menu items prompt | ✓ |
+| Topbar search input present | [-] (removed) |
+| Attention bell is `<details>` with popover | [x] |
+| Attention popover deep-links to item details | [x] |
+| Users dashboard "Central permissions verified" column | [x] |
+| Workflow delete prompts with effect text | [x] |
+| Draft discard prompts with effect text | [x] |
+| Attention / Approvals / Referral destructive menu items prompt | [x] |
 
-## 10-of-10 scorecard — closing
+## 10-of-10 scorecard -- closing
 
 With 2.1.56 (P0) + 2.1.57 (P1) landed, every row in
-`docs/requirements/DER_UI_Visibility_10_of_10_Standard.md` §29 is
-either ✓ or deferred-with-rationale. P2 polish items remain as
+`docs/requirements/DER_UI_Visibility_10_of_10_Standard.md` section 29 is
+either [x] or deferred-with-rationale. P2 polish items remain as
 future-release candidates (not blocking the 10/10 bar).

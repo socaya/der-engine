@@ -15,11 +15,11 @@ DER owns an operator-triggered backup/restore engine that shells out to
 ### Pipeline
 
 ```
-operator → POST /edge-api/v1/backup/request → backup_run (REQUESTED)
+operator -> POST /edge-api/v1/backup/request -> backup_run (REQUESTED)
       ↓
 Quartz BackupWorker (every minute)
       ↓
-backup_run (QUEUED → SUCCESS / FAILED)
+backup_run (QUEUED -> SUCCESS / FAILED)
       ↓
 ~/.der/backups/<timestamp>-<kind>.dump
       ↓ (optional)
@@ -29,15 +29,15 @@ S3-compatible upload if der.backup.remote.url set
 Restore:
 
 ```
-operator →
+operator ->
   POST /edge-api/v1/restore/request { source: local|remote|upload }
       ↓
   restore_run (REQUESTED)
       ↓
 Quartz RestoreWorker:
-  * local  → ~/.der/backups/<path>
-  * remote → downloads der.backup.remote.url/<key>
-  * upload → multipart file reads via POST /restore/upload
+  * local  -> ~/.der/backups/<path>
+  * remote -> downloads der.backup.remote.url/<key>
+  * upload -> multipart file reads via POST /restore/upload
       ↓
   pg_restore --clean --if-exists
       ↓
@@ -59,7 +59,7 @@ Quartz RestoreWorker:
 ### Non-goals
 
 - Point-in-time recovery (PITR). Would need Postgres `archive_mode` tuning
-  outside DER's control — Phase 09+.
+  outside DER's control -- Phase 09+.
 - Incremental backups. `pg_dump` is full-schema per run.
 - Encryption at rest beyond the host filesystem's own protections. S3 upload
   uses server-side encryption when the bucket enforces it.
@@ -84,12 +84,12 @@ ALTER TABLE restore_run ADD COLUMN finished_at TIMESTAMPTZ;
 
 ## REST surface
 
-- `POST /edge-api/v1/backup/request` — body `{kind: AUDIT|FULL}`.
-- `GET /edge-api/v1/backup/runs` — audit list.
-- `GET /edge-api/v1/backup/runs/{id}/archive` — stream archive bytes.
-- `POST /edge-api/v1/restore/request` — body `{source: LOCAL|REMOTE|UPLOAD, path?, url?, uploadId?}`.
-- `POST /edge-api/v1/restore/upload` — multipart `.dump` upload.
-- `GET /edge-api/v1/restore/runs` — audit list.
+- `POST /edge-api/v1/backup/request` -- body `{kind: AUDIT|FULL}`.
+- `GET /edge-api/v1/backup/runs` -- audit list.
+- `GET /edge-api/v1/backup/runs/{id}/archive` -- stream archive bytes.
+- `POST /edge-api/v1/restore/request` -- body `{source: LOCAL|REMOTE|UPLOAD, path?, url?, uploadId?}`.
+- `POST /edge-api/v1/restore/upload` -- multipart `.dump` upload.
+- `GET /edge-api/v1/restore/runs` -- audit list.
 
 All backup/restore routes require ADMIN role. Audit entries written per
 start / finish / fail.

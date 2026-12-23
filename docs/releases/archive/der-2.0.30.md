@@ -28,27 +28,27 @@ the hub + pager + toolbar ship together as one coherent UX cut.
 
 Single screen at `/dhis2` with:
 
-- **Header** — H1 `DHIS2`, inline `Probe now` and `Save
+- **Header** -- H1 `DHIS2`, inline `Probe now` and `Save
   connection` buttons.
-- **Live status strip (6 stats)** — Reachable · Central
+- **Live status strip (6 stats)** -- Reachable · Central
   version · Profile · Probe RTT · Auth · Last probe.
-- **Inline editable form** — three sections mirroring the old
+- **Inline editable form** -- three sections mirroring the old
   Central-connection screen:
   - Connection: Base URL, service account username / password,
     PAT token, connect timeout.
   - Compatibility: min / max supported version, probe mode,
     snapshot TTL, allow-mismatch flag.
   - Proxy: enabled, allow writes, allow-path prefixes.
-- **Related tiles** — Organisation unit, Compatibility,
+- **Related tiles** -- Organisation unit, Compatibility,
   Metadata, Metadata sync, Metadata drift, each linking into
   the matching DHIS2-group route and reflecting the live
   binding / drift state in the tile description.
-- **Probe details** — compiled default URL, observed version,
+- **Probe details** -- compiled default URL, observed version,
   captured-at timestamp, probe reason.
 
 ### Route + navigation
 
-- `/dhis2/connection` → `<Navigate to="/dhis2" replace />` so
+- `/dhis2/connection` -> `<Navigate to="/dhis2" replace />` so
   bookmarks and the deep-link from the earlier
   `data-test="dhis2-save"` flow still land somewhere sensible.
 - DHIS2 sub-nav drops the "Connection" tab (set to
@@ -71,7 +71,7 @@ Single screen at `/dhis2` with:
 New `TablePager` export in
 `admin-ui/src/screens/mockups/shared.tsx`:
 
-- Range label (e.g. `51–100 of 358`).
+- Range label (e.g. `51-100 of 358`).
 - Rows-per-page selector (25 / 50 / 100 / 200), optional.
 - First / Prev / page-of-pages / Next / Last controls.
 - Hides itself when `total === 0`.
@@ -95,8 +95,8 @@ New `TablePager` export in
 
 - `.ea-table-footer` tightened to `6px / 2px`, 12px body,
   wraps gracefully on narrow screens.
-- New `.ea-btn--sm` → 24px tall, 11px text, 8px horizontal
-  padding — matches the dense table so the pager row stays
+- New `.ea-btn--sm` -> 24px tall, 11px text, 8px horizontal
+  padding -- matches the dense table so the pager row stays
   flush.
 - New `.ea-section-title` primitive for the hub's "Related" +
   "Probe details" headings (uppercase H2 + thin bottom border,
@@ -114,7 +114,7 @@ New `TablePager` export in
 | Status-strip labels              | reachable · central version · profile · probe rtt · auth · last probe |
 | Connection form present          | yes                                                       |
 | Related-tile titles              | Organisation unit · Compatibility · Metadata · Metadata sync · Metadata drift |
-| `/dhis2/connection` redirect     | → `/admin/dhis2`                                          |
+| `/dhis2/connection` redirect     | -> `/admin/dhis2`                                          |
 | DHIS2 sub-nav tabs               | Overview · Organisation unit · Compatibility · Metadata   |
 | `Probe now` wiring               | fires `POST /edge-api/v1/compat/refresh`                  |
 
@@ -123,13 +123,13 @@ New `TablePager` export in
 | Check                                   | Observed              |
 |-----------------------------------------|-----------------------|
 | Pager visible                           | yes                   |
-| Page-1 range label                      | `1–50 of 358`         |
+| Page-1 range label                      | `1-50 of 358`         |
 | Rows on page 1                          | 50                    |
-| Page-2 range label                      | `51–100 of 358`       |
+| Page-2 range label                      | `51-100 of 358`       |
 | Rows on page 2                          | 50                    |
-| Last-page range label                   | `351–358 of 358`      |
-| After `pageSize=200`                    | `1–200 of 358`, 200 rows |
-| Resource switch → TEA (54 rows)         | `1–54 of 54`, pager resets to page 1 |
+| Last-page range label                   | `351-358 of 358`      |
+| After `pageSize=200`                    | `1-200 of 358`, 200 rows |
+| Resource switch -> TEA (54 rows)         | `1-54 of 54`, pager resets to page 1 |
 
 Evidence: `docs/evaluation/evidence/alpha.35-der-2.0.29/V229HUB-dhis2.png`,
 `V229P-metadata-p1.png`, `V229P-metadata-p2.png`.

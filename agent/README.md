@@ -2,7 +2,7 @@
 
 Upstream broadcast agent for the DHIS2 Edge Runtime (DER).
 
-Alpha.9 is a scaffold — the module compiles and runs as a Spring Boot
+Alpha.9 is a scaffold -- the module compiles and runs as a Spring Boot
 shell. Metadata polling + webhook dispatch to registered edges land in
 subsequent alphas.
 

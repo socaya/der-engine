@@ -28,11 +28,11 @@ changes beyond the fix already committed as `619893e`.
 | Active tab on `/dhis2/metadata`              | `tab-metadata-mirror` only                                         |
 | Metadata hero title                          | "Metadata"                                                         |
 | Metadata resource picker option count        | **45**                                                             |
-| Tracked entity attributes option label       | `— 54 items`                                                       |
+| Tracked entity attributes option label       | `-- 54 items`                                                       |
 | Metadata sync hero action                    | present, routes to `/dhis2/metadata-sync`                          |
 | Metadata drift hero action                   | present, routes to `/dhis2/metadata-drift`                         |
 | TEA drawer autofocus                         | `ART number`                                                       |
 | Table cell padding (dense default)           | `6px 10px`                                                         |
-| OU cascade                                   | 484 → 278                                                          |
+| OU cascade                                   | 484 -> 278                                                          |
 
 Evidence: `docs/evaluation/evidence/alpha.35-der-2.0.25/V225-metadata.png`.

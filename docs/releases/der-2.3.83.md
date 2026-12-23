@@ -5,26 +5,26 @@
 
 ## Headline
 
-**Aggregate data values now carry a `dataSet` tag — DER-only
+**Aggregate data values now carry a `dataSet` tag -- DER-only
 analytics benefit, DHIS2 compatibility unchanged.**
 
 ## 1. Rationale
 
 Standard DHIS2 identifies an aggregate value by
 `(dataElement, orgUnit, period, categoryOptionCombo, attributeOptionCombo)`
-— the dataset is just a form grouping, not part of the row key.
+-- the dataset is just a form grouping, not part of the row key.
 That's fine for Central, but it leaves DER's facility-local
 analytics blind to "which form did this value come from?" The user
 asked us to tie each value to its dataset so facility reports can
 roll up / filter by dataset without re-deriving the mapping from
 mirror metadata at read time.
 
-We added a nullable **tag**, not a key component — same cell
+We added a nullable **tag**, not a key component -- same cell
 captured via two overlapping datasets still resolves to the same
 row (last-writer-wins semantics preserved), the column just
 records the form that last captured it.
 
-## 2. Schema — V069
+## 2. Schema -- V069
 
 ```sql
 ALTER TABLE aggregate_data_value
@@ -51,14 +51,14 @@ threads it through to `AggregateDataValue`, which the repository
 upserts.
 
 `upsert()` persists the tag on INSERT and on UPDATE preserves it
-via `COALESCE(EXCLUDED.data_set_uid, …)` — a null in the update
+via `COALESCE(EXCLUDED.data_set_uid, ...)` -- a null in the update
 envelope doesn't clobber a previously-set tag.
 
 ## 4. Read / UI
 
 `GET /edge-api/v1/data/aggregate` now:
 
-- Accepts `?dataSet=…` filter.
+- Accepts `?dataSet=...` filter.
 - LEFT JOINs `metadata_data_set` so each row carries
   `dataSetUid` + `dataSetName`.
 
@@ -74,7 +74,7 @@ envelope doesn't clobber a previously-set tag.
 ## 5. Backward compatibility
 
 - `AggregateDataValue` gets a secondary ctor accepting the
-  original 11 params (defaults `dataSetUid` to null) — every
+  original 11 params (defaults `dataSetUid` to null) -- every
   existing caller + test compiles unchanged.
 - `DataValueInput` gets the same backward-compat ctor.
 - No DHIS2 wire-format change: the central-pushed payload is still
@@ -84,26 +84,26 @@ envelope doesn't clobber a previously-set tag.
 ## 6. Files changed
 
 ```
-database/migrations/V069__aggregate_data_set_tag.sql     — NEW
-server/.../aggregate/AggregateDataValue.java              — dataSetUid field +
+database/migrations/V069__aggregate_data_set_tag.sql     -- NEW
+server/.../aggregate/AggregateDataValue.java              -- dataSetUid field +
                                                              back-compat ctor
-server/.../aggregate/AggregateDataValueRepository.java    — upsert + mapper +
+server/.../aggregate/AggregateDataValueRepository.java    -- upsert + mapper +
                                                              filter SELECTs
-server/.../aggregate/AggregateDataValueService.java       — DataValueInput +
+server/.../aggregate/AggregateDataValueService.java       -- DataValueInput +
                                                              dataSetUid wiring
                                                              + back-compat ctor
-server/.../dhis2emulator/DataValueSetsController.java     — envelope dataSet
-                                                             → DataValueInput
-server/.../web/DataModuleController.java                  — ?dataSet= filter +
+server/.../dhis2emulator/DataValueSetsController.java     -- envelope dataSet
+                                                             -> DataValueInput
+server/.../web/DataModuleController.java                  -- ?dataSet= filter +
                                                              dataSetName join
-admin-ui/src/api/edgeApi.ts                              — LocalAggregateRow.
+admin-ui/src/api/edgeApi.ts                              -- LocalAggregateRow.
                                                              dataSetUid /
                                                              dataSetName;
                                                              listLocalAggregate
                                                              .dataSet
-admin-ui/src/screens/DataAggregate.tsx                   — Dataset filter input
+admin-ui/src/screens/DataAggregate.tsx                   -- Dataset filter input
                                                              + column
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.83
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.83
 ```
 
 ## 7. Follow-ups
@@ -112,6 +112,6 @@ VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.83
   by walking `metadata_data_set.payload->'dataSetElements'`; where
   the dataElement belongs to exactly one dataset, apply it; where
   it belongs to several, defer to admin review.
-- Same tagging model for Events (R-C/2) and Enrolments (R-C/3) —
+- Same tagging model for Events (R-C/2) and Enrolments (R-C/3) --
   less critical because programs are already part of the write
   envelope, but worth normalising.

@@ -20,9 +20,9 @@ No code changes.
 | Breadcrumbs              | 0 (removed)                                |
 | Priority breakdown       | 3 segments + 3 legend rows                 |
 | Ring label position      | top 554.3 **below** ring bottom 548.3      |
-| System topology          | 3 nodes all on Y 484 — single row          |
+| System topology          | 3 nodes all on Y 484 -- single row          |
 | Brand = topbar height    | 60.0 = 60.0                                |
-| Logo size                | 40 × 140 px, visible                       |
+| Logo size                | 40 x 140 px, visible                       |
 | Workspace sub-tabs       | `Workspace / System info / Admin tasks`    |
 | OU cascade initial       | 484                                        |
 | OU cascade level=4       | 278                                        |

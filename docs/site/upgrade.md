@@ -1,6 +1,6 @@
 # Upgrade
 
-DER is Flyway-managed — upgrading is "stop, replace JAR, start":
+DER is Flyway-managed -- upgrading is "stop, replace JAR, start":
 
 ```bash
 sudo systemctl stop der-server
@@ -9,7 +9,7 @@ sudo systemctl start der-server
 ```
 
 The new JAR auto-applies any pending migrations on boot (see
-`journalctl -u der-server` for the `Flyway … applied N migrations` line).
+`journalctl -u der-server` for the `Flyway ... applied N migrations` line).
 
 ## Rollback
 
@@ -28,6 +28,6 @@ See [recovery.md](recovery.md) for the restore details.
 
 ## Zero-downtime caveat
 
-DER is single-node by design. Zero-downtime upgrades require the §1 peer
+DER is single-node by design. Zero-downtime upgrades require the section 1 peer
 mesh: upgrade the quieter edge first, confirm sync drains, then upgrade
 the other.

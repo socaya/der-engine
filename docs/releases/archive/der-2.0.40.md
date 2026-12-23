@@ -26,7 +26,7 @@ that already existed in `MetadataListController`. Returns
 `null` on 404 so missing-ancestor UIDs quietly fall back to the
 raw UID render instead of surfacing an error.
 
-### `admin-ui/src/screens/CapabilityScreens.tsx` — `CapOrgUnitBinding`
+### `admin-ui/src/screens/CapabilityScreens.tsx` -- `CapOrgUnitBinding`
 
 - New state `pathNames: Record<uid, displayName>` keyed by UID.
 - New `useEffect` triggered on `b.orgUnitPath` change: parses the
@@ -44,7 +44,7 @@ raw UID render instead of surfacing an error.
   `data-test="ou-path"` for the verification spec.
 
 The DHIS2 UID remains visible in the first stat tile and via the
-Copy UID button, so no debugging context is lost — only the
+Copy UID button, so no debugging context is lost -- only the
 redundant breadcrumb-UID render was swapped.
 
 ## Live assertions
@@ -60,4 +60,4 @@ Evidence: `docs/evaluation/evidence/alpha.35-der-2.0.39/V239-ou-names.png`.
 ## What's next
 
 Groundwork laid for the Sync module revamp
-(`/admin/sync/*`) — see the follow-up iteration.
+(`/admin/sync/*`) -- see the follow-up iteration.

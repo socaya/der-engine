@@ -5,12 +5,12 @@
 
 ## Headline
 
-Compatibility page split into its own two-tab layout — the long
+Compatibility page split into its own two-tab layout -- the long
 snapshot-history table now lives behind a tab so the Overview no
 longer scrolls past the version matrix and live-capabilities
 cards to reach the history.
 
-## Compatibility page — now tabbed
+## Compatibility page -- now tabbed
 
 ### Tab strip
 
@@ -18,20 +18,20 @@ cards to reach the history.
 Overview         ·  Snapshot history (50)
 ```
 
-- **Overview tab** — Supported DHIS2 version matrix +
+- **Overview tab** -- Supported DHIS2 version matrix +
   Live profile capabilities. Short page, loads instantly, no
   scrolling past 50 rows of history to reach the live snapshot.
-- **Snapshot history tab** — the full 50-row history table, now
+- **Snapshot history tab** -- the full 50-row history table, now
   properly paginated at 25 rows per page with Previous/Next and
-  "Showing N–M of X snapshots" label.
+  "Showing N-M of X snapshots" label.
 
 ### State preservation
 
 Active tab is reflected in the URL hash:
 
 ```
-/admin/dhis2/compat               → Overview tab
-/admin/dhis2/compat#history       → Snapshot history tab
+/admin/dhis2/compat               -> Overview tab
+/admin/dhis2/compat#history       -> Snapshot history tab
 ```
 
 So operators can bookmark either view and send `#history` links
@@ -44,8 +44,8 @@ showed "Showing first 25 of 50 snapshots" with no way to see
 the next 25. Now it paginates:
 
 ```
-Showing 1–25 of 50 snapshots.           [Previous]  Page 1 of 2  [Next]
-Showing 26–50 of 50 snapshots.          [Previous]  Page 2 of 2  [Next]
+Showing 1-25 of 50 snapshots.           [Previous]  Page 1 of 2  [Next]
+Showing 26-50 of 50 snapshots.          [Previous]  Page 2 of 2  [Next]
 ```
 
 ### Icons
@@ -66,12 +66,12 @@ Playwright on 2026-10-28:
 overview tab text:        "Overview"
 history tab text:         "Snapshot history(50)"
 Overview tab active:
-  - version matrix visible                      ✓
-  - live capabilities visible                   ✓
-  - snapshot history table NOT rendered         ✓
+  - version matrix visible                      [x]
+  - live capabilities visible                   [x]
+  - snapshot history table NOT rendered         [x]
 Click "Snapshot history" tab:
   - snapshot rows rendered                     25 (page 1 of 2)
-  - pager Previous disabled, Next enabled      ✓
+  - pager Previous disabled, Next enabled      [x]
 ```
 
 Screenshots: `/tmp/der-2.1.68-compat-overview.png`,

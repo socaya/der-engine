@@ -1,4 +1,4 @@
-# DER 1.4.0-alpha.7 — Initiative 3 closeout: events + tracker scan + ingest
+# DER 1.4.0-alpha.7 -- Initiative 3 closeout: events + tracker scan + ingest
 
 > **Scope:** Completes Initiative 3 option A. Encoder rewrites
 > `orgUnit` for event/tracker payloads too; HTTP scanner now also
@@ -13,15 +13,15 @@
 
 - `ReferralPayloadEncoder` rewrites `orgUnit` on EVENT / PROGRAM_STAGE_EVENT /
   ENROLLMENT / TRACKED_ENTITY payloads when `nextHopOrgUnitUid` is
-  set — mirrors the alpha.6 aggregate rewrite.
+  set -- mirrors the alpha.6 aggregate rewrite.
 - `HttpCentralReferralSearchClient.findReferrals` runs **two**
   queries per tick: aggregate (`/api/dataValueSets`) and events
   (`/api/events?orgUnit=<bound>&ouMode=DESCENDANTS`). Event payloads
   are matched via the marker regex over `notes[].value`.
-- `ReferralIngestService` adds an EVENT path — parses the stored
+- `ReferralIngestService` adds an EVENT path -- parses the stored
   event JSON, reconstructs an `EventService.EventInput`, overrides
   `orgUnit` with the bound OU, and submits.
-- ENROLLMENT / TRACKED_ENTITY paths log and return `false` — the
+- ENROLLMENT / TRACKED_ENTITY paths log and return `false` -- the
   mark still happens but no local write.
 
 ## Test state
@@ -42,6 +42,6 @@ in `der-2.0.0`.
 
 ## Promotion path
 
-`der-1.4.0-alpha.7` → alpha.8 (Initiative 8 part 3 — MFA) →
-alpha.9+ (Initiative 2 part 1 server plugin scaffold) → stable
+`der-1.4.0-alpha.7` -> alpha.8 (Initiative 8 part 3 -- MFA) ->
+alpha.9+ (Initiative 2 part 1 server plugin scaffold) -> stable
 `der-1.4.0`.

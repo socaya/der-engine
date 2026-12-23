@@ -12,7 +12,7 @@ with humanised data-type labels + icons, and no overlap with
 
 ## Changes
 
-### `/data` — `MockupDataManagement` (overview)
+### `/data` -- `MockupDataManagement` (overview)
 
 Full rewrite. The previous version had faux "Stored Data / Imports /
 Exports / Reports & Maintenance" tabs that didn't correspond to real
@@ -26,14 +26,14 @@ New layout:
   `[icon] · Data type · Records · Waiting to send · Last activity`.
 - Rows are clickable; the right drawer carries the entity icon + label
   + raw enum + counts, plus **Open in** actions:
-  - `View records` → `/sync/data` (shared per-record table)
+  - `View records` -> `/sync/data` (shared per-record table)
   - `Open aggregate capture ↗` / `Open event capture ↗` /
-    `Open tracker capture ↗` → the matching DHIS2 Core app
-- `Open full records view →` link in the Panel header for direct
+    `Open tracker capture ↗` -> the matching DHIS2 Core app
+- `Open full records view ->` link in the Panel header for direct
   access to `/sync/data`.
 - No more hero banner, no OU breadcrumb eyebrow, no fake tabs.
 
-### `/data/aggregate`, `/data/events`, `/data/tracker` — `DhisAppTile`
+### `/data/aggregate`, `/data/events`, `/data/tracker` -- `DhisAppTile`
 
 Deep-link screens into the DHIS2 Core capture apps. Hero replaced
 with the standard status header (`Aggregate · DHIS2 app` /
@@ -41,18 +41,18 @@ with the standard status header (`Aggregate · DHIS2 app` /
 new tab ↗` sits on the right. Body shrunk from a form-section card
 down to a single Panel with the About copy + the app URL and mode.
 
-### `/data/drafts` — `CapDrafts`
+### `/data/drafts` -- `CapDrafts`
 
-- `HeroHeader` → `SyncStatusBar` with chip (`All submitted` /
+- `HeroHeader` -> `SyncStatusBar` with chip (`All submitted` /
   `N draft(s)`).
 - Table columns: `Updated · Kind · Title · Action`. Updated uses
   `toLocaleString()`, Kind is a humanised chip (not raw enum),
   Title shows "Untitled draft" muted when missing, Discard button
   is `.ea-btn--ghost ea-btn--sm ea-btn--danger`.
 
-### `/data/maintenance` — `CapMaintenance`
+### `/data/maintenance` -- `CapMaintenance`
 
-- `HeroHeader` → `SyncStatusBar` with `Idle` / `Running` chip.
+- `HeroHeader` -> `SyncStatusBar` with `Idle` / `Running` chip.
 - Trigger tiles now use **humanised labels** instead of raw Quartz
   job names: `Pull metadata` / `Push aggregate data` / `Drain
   journal`. Raw enum (`METADATA_SYNC_FULL`, `AGGREGATE_DATA_PUSH`,
@@ -70,12 +70,12 @@ Playwright-swept all 6 Data routes:
 
 | Route | H1 | Status chip | Standard header |
 |-------|----|-------------|-----------------|
-| `/data` | `Data 2 captured` | ✓ | ✓ |
-| `/data/aggregate` | `Aggregate DHIS2 app` | ✓ | ✓ |
-| `/data/events` | `Events DHIS2 app` | ✓ | ✓ |
-| `/data/tracker` | `Tracker DHIS2 app` | ✓ | ✓ |
-| `/data/drafts` | `Drafts All submitted` | ✓ | ✓ |
-| `/data/maintenance` | `Maintenance Idle` | ✓ | ✓ |
+| `/data` | `Data 2 captured` | [x] | [x] |
+| `/data/aggregate` | `Aggregate DHIS2 app` | [x] | [x] |
+| `/data/events` | `Events DHIS2 app` | [x] | [x] |
+| `/data/tracker` | `Tracker DHIS2 app` | [x] | [x] |
+| `/data/drafts` | `Drafts All submitted` | [x] | [x] |
+| `/data/maintenance` | `Maintenance Idle` | [x] | [x] |
 
 Every screen: no `.ea-dash-hero`, no `.ea-hero`, every status indicator
 is a `.ea-chip` next to the H1.

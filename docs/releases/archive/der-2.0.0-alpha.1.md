@@ -1,4 +1,4 @@
-# DER 2.0.0-alpha.1 — Initiative 6: Android Capacitor wrap scaffold
+# DER 2.0.0-alpha.1 -- Initiative 6: Android Capacitor wrap scaffold
 
 > **Scope:** Begins the 2.0.0 train with the Android client scaffold.
 > Capacitor wraps the existing `client/` PWA into an Android project

@@ -5,7 +5,7 @@
 ## Design obligations
 Locally authenticate only users whose credentials/identities have been provisioned under an approved, tested strategy. Never store plaintext passwords or export DHIS2 password verifiers without proof that doing so is supported and safe. If native DHIS2 local instance authentication is chosen, document central identity reconciliation and separation of credentials. Unknown users during WAN outage are denied unless a separately approved enrolment mechanism exists.
 
-## Offline permission policy — must be decided before coding
+## Offline permission policy -- must be decided before coding
 Define offline validity period for permission snapshots, handling of expired sessions, centrally disabled users, high-risk administrative actions, permitted OU scopes, role changes, audit recording and recovery behaviour. Permission snapshots carry issuer/source, fingerprint, issue time, expiry and last successful refresh time. Fail closed for privileged actions without current approval.
 
 ## Validation tests

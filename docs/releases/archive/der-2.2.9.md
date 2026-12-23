@@ -8,10 +8,10 @@
 **Device-to-device P2P edges on the mesh topology.** The reference
 image's dashed lines between adjacent devices (Registration↔Triage,
 Triage↔Laboratory, Community↔Pharmacy, Pharmacy↔Consultation) are now
-real data — not decorative. Clients that discover a nearby peer radio
+real data -- not decorative. Clients that discover a nearby peer radio
 report the adjacency; operators can also declare one manually.
 
-Per spec §20: *"Only render peer connections reported by the
+Per spec section 20: *"Only render peer connections reported by the
 network/discovery layer."*
 
 ## 1. Schema (V044)
@@ -39,10 +39,10 @@ Indexes on `device_a_id`, `device_b_id`, and `(last_seen_at DESC)`.
 ## 2. Endpoints
 
 ```
-GET    /edge-api/v1/devices/adjacencies            — list all pairs
-GET    /edge-api/v1/devices/{id}/adjacencies       — pairs involving {id}
-POST   /edge-api/v1/devices/{id}/adjacencies       — report / refresh
-DELETE /edge-api/v1/devices/{id}/adjacencies/{peerId} — clear
+GET    /edge-api/v1/devices/adjacencies            -- list all pairs
+GET    /edge-api/v1/devices/{id}/adjacencies       -- pairs involving {id}
+POST   /edge-api/v1/devices/{id}/adjacencies       -- report / refresh
+DELETE /edge-api/v1/devices/{id}/adjacencies/{peerId} -- clear
 ```
 
 `POST` body:
@@ -55,7 +55,7 @@ Session-auth. `linkType` accepts `p2p | bluetooth | wifi-direct | lora
 | ble-mesh` (case-insensitive, dash or underscore). `state` accepts
 `active | degraded | offline`.
 
-Idempotent — re-posting the same pair bumps `last_seen_at` and
+Idempotent -- re-posting the same pair bumps `last_seen_at` and
 `reported_by` without creating a duplicate row. Deleting is also
 pair-direction agnostic: `DELETE /{a}/adjacencies/{b}` and `.../{b}/.../{a}`
 both target the same row.
@@ -79,14 +79,14 @@ adjacency pair:
 
 The admin UI already renders `type: 'p2p'` connections as dashed grey
 lines (red if either endpoint is offline), so no front-end changes were
-needed — the data flow lights up the dashed edges automatically.
+needed -- the data flow lights up the dashed edges automatically.
 
 ## 4. Signed-byte UUID gotcha (fixed in-service)
 
 Postgres's `uuid < uuid` operator uses unsigned lexicographic byte
 compare. Java's `UUID.compareTo` uses *signed* long compare, so for
-UUID pairs where one has high-bit set (e.g. `c777b26f…`) and the other
-doesn't (`6dcabdb3…`), the two disagree. The initial seed hit this and
+UUID pairs where one has high-bit set (e.g. `c777b26f...`) and the other
+doesn't (`6dcabdb3...`), the two disagree. The initial seed hit this and
 tripped the `(device_a_id < device_b_id)` CHECK constraint.
 
 `DeviceAdjacencyService.upsert()` now canonicalises via
@@ -107,13 +107,13 @@ Topology /network/mesh/topology:
   device↔device p2p:    4
 
 Admin UI canvas:
-  edges rendered:       13 (12 dashed + 1 solid DER→Registration)
+  edges rendered:       13 (12 dashed + 1 solid DER->Registration)
   device↔device dashed: 4
   nodes:                10 (WAN + DER + 6 devices + 2 peers)
   overlaps:             0
   pageerrors:           0
 
-DELETE round-trip:    204 → 3 edges → re-add → 4 edges  ✓
+DELETE round-trip:    204 -> 3 edges -> re-add -> 4 edges  [x]
 ```
 
 ## 6. Files changed
@@ -121,10 +121,10 @@ DELETE round-trip:    204 → 3 edges → re-add → 4 edges  ✓
 ```
 database/migrations/V044__device_adjacency.sql                             (new)
 server/src/main/java/ug/ac/mak/der/device/DeviceAdjacencyService.java      (new)
-server/src/main/java/ug/ac/mak/der/web/DeviceController.java               — adjacency endpoints
-server/src/main/java/ug/ac/mak/der/network/NetworkTopologyService.java     — join adjacencies into connections[]
-VERSION / server/pom.xml / admin-ui/package.json                            — bumped
-admin-ui/public/sw.js                                                       — SW_VERSION → 2.2.9
+server/src/main/java/ug/ac/mak/der/web/DeviceController.java               -- adjacency endpoints
+server/src/main/java/ug/ac/mak/der/network/NetworkTopologyService.java     -- join adjacencies into connections[]
+VERSION / server/pom.xml / admin-ui/package.json                            -- bumped
+admin-ui/public/sw.js                                                       -- SW_VERSION -> 2.2.9
 ```
 
 ## 7. For device clients
@@ -152,7 +152,7 @@ When the link drops, either re-post with `state=offline` or
 ## Build + test
 
 ```
-tsc -b && vite build                      ✓ 90 modules
-./mvnw -q -DskipTests clean package       ✓ 2.2.9 JAR + V044 applied
-Playwright sweep                          ✓ 4 dashed device↔device, 0 overlaps, 0 pageerrors
+tsc -b && vite build                      [x] 90 modules
+./mvnw -q -DskipTests clean package       [x] 2.2.9 JAR + V044 applied
+Playwright sweep                          [x] 4 dashed device↔device, 0 overlaps, 0 pageerrors
 ```

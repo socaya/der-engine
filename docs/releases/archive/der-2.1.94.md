@@ -9,16 +9,16 @@
 on this dev host. Three things land together to close the gap
 between the control-plane UI and a live listener:
 
-1. **HTTPS listener on port 8443** — Spring Boot's embedded Tomcat
+1. **HTTPS listener on port 8443** -- Spring Boot's embedded Tomcat
    gets a second TLS connector alongside the existing HTTP:8085
    port. On first boot DER auto-generates a self-signed PKCS12
    keystore at `~/.der/der-local.p12` using the JDK's own `keytool`.
-2. **User-space mDNS responder** (`org.jmdns:jmdns:3.5.9`) — DER
+2. **User-space mDNS responder** (`org.jmdns:jmdns:3.5.9`) -- DER
    broadcasts `_der._tcp.local.`, `_derapi._tcp.local.` and
    `_http._tcp.local.` on every usable IPv4 interface so macOS
    Bonjour / Linux `nss-mdns` / Windows Bonjour Print Services
    resolve `der.local` without `/etc/hosts`.
-3. **Live listener state on the TLS panel** — `GET /network/tls`
+3. **Live listener state on the TLS panel** -- `GET /network/tls`
    now returns `httpsEnabled`, `httpsPort`, `mdnsEnabled`,
    `hostname`, so operators see the actual URL DER is serving.
 
@@ -32,7 +32,7 @@ der:
     enabled: true                 # default; set false for HTTP-only
     port: 8443
     keystore: ~/.der/der-local.p12 # auto-generated if missing
-    password: changeit             # dev-only — override per deploy
+    password: changeit             # dev-only -- override per deploy
     alias: der-local
 ```
 
@@ -71,7 +71,7 @@ proto.addSslHostConfig(ssl);
 ```
 
 (Tomcat 10 moved SSL config out of the protocol handler into
-`SSLHostConfig` — this is the current API.)
+`SSLHostConfig` -- this is the current API.)
 
 **Pilot Ubuntu edges** replace the auto-generated keystore via the
 `LinuxNetworkAgent`: either a facility-CA-signed cert or a
@@ -106,21 +106,21 @@ Startup log on this dev Mac:
 ```
 mDNS responder bound on 192.168.100.50 as der.local
 mDNS responder bound on 127.0.0.1 as der.local
-HTTPS listener bound at https://localhost:8443 (keystore …/.der/der-local.p12)
+HTTPS listener bound at https://localhost:8443 (keystore .../.der/der-local.p12)
 ```
 
 Live resolution:
 
 ```
 $ curl -sk https://der.local:8443/edge-api/v1/system/health
-{"service":"der-server","status":"UP","version":"2.1.94",…}
+{"service":"der-server","status":"UP","version":"2.1.94",...}
 ```
 
 ### Platform support
 
 | Platform | Resolves `der.local`? | Notes |
 |---|---|---|
-| macOS      | ✓ out of the box | mDNSResponder (Bonjour) always running |
+| macOS      | [x] out of the box | mDNSResponder (Bonjour) always running |
 | Linux desktop | needs `nss-mdns` | `sudo apt install libnss-mdns`, see `/etc/nsswitch.conf` |
 | Windows    | needs Bonjour Print Services | ships with iTunes; downloadable from Apple |
 | Pilot Ubuntu edge | Avahi via LinuxNetworkAgent | set `der.mdns.enabled=false` to disable the JmDNS bean |
@@ -134,7 +134,7 @@ responder when a system-level responder (Avahi) is active.
 
 ```jsonc
 {
-  …existing cert fields…,
+  ...existing cert fields...,
   "httpsEnabled": true,
   "httpsPort": 8443,
   "mdnsEnabled": true,
@@ -174,7 +174,7 @@ page served from `https://der.local:8443/admin/network/security`.
 
 ### macOS
 
-Nothing to do — Bonjour auto-resolves `der.local`. Open
+Nothing to do -- Bonjour auto-resolves `der.local`. Open
 `https://der.local:8443/admin/` and accept the self-signed cert
 once (fingerprint shown on the Security page).
 
@@ -201,7 +201,7 @@ before starting the server.
 ### Browser trust
 
 The auto-generated cert is self-signed, so browsers show a trust
-warning on first visit. Accept it once per device — the fingerprint
+warning on first visit. Accept it once per device -- the fingerprint
 is the DER internal CA fingerprint shown on the Security page, so
 operators can verify out-of-band.
 
@@ -211,18 +211,18 @@ cert as above.
 ## 5. Files changed
 
 ```
-server/pom.xml                                                     — jmdns 3.5.9 dep
-server/src/main/java/ug/ac/mak/der/network/HttpsBootstrap.java     — new; adds Tomcat SSL connector on 8443, auto-generates PKCS12 keystore via keytool
-server/src/main/java/ug/ac/mak/der/network/MdnsResponder.java      — new; JmDNS multi-interface broadcaster for _der._tcp / _derapi._tcp / _http._tcp
-server/src/main/java/ug/ac/mak/der/network/NetworkService.java     — tlsCertificate() returns live listener state (httpsEnabled/Port/mdnsEnabled/hostname)
+server/pom.xml                                                     -- jmdns 3.5.9 dep
+server/src/main/java/ug/ac/mak/der/network/HttpsBootstrap.java     -- new; adds Tomcat SSL connector on 8443, auto-generates PKCS12 keystore via keytool
+server/src/main/java/ug/ac/mak/der/network/MdnsResponder.java      -- new; JmDNS multi-interface broadcaster for _der._tcp / _derapi._tcp / _http._tcp
+server/src/main/java/ug/ac/mak/der/network/NetworkService.java     -- tlsCertificate() returns live listener state (httpsEnabled/Port/mdnsEnabled/hostname)
 ```
 
 ## Build + test
 
 ```
-./mvnw -q -DskipTests package                          ✓ 2.1.94 JAR built with jmdns-3.5.9
-Startup                                                 ✓ HTTPS :8443 + 2 mDNS instances bound
-curl -sk https://der.local:8443/edge-api/v1/system/health → 200
-openssl s_client subject                                → CN=der.local, SANs {der.local, localhost, 127.0.0.1, 10.88.0.1}
-Playwright navigate https://der.local:8443/admin/      ✓ login + Security page render
+./mvnw -q -DskipTests package                          [x] 2.1.94 JAR built with jmdns-3.5.9
+Startup                                                 [x] HTTPS :8443 + 2 mDNS instances bound
+curl -sk https://der.local:8443/edge-api/v1/system/health -> 200
+openssl s_client subject                                -> CN=der.local, SANs {der.local, localhost, 127.0.0.1, 10.88.0.1}
+Playwright navigate https://der.local:8443/admin/      [x] login + Security page render
 ```

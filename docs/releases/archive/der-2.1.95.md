@@ -7,24 +7,24 @@
 
 **Ubuntu edge boxes now auto-broadcast the DER-EDGE SSID as soon as
 DER starts.** No manual click in the admin UI, no post-install
-dance with hostapd — one `sudo der-manager install` + `systemctl
+dance with hostapd -- one `sudo der-manager install` + `systemctl
 start der-server` and nearby phones see DER-EDGE in their Wi-Fi list.
 
 Three pieces land together:
 
-1. **Pilot installer now provisions the full network stack** —
+1. **Pilot installer now provisions the full network stack** --
    NetworkManager, hostapd, dnsmasq, nftables, wireguard-tools,
    avahi-daemon, nss-mdns. Plus the sudoers hook, the WireGuard
    `der0` interface, and the Avahi service announcement.
 2. **New `NetworkAutostart` bean** calls `NetworkService.startAp()`
    on `ApplicationReadyEvent` when `der.network.ap.autoStart=true`.
    On Ubuntu with `LinuxNetworkAgent` wired in, this triggers a
-   real `nmcli` AP-mode activation — the SSID starts broadcasting.
+   real `nmcli` AP-mode activation -- the SSID starts broadcasting.
 3. **New `scripts/der-manager.sh`** unified CLI wraps install,
    start/stop/restart/status, ap-start/ap-stop/ap-rotate-key, logs,
-   version — so operators have one script for every lifecycle op.
+   version -- so operators have one script for every lifecycle op.
 
-## 1. Pilot installer — new "Network stack" section
+## 1. Pilot installer -- new "Network stack" section
 
 `deployment/pilot/install.sh` gains a step 6.5 that runs between
 systemd unit install and nginx:
@@ -58,7 +58,7 @@ Then it:
 Toggle off with `SKIP_NETWORK_STACK=1` env var if the OS already has
 the network layer provisioned.
 
-## 2. `env.pilot.example` — new section
+## 2. `env.pilot.example` -- new section
 
 ```bash
 # --- Network stack (Phase N1-N5) ---
@@ -97,19 +97,19 @@ Verified on this dev host (NoopNetworkAgent):
 2026-10-29T18:38:03  HttpsBootstrap  : HTTPS listener bound at https://localhost:8443
 2026-10-29T18:38:04  MdnsResponder   : mDNS responder bound on 192.168.100.50 as der.local
 2026-10-29T18:38:04  MdnsResponder   : mDNS responder bound on 127.0.0.1 as der.local
-2026-10-29T18:38:04  NetworkAutostart: AP autostart requested — agent accepted the request
+2026-10-29T18:38:04  NetworkAutostart: AP autostart requested -- agent accepted the request
 ```
 
 AP state post-boot:
 
 ```json
 { "running": true, "ssid": "DER-EDGE", "band": "5GHz",
-  "channel": 44, "security": "WPA3-SAE", … }
+  "channel": 44, "security": "WPA3-SAE", ... }
 ```
 
 On a pilot Ubuntu edge the `LinuxNetworkAgent` runs `nmcli
 connection up der-edge-ap` and the hostapd process starts
-broadcasting the SSID — nearby devices see DER-EDGE in Wi-Fi.
+broadcasting the SSID -- nearby devices see DER-EDGE in Wi-Fi.
 
 ## 4. `scripts/der-manager.sh` unified CLI
 
@@ -130,7 +130,7 @@ sudo der-manager logs              # journalctl -f der-server
 
 Reads admin credentials from `/etc/der/pilot.env` when run as root
 on an installed host; prompts otherwise. One script for every
-lifecycle op — operators don't need to remember which flag lives
+lifecycle op -- operators don't need to remember which flag lives
 where.
 
 ## 5. Pilot operator flow (end-to-end)
@@ -148,22 +148,22 @@ sudo der-manager start
 
 # Confirm AP is broadcasting
 der-manager ap-status
-# → { "running": true, "ssid": "DER-EDGE", … }
+# -> { "running": true, "ssid": "DER-EDGE", ... }
 
-# Phones nearby open Wi-Fi settings → DER-EDGE visible → join
-# → open https://der.local → see the enrol page
+# Phones nearby open Wi-Fi settings -> DER-EDGE visible -> join
+# -> open https://der.local -> see the enrol page
 ```
 
 ## 6. Files changed
 
 ```
-deployment/pilot/install.sh                          — new "network stack" section 6.5
-deployment/pilot/env.pilot.example                   — DER_NETWORK_AGENT=linux + autostart + HTTPS
-deployment/pilot/sudoers.d/der-network               — new
-deployment/pilot/avahi/der.service                   — new
-deployment/pilot/systemd/der-wg0.service             — new
-scripts/der-manager.sh                               — new unified CLI
-server/src/main/java/ug/ac/mak/der/network/NetworkAutostart.java  — new (ApplicationReadyEvent → startAp)
+deployment/pilot/install.sh                          -- new "network stack" section 6.5
+deployment/pilot/env.pilot.example                   -- DER_NETWORK_AGENT=linux + autostart + HTTPS
+deployment/pilot/sudoers.d/der-network               -- new
+deployment/pilot/avahi/der.service                   -- new
+deployment/pilot/systemd/der-wg0.service             -- new
+scripts/der-manager.sh                               -- new unified CLI
+server/src/main/java/ug/ac/mak/der/network/NetworkAutostart.java  -- new (ApplicationReadyEvent -> startAp)
 ```
 
 ## Scope boundaries
@@ -176,7 +176,7 @@ results in DER-EDGE visible to nearby devices.
 
 - **macOS AP broadcast.** Apple deprecated programmatic AP control;
   Internet Sharing requires sudo + GUI toggle. On a Mac, the Linux
-  agent isn't active — AP state is control-plane only.
+  agent isn't active -- AP state is control-plane only.
 - **Real deploy keystore.** Install.sh doesn't fetch a Let's Encrypt
   or facility-CA cert; operators pre-provision one at
   `${DER_HTTPS_KEYSTORE}` before start.
@@ -187,9 +187,9 @@ results in DER-EDGE visible to nearby devices.
 ## Build + test
 
 ```
-./mvnw -q -DskipTests package                     ✓ 2.1.95 JAR built
-bash -n deployment/pilot/install.sh               ✓ syntax OK
-bash -n scripts/der-manager.sh                    ✓ syntax OK
-Startup with DER_NETWORK_AP_AUTOSTART=true        ✓ "AP autostart requested — agent accepted"
-GET /network/access-point                         ✓ running=true, ssid=DER-EDGE
+./mvnw -q -DskipTests package                     [x] 2.1.95 JAR built
+bash -n deployment/pilot/install.sh               [x] syntax OK
+bash -n scripts/der-manager.sh                    [x] syntax OK
+Startup with DER_NETWORK_AP_AUTOSTART=true        [x] "AP autostart requested -- agent accepted"
+GET /network/access-point                         [x] running=true, ssid=DER-EDGE
 ```

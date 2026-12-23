@@ -7,7 +7,7 @@
 
 Two consistency wins:
 
-1. **Pagination added to three remaining lists** — `/devices`,
+1. **Pagination added to three remaining lists** -- `/devices`,
    `/approvals`, `/referral/inbox`. Now every list page in the
    admin UI uses the shared `usePaged` + `<TablePager>` pattern,
    capping client-side render at 25 rows.
@@ -34,12 +34,12 @@ Two consistency wins:
 
 ### `/referral/inbox` (MockupReferralInbox)
 
-- Same shape — `usePaged(rows, 25)` + `paged.rows`.
+- Same shape -- `usePaged(rows, 25)` + `paged.rows`.
 
 Every DER list screen now caps initial-render to 25 rows and
-exposes Previous / Next with "Showing N–M of X" below the table.
+exposes Previous / Next with "Showing N-M of X" below the table.
 
-## 2. `/sync/metadata` — live reachability
+## 2. `/sync/metadata` -- live reachability
 
 Was:
 
@@ -67,10 +67,10 @@ this release extends it to the Metadata sub-page.
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.72 JAR
-Playwright pagination sweep   ✓ pager present on /sync/metadata
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.72 JAR
+Playwright pagination sweep   [x] pager present on /sync/metadata
                                  (other three empty on this test
-                                 instance — pager only renders
+                                 instance -- pager only renders
                                  when there's data to page through)
 ```

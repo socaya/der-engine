@@ -39,20 +39,20 @@ are now: `Button` + `InputField` on SignIn, and `CircularLoader`
 inside `LoadingBlock`. Everything else routes through the DER
 native vocabulary.
 
-## 2. `.ea-filter-chip` CSS — underline-tab style
+## 2. `.ea-filter-chip` CSS -- underline-tab style
 
 ### Before
 
 ```
 ┌─────────┐  ┌──────────┐  ┌──────────┐
-│ All     │  │ Running  │  │ Failed   │   ← pill-shaped chips with
+│ All     │  │ Running  │  │ Failed   │   <- pill-shaped chips with
 └─────────┘  └──────────┘  └──────────┘      soft backgrounds and borders
 ```
 
 ### After
 
 ```
-──Outcome──  All   Running   Failed   ← underline-tab, border below strip
+──Outcome──  All   Running   Failed   <- underline-tab, border below strip
                                         active tab carries a navy underline
 ```
 
@@ -79,7 +79,7 @@ CSS collapsed:
 }
 ```
 
-Matches the main sidebar + section-tabs vocabulary — one visual
+Matches the main sidebar + section-tabs vocabulary -- one visual
 pattern for navigational filters across every DER screen.
 
 ## 3. EASettings Save button
@@ -94,7 +94,7 @@ Matches the Save button on `/sync/schedule`, Pull-metadata on
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.79 JAR built
-Server serves 2.1.79           ✓
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.79 JAR built
+Server serves 2.1.79           [x]
 ```

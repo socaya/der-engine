@@ -1,4 +1,4 @@
-# DER 0.7.0-alpha.1 — Phase 07: backup / restore engine
+# DER 0.7.0-alpha.1 -- Phase 07: backup / restore engine
 
 > **Scope:** Ship the pg_dump / pg_restore orchestration promised by
 > ADR-0012. The Phase 06 stub tables (`backup_run`, `restore_run`) now
@@ -11,35 +11,35 @@
 
 ## New
 
-- `ADR-0012 Backup and restore engine` — accepted.
-- `V011__phase07_backup_restore.sql` — extends `backup_run` + `restore_run`
+- `ADR-0012 Backup and restore engine` -- accepted.
+- `V011__phase07_backup_restore.sql` -- extends `backup_run` + `restore_run`
   with archive path, bytes, remote key, timing, pg_dump version, restore
   kind.
 - `ug.ac.mak.der.workflows.backup` package:
-  - `BackupWorker` — shells `pg_dump --format=custom --no-owner
+  - `BackupWorker` -- shells `pg_dump --format=custom --no-owner
     --no-privileges`, writes to `${der.backup.local.root}` (default
     `~/.der/backups`), prunes to `${der.backup.local.max-archives}`
     (default 50), per-run timeout `${der.backup.timeout-seconds}`
     (default 900s).
-  - `RestoreWorker` — shells `pg_restore --clean --if-exists --no-owner
+  - `RestoreWorker` -- shells `pg_restore --clean --if-exists --no-owner
     --no-privileges`; materialises LOCAL/REMOTE/UPLOAD source kinds
     with path-traversal guards against the configured roots.
-  - `RemoteArchiveStore` — plain `HttpClient` PUT/GET against an
+  - `RemoteArchiveStore` -- plain `HttpClient` PUT/GET against an
     S3-compatible endpoint. Keeps DER free of the AWS SDK; operators
     needing SigV4 override the bean in a profile.
-- `BackupDrainJob` — new Quartz job drains both worklists. Backup/restore
+- `BackupDrainJob` -- new Quartz job drains both worklists. Backup/restore
   is admin-initiated, not continuous, so the cron is only a safety net
   at **every 15 min** (`der.backup.drain.cron`). The controllers call
   `Scheduler.triggerJob()` immediately after inserting a REQUESTED row,
-  so admin clicks start work in milliseconds — the cron just catches
+  so admin clicks start work in milliseconds -- the cron just catches
   rows that slipped through (crash, pause/resume, missed trigger).
-- `BackupController` (`/edge-api/v1/backup/**`) — `POST /request`,
+- `BackupController` (`/edge-api/v1/backup/**`) -- `POST /request`,
   `GET /runs`, `GET /runs/{id}`, `GET /runs/{id}/archive` (streams the
   file, path validated against local root).
-- `RestoreController` (`/edge-api/v1/restore/**`) — `POST /request`
+- `RestoreController` (`/edge-api/v1/restore/**`) -- `POST /request`
   (kind + source), `POST /upload` (multipart staging into
   `${der.backup.upload.root}`), `GET /runs`, `GET /runs/{id}`.
-- `SecurityConfig` — both surfaces require role `ADMIN`.
+- `SecurityConfig` -- both surfaces require role `ADMIN`.
 
 ## Configuration
 
@@ -59,13 +59,13 @@
 
 ## Deliberate non-goals
 
-- Point-in-time recovery (PITR) — only full-cluster dumps.
-- Incremental backups — each run is a full custom-format dump.
-- Encryption-at-rest for archives — operator responsibility
+- Point-in-time recovery (PITR) -- only full-cluster dumps.
+- Incremental backups -- each run is a full custom-format dump.
+- Encryption-at-rest for archives -- operator responsibility
   (filesystem / S3 bucket policy).
-- Scheduled auto-backup cron — admin triggers a backup via EA-23.
+- Scheduled auto-backup cron -- admin triggers a backup via EA-23.
   (Phase 09 ships a nightly cron hook if pilots request it.)
-- AWS SDK dependency — operators that need SigV4 override
+- AWS SDK dependency -- operators that need SigV4 override
   `RemoteArchiveStore` in a Spring profile.
 
 ## Test state

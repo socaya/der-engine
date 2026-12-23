@@ -1,7 +1,7 @@
-# DER 1.3.0-alpha.5 — Initiative 10 slice B closeout: state transitions + event/tracker ingest
+# DER 1.3.0-alpha.5 -- Initiative 10 slice B closeout: state transitions + event/tracker ingest
 
-> **Scope:** Closes the three outstanding slice B items — run-state
-> transitions, "reconciler" (reduced to a completion signal — DHIS2
+> **Scope:** Closes the three outstanding slice B items -- run-state
+> transitions, "reconciler" (reduced to a completion signal -- DHIS2
 > performs the merge via upsert; see ADR-0026), and event/tracker
 > contribution ingest. Slice B is feature-complete.
 
@@ -13,14 +13,14 @@
 
 ### Run-state transitions (ADR-0026 D-RST-1 / 2 / 3)
 
-- `CaptureWorkflowService.advanceRunState(runId)` — counts
+- `CaptureWorkflowService.advanceRunState(runId)` -- counts
   contributions, drives the state machine
-  `OPEN → AWAITING → COMPLETED`. Idempotent on `COMPLETED` /
+  `OPEN -> AWAITING -> COMPLETED`. Idempotent on `COMPLETED` /
   `REJECTED`.
 - `CaptureWorkflowRepository` gains `findRun(runId)`,
   `updateRunState(runId, state, updatedAt)`, `countContributions(runId)`.
 - `WORKFLOW_RUN_COMPLETED` audit event emitted exactly once per run
-  on the `OPEN|AWAITING → COMPLETED` transition. Event participates
+  on the `OPEN|AWAITING -> COMPLETED` transition. Event participates
   in the ADR-0021 hash chain via the existing trigger.
 
 ### Event + tracker ingest (ADR-0026 D-RST-4)
@@ -30,7 +30,7 @@
   Sniff order inside the payload mirrors the enforcement
   interceptor: `programStage` first, then `program`, then (for
   `dataValueSets`) `dataSet`.
-- No new tables — events + tracker contributions reuse the alpha.4
+- No new tables -- events + tracker contributions reuse the alpha.4
   `capture_workflow_step_contribution` buffer.
 
 ### Why no drain-time Java merger
@@ -39,9 +39,9 @@ ADR-0025 originally envisaged a drain-time service that composes
 contributions into a single DHIS2 write. On closer reading of the
 existing pipeline, each contribution already flows through the
 normal data path (orgUnit scope, device-owner enforcement, the
-`AggregateDataValueService` → `OperationJournal` chain). Central
+`AggregateDataValueService` -> `OperationJournal` chain). Central
 DHIS2 upserts the merged state at drain time via its native
-`(dataElement, orgUnit, period, coc, aoc)` constraint — the end
+`(dataElement, orgUnit, period, coc, aoc)` constraint -- the end
 state is identical to a single-user commit, which is the stated
 requirement. ADR-0026 D-RST-5 records this rationale. The state
 machine + completion audit are what remained.
@@ -54,21 +54,21 @@ POST /api/events  { "program": "p1", ... }
     X-DER-Workflow-Step: "0"
     ↳ (existing interceptors)
     ↳ CaptureWorkflowContributionIngest.afterCompletion
-         resolveWorkflow → sniff programStage → program → dataSet
-         startRun(w.id, "clinic-A-2026-W42", actor) → run
+         resolveWorkflow -> sniff programStage -> program -> dataSet
+         startRun(w.id, "clinic-A-2026-W42", actor) -> run
          UPSERT contribution(run.id, step.id, ...)
          advanceRunState(run.id):
-             contributions == steps.size  → COMPLETED (returns true)
+             contributions == steps.size  -> COMPLETED (returns true)
                                           + audit WORKFLOW_RUN_COMPLETED
-             contributions > 0 && state=OPEN → AWAITING
+             contributions > 0 && state=OPEN -> AWAITING
 ```
 
 | Run state | Trigger |
 |---|---|
 | OPEN | run just started by `startRun`, no contributions yet |
 | AWAITING | first contribution ingested |
-| COMPLETED | contribution count ≥ step count |
-| REJECTED | reserved — not emitted in alpha.5 |
+| COMPLETED | contribution count >= step count |
+| REJECTED | reserved -- not emitted in alpha.5 |
 
 ## Test state
 

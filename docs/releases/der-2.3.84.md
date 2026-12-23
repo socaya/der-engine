@@ -8,7 +8,7 @@
 **`dataSet` is now a required tag on every aggregate data value.**
 
 Standard DHIS2 does not require values to pin to a dataset, but
-DER does — facility-local analytics depend on being able to filter
+DER does -- facility-local analytics depend on being able to filter
 and roll up by dataset without re-deriving the mapping from mirror
 metadata at read time. V070 backfills what it can and enforces
 `NOT NULL`; the service rejects any write that omits a dataset.
@@ -54,16 +54,16 @@ leftovers so the NOT NULL enforcement never has to lie.
 - `AggregateDataValue` compact ctor now
   `Objects.requireNonNull(dataSetUid, "dataSetUid")` + blank check.
 - Backward-compat ctors on `AggregateDataValue` + `DataValueInput`
-  removed — call sites must supply the dataset.
+  removed -- call sites must supply the dataset.
 - `AggregateDataValueService.validate()` rejects rows with null /
   blank `dataSetUid` with reason `"dataSet is required"`.
 - `DataValueSetsController` returns 400 early when the envelope
-  omits `dataSet` — one rejection per request instead of one per
+  omits `dataSet` -- one rejection per request instead of one per
   row.
 
 ## 3. API semantics
 
-`POST /api/dataValueSets` — envelope `dataSet` field is now
+`POST /api/dataValueSets` -- envelope `dataSet` field is now
 required. Submissions without it get:
 
 ```json
@@ -87,27 +87,27 @@ HTTP status: 400.
 ## 5. Files changed
 
 ```
-database/migrations/V070__aggregate_data_set_required.sql   — NEW
-server/.../aggregate/AggregateDataValue.java                 — requireNonNull;
+database/migrations/V070__aggregate_data_set_required.sql   -- NEW
+server/.../aggregate/AggregateDataValue.java                 -- requireNonNull;
                                                                 back-compat ctor
                                                                 removed
-server/.../aggregate/AggregateDataValueService.java          — DataValueInput
+server/.../aggregate/AggregateDataValueService.java          -- DataValueInput
                                                                 back-compat ctor
                                                                 removed; validate()
                                                                 rejects null/blank
-server/.../dhis2emulator/DataValueSetsController.java        — envelope-level 400
-server/.../workflows/referral/ReferralIngestService.java     — threads dataSet
-server/.../test/.../AggregateDataValueTest.java              — rejectsNullOrBlank
+server/.../dhis2emulator/DataValueSetsController.java        -- envelope-level 400
+server/.../workflows/referral/ReferralIngestService.java     -- threads dataSet
+server/.../test/.../AggregateDataValueTest.java              -- rejectsNullOrBlank
                                                                 dataSet test added
-server/.../test/.../AggregateDataValueRepositoryTest.java    — sample() + mock
+server/.../test/.../AggregateDataValueRepositoryTest.java    -- sample() + mock
                                                                 getString("data_set_uid")
-server/.../test/.../AggregateDataValueServiceTest.java       — validInput +
+server/.../test/.../AggregateDataValueServiceTest.java       -- validInput +
                                                                 rejectsMissingFields
                                                                 cover null/blank
                                                                 dataSet
-server/.../test/.../DataValueSetsControllerTest.java         — envelope dataSet
+server/.../test/.../DataValueSetsControllerTest.java         -- envelope dataSet
                                                                 in every payload
-VERSION / server/pom.xml / admin-ui/package.json / sw.js    — 2.3.84
+VERSION / server/pom.xml / admin-ui/package.json / sw.js    -- 2.3.84
 ```
 
 ## 6. Verified
@@ -116,19 +116,19 @@ VERSION / server/pom.xml / admin-ui/package.json / sw.js    — 2.3.84
 cd server && mvn test \
   -Dtest='AggregateDataValueTest,AggregateDataValueRepositoryTest,
           AggregateDataValueServiceTest,DataValueSetsControllerTest'
-                                            ✓ 38 pass / 0 fail
+                                            [x] 38 pass / 0 fail
 
 Pre-existing suite failures (DeviceControllerTest, MetadataListControllerTest,
-Dhis2CompatibilityControllerTest, etc.) confirmed by git-stash baseline run —
+Dhis2CompatibilityControllerTest, etc.) confirmed by git-stash baseline run --
 not related to this change.
 
-cd admin-ui && npm run build                 ✓ 2.3.84 bundle (852 ms)
+cd admin-ui && npm run build                 [x] 2.3.84 bundle (852 ms)
 ```
 
 ## 7. Follow-ups
 
 - CapAggregate `Open DHIS2 capture` button already supplies a
-  dataset in the DHIS2 web app URL — unchanged.
+  dataset in the DHIS2 web app URL -- unchanged.
 - Admin "Backfill untagged values" tool to let an operator
   manually resolve previously-untagged values when they come from
   overlapping datasets (currently just deleted by V070).

@@ -1,17 +1,17 @@
-# DER Android — pilot runbook (0.1.0-alpha)
+# DER Android -- pilot runbook (0.1.0-alpha)
 
 Operational guide for standing up a pilot of the native Android
 client built per ADR-0041. Targets 5+ devices at one facility,
 running alongside an existing DER edge.
 
-The engineering roadmap (Phases 1–10) is complete and the app builds
-a signed Android App Bundle. Phase 11 — this document plus the live
-pilot — is the field exercise that verifies the app hits its exit
+The engineering roadmap (Phases 1-10) is complete and the app builds
+a signed Android App Bundle. Phase 11 -- this document plus the live
+pilot -- is the field exercise that verifies the app hits its exit
 criteria before we open the Internal track to a wider audience.
 
 ## Scope
 
-- **In**: single-facility pilot; 5–20 devices; CHW capture + operator
+- **In**: single-facility pilot; 5-20 devices; CHW capture + operator
   dashboard + supervisor approvals.
 - **Out**: multi-facility rollout; patient-identifiable data on
   unapproved devices; biometric unlock on devices with no enrolled
@@ -21,12 +21,12 @@ criteria before we open the Internal track to a wider audience.
 
 | Metric | Target |
 |---|---|
-| Devices in the pilot | ≥ 5 |
-| Days running | ≥ 14 continuous |
-| Crash-free session rate | ≥ 99% |
-| Capture end-to-end latency, median | ≤ 60 s from Save to visible in DER |
-| Operator-reported blockers | ≤ 2 open at end of pilot |
-| Offline capture → drain success rate | ≥ 99% within 24 h of reconnect |
+| Devices in the pilot | >= 5 |
+| Days running | >= 14 continuous |
+| Crash-free session rate | >= 99% |
+| Capture end-to-end latency, median | <= 60 s from Save to visible in DER |
+| Operator-reported blockers | <= 2 open at end of pilot |
+| Offline capture -> drain success rate | >= 99% within 24 h of reconnect |
 
 ## Pre-pilot checklist
 
@@ -57,7 +57,7 @@ criteria before we open the Internal track to a wider audience.
 
 - [ ] `./gradlew :app:bundleRelease` succeeds on a machine with the
       production keystore configured (per README).
-- [ ] The resulting `.aab` is uploaded to the Play Console →
+- [ ] The resulting `.aab` is uploaded to the Play Console ->
       **Internal testing** track.
 - [ ] Each tester's email is added to the Internal testing testers
       list.
@@ -68,17 +68,17 @@ criteria before we open the Internal track to a wider audience.
 ## Day-0 enrolment flow (per device)
 
 1. Tester opens the Play Internal track link + installs **DER**.
-2. First launch → SignIn with facility credentials.
+2. First launch -> SignIn with facility credentials.
 3. Device auto-enrols via `POST /edge-api/v1/devices/enroll`.
 4. App shows **Waiting for admin approval**; the device appears in
-   the admin-UI Devices → Enrolment queue within ~5 s.
+   the admin-UI Devices -> Enrolment queue within ~5 s.
 5. Admin clicks Approve.
 6. Device polls `/edge-api/v1/devices/{id}` and flips to Home within
    ~10 s.
-7. Tester opens Settings → Security → toggles **Require biometric
+7. Tester opens Settings -> Security -> toggles **Require biometric
    unlock** on.
-8. Tester runs a one-shot smoke capture: Data entry → pick a
-   dataset → fill → Save. Row should appear in the web client's
+8. Tester runs a one-shot smoke capture: Data entry -> pick a
+   dataset -> fill -> Save. Row should appear in the web client's
    Data overview within ~60 s.
 
 ## Daily operations
@@ -91,7 +91,7 @@ criteria before we open the Internal track to a wider audience.
 - **Approvals**: supervisors open Approvals every morning to clear
   overnight queue + accept any routed-in referrals.
 - **Workflow**: CHWs work through their service-point queue from the
-  Workflow tile. Each ready row → Advance step; the client posts to
+  Workflow tile. Each ready row -> Advance step; the client posts to
   the edge and broadcasts a DPP/1 frame to any nearby peer.
 
 ## Failure modes + recovery
@@ -100,15 +100,15 @@ criteria before we open the Internal track to a wider audience.
 |---|---|---|
 | "Device not approved yet" screen stays after admin approves | Device polling backoff; tap **Check again** | Approval propagates within 4 s poll cycle |
 | **Offline** indicator on Dashboard | Wi-Fi dropped; edge down | App queues captures locally; drains on reconnect |
-| **Save failed** on Data entry / Capture | Mismatched period format; OU UID typo | Edge returns 400 — journal row goes FAILED; operator edits via Drafts (Phase 11+) or clears via Settings → Clear local data if nothing else works |
-| Biometric prompt appears every launch and never succeeds | Biometric unenrolled after preference set | **Sign out instead** button → sign in fresh; toggle preference off from Settings |
+| **Save failed** on Data entry / Capture | Mismatched period format; OU UID typo | Edge returns 400 -- journal row goes FAILED; operator edits via Drafts (Phase 11+) or clears via Settings -> Clear local data if nothing else works |
+| Biometric prompt appears every launch and never succeeds | Biometric unenrolled after preference set | **Sign out instead** button -> sign in fresh; toggle preference off from Settings |
 | Repeated 401 on every request | Session cookie expired or server restarted | App drops to SignIn automatically on next request; sign in again |
 | Device shows **Device blocked** | Admin suspended/revoked in admin-UI | Sign out, raise with admin, re-enrol if approved to return |
-| Approval queue empty but web shows pending | Role mismatch — the Android user's role doesn't include the step's ownerRole | Check Settings → Diagnostics → Signed in as; have admin adjust role grants |
+| Approval queue empty but web shows pending | Role mismatch -- the Android user's role doesn't include the step's ownerRole | Check Settings -> Diagnostics -> Signed in as; have admin adjust role grants |
 
 ## Feedback
 
-Operators open **Settings → Send feedback to support** to compose
+Operators open **Settings -> Send feedback to support** to compose
 an email with device diagnostics pre-filled:
 
 - app version + build
@@ -119,7 +119,7 @@ an email with device diagnostics pre-filled:
 - last-crash stack trace (if the app crashed since the previous launch)
 
 Emails route to `support@der.example.org` (override before upload
-via `FeedbackComposer.launch(recipient = ...)` — kept as a constant
+via `FeedbackComposer.launch(recipient = ...)` -- kept as a constant
 to avoid a Settings input that would make this screen edit-able).
 
 ## Pilot close-out
@@ -130,7 +130,7 @@ When the exit criteria above are met (or timebox elapses):
    + tally the crash-free session rate.
 2. Collect operator-reported blockers.
 3. Write a release note with pilot findings as a Phase 11 appendix.
-4. If exit criteria hit → promote the same `.aab` to the **Closed
+4. If exit criteria hit -> promote the same `.aab` to the **Closed
    testing** track, expand to adjacent facilities.
-5. If not → file follow-on tickets, cut Phase 11.x or a 0.1.1-alpha
+5. If not -> file follow-on tickets, cut Phase 11.x or a 0.1.1-alpha
    point release, re-run the pilot.

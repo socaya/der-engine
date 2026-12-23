@@ -1,4 +1,4 @@
-# Production-Grade DER Edge Appliance — Roadmap
+# Production-Grade DER Edge Appliance -- Roadmap
 
 **Status:** Roadmap · Draft 1 · 2026-10-29
 **Owner:** DER core team
@@ -18,14 +18,14 @@ Already shipped across the Network module (phases N1-N5):
 
 | Area | Status |
 |---|---|
-| Access Point / DHCP / Local DNS / mDNS / Firewall | ✓ (N1) |
-| Device enrolment + certificates + revocation + audit | ✓ (N2) |
-| Central / Internet / LAN connectivity-state machine | ✓ (N3) |
-| Interface priority + WAN failover automation | ✓ (N4) |
-| WireGuard peer links · Add/Edit/Connect/Remove UI | ✓ (N5 v1) |
-| mDNS peer discovery · invite tokens · health monitor | ✓ (N5 v2) |
-| Device-to-device messaging bus with SSE push, E2E, CRDT | ✓ (DER-MSG v2) |
-| Edge-to-edge forwarding with retry + loop prevention | ✓ (DER-MSG v2) |
+| Access Point / DHCP / Local DNS / mDNS / Firewall | [x] (N1) |
+| Device enrolment + certificates + revocation + audit | [x] (N2) |
+| Central / Internet / LAN connectivity-state machine | [x] (N3) |
+| Interface priority + WAN failover automation | [x] (N4) |
+| WireGuard peer links · Add/Edit/Connect/Remove UI | [x] (N5 v1) |
+| mDNS peer discovery · invite tokens · health monitor | [x] (N5 v2) |
+| Device-to-device messaging bus with SSE push, E2E, CRDT | [x] (DER-MSG v2) |
+| Edge-to-edge forwarding with retry + loop prevention | [x] (DER-MSG v2) |
 
 The gap list below is what separates "feature-complete" from
 "production-grade edge appliance a non-engineer can deploy and
@@ -42,7 +42,7 @@ needs multi-hop routing with:
 
 - Deterministic shortest-path (hop count + measured latency)
 - Loop prevention (visitedEdges + MAX_HOPS, already in 2.1.98)
-- Store-and-forward relay — if an intermediate edge is reachable
+- Store-and-forward relay -- if an intermediate edge is reachable
   but the target isn't, buffer and forward when it recovers
 - Backpressure per link so one slow edge doesn't DoS the mesh
 
@@ -95,8 +95,8 @@ screen share, large file transfer) between tablets. Options:
 ### 2.2 Structured logs
 
 - JSON log format in production (currently plain text)
-- Correlation IDs attached across HTTP request → journal entry → audit event
-- Log aggregation hook (fluent-bit → Loki or similar)
+- Correlation IDs attached across HTTP request -> journal entry -> audit event
+- Log aggregation hook (fluent-bit -> Loki or similar)
 - Automatic PII scrubbing in logs
 
 ### 2.3 Distributed tracing
@@ -107,7 +107,7 @@ screen share, large file transfer) between tablets. Options:
 
 ### 2.4 Error reporting
 
-- Sentry (or OSS equivalent — GlitchTip) integration for
+- Sentry (or OSS equivalent -- GlitchTip) integration for
   server-side exceptions
 - Admin UI reports its own crashes
 
@@ -134,13 +134,13 @@ screen share, large file transfer) between tablets. Options:
 - Signed release artifacts (ed25519 signatures verified by boot
   loader)
 - Automatic rollback if `der-manager status` fails post-update
-- Staged rollouts (canary 5% → 25% → 100% with health gates)
+- Staged rollouts (canary 5% -> 25% -> 100% with health gates)
 - Delta updates to save bandwidth
 
 ### 3.3 Zero-touch provisioning (ZTP)
 
 - First boot shows a QR with a one-shot provisioning token
-- Operator scans with phone → selects facility from a list
+- Operator scans with phone -> selects facility from a list
 - DER pulls its config bundle from central inventory
 - Full setup under 90 seconds without touching a keyboard
 
@@ -158,7 +158,7 @@ screen share, large file transfer) between tablets. Options:
 
 - Hardware watchdog (systemd-run-time + `/dev/watchdog0`)
 - Service self-restart on repeated health-check failure
-- Automatic sleep → wake on power events (laptop lid-close safe)
+- Automatic sleep -> wake on power events (laptop lid-close safe)
 
 ### 4.2 Status display
 
@@ -171,7 +171,7 @@ screen share, large file transfer) between tablets. Options:
 ### 4.3 UPS integration
 
 - `apcupsd` / `nut` integration
-- Battery percentage → `/network/status` + Overview facet
+- Battery percentage -> `/network/status` + Overview facet
 - Graceful shutdown at 10%
 
 ### 4.4 Thermal management
@@ -183,7 +183,7 @@ screen share, large file transfer) between tablets. Options:
 ### 4.5 Hardware security module (optional)
 
 - TPM-backed key storage for the DER CA + attestation keys
-- Secure boot chain (shim → GRUB → kernel → DER keystore)
+- Secure boot chain (shim -> GRUB -> kernel -> DER keystore)
 
 ---
 
@@ -198,7 +198,7 @@ screen share, large file transfer) between tablets. Options:
 ### 5.2 Off-box backup
 
 - Objectstorage target (S3/Spaces/Backblaze)
-- End-to-end encrypted — the operator holds the key, DER
+- End-to-end encrypted -- the operator holds the key, DER
   server-side never sees plaintext
 - Daily anchor-only (ciphertext tag) uploaded to central for
   non-repudiation
@@ -268,7 +268,7 @@ screen share, large file transfer) between tablets. Options:
 
 ### 7.4 Data residency
 
-- Config flag: "stay within country X" — refuses to upload backups
+- Config flag: "stay within country X" -- refuses to upload backups
   / telemetry to endpoints that resolve outside X
 
 ---
@@ -277,7 +277,7 @@ screen share, large file transfer) between tablets. Options:
 
 ### 8.1 Multi-edge view
 
-- Fleet overview page (requires central inventory from §3.1)
+- Fleet overview page (requires central inventory from section 3.1)
 - Compare config diff across edges
 - Bulk-apply a change
 
@@ -353,7 +353,7 @@ screen share, large file transfer) between tablets. Options:
 
 ### 10.4 Documentation site
 
-- `docs.der.health` — operator runbook, developer SDK, API
+- `docs.der.health` -- operator runbook, developer SDK, API
   reference
 - Searchable, versioned, offline-downloadable
 
@@ -365,14 +365,14 @@ Grouping the above into realistic releases:
 
 | Milestone | Scope | Target |
 |---|---|---|
-| **2.2.x** | §1 Peer mesh maturity + §4 Hardware integration (watchdog, UPS) | Q1 2027 |
-| **2.3.x** | §2 Observability + §9 Testing + evaluation harness | Q2 2027 |
-| **2.4.x** | §3 Fleet management + §10 Deployment packaging | Q3 2027 |
-| **2.5.x** | §5 Backup/DR + §6 Security hardening | Q4 2027 |
-| **3.0.x** | §7 Compliance + §8 Admin UI maturity + ZTP + reference HW kits | Q1 2028 |
+| **2.2.x** | section 1 Peer mesh maturity + section 4 Hardware integration (watchdog, UPS) | Q1 2027 |
+| **2.3.x** | section 2 Observability + section 9 Testing + evaluation harness | Q2 2027 |
+| **2.4.x** | section 3 Fleet management + section 10 Deployment packaging | Q3 2027 |
+| **2.5.x** | section 5 Backup/DR + section 6 Security hardening | Q4 2027 |
+| **3.0.x** | section 7 Compliance + section 8 Admin UI maturity + ZTP + reference HW kits | Q1 2028 |
 
-Milestones are deliberately coarse — each one is 2-3 months of
-focused work and ships a demonstrable "an operator can now …"
+Milestones are deliberately coarse -- each one is 2-3 months of
+focused work and ships a demonstrable "an operator can now ..."
 capability.
 
 ---
@@ -381,9 +381,9 @@ capability.
 
 Even in a production-grade edge appliance DER doesn't:
 
-- Replace the central DHIS2 — DER stays the facility-level
+- Replace the central DHIS2 -- DER stays the facility-level
   companion, not a federated DHIS2
-- Implement its own HR / user directory — it reads from DHIS2
+- Implement its own HR / user directory -- it reads from DHIS2
 - Act as a payment system
 - Host arbitrary customer code (custom-apps are DHIS2 shaped only)
 - Try to be a mesh router across facilities for traffic other than
@@ -408,7 +408,7 @@ Even in a production-grade edge appliance DER doesn't:
 
 ---
 
-## Appendix A — "Done" criteria for production-grade
+## Appendix A -- "Done" criteria for production-grade
 
 For DER to be called "production-grade" we need all of:
 

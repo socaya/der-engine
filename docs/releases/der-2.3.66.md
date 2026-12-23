@@ -30,7 +30,7 @@ run without visiting the operator UI:
               contribution: { payload, submittedAt, submittedBy,
                               submittedDeviceId, submittedDeviceName } | null,
               blockedBy:   [{ stepId, stepName }] }],
-  "issues": [{ severity, message, fieldRef, detectedAt, … }],
+  "issues": [{ severity, message, fieldRef, detectedAt, ... }],
   "conflicts": [{ category, identityKey, status, detectedAt }]
 }
 ```
@@ -47,10 +47,10 @@ New `/workflows/monitoring/runs/{runId}` screen using the standard
 - Conflicts table (if any) scoped to this run.
 
 Monitoring row business-keys + the Issues "Message" cell are now
-`<Link>`s to this screen — admins drill into the specific run
+`<Link>`s to this screen -- admins drill into the specific run
 rather than the workflow definition.
 
-## 2. Workspace dashboard — cleaner, module-first
+## 2. Workspace dashboard -- cleaner, module-first
 
 Dropped from the `/admin` landing page:
 
@@ -61,13 +61,13 @@ Dropped from the `/admin` landing page:
 - **Conflict review** priority breakdown (lives in `/journal/conflicts`).
 
 Kept at this level:
-- **Hero** — welcome + status chip + build version + reliability % +
+- **Hero** -- welcome + status chip + build version + reliability % +
   attention chip (count of pending conflicts linking to the module).
-- **5 KPI tiles** — DER / DHIS2 / DB / Sync / Devices.
-- **Topology** — DHIS2 → DER → Clients (visual, single-row Panel).
+- **5 KPI tiles** -- DER / DHIS2 / DB / Sync / Devices.
+- **Topology** -- DHIS2 -> DER -> Clients (visual, single-row Panel).
 - **Devices**, **Workflows**, **Storage** three-up tiles.
 
-## 3. Storage facts → donut chart
+## 3. Storage facts -> donut chart
 
 Replaces the three-row facts list with a `Donut` component (new
 shared helper) showing a four-slice breakdown of the storage
@@ -84,30 +84,30 @@ with its byte count.
 ## 4. Files changed
 
 ```
-server/src/main/java/.../web/WorkflowActivityController.java   — +runDetail endpoint
-admin-ui/src/api/edgeApi.ts                                     — AdminRunDetail types
+server/src/main/java/.../web/WorkflowActivityController.java   -- +runDetail endpoint
+admin-ui/src/api/edgeApi.ts                                     -- AdminRunDetail types
                                                                    + getAdminRunDetail()
 admin-ui/src/screens/workflow/WorkflowRunDetail.tsx            (new)
-admin-ui/src/screens/workflow/WorkflowMonitoring.tsx           — business-key + message
+admin-ui/src/screens/workflow/WorkflowMonitoring.tsx           -- business-key + message
                                                                    cells link into
                                                                    /workflows/monitoring/runs/{runId}
-admin-ui/src/App.tsx                                            — + run-detail route
-admin-ui/src/screens/shared.tsx                                — + Donut component
-admin-ui/src/screens/Workspace.tsx                             — dropped 5 panels,
+admin-ui/src/App.tsx                                            -- + run-detail route
+admin-ui/src/screens/shared.tsx                                -- + Donut component
+admin-ui/src/screens/Workspace.tsx                             -- dropped 5 panels,
                                                                    added storage Donut,
                                                                    hero gains reliability %
                                                                    + conflicts chip
-admin-ui/src/styles.css                                         — .ea-donut* + run-detail
+admin-ui/src/styles.css                                         -- .ea-donut* + run-detail
                                                                    contrib styles
-VERSION / server/pom.xml / admin-ui/package.json / sw.js        — 2.3.66
+VERSION / server/pom.xml / admin-ui/package.json / sw.js        -- 2.3.66
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit             ✓ clean
-cd admin-ui && npm run build                ✓ 2.3.66 bundle
-cd server   && mvn -q -DskipTests package   ✓ der-server-2.3.66.jar
+cd admin-ui && npx tsc --noEmit             [x] clean
+cd admin-ui && npm run build                [x] 2.3.66 bundle
+cd server   && mvn -q -DskipTests package   [x] der-server-2.3.66.jar
 ```
 
 ## 6. Follow-ups

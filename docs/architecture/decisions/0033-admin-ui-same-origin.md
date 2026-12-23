@@ -1,4 +1,4 @@
-# ADR-0033 — Admin UI served same-origin from DER server
+# ADR-0033 -- Admin UI served same-origin from DER server
 
 **Status:** Accepted (alpha.3 of 2.0.3)
 **Date:** 2026-10-23
@@ -24,13 +24,13 @@ Serve the admin UI SPA from the DER server itself at `/admin/`.
   bundled (`/admin/`).
 - New `AdminUiController` streams files from
   `${der.admin-ui.dist:admin-ui/dist}`:
-  - `GET /admin` → 302 to `/admin/`.
-  - `GET /admin/` → `index.html`, `no-cache`.
-  - `GET /admin/assets/<file>` → `max-age=31536000, immutable`
+  - `GET /admin` -> 302 to `/admin/`.
+  - `GET /admin/` -> `index.html`, `no-cache`.
+  - `GET /admin/assets/<file>` -> `max-age=31536000, immutable`
     (safe because Vite content-hashes asset filenames).
-  - `GET /admin/<non-asset-deep-link>` → `index.html` so
+  - `GET /admin/<non-asset-deep-link>` -> `index.html` so
     react-router handles it (SPA fallback).
-  - Missing dist directory → 503 `ADMIN_UI_NOT_BUILT` with the
+  - Missing dist directory -> 503 `ADMIN_UI_NOT_BUILT` with the
     expected location, so operators get a clear message instead of
     a stack trace.
 - `SecurityConfig`: `GET /admin/**` is `permitAll` so the login
@@ -41,12 +41,12 @@ Serve the admin UI SPA from the DER server itself at `/admin/`.
 
 ## Alternatives considered
 
-- **Separate port for the admin UI** — simpler to build, but every
+- **Separate port for the admin UI** -- simpler to build, but every
   pilot operator has to understand CORS, cross-port cookies, and
   two processes. Not chosen.
-- **Serve the SPA from a CDN** — not viable for offline-first
+- **Serve the SPA from a CDN** -- not viable for offline-first
   pilot deployments where DER is often the only reachable server.
-- **Serve from the custom-app engine (`/dhis-web-admin/`)** —
+- **Serve from the custom-app engine (`/dhis-web-admin/`)** --
   works but mixes DER administration (operator-facing) with the
   DHIS2 app simulation layer. Keep concerns separated.
 

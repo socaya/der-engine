@@ -5,14 +5,14 @@
 
 ## Headline
 
-**R-AQ closed — repo-mapper guard added.** The last of the three
+**R-AQ closed -- repo-mapper guard added.** The last of the three
 R-AQ items ships here: a static-source tripwire that fails the build
 when any repository SELECT omits a column that the row mapper reads.
 Also folds in a one-line fix to the stale `insertEmitsAllColumns`
 test (uncovered by the new coverage run) so journal repository tests
 are fully green.
 
-## 1. R-AQ/3 — `OperationJournalRepositorySelectCoverageTest`
+## 1. R-AQ/3 -- `OperationJournalRepositorySelectCoverageTest`
 
 **Guards against the 2.3.119 regression class.** The 2.3.119
 "invalid credentials" bug was `OperationJournalRepository.findById`
@@ -24,7 +24,7 @@ security entry point (fixed in 2.3.120 by permit-listing `/error`).
 The repository has six separate SELECT statements that share the same
 row mapper; keeping them aligned by convention is fragile. This test
 reads the repository source, extracts every `rs.get*("col")`
-reference in the row mapper, extracts every `SELECT … FROM
+reference in the row mapper, extracts every `SELECT ... FROM
 der.operation_journal` statement (gluing concatenated string
 literals), and asserts each SELECT emits every required column.
 
@@ -39,7 +39,7 @@ next_hop_org_unit_uid FROM der.operation_journal WHERE
 operation_id = ?)
 ```
 
-— exactly the failure mode that cost ten minutes of debugging in
+-- exactly the failure mode that cost ten minutes of debugging in
 2.3.119. The test runs in 60 ms and needs no database (static text
 scan over the source file at test time), so it joins the always-on
 test suite rather than being gated on Testcontainers.
@@ -47,7 +47,7 @@ test suite rather than being gated on Testcontainers.
 ### Scope
 
 The guard is scoped to `OperationJournalRepository` for now. The
-pattern — one shared row mapper + many near-identical SELECTs — is
+pattern -- one shared row mapper + many near-identical SELECTs -- is
 specific to this class; most other repositories either have a single
 SELECT or use `BeanPropertyRowMapper` which can't drift. If a second
 repository grows the same shape later, lift the scanner into a
@@ -56,7 +56,7 @@ reusable test helper.
 ## 2. Fixed `insertEmitsAllColumns` test
 
 The existing journal repository test asserted 11 arguments to
-`jdbc.update(…)`, but the production insert statement already passed
+`jdbc.update(...)`, but the production insert statement already passed
 12 (including `workflow_run_id`). Mockito reported it as "actual
 invocation has different arguments". Added the missing
 `eq((Object) null)` so the test matches the real insert.
@@ -65,20 +65,20 @@ invocation has different arguments". Added the missing
 
 ```
 ./mvnw test -Dtest='OperationJournal*'
-→ 19 tests, 0 failures, 0 errors (incl. new coverage guard)
+-> 19 tests, 0 failures, 0 errors (incl. new coverage guard)
 ```
 
 ## 4. Files changed
 
 ```
 server/src/test/java/.../OperationJournalRepositorySelectCoverageTest.java
-                                             — new tripwire test
+                                             -- new tripwire test
 server/src/test/java/.../OperationJournalRepositoryTest.java
-                                             — insert expectation
+                                             -- insert expectation
                                                += workflow_run_id
 
 VERSION / server/pom.xml / admin-ui/package.json
-  / admin-ui/public/sw.js                    — 2.3.121
+  / admin-ui/public/sw.js                    -- 2.3.121
 ```
 
 ## 5. R-AQ closed

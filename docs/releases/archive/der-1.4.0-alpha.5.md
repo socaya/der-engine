@@ -1,4 +1,4 @@
-# DER 1.4.0-alpha.5 — Initiative 3: HTTP referral search + resolve
+# DER 1.4.0-alpha.5 -- Initiative 3: HTTP referral search + resolve
 
 > **Scope:** Replaces the alpha.4 no-op with an HTTP implementation
 > of `CentralReferralSearchClient` that queries central's
@@ -22,9 +22,9 @@
   returns `(AGGREGATE_DATA_VALUE, <de|ou|period|coc>, raw-json)`
   candidates. Fail-open on IO / interruption / non-2xx.
 - Resolve endpoints (ADMIN only):
-    - `POST /edge-api/v1/referral/inbox/{inboxId}/accept` → marks
+    - `POST /edge-api/v1/referral/inbox/{inboxId}/accept` -> marks
       `ACCEPTED`.
-    - `POST /edge-api/v1/referral/inbox/{inboxId}/dismiss` → marks
+    - `POST /edge-api/v1/referral/inbox/{inboxId}/dismiss` -> marks
       `DISMISSED`.
     - 404 when the row is not pending (idempotent across repeated
       resolves).
@@ -36,26 +36,26 @@
 
 ```
 der.referral.http.enabled=true + der.central.base-url=http://central/dhis
-  → ReferralInboxPollJob fires (every 10 min by default)
-    → ReferralInboxScanner.scanOnce()
-       → HttpCentralReferralSearchClient.findReferrals(ouUid, since)
+  -> ReferralInboxPollJob fires (every 10 min by default)
+    -> ReferralInboxScanner.scanOnce()
+       -> HttpCentralReferralSearchClient.findReferrals(ouUid, since)
           GET /api/dataValueSets?orgUnit=<ouUid>&children=true
                                 &lastUpdated=<since>
           filter dataValues where comment matches
             [DER-next-hop:<ouUid>]
-          returns Candidate(AGGREGATE_DATA_VALUE, de|ou|period|coc, …)
-       → inbox.insertIfAbsent for each candidate
+          returns Candidate(AGGREGATE_DATA_VALUE, de|ou|period|coc, ...)
+       -> inbox.insertIfAbsent for each candidate
 
 POST /edge-api/v1/referral/inbox/<id>/accept   (ADMIN)
 POST /edge-api/v1/referral/inbox/<id>/dismiss  (ADMIN)
-  → inbox.markResolved(id, status, actor, now)
-  → 200 { inboxId, status } | 404 when not pending
+  -> inbox.markResolved(id, status, actor, now)
+  -> 200 { inboxId, status } | 404 when not pending
 ```
 
 ## Known limitation (closed in alpha.6)
 
 The HTTP search queries central by bound OU, but alpha.3's outbound
-encoding only *tags* the comment — it does **not** rewrite the
+encoding only *tags* the comment -- it does **not** rewrite the
 dataValue's `orgUnit` to the destination. So in practice central
 still stores the dataValue under the sending edge's OU, and this
 scan won't surface it unless operators either:
@@ -67,7 +67,7 @@ scan won't surface it unless operators either:
 
 For testing today, point `der.referral.http.enabled=true` and seed
 central with a dataValue manually set to the destination OU plus the
-marker — the scan will pick it up.
+marker -- the scan will pick it up.
 
 ## Test state
 
@@ -75,7 +75,7 @@ marker — the scan will pick it up.
   controller + 3 existing controller mock widening). `mvn verify`
   green.
 - **237 admin-ui tests** pass (was 230 + 5 resolve-button screen +
-  2 edgeApi table rows). Vitest at **100 / 91.09 / 97.92 / 100** —
+  2 edgeApi table rows). Vitest at **100 / 91.09 / 97.92 / 100** --
   thresholds unchanged.
 - Client: unchanged (153 tests).
 - SpotBugs + Checkstyle clean.
@@ -95,6 +95,6 @@ marker — the scan will pick it up.
 
 ## Promotion path
 
-`der-1.4.0-alpha.5` → alpha.6 (outbound OU rewrite + accept-ingest +
-events/tracker scan) → alpha.7+ (Initiative 2 / 8) → stable
+`der-1.4.0-alpha.5` -> alpha.6 (outbound OU rewrite + accept-ingest +
+events/tracker scan) -> alpha.7+ (Initiative 2 / 8) -> stable
 `der-1.4.0`.

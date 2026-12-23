@@ -1,4 +1,4 @@
-# DER 1.4.0-alpha.6 — Initiative 3: outbound OU rewrite + accept-ingest
+# DER 1.4.0-alpha.6 -- Initiative 3: outbound OU rewrite + accept-ingest
 
 > **Scope:** Closes the end-to-end referral loop for aggregate
 > dataValues. The outbound encoder now rewrites `orgUnit` to the
@@ -14,20 +14,20 @@
 ## New
 
 - `ReferralPayloadEncoder` now rewrites the `orgUnit` field on
-  AGGREGATE_DATA_VALUE payloads when `nextHopOrgUnitUid` is set —
+  AGGREGATE_DATA_VALUE payloads when `nextHopOrgUnitUid` is set --
   central records the dataValue under the destination OU. The
   marker continues to be appended to `comment` as a diagnostic.
 - `ReferralIngestService` (new). On accept, parses the stored inbox
   payload, builds a `DataValueInput` (overriding `orgUnit` with the
-  inbox entry's bound OU — i.e. the local one), and submits via
+  inbox entry's bound OU -- i.e. the local one), and submits via
   `AggregateDataValueService.submit`. The normal write pipeline
   (validation, journal insert, audit) runs unchanged.
 - `ReferralInboxRepository.findById` for the controller's
   look-before-ingest flow.
 - `ReferralInboxController` accept now:
-  1. `findById` → 404 when missing or already resolved.
+  1. `findById` -> 404 when missing or already resolved.
   2. Ingests via `ReferralIngestService` (optional bean via
-     `ObjectProvider` — ingest may be absent in cut-down profiles).
+     `ObjectProvider` -- ingest may be absent in cut-down profiles).
   3. Marks the row `ACCEPTED` and returns
      `{ inboxId, status, ingested }`.
 
@@ -36,29 +36,29 @@
 ```
 Sender edge POSTs /api/dataValueSets with
     X-DER-Referral-Next-Hop: ou-dest
-    body { "dataValues": [{ dataElement, orgUnit: "ou-src", … }] }
+    body { "dataValues": [{ dataElement, orgUnit: "ou-src", ... }] }
 
 Journal entry stored with nextHopOrgUnitUid = "ou-dest".
 On drain:
-    JournalPublisher.publish → ReferralPayloadEncoder.body
-      → orgUnit rewritten to "ou-dest"
-      → comment appended with [DER-next-hop:ou-dest]
+    JournalPublisher.publish -> ReferralPayloadEncoder.body
+      -> orgUnit rewritten to "ou-dest"
+      -> comment appended with [DER-next-hop:ou-dest]
     POST /api/dataValueSets to central
 
 Receiver edge (bound to ou-dest):
-    ReferralInboxPollJob fires → HttpCentralReferralSearchClient
-      GET /api/dataValueSets?orgUnit=ou-dest&children=true&lastUpdated=…
+    ReferralInboxPollJob fires -> HttpCentralReferralSearchClient
+      GET /api/dataValueSets?orgUnit=ou-dest&children=true&lastUpdated=...
       finds the dataValue (central stored it under ou-dest)
-      marker matches → inbox entry inserted
+      marker matches -> inbox entry inserted
 
 Admin clicks Accept on EA-REF-01:
     POST /edge-api/v1/referral/inbox/<id>/accept
-    → findById(id) → PENDING
-    → ReferralIngestService.ingest
+    -> findById(id) -> PENDING
+    -> ReferralIngestService.ingest
          builds DataValueInput(..., orgUnit=ou-dest, ...)
-         AggregateDataValueService.submit → values + journal + audit
-    → markResolved(id, ACCEPTED)
-    → { inboxId, status: ACCEPTED, ingested: true }
+         AggregateDataValueService.submit -> values + journal + audit
+    -> markResolved(id, ACCEPTED)
+    -> { inboxId, status: ACCEPTED, ingested: true }
 ```
 
 The accept path uses the inbox entry's `bound_org_unit` to override
@@ -85,5 +85,5 @@ record on the receiver should carry the local bound OU.
 
 ## Promotion path
 
-`der-1.4.0-alpha.6` → alpha.7 (events + tracker scan + ingest) →
-alpha.8+ (Initiative 2 / 8) → stable `der-1.4.0`.
+`der-1.4.0-alpha.6` -> alpha.7 (events + tracker scan + ingest) ->
+alpha.8+ (Initiative 2 / 8) -> stable `der-1.4.0`.

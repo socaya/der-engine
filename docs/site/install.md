@@ -1,8 +1,8 @@
 # Install
 
-Two supported paths — pick whichever the host distro favours.
+Two supported paths -- pick whichever the host distro favours.
 
-## 1. Debian / Ubuntu — .deb package
+## 1. Debian / Ubuntu -- .deb package
 
 ```bash
 # One-time dependencies.
@@ -25,10 +25,10 @@ sudo journalctl -u der-server -f                # watch the first boot
 
 The `postinst` script creates the `der` system user, lays out
 `/opt/der`, `/etc/der`, `/var/lib/der`, `/var/log/der`, installs the
-systemd unit + AppArmor profile + fail2ban jail (best-effort — any
+systemd unit + AppArmor profile + fail2ban jail (best-effort -- any
 missing packages are skipped).
 
-## 2. Any systemd distro — portable tarball
+## 2. Any systemd distro -- portable tarball
 
 ```bash
 tar -xzf der-<version>-portable.tar.gz
@@ -38,7 +38,7 @@ sudo editor /etc/der/pilot.env
 sudo systemctl start der-server
 ```
 
-No .deb dependencies — the installer is distro-agnostic.
+No .deb dependencies -- the installer is distro-agnostic.
 
 ## Required environment variables
 

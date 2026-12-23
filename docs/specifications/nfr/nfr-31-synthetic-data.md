@@ -1,4 +1,4 @@
-# NFR-31 — Synthetic data for experiments
+# NFR-31 -- Synthetic data for experiments
 
 **ID:** nfr-31-synthetic-data
 **Status:** PINNED
@@ -16,15 +16,15 @@ university experiments; collect only necessary audit details."
 
 ## Fixture
 
-- `scripts/evaluation/fixtures/generate.py` — deterministic
+- `scripts/evaluation/fixtures/generate.py` -- deterministic
   generator (Python stdlib only).
-- `scripts/evaluation/fixtures/README.md` — invariants + usage.
-- `scripts/evaluation/fixtures/aggregate-dataValueSet.json` —
+- `scripts/evaluation/fixtures/README.md` -- invariants + usage.
+- `scripts/evaluation/fixtures/aggregate-dataValueSet.json` --
   hand-authored single-envelope compat fixture.
 
 ## Invariants
 
-1. **Determinism**. Same `--kind + --count + --seed` → byte-
+1. **Determinism**. Same `--kind + --count + --seed` -> byte-
    identical output across hosts. Pinnable: regenerate twice,
    `diff` must be empty.
 
@@ -82,7 +82,7 @@ the SHA-256 of each produced corpus into
 ## Reset instructions
 
 Generated corpora default to `/tmp` and are tmpfs-backed on most
-Linux hosts — reboot cleans up. For a deliberate wipe:
+Linux hosts -- reboot cleans up. For a deliberate wipe:
 
 ```bash
 rm -f /tmp/aggregate-*.jsonl /tmp/tei-*.jsonl \
@@ -94,4 +94,4 @@ rm -f /tmp/aggregate-*.jsonl /tmp/tei-*.jsonl \
 - ADR-0013 NFR evaluation harness.
 - NFR-09 reference comparison (future: will pin specific
   generator triples as oracle corpora).
-- NFR-17 backlog recovery — current primary consumer.
+- NFR-17 backlog recovery -- current primary consumer.

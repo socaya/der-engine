@@ -18,7 +18,7 @@ Two UI corrections raised in review:
    row glyphs. Those are now rendered via `UiIcon` as inline SVGs
    so they match the sidebar/section-tab/button vocabulary.
 
-## 1. Compat page — KPI tiles out, inline facts in
+## 1. Compat page -- KPI tiles out, inline facts in
 
 ### Before
 
@@ -37,8 +37,8 @@ Central 2.44-SNAPSHOT · Profile V2_44 · Probe RTT 875 ms ·
    Captured 1m ago · 100% reliability over last 50 probes
 ```
 
-That's a `SyncStatusBar` call — identical to every other DER
-screen header — with the KPI numbers inlined into the subtitle.
+That's a `SyncStatusBar` call -- identical to every other DER
+screen header -- with the KPI numbers inlined into the subtitle.
 Four cards saved; the same five facts are visible in one
 scannable line.
 
@@ -51,26 +51,26 @@ to summarise state.
 Playwright: `.ea-kpi-grid` count on `/dhis2/compat` is **0** after
 this release.
 
-## 2. Row icons — SVG not emoji
+## 2. Row icons -- SVG not emoji
 
 ### Vocabulary added to `UiIcon`
 
 | Concept | Icon |
 |---|---|
-| Aggregate data | `aggregate` — 4×4 grid |
-| Single event | `event` — calendar with tick |
-| Tracker event | `tracker-event` — calendar document |
-| Enrollment | `enrollment` — clipboard-check |
-| Tracked entity instance | `tei` — person |
-| Organisation unit | `org-unit` — building |
-| Program | `program` — folder stack |
-| Data element | `data-element` — document |
-| Referral | `referral` — inbox-in |
-| Compatibility | `compat` — plug |
-| Backup rotation | `backup` — cylinder |
-| Analytics refresh | `analytics` — bar chart |
-| Drift snapshot | `drift` — scatter |
-| Generic process | `cog` — gear |
+| Aggregate data | `aggregate` -- 4x4 grid |
+| Single event | `event` -- calendar with tick |
+| Tracker event | `tracker-event` -- calendar document |
+| Enrollment | `enrollment` -- clipboard-check |
+| Tracked entity instance | `tei` -- person |
+| Organisation unit | `org-unit` -- building |
+| Program | `program` -- folder stack |
+| Data element | `data-element` -- document |
+| Referral | `referral` -- inbox-in |
+| Compatibility | `compat` -- plug |
+| Backup rotation | `backup` -- cylinder |
+| Analytics refresh | `analytics` -- bar chart |
+| Drift snapshot | `drift` -- scatter |
+| Generic process | `cog` -- gear |
 
 ### Wiring
 

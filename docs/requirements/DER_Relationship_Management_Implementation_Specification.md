@@ -1,4 +1,4 @@
-# DER Relationship Management — Server and Client Implementation Specification
+# DER Relationship Management -- Server and Client Implementation Specification
 
 **Document ID:** DER-SRS-REL-001  
 **Version:** 1.0  
@@ -50,17 +50,17 @@ A DHIS2 relationship links two typed tracker objects, using a configured **Relat
 
 | From | To | Example use | Native representability |
 |---|---|---|---|
-| Tracked entity | Tracked entity | Mother → child; index → contact | Yes, when configured |
-| Tracked entity | Enrollment | Person → specific care enrollment | Yes, when configured |
-| Tracked entity | Event | Person → clinical encounter | Yes, when configured |
-| Enrollment | Tracked entity | Enrollment → caregiver | Yes, when configured |
+| Tracked entity | Tracked entity | Mother -> child; index -> contact | Yes, when configured |
+| Tracked entity | Enrollment | Person -> specific care enrollment | Yes, when configured |
+| Tracked entity | Event | Person -> clinical encounter | Yes, when configured |
+| Enrollment | Tracked entity | Enrollment -> caregiver | Yes, when configured |
 | Enrollment | Enrollment | Linked program episodes | Yes, when configured |
-| Enrollment | Event | Care episode → particular event | Yes, when configured |
-| Event | Tracked entity | Contact investigation → person | Yes, when configured |
-| Event | Enrollment | Referral event → target enrollment | Yes, when configured |
-| Event | Event | Lab request → result; referral → follow-up | Yes, when configured |
+| Enrollment | Event | Care episode -> particular event | Yes, when configured |
+| Event | Tracked entity | Contact investigation -> person | Yes, when configured |
+| Event | Enrollment | Referral event -> target enrollment | Yes, when configured |
+| Event | Event | Lab request -> result; referral -> follow-up | Yes, when configured |
 
-**Clarification:** All nine are possible in the Tracker *data model*. They are not automatically supported in every DHIS2 Capture UI flow, and the central instance may configure none, some or all of them. Support is always gated by actual metadata, access and server validation. The DHIS2 Capture application currently documents narrower creation flows (TE–TE, event-program event → TE from the event side, and related-stage event → event within one program).
+**Clarification:** All nine are possible in the Tracker *data model*. They are not automatically supported in every DHIS2 Capture UI flow, and the central instance may configure none, some or all of them. Support is always gated by actual metadata, access and server validation. The DHIS2 Capture application currently documents narrower creation flows (TE-TE, event-program event -> TE from the event side, and related-stage event -> event within one program).
 
 ### 2.2 Relationship direction
 
@@ -82,19 +82,19 @@ A DHIS2 relationship links two typed tracker objects, using a configured **Relat
 
 ## 3. Domain taxonomy: three relationship classes
 
-### 3.1 Class A — DHIS2-native tracker relationship (`DHIS2_NATIVE`)
+### 3.1 Class A -- DHIS2-native tracker relationship (`DHIS2_NATIVE`)
 
 Persist relationship UID, central type UID, two typed endpoint references, from/to orientation, client creation time, origin metadata and sync state. Publish only the DHIS2-supported subset of this model. These are stored centrally when valid.
 
-**Examples:** mother–child; contact-of-index-case; event-to-event related stages; referral-to-follow-up when those relationship types and constraints exist.
+**Examples:** mother-child; contact-of-index-case; event-to-event related stages; referral-to-follow-up when those relationship types and constraints exist.
 
-### 3.2 Class B — DER clinical/domain associations (`DER_DOMAIN`)
+### 3.2 Class B -- DER clinical/domain associations (`DER_DOMAIN`)
 
 Use for semantics that require more structure than a binary DHIS2 relationship, e.g. laboratory request containing five tests, prescription with multiple order lines, partial dispensing against a prescription, care-episode grouping, result amendments. These may reference DHIS2 Tracker events but must remain DER-side structures unless a **separately configured and verified** mapping into valid DHIS2 events/data elements/relationships exists.
 
 **Clinical mapping principle:** A link describes association, not the content of a test, dosage or dispense line. Avoid modelling an entire clinical order solely as a relationship label.
 
-### 3.3 Class C — DER operational relationships (`DER_OPERATIONAL`)
+### 3.3 Class C -- DER operational relationships (`DER_OPERATIONAL`)
 
 Examples: task assignment, service point handoff, workflow dependency, device provenance, work ownership, conflict review, duplicate candidate, local sync predecessor/successor. Store and replicate via authorised DER mechanisms; do **not** post through `/api/tracker` as relationships.
 
@@ -104,29 +104,29 @@ Each catalogue entry has `sourceSystem`, `scope`, `displayCategory`, `endpointTy
 
 ---
 
-## 4. Example catalogue — configuration-driven, not hard-coded
+## 4. Example catalogue -- configuration-driven, not hard-coded
 
 | Category | Suggested name | Typical association | Preferred representation |
 |---|---|---|---|
-| Family | Mother–Child | TE ↔ TE | DHIS2 native if configured |
-| Family | Parent–Guardian | TE ↔ TE | DHIS2 native if configured |
-| Family | Spouse–Partner | TE ↔ TE | DHIS2 native if configured |
-| Public health | Index Case–Contact | TE ↔ TE | DHIS2 native if configured |
-| Public health | Exposure–Contact | Event → TE | DHIS2 native if configured |
-| Clinical | Encounter Follow-up | Event → Event | DHIS2 native if configured |
-| Clinical | Related Care Enrollment | Enrollment → Enrollment | DHIS2 native if configured |
-| Laboratory | Consultation → Lab Request | Event → Event | Native if configured; otherwise DER domain |
-| Laboratory | Lab Request → Lab Result | Event → Event | Native if configured; otherwise DER domain |
-| Laboratory | Request → Test Items | One → many | DER domain composition or repeatable configured events |
-| Pharmacy | Encounter → Prescription | Event → Event | Native if configured; otherwise DER domain |
-| Pharmacy | Prescription → Dispensing | Event → Event | Native if configured; otherwise DER domain |
-| Pharmacy | Prescription → Order Lines | One → many | DER domain |
-| Referral | Referral → Receiving Encounter | Event → Event | Native if configured; otherwise DER domain |
-| Coordination | Assigned to Service Point | Workflow → service point | DER operational |
-| Coordination | Handoff to User/Team | Task → actor | DER operational |
-| Audit | Originated on Device | Record → device | DER operational |
-| Data quality | Suspected Duplicate | Record → record | DER operational until reviewed |
-| Audit | Supersedes / Corrects | Record → record | DER audit/domain; mapping only where safe |
+| Family | Mother-Child | TE ↔ TE | DHIS2 native if configured |
+| Family | Parent-Guardian | TE ↔ TE | DHIS2 native if configured |
+| Family | Spouse-Partner | TE ↔ TE | DHIS2 native if configured |
+| Public health | Index Case-Contact | TE ↔ TE | DHIS2 native if configured |
+| Public health | Exposure-Contact | Event -> TE | DHIS2 native if configured |
+| Clinical | Encounter Follow-up | Event -> Event | DHIS2 native if configured |
+| Clinical | Related Care Enrollment | Enrollment -> Enrollment | DHIS2 native if configured |
+| Laboratory | Consultation -> Lab Request | Event -> Event | Native if configured; otherwise DER domain |
+| Laboratory | Lab Request -> Lab Result | Event -> Event | Native if configured; otherwise DER domain |
+| Laboratory | Request -> Test Items | One -> many | DER domain composition or repeatable configured events |
+| Pharmacy | Encounter -> Prescription | Event -> Event | Native if configured; otherwise DER domain |
+| Pharmacy | Prescription -> Dispensing | Event -> Event | Native if configured; otherwise DER domain |
+| Pharmacy | Prescription -> Order Lines | One -> many | DER domain |
+| Referral | Referral -> Receiving Encounter | Event -> Event | Native if configured; otherwise DER domain |
+| Coordination | Assigned to Service Point | Workflow -> service point | DER operational |
+| Coordination | Handoff to User/Team | Task -> actor | DER operational |
+| Audit | Originated on Device | Record -> device | DER operational |
+| Data quality | Suspected Duplicate | Record -> record | DER operational until reviewed |
+| Audit | Supersedes / Corrects | Record -> record | DER audit/domain; mapping only where safe |
 
 The client must not offer a central sync promise for DER-only entries. A badge or label on details can communicate `Synced to DHIS2`, `DER-only`, `Pending sync` or `Blocked`; avoid displaying numerous colored badges in dense lists.
 
@@ -155,7 +155,7 @@ The client must not offer a central sync promise for DER-only entries. A badge o
 
 ---
 
-## 6. Functional requirements — DER Server
+## 6. Functional requirements -- DER Server
 
 Each `SHALL` is a mandatory acceptance condition for the specified release.
 
@@ -184,13 +184,13 @@ Each `SHALL` is a mandatory acceptance condition for the specified release.
 
 ---
 
-## 7. Functional requirements — DER Client Capture
+## 7. Functional requirements -- DER Client Capture
 
 | ID | Requirement | Priority |
 |---|---|---|
 | REL-C-001 | SHALL display a `Relationships` entry point on TE detail pages and contextual links on enrollment/event detail pages. | P0 |
 | REL-C-002 | SHALL show only eligible configured relationship types and permitted actions. | P0 |
-| REL-C-003 | SHALL support create → select type → search/select target → preview → confirm → result. | P0 |
+| REL-C-003 | SHALL support create -> select type -> search/select target -> preview -> confirm -> result. | P0 |
 | REL-C-004 | SHALL support existing-record search with program/TE type/OU/stage constraints and secure results. | P0 |
 | REL-C-005 | SHALL support creation of a new eligible TE/event in a dedicated page flow when permitted and applicable. | P1 |
 | REL-C-006 | SHALL support edit/view and unlink, with confirmation and impact warnings. | P0 |
@@ -213,15 +213,15 @@ Each `SHALL` is a mandatory acceptance condition for the specified release.
 
 ### 8.1 Design language
 
-Use the existing DER app launcher → Capture app → list/search → record detail navigation. UI: modern enterprise, quiet and flat; minimal lines, minimal borders, no heavy cards, no gradients, moderate corner radius, balanced whitespace, soft elevation only where needed, clean typography, neutral backgrounds and restrained status color. Use a compact information hierarchy suitable for facility staff and touchscreen use.
+Use the existing DER app launcher -> Capture app -> list/search -> record detail navigation. UI: modern enterprise, quiet and flat; minimal lines, minimal borders, no heavy cards, no gradients, moderate corner radius, balanced whitespace, soft elevation only where needed, clean typography, neutral backgrounds and restrained status color. Use a compact information hierarchy suitable for facility staff and touchscreen use.
 
 ### 8.2 Global navigation and screen inventory
 
 | Screen | Entry | Purpose | Primary action |
 |---|---|---|---|
-| Patient/TE detail → Relationships tab | TE detail | Grouped associations with counts, status and preview | Add relationship |
-| Enrollment detail → Linked records | Enrollment detail | Links for care episode and related enrollments/events | Add or open |
-| Event detail → Related records | Event detail | Linked requests, results, prescriptions, referrals | Link / open related |
+| Patient/TE detail -> Relationships tab | TE detail | Grouped associations with counts, status and preview | Add relationship |
+| Enrollment detail -> Linked records | Enrollment detail | Links for care episode and related enrollments/events | Add or open |
+| Event detail -> Related records | Event detail | Linked requests, results, prescriptions, referrals | Link / open related |
 | Relationship directory | Contextual `View all` | Search/filter/page existing relationships | Open detail |
 | New relationship: type | Add relationship | Select eligible configured type | Continue |
 | New relationship: target | Wizard next page | Search/select eligible existing record | Continue |
@@ -246,13 +246,13 @@ Use the existing DER app launcher → Capture app → list/search → record det
 
 ### 8.4 Create relationship wizard
 
-**Step 1 — Choose relation:** Metadata-driven eligible types displayed by category; show direction label and applicable endpoint kind. Do not offer unsupported relationships simply because a human-readable example exists in the catalogue.
+**Step 1 -- Choose relation:** Metadata-driven eligible types displayed by category; show direction label and applicable endpoint kind. Do not offer unsupported relationships simply because a human-readable example exists in the catalogue.
 
-**Step 2 — Choose linked record:** Scoped search by name/UID/allowed attributes, program, OU and stage. Display a stable summary with a disambiguating identifier (privacy rules apply). Offer `Create new` only when endpoint kind and permission permit it. For offline, display locally cached and newly created records, with an explanation of remote search limits.
+**Step 2 -- Choose linked record:** Scoped search by name/UID/allowed attributes, program, OU and stage. Display a stable summary with a disambiguating identifier (privacy rules apply). Offer `Create new` only when endpoint kind and permission permit it. For offline, display locally cached and newly created records, with an explanation of remote search limits.
 
-**Step 3 — Review and confirm:** `From` and `To` with relation labels, record identifiers, type, program/stage, sync target and any outstanding prerequisites. If creation is DER-only, explicitly say `Stored in DER; not exported as a DHIS2 Tracker relationship`.
+**Step 3 -- Review and confirm:** `From` and `To` with relation labels, record identifiers, type, program/stage, sync target and any outstanding prerequisites. If creation is DER-only, explicitly say `Stored in DER; not exported as a DHIS2 Tracker relationship`.
 
-**Step 4 — Outcome:** User receives immediate local completion with `Saved locally — pending sync` if offline or awaiting central processing, followed by `Synced to DHIS2` only after confirmed acceptance. Failed sync shows a concise reason and safe retry/remediation action.
+**Step 4 -- Outcome:** User receives immediate local completion with `Saved locally -- pending sync` if offline or awaiting central processing, followed by `Synced to DHIS2` only after confirmed acceptance. Failed sync shows a concise reason and safe retry/remediation action.
 
 ### 8.5 Event contextual actions and related stages
 
@@ -260,7 +260,7 @@ On a consultation event detail page, show contextual action rows: `Request labor
 
 If one clinical request has many tests, use a domain-specific `Lab Request` detail with repeatable test rows and distinct status/result history; only generate DHIS2 relationship links where configured. Prescription/dispensing works similarly, with partial-fulfilment accounting and no assumption that one link equals one order line.
 
-### 8.6 Wireframe — text only
+### 8.6 Wireframe -- text only
 
 ```text
 DER Shell / Capture / Patients / [Patient] / Relationships
@@ -272,11 +272,11 @@ Relationships (12)                          [+ Add relationship]
 [Search relationships...] [Type v] [Status v] [Filters]
 
 Mother of                         Linked person           [Open] [...]
-Lab request → Results             Linked event            [Open] [...]
-Referral → Follow-up              Linked event            [Open] [...]
+Lab request -> Results             Linked event            [Open] [...]
+Referral -> Follow-up              Linked event            [Open] [...]
 Handoff to Laboratory             DER workflow task      [Open] [...]
 
-Showing 1–10 of 12                         [Previous] [Next]
+Showing 1-10 of 12                         [Previous] [Next]
 ```
 
 ### 8.7 Responsive/accessibility requirements
@@ -381,13 +381,13 @@ flowchart TB
 
 ### 10.2 Additional tables
 
-- `relationship_type_cache` — metadata JSON, version/hash, constraints, display fields and active status.
-- `relationship_operation` — immutable `CREATE`, `UNLINK`, `RELINK` as delete+create, `VERIFY`, `REPAIR` records with idempotency key, actor, device, payload hash and outcome.
-- `relationship_dependency` — operation or referenced entity dependency edges.
-- `relationship_sync_attempt` — retry number, request correlation, central job ID, response class, redacted errors, timestamp.
-- `relationship_conflict` — category, competing versions, resolution state, reviewer, decisions and audit.
-- `der_association` — structurally separate DER clinical and operational relationship records with structured metadata.
-- `relationship_projection` — optional denormalized read model per endpoint for fast lists.
+- `relationship_type_cache` -- metadata JSON, version/hash, constraints, display fields and active status.
+- `relationship_operation` -- immutable `CREATE`, `UNLINK`, `RELINK` as delete+create, `VERIFY`, `REPAIR` records with idempotency key, actor, device, payload hash and outcome.
+- `relationship_dependency` -- operation or referenced entity dependency edges.
+- `relationship_sync_attempt` -- retry number, request correlation, central job ID, response class, redacted errors, timestamp.
+- `relationship_conflict` -- category, competing versions, resolution state, reviewer, decisions and audit.
+- `der_association` -- structurally separate DER clinical and operational relationship records with structured metadata.
+- `relationship_projection` -- optional denormalized read model per endpoint for fast lists.
 
 ### 10.3 Integrity constraints
 
@@ -515,13 +515,13 @@ Authorization: Bearer <integration-credential>
 }
 ```
 
-The example assumes the central relationship type accepts event → event and that both referenced events are valid. The example UIDs must be replaced with real valid identifiers. The adapter must whitelist only supported relationship fields; never include DER internal state, custom notes, devices or service point assignments in this payload.
+The example assumes the central relationship type accepts event -> event and that both referenced events are valid. The example UIDs must be replaced with real valid identifiers. The adapter must whitelist only supported relationship fields; never include DER internal state, custom notes, devices or service point assignments in this payload.
 
 **Validate first** when the version supports an appropriate validation-only import (`importMode=VALIDATE`), especially for bulk or high-risk changes; validation is advisory and does not replace atomicity/verification on commit. Import behavior and available flags must be version-tested.
 
 ### 12.4 Create prerequisites safely
 
-If endpoints are new or pending central import, plan the dependency ordering `tracked entity → enrollment → event → relationship` as applicable; exploit nested/bundled Tracker imports only when the target version supports the intended semantics and reports are verified. A relationship must not be reported as synced before its endpoint prerequisites are confirmed. Retry should re-use stable UIDs and idempotency tracking.
+If endpoints are new or pending central import, plan the dependency ordering `tracked entity -> enrollment -> event -> relationship` as applicable; exploit nested/bundled Tracker imports only when the target version supports the intended semantics and reports are verified. A relationship must not be reported as synced before its endpoint prerequisites are confirmed. Retry should re-use stable UIDs and idempotency tracking.
 
 ### 12.5 Unlink/delete central relationship
 
@@ -552,7 +552,7 @@ Delete only after a user-confirmed authorised unlink. Do not delete the linked T
 
 ### 13.1 Required states
 
-`LOCAL_DRAFT` → `PENDING_SERVER` → `PENDING_DEPENDENCIES` → `READY_TO_SYNC` → `SYNCING` → `SYNCED`. On exceptions: `RETRYABLE_ERROR`, `VALIDATION_BLOCKED`, `METADATA_BLOCKED`, `ACCESS_BLOCKED`, `CONFLICT_REVIEW`. For unlink: `UNLINK_PENDING` → `UNLINK_SYNCING` → `UNLINKED_CONFIRMED`. DER-only associations use a separate `DER_REPLICATED` status and have **no** central Tracker sync route.
+`LOCAL_DRAFT` -> `PENDING_SERVER` -> `PENDING_DEPENDENCIES` -> `READY_TO_SYNC` -> `SYNCING` -> `SYNCED`. On exceptions: `RETRYABLE_ERROR`, `VALIDATION_BLOCKED`, `METADATA_BLOCKED`, `ACCESS_BLOCKED`, `CONFLICT_REVIEW`. For unlink: `UNLINK_PENDING` -> `UNLINK_SYNCING` -> `UNLINKED_CONFIRMED`. DER-only associations use a separate `DER_REPLICATED` status and have **no** central Tracker sync route.
 
 ### 13.2 Client-to-server sequence
 
@@ -607,25 +607,25 @@ The reviewer interface must show: conflicting actions, actors/site timestamps, c
 
 ## 15. Example workflow requirements
 
-### 15.1 Mother–child link
+### 15.1 Mother-child link
 
-Patient detail → Relationships → Add → configured `Mother–Child` type → find/select second patient → review mother/child orientation → create local relationship → sync. If type requires enrollment conditions (e.g. maternal/child programme membership), eligibility must validate those conditions. Show reverse-aware role text when viewed from child's record.
+Patient detail -> Relationships -> Add -> configured `Mother-Child` type -> find/select second patient -> review mother/child orientation -> create local relationship -> sync. If type requires enrollment conditions (e.g. maternal/child programme membership), eligibility must validate those conditions. Show reverse-aware role text when viewed from child's record.
 
 ### 15.2 Laboratory investigation
 
-Consultation event → `Request laboratory tests` → dedicated Lab Request page → add one or many tests including test-specific attributes, sample status, priority and reason (according to configured clinical metadata) → save request event/domain record → create native event-event relationship only if configured → laboratory worklist receives authorised task → results linked to request → consultation displays latest status and opens the result detail. Multiple tests are not collapsed into one generic relationship type; each test has its own structured lifecycle.
+Consultation event -> `Request laboratory tests` -> dedicated Lab Request page -> add one or many tests including test-specific attributes, sample status, priority and reason (according to configured clinical metadata) -> save request event/domain record -> create native event-event relationship only if configured -> laboratory worklist receives authorised task -> results linked to request -> consultation displays latest status and opens the result detail. Multiple tests are not collapsed into one generic relationship type; each test has its own structured lifecycle.
 
 ### 15.3 Prescription and dispensing
 
-Encounter detail → `Create prescription` → dedicated page with multiple medicines, dosage/instructions and quantities → save → pharmacy worklist → partial/complete fulfilment with independent dispensing entries → show `Prescribed`, `Partially dispensed`, `Dispensed`, `Cancelled`. Link configured DHIS2 events where valid; line-item fulfilment stays DER domain data unless supported by configured central metadata and mapped events.
+Encounter detail -> `Create prescription` -> dedicated page with multiple medicines, dosage/instructions and quantities -> save -> pharmacy worklist -> partial/complete fulfilment with independent dispensing entries -> show `Prescribed`, `Partially dispensed`, `Dispensed`, `Cancelled`. Link configured DHIS2 events where valid; line-item fulfilment stays DER domain data unless supported by configured central metadata and mapped events.
 
 ### 15.4 Referral and distributed handoff
 
-Event → initiate referral → select authorised receiving service point/OU and referred clinical context → create configured native link when available; separately create DER handoff with assigned worker, work status, due date and audit → receiving team opens a work queue and creates follow-up event → link follow-up to referral when eligible → originating clinical detail shows receiving status. Do not place DER staff assignments in DHIS2 relationship payloads.
+Event -> initiate referral -> select authorised receiving service point/OU and referred clinical context -> create configured native link when available; separately create DER handoff with assigned worker, work status, due date and audit -> receiving team opens a work queue and creates follow-up event -> link follow-up to referral when eligible -> originating clinical detail shows receiving status. Do not place DER staff assignments in DHIS2 relationship payloads.
 
 ### 15.5 Contact investigation
 
-Index case → `Add contact` → search or create authorised contact TE → configured native contact relationship → contact investigation event(s) and follow-up as metadata permits → distinct privacy treatment for public-health sensitive details.
+Index case -> `Add contact` -> search or create authorised contact TE -> configured native contact relationship -> contact investigation event(s) and follow-up as metadata permits -> distinct privacy treatment for public-health sensitive details.
 
 ---
 
@@ -683,8 +683,8 @@ Performance values are **proposed acceptance targets**, not verified characteris
 
 | Case | Setup/action | Expected result |
 |---|---|---|
-| AT-01 | Native TE→TE configured; create online | Link visible on eligible details and confirmed centrally |
-| AT-02 | Native Event→Event configured; create during WAN outage | Saved locally; queued; eventually synced after restoration |
+| AT-01 | Native TE->TE configured; create online | Link visible on eligible details and confirmed centrally |
+| AT-02 | Native Event->Event configured; create during WAN outage | Saved locally; queued; eventually synced after restoration |
 | AT-03 | Eligible type absent centrally | No central-create action; DER-only option clearly distinguished if configured |
 | AT-04 | Bidirectional creation without write on target | Denied at server; no leak of target information |
 | AT-05 | Unidirectional valid from write/to read | Can create if all other constraints and central permissions allow |
@@ -716,7 +716,7 @@ Measure relationship search latency, list p95, local write durability, inter-cli
 
 ## 19. Implementation phases and concrete deliverables
 
-### Phase 1 — Native foundation (must ship before advanced workflows)
+### Phase 1 -- Native foundation (must ship before advanced workflows)
 
 - Metadata adapter + capability matrix + relationship type cache.
 - Endpoint eligibility + permission rules + native relational schema.
@@ -727,7 +727,7 @@ Measure relationship search latency, list p95, local write durability, inter-cli
 
 **Exit:** A configured relationship can be created and viewed through DER, persisted offline, synchronised and verified centrally without bypassing constraints.
 
-### Phase 2 — Related clinical workflows
+### Phase 2 -- Related clinical workflows
 
 - Related stages; contextual event actions; laboratory request/results; prescription/dispensing; referral follow-up.
 - DER-only domain association service and clear native/DER distinctions.
@@ -736,7 +736,7 @@ Measure relationship search latency, list p95, local write durability, inter-cli
 
 **Exit:** A cross-service-point clinical workflow links related events and DER tasks while preserving native interoperability.
 
-### Phase 3 — Conflict, recovery and hardening
+### Phase 3 -- Conflict, recovery and hardening
 
 - Advanced concurrency handling, conflict review, replay, retry, drift quarantine.
 - Optional secure P2P transport with DER Server reconciliation.
@@ -814,10 +814,10 @@ No implementation may invent central relationship metadata, bypass the central c
 
 ## 23. Source references and verification notes
 
-1. DHIS2, **Tracker API (current documentation)**: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-master/tracker.html — Tracker relationships, import/export, endpoint filters, and deletion strategy.
-2. DHIS2, **Tracker API 2.40**: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-240/tracker.html — version-sensitive baseline and legacy migration notes.
-3. DHIS2, **Configuring programs / relationship types (2.43)**: https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/programs.html — relationship type constraints, directionality and Capture UI limitations.
-4. DHIS2, **Relationship model**: https://docs.dhis2.org/en/use/user-guides/dhis-core-version-240/understanding-the-data-model/relationship-model.html — from/to constraints, bidirectional presentation and access semantics.
-5. DHIS2 Capture source documentation, **Related stages and linked events**: https://github.com/dhis2/capture-app/blob/master/docs/user/using-the-capture-app.md — relevant Capture workflow reference.
+1. DHIS2, **Tracker API (current documentation)**: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-master/tracker.html -- Tracker relationships, import/export, endpoint filters, and deletion strategy.
+2. DHIS2, **Tracker API 2.40**: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-240/tracker.html -- version-sensitive baseline and legacy migration notes.
+3. DHIS2, **Configuring programs / relationship types (2.43)**: https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/programs.html -- relationship type constraints, directionality and Capture UI limitations.
+4. DHIS2, **Relationship model**: https://docs.dhis2.org/en/use/user-guides/dhis-core-version-240/understanding-the-data-model/relationship-model.html -- from/to constraints, bidirectional presentation and access semantics.
+5. DHIS2 Capture source documentation, **Related stages and linked events**: https://github.com/dhis2/capture-app/blob/master/docs/user/using-the-capture-app.md -- relevant Capture workflow reference.
 
 **Verification gate for implementation:** Before production rollout, replay the API contract against the **exact deployed DHIS2 version/build**, inspect actual `/api/relationshipTypes` responses, test all configured endpoint combinations, and confirm Tracker import/delete response formats. This specification includes planned DER APIs, schema, targets and UI patterns which are **design proposals**, not DHIS2 product guarantees.

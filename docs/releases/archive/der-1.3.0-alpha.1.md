@@ -1,8 +1,8 @@
-# DER 1.3.0-alpha.1 — Initiative 10 slice B kickoff: device-owner config
+# DER 1.3.0-alpha.1 -- Initiative 10 slice B kickoff: device-owner config
 
 > **Scope:** First alpha after the stable `der-1.2.0` cut. Begins
 > Initiative 10 slice B by adding per-step owner-device configuration
-> (ADR-0022). Writes are **not** gated by the device header yet —
+> (ADR-0022). Writes are **not** gated by the device header yet --
 > enforcement + the event / tracker reconcilers + workflow import/export
 > land in later alphas.
 
@@ -12,7 +12,7 @@
 
 ## New
 
-- Database migration **V018** — adds `owner_device_id UUID` to
+- Database migration **V018** -- adds `owner_device_id UUID` to
   `capture_workflow_step`, nullable FK to `edge_device(device_id)`
   with `ON DELETE SET NULL`. Partial index on non-null values.
 - `CaptureWorkflowStep` record gains `ownerDeviceId`; repository +
@@ -21,7 +21,7 @@
   devices" reference panel listing each device's UUID so admins can
   paste it into a step's `ownerDeviceId` field. Hidden when the fleet
   is empty.
-- ADR-0022 — nullable device-owner column, role remains the fallback,
+- ADR-0022 -- nullable device-owner column, role remains the fallback,
   config-only in alpha.1 (enforcement in alpha.2+), no history table,
   JSON textarea editor keeps the slice-A shape plus a reference panel.
 - 1 new server test (repository round-trip of `owner_device_id`) +
@@ -55,12 +55,12 @@ Designer at /workflows/:id
 - **1114 server tests** pass (was 1113 + 1 new). `mvn verify` green.
 - **212 admin-ui tests** pass (was 208 + 4 new). Vitest at
   **100 / 91.03 / 97.70 / 100**. Thresholds unchanged (100/90/97/100).
-- Client: unchanged — no DC-side work in this alpha.
+- Client: unchanged -- no DC-side work in this alpha.
 - SpotBugs + Checkstyle clean.
 
 ## Deliberate non-goals (deferred to alpha.2+)
 
-- Enforcement — writes from a non-owner device log WARN but are not
+- Enforcement -- writes from a non-owner device log WARN but are not
   blocked. The interceptor lands with the event / tracker reconciler
   work.
 - Event / tracker reconcilers (parallel to the aggregate reconciler
@@ -73,6 +73,6 @@ Designer at /workflows/:id
 
 ## Promotion path
 
-`der-1.3.0-alpha.1` → alpha.2 (enforcement + first reconciler) →
-alpha.3+ (import/export, remaining Initiative 2/3/8 work) → stable
+`der-1.3.0-alpha.1` -> alpha.2 (enforcement + first reconciler) ->
+alpha.3+ (import/export, remaining Initiative 2/3/8 work) -> stable
 `der-1.3.0`.

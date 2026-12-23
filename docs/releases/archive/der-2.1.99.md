@@ -5,11 +5,11 @@
 
 ## Headline
 
-**Roadmap §2 Observability + §6.5 Audit tamper detection + §7
-Compliance — fully implemented.** First slice of the sequential
+**Roadmap section 2 Observability + section 6.5 Audit tamper detection + section 7
+Compliance -- fully implemented.** First slice of the sequential
 march through the production edge appliance roadmap.
 
-## 1. §2 Observability
+## 1. section 2 Observability
 
 ### Prometheus metrics
 
@@ -19,17 +19,17 @@ operator's Prometheus server.
 
 ```
 GET /actuator/prometheus
-→ 200 text/plain
+-> 200 text/plain
 
 # HELP application_ready_time_seconds Time taken for the application to be ready
 # TYPE application_ready_time_seconds gauge
 application_ready_time_seconds{application="der-server",main_application_class="ug.ac.mak.der.DerApplication"} 2.12
 # HELP disk_free_bytes Usable space for path
 # TYPE disk_free_bytes gauge
-disk_free_bytes{application="der-server",path="…"} 1.051736064E10
-# HELP executor_completed_tasks_total …
+disk_free_bytes{application="der-server",path="..."} 1.051736064E10
+# HELP executor_completed_tasks_total ...
 executor_completed_tasks_total{application="der-server",name="taskScheduler"} 53.0
-…
+...
 ```
 
 - `application` tag auto-applied so a central Prometheus can
@@ -51,10 +51,10 @@ logging:
     console: "${DER_LOG_PATTERN:%d{ISO8601} %-5level [%X{traceId:-},%X{spanId:-}] %logger{36} - %msg%n}"
 ```
 
-Flip `DER_LOG_PATTERN='…'` to override — e.g. a JSON formatter for
+Flip `DER_LOG_PATTERN='...'` to override -- e.g. a JSON formatter for
 production log aggregation.
 
-## 2. §6.5 Audit tamper detection
+## 2. section 6.5 Audit tamper detection
 
 Schema (V036) adds:
 
@@ -75,18 +75,18 @@ Operators can force an anchor via `POST /compliance/audit/anchor-now`.
 ### Verified
 
 ```
-POST /compliance/audit/anchor-now → 200
+POST /compliance/audit/anchor-now -> 200
 GET  /compliance/audit/anchors
-→ anchors[0].chainHead = abbd85c9dc602582… rows=51
+-> anchors[0].chainHead = abbd85c9dc602582... rows=51
 ```
 
-Tampering with a row → next anchor recomputation produces a
-different chain head → operators see a chain-broken banner.
+Tampering with a row -> next anchor recomputation produces a
+different chain head -> operators see a chain-broken banner.
 
-## 3. §7.1 Retention policy
+## 3. section 7.1 Retention policy
 
 ```
-der.retention_policy — operator-tunable retention per category
+der.retention_policy -- operator-tunable retention per category
 ```
 
 Seeded with four defaults:
@@ -109,7 +109,7 @@ Admin UI shows the four categories with inline edit per policy
 and `last_purge_at` + `last_purge_rows` columns so operators see
 the sweep is actually running.
 
-## 4. §7.2 Right-to-erasure
+## 4. section 7.2 Right-to-erasure
 
 Two-step flow by design:
 
@@ -117,13 +117,13 @@ Two-step flow by design:
    ```
    POST /compliance/erasure
      body: { subjectType, subjectId, reason }
-     → 201 { requestId, status: "PENDING",
+     -> 201 { requestId, status: "PENDING",
              estimatedRowsAffected: { network_event: N, device_message: N } }
    ```
-2. **Complete** (ADMIN only — actual purge)
+2. **Complete** (ADMIN only -- actual purge)
    ```
    POST /compliance/erasure/{requestId}/complete
-     → 200 { requestId, receiptHash: "<SHA-256>",
+     -> 200 { requestId, receiptHash: "<SHA-256>",
              rowsAffected: {network_event, device_message, network_client} }
    ```
 
@@ -134,35 +134,35 @@ non-repudiable.
 ### Verified
 
 ```
-POST /erasure (device: TAB-TEST-01)      → 201 estimate {network_event:0, device_message:0}
-POST .../complete                        → 200 receiptHash: f631534b9a125f8e…
+POST /erasure (device: TAB-TEST-01)      -> 201 estimate {network_event:0, device_message:0}
+POST .../complete                        -> 200 receiptHash: f631534b9a125f8e...
 ```
 
 Admin UI's **Erasure requests** panel shows every row with a
 PENDING chip; row-menu **Complete erasure** (danger) runs the
 purge after `window.confirm`.
 
-## 5. §7.3 Audit export
+## 5. section 7.3 Audit export
 
 ```
 GET /edge-api/v1/compliance/audit/export?since=ISO&until=ISO
-→ 200 text/csv; Content-Disposition: attachment; filename="der-audit-export.csv"
+-> 200 text/csv; Content-Disposition: attachment; filename="der-audit-export.csv"
 
 eventId,eventType,outcome,deviceId,nodeId,interfaceName,actor,reason,correlationId,observedAt
 <uuid>,AP_STARTED,SUCCESS,,,<iface>,autostart,,,2026-10-29T15:18:54Z
-…
+...
 ```
 
 CSV generated inline (RFC-4180 quoting for commas/quotes/newlines).
 Default range = everything since epoch to now.
 
-**Verified**: `GET /compliance/audit/export → 6,550 bytes` with
+**Verified**: `GET /compliance/audit/export -> 6,550 bytes` with
 proper header.
 
-## 6. §7.4 Data residency
+## 6. section 7.4 Data residency
 
 ```
-der.data_residency_rule — host pattern allow-list
+der.data_residency_rule -- host pattern allow-list
 ```
 
 Pre-seeded with LAN defaults (`*.local`, `127.0.0.1`, `10.*`,
@@ -170,7 +170,7 @@ Pre-seeded with LAN defaults (`*.local`, `127.0.0.1`, `10.*`,
 
 ```
 GET /compliance/residency/check?host=central.gov.ug
-→ { host: "central.gov.ug", allow: true/false }
+-> { host: "central.gov.ug", allow: true/false }
 ```
 
 Future outbound hooks (backup upload, telemetry push) consult
@@ -179,20 +179,20 @@ this before sending anywhere.
 ### Verified
 
 ```
-GET /residency/check?host=der.local  → allow: true
-GET /residency/check?host=evil.ru    → allow: false
+GET /residency/check?host=der.local  -> allow: true
+GET /residency/check?host=evil.ru    -> allow: false
 ```
 
-## 7. UI — new /compliance page under Security & Audit
+## 7. UI -- new /compliance page under Security & Audit
 
 Four panels:
 
 ```
-Retention policies · 4           — inline-edit keep_days per category
-Erasure requests · N             — PENDING / COMPLETED with receipt hash,
+Retention policies · 4           -- inline-edit keep_days per category
+Erasure requests · N             -- PENDING / COMPLETED with receipt hash,
                                    row-menu "Complete erasure" (danger)
-Audit anchors · N                — rolling chain head history
-Data residency rules · N        — ALLOW/DENY host-pattern table
+Audit anchors · N                -- rolling chain head history
+Data residency rules · N        -- ALLOW/DENY host-pattern table
 ```
 
 Top-bar actions: **Request erasure**, **Export audit CSV**,
@@ -205,44 +205,44 @@ events" and "Backup".
 
 ```
 database/migrations/V036__phase_prod_compliance_audit.sql                  (new)
-server/pom.xml                                                             — micrometer-registry-prometheus dep
-server/src/main/resources/application.yml                                  — expose prometheus + metrics tags + MDC pattern
-server/src/main/java/ug/ac/mak/der/security/SecurityConfig.java            — permit /actuator/prometheus, ADMIN /actuator/metrics, /compliance/**
+server/pom.xml                                                             -- micrometer-registry-prometheus dep
+server/src/main/resources/application.yml                                  -- expose prometheus + metrics tags + MDC pattern
+server/src/main/java/ug/ac/mak/der/security/SecurityConfig.java            -- permit /actuator/prometheus, ADMIN /actuator/metrics, /compliance/**
 server/src/main/java/ug/ac/mak/der/compliance/ComplianceService.java       (new)
 server/src/main/java/ug/ac/mak/der/web/ComplianceController.java           (new)
 admin-ui/src/screens/Compliance.tsx                                       (new)
-admin-ui/src/App.tsx                                                       — /compliance route
-admin-ui/src/app/navigation.ts                                             — "Compliance" item in Security & Audit nav
+admin-ui/src/App.tsx                                                       -- /compliance route
+admin-ui/src/app/navigation.ts                                             -- "Compliance" item in Security & Audit nav
 ```
 
 ## 9. Next up in the sequential march
 
 Per the roadmap:
 
-- **2.2.0** — §1 Peer mesh maturity: multi-hop routing + signed
+- **2.2.0** -- section 1 Peer mesh maturity: multi-hop routing + signed
   invites (Ed25519) + mesh topology view + CRDT catch-up with
   vector clocks + WebRTC signalling server
-- **2.2.1** — §4 Hardware integration: systemd watchdog, UPS via
+- **2.2.1** -- section 4 Hardware integration: systemd watchdog, UPS via
   nut, thermal exposure, status LEDs API, HSM/TPM key storage
-- **2.2.2** — §5 Backup + DR: scheduler, off-box via rclone,
+- **2.2.2** -- section 5 Backup + DR: scheduler, off-box via rclone,
   one-command restore, PITR via WAL archiving
-- **2.2.3** — §6 Security hardening: AppArmor, fail2ban, Vault,
+- **2.2.3** -- section 6 Security hardening: AppArmor, fail2ban, Vault,
   FIPS mode
-- **2.2.4** — §8 UI maturity: multi-edge fleet view, onboarding
+- **2.2.4** -- section 8 UI maturity: multi-edge fleet view, onboarding
   tour, accessibility, offline-first service worker
-- **2.2.5** — §9 Testing: chaos, load, soak, golden
-- **2.2.6** — §10 Packaging: .deb, OCI, HW kits, docs site
+- **2.2.5** -- section 9 Testing: chaos, load, soak, golden
+- **2.2.6** -- section 10 Packaging: .deb, OCI, HW kits, docs site
 
 ## Build + test
 
 ```
-./mvnw -q -DskipTests clean package  ✓ 2.1.99 JAR + V036 applied
-Prometheus scrape: 200, ~130 metrics  ✓
+./mvnw -q -DskipTests clean package  [x] 2.1.99 JAR + V036 applied
+Prometheus scrape: 200, ~130 metrics  [x]
 Compliance E2E:
-  retention policies: 4 seeded     ✓
-  anchor-now → chainHead = abbd85c…  ✓
-  erasure request + complete       ✓ receipt stored
-  audit CSV export: 6.5 KB         ✓
-  residency check: der.local=allow, evil.ru=deny ✓
-UI /compliance: all 4 panels present  ✓
+  retention policies: 4 seeded     [x]
+  anchor-now -> chainHead = abbd85c...  [x]
+  erasure request + complete       [x] receipt stored
+  audit CSV export: 6.5 KB         [x]
+  residency check: der.local=allow, evil.ru=deny [x]
+UI /compliance: all 4 panels present  [x]
 ```

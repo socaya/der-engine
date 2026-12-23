@@ -5,7 +5,7 @@
 
 ## Headline
 
-**R-C/2.2 — Row-detail pages for aggregate / event / TEI. Click a
+**R-C/2.2 -- Row-detail pages for aggregate / event / TEI. Click a
 row in any Data browse to see its full state, data values,
 workflow lineage, and sync history.**
 
@@ -75,7 +75,7 @@ affordance.
 
 For tracker rows, enrolment + event rows navigate to the owning
 TEI's detail page (since there's no dedicated enrolment / event
-detail screen in R-C/2.2 — those surfaces are smaller use cases
+detail screen in R-C/2.2 -- those surfaces are smaller use cases
 that stay inside the TEI view).
 
 ## 4. Shared helpers factored out
@@ -83,11 +83,11 @@ that stay inside the TEI view).
 `DataAggregateDetail` exports three reusable primitives used by
 all three detail pages:
 
-- `DefRow` — `<dt>/<dd>` with the standard DER padding.
-- `WorkflowRunLink` — `SYS` chip + name + business-key caption,
+- `DefRow` -- `<dt>/<dd>` with the standard DER padding.
+- `WorkflowRunLink` -- `SYS` chip + name + business-key caption,
   deep-link to `/workflows/monitoring/runs/:runId`.
-- `JournalPanel` — the sync history table.
-- `humaniseState` / `toneForState` — colour vocabulary for sync
+- `JournalPanel` -- the sync history table.
+- `humaniseState` / `toneForState` -- colour vocabulary for sync
   state chips.
 
 `DataEventDetail` and `DataTeiDetail` import them directly.
@@ -95,44 +95,44 @@ all three detail pages:
 ## 5. Files changed
 
 ```
-server/.../web/DataModuleController.java              — aggregateDetail,
+server/.../web/DataModuleController.java              -- aggregateDetail,
                                                         eventDetail, teiDetail,
                                                         journalFor helper
 
-admin-ui/src/api/edgeApi.ts                           — LocalAggregateDetail,
+admin-ui/src/api/edgeApi.ts                           -- LocalAggregateDetail,
                                                         LocalEventDetail,
                                                         LocalTeiDetail,
                                                         JournalHistoryEntry +
                                                         three getters
-admin-ui/src/screens/DataAggregateDetail.tsx          — NEW screen + shared
+admin-ui/src/screens/DataAggregateDetail.tsx          -- NEW screen + shared
                                                         helpers
-admin-ui/src/screens/DataEventDetail.tsx              — NEW screen
-admin-ui/src/screens/DataTeiDetail.tsx                — NEW screen
-admin-ui/src/screens/DataAggregate.tsx                — row click → detail
-admin-ui/src/screens/DataEvents.tsx                   — row click → detail
-admin-ui/src/screens/DataTracker.tsx                  — row click → TEI detail
-admin-ui/src/App.tsx                                  — three new routes
+admin-ui/src/screens/DataEventDetail.tsx              -- NEW screen
+admin-ui/src/screens/DataTeiDetail.tsx                -- NEW screen
+admin-ui/src/screens/DataAggregate.tsx                -- row click -> detail
+admin-ui/src/screens/DataEvents.tsx                   -- row click -> detail
+admin-ui/src/screens/DataTracker.tsx                  -- row click -> TEI detail
+admin-ui/src/App.tsx                                  -- three new routes
 
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.92
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.92
 ```
 
 ## 6. Verified
 
 ```
-cd server   && mvn -q -DskipTests compile    ✓ clean
-cd admin-ui && npx tsc --noEmit              ✓ clean
-cd admin-ui && npm run build                 ✓ 2.3.92 bundle (808 ms)
+cd server   && mvn -q -DskipTests compile    [x] clean
+cd admin-ui && npx tsc --noEmit              [x] clean
+cd admin-ui && npm run build                 [x] 2.3.92 bundle (808 ms)
 ```
 
 ## 7. Follow-ups
 
-- **R-C/3.1** — Central-DHIS2 download for tracker (hit
-  `/api/trackedEntityInstances` on Central; cascade TEI → enrol
-  → events into the local store with CENTRAL_DOWNLOAD lineage).
-- **R-C/pick-lists** — populate pull dialogs from local mirror
+- **R-C/3.1** -- Central-DHIS2 download for tracker (hit
+  `/api/trackedEntityInstances` on Central; cascade TEI -> enrol
+  -> events into the local store with CENTRAL_DOWNLOAD lineage).
+- **R-C/pick-lists** -- populate pull dialogs from local mirror
   (programs, dataSets, orgUnits) instead of free-text UIDs.
 - Row-detail enhancements:
-  - Journal-row click → full operation payload drawer.
+  - Journal-row click -> full operation payload drawer.
   - Enrolment / event dedicated detail screens
     (`/data/tracker/enrollment/:uid`, `/data/tracker/event/:uid`).
   - Retry / resend actions on retryable journal rows.

@@ -339,23 +339,23 @@ CENTRAL_DHIS2_AVAILABLE
 Example:
 
 ```text
-AP       ✓
-LAN      ✓
-Internet ✗
-Central  ✗
+AP       [x]
+LAN      [x]
+Internet [-]
+Central  [-]
 ```
 
 Expected operator state:
 
-> Offline-First Mode — Local workflows available.
+> Offline-First Mode -- Local workflows available.
 
 Another valid state is:
 
 ```text
-AP       ✓
-LAN      ✓
-Internet ✓
-Central  ✗
+AP       [x]
+LAN      [x]
+Internet [x]
+Central  [-]
 ```
 
 This means general Internet access exists but Central DHIS2 is unavailable.
@@ -446,7 +446,7 @@ Device A
 
 This should remain optional and should not replace DER as the shared local authority.
 
-## 20. DER Secure Mesh — Future Direction
+## 20. DER Secure Mesh -- Future Direction
 
 A later phase could support a controlled secure mesh:
 
@@ -573,7 +573,7 @@ network:
 
 Secrets must not be committed to source control.
 
-## 24. DER Admin UI — Network Module
+## 24. DER Admin UI -- Network Module
 
 Recommended navigation:
 
@@ -638,7 +638,7 @@ Show QR Enrolment
 |---|---|---|---|---|---|---|
 | TAB-REG-01 | Registration | 10.88.0.54 | Wi-Fi | -49 dBm | Approved | now |
 | TAB-LAB-02 | Laboratory | 10.88.0.61 | Wi-Fi | -68 dBm | Approved | now |
-| UNKNOWN-81 | — | 10.88.0.73 | Wi-Fi | -55 dBm | Pending | 1 min |
+| UNKNOWN-81 | -- | 10.88.0.73 | Wi-Fi | -55 dBm | Pending | 1 min |
 
 Actions:
 
@@ -667,13 +667,13 @@ Visual path:
 
 ```text
 Client
-  ✓
+  [x]
 DER LAN
-  ✓
+  [x]
 DER Runtime
-  ✓
+  [x]
 WAN
-  ✓
+  [x]
 Central DHIS2
 ```
 
@@ -704,7 +704,7 @@ Events should include timestamp, actor, device/node, interface, outcome, reason,
 
 ## 30. Recommended Implementation Phases
 
-### Phase N1 — Core Local Network
+### Phase N1 -- Core Local Network
 
 Implement:
 
@@ -720,7 +720,7 @@ Connected-client inventory
 
 Goal: DER can create and manage its own local network.
 
-### Phase N2 — Secure Managed Devices
+### Phase N2 -- Secure Managed Devices
 
 Add:
 
@@ -735,7 +735,7 @@ Network audit
 
 Goal: only trusted devices can access protected DER services.
 
-### Phase N3 — Offline-First Network Awareness
+### Phase N3 -- Offline-First Network Awareness
 
 Add:
 
@@ -752,7 +752,7 @@ Admin UI integration
 
 Goal: DER clearly distinguishes local availability from Central DHIS2 availability.
 
-### Phase N4 — Network Resilience
+### Phase N4 -- Network Resilience
 
 Add:
 
@@ -764,7 +764,7 @@ Automatic route selection
 Interface priorities
 ```
 
-### Phase N5 — Peer Connectivity Research
+### Phase N5 -- Peer Connectivity Research
 
 Prototype:
 

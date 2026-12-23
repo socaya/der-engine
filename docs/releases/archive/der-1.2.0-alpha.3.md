@@ -1,4 +1,4 @@
-# DER 1.2.0-alpha.3 — Initiative 1 client half: device-client enrollment hook
+# DER 1.2.0-alpha.3 -- Initiative 1 client half: device-client enrollment hook
 
 > **Scope:** Pairs with `der-1.2.0-alpha.2` to complete ADR-0019
 > slice A. The browser now generates its own installation UUID,
@@ -13,13 +13,13 @@
 ## New
 
 - `client/src/device/`:
-    - `DeviceEnrollment.ts` — storage helpers (`readOrGenerateDeviceId`,
+    - `DeviceEnrollment.ts` -- storage helpers (`readOrGenerateDeviceId`,
       `getStoredDeviceId`, `getStoredDeviceStatus`, `enrolOrRefresh`,
       `heartbeat`). `crypto.randomUUID` with a jsdom-safe fallback.
-    - `useDeviceEnrollment.ts` — React hook that enrols on mount
+    - `useDeviceEnrollment.ts` -- React hook that enrols on mount
       and keeps a `setInterval` heartbeat. Returns the current
       `DeviceState` (`null` until first enrol).
-    - `DeviceBoot.tsx` — mounted inside `AuthProvider`'s AUTHENTICATED
+    - `DeviceBoot.tsx` -- mounted inside `AuthProvider`'s AUTHENTICATED
       branch; renders a non-blocking status banner when the device
       is PENDING / SUSPENDED / REVOKED. Renders nothing otherwise.
 - `client/src/screens/SessionDetails.tsx` now shows the enrolled
@@ -37,7 +37,7 @@ First-launch flow (per browser install, keyed by localStorage):
   AuthProvider resolves AUTHENTICATED
         │
         ▼
-  DeviceBoot renders → useDeviceEnrollment fires:
+  DeviceBoot renders -> useDeviceEnrollment fires:
     1. read `der_device_id` from localStorage; generate+persist if absent
     2. POST /edge-api/v1/devices/enroll { deviceId, userAgent }
     3. persist `der_device_token` (one-shot) in sessionStorage
@@ -46,12 +46,12 @@ First-launch flow (per browser install, keyed by localStorage):
         │
         ▼
   If status != APPROVED, DeviceBoot renders a status banner:
-    PENDING   → "awaiting admin approval. Writes still work."
-    SUSPENDED → "suspended by an admin."
-    REVOKED   → "revoked; contact an admin to re-enrol."
+    PENDING   -> "awaiting admin approval. Writes still work."
+    SUSPENDED -> "suspended by an admin."
+    REVOKED   -> "revoked; contact an admin to re-enrol."
 ```
 
-Writes still work when PENDING — ADR-0019 slice A is non-blocking on
+Writes still work when PENDING -- ADR-0019 slice A is non-blocking on
 purpose. "Awaiting approval" gating ships with Initiative 10 slice B
 when the device identity actually controls behaviour.
 
@@ -69,13 +69,13 @@ when the device identity actually controls behaviour.
 
 ## Deliberate non-goals
 
-- "Awaiting approval" write-gating UI (slice B — Initiative 10).
-- Device-identity-driven step ownership (slice B — Initiative 10).
+- "Awaiting approval" write-gating UI (slice B -- Initiative 10).
+- Device-identity-driven step ownership (slice B -- Initiative 10).
 - Device-to-device trust / pairing (Initiative 3).
 - Service-worker-based offline heartbeat buffer.
 - MDM-pushed device identity (slice A uses browser-generated UUID).
 
 ## Promotion path
 
-`der-1.2.0-alpha.3` → `der-1.2.0-alpha.4` (Initiative 7 analytics +
-Initiative 8 part 2 hash-chain audit) → stable `der-1.2.0`.
+`der-1.2.0-alpha.3` -> `der-1.2.0-alpha.4` (Initiative 7 analytics +
+Initiative 8 part 2 hash-chain audit) -> stable `der-1.2.0`.

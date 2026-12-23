@@ -5,22 +5,22 @@
 
 ## Headline
 
-**Workflow section kind 5/9 — `ORG_UNIT_SCOPE`.** Sub-OU split for
-edges that serve more than one org unit — district edges collecting
+**Workflow section kind 5/9 -- `ORG_UNIT_SCOPE`.** Sub-OU split for
+edges that serve more than one org unit -- district edges collecting
 per-facility slices, hospital edges with ward-level sub-OUs, OU-group
 splits. Cross-cutting across every parent binding, same semantics as
 V049 AOC.
 
-## 1. Scope — when this applies
+## 1. Scope -- when this applies
 
 DER is typically bound to one org unit (a facility). ORG_UNIT_SCOPE
 is only useful when the edge has **sub-OUs below** its own binding
 level:
 
-- **District edges** — one DER serves N health centres; each step
+- **District edges** -- one DER serves N health centres; each step
   binds to a facility UID below the district
-- **Hospital edges** — ward-level sub-OUs (OPD / maternity / lab)
-- **OU groups** — ad-hoc groupings (coastal / inland facilities) for
+- **Hospital edges** -- ward-level sub-OUs (OPD / maternity / lab)
+- **OU groups** -- ad-hoc groupings (coastal / inland facilities) for
   aggregated reporting
 
 For a plain single-OU facility edge the step is still accepted but
@@ -52,7 +52,7 @@ if (section == ATTRIBUTE_OPTION_COMBO || section == ORG_UNIT_SCOPE) {
 Legal under **DATA_SET**, **PROGRAM**, **PROGRAM_STAGE**, and
 **PROGRAM_STAGE_SECTION**.
 
-## 4. Compiler — orgUnit stamping
+## 4. Compiler -- orgUnit stamping
 
 ### Aggregate (DATA_SET)
 
@@ -86,13 +86,13 @@ ORG_UNIT_SCOPE step payload with enrollment-level fields also sets
 ## 5. Verified live
 
 ```
-POST /workflows with ORG_UNIT_SCOPE step under…
-  DATA_SET                → 200 OK ✓
-  PROGRAM                 → 200 OK ✓
-  PROGRAM_STAGE           → 200 OK ✓
-  PROGRAM_STAGE_SECTION   → 200 OK ✓
+POST /workflows with ORG_UNIT_SCOPE step under...
+  DATA_SET                -> 200 OK [x]
+  PROGRAM                 -> 200 OK [x]
+  PROGRAM_STAGE           -> 200 OK [x]
+  PROGRAM_STAGE_SECTION   -> 200 OK [x]
 
-WorkflowCompilerTest: Tests run: 9, Failures: 0 ✓
+WorkflowCompilerTest: Tests run: 9, Failures: 0 [x]
   + aggregateOrgUnitScopeStampedOnDataValues
   + eventOrgUnitScopeStampedOnEvents
 ```
@@ -101,11 +101,11 @@ WorkflowCompilerTest: Tests run: 9, Failures: 0 ✓
 
 | # | Release | Kind | Status |
 |---|---|---|---|
-| 1 | 2.3.1 | ENROLLMENT_FORM | ✓ |
-| 2 | 2.3.2 | PROGRAM_SECTION | ✓ |
-| 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | ✓ |
-| 4 | 2.3.4 | ATTRIBUTE_OPTION_COMBO | ✓ |
-| 5 | **2.3.5** | **ORG_UNIT_SCOPE** | **✓ shipped** |
+| 1 | 2.3.1 | ENROLLMENT_FORM | [x] |
+| 2 | 2.3.2 | PROGRAM_SECTION | [x] |
+| 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | [x] |
+| 4 | 2.3.4 | ATTRIBUTE_OPTION_COMBO | [x] |
+| 5 | **2.3.5** | **ORG_UNIT_SCOPE** | **[x] shipped** |
 | 6 | 2.3.6 | RELATIONSHIP | queued |
 | 7 | 2.3.7 | EVENT_INSTANCE | queued |
 | 8 | 2.3.8 | DATASET_ELEMENT | queued |
@@ -114,8 +114,8 @@ WorkflowCompilerTest: Tests run: 9, Failures: 0 ✓
 ## Build + test
 
 ```
-tsc -b && vite build                       ✓ 90 modules
-./mvnw -q -DskipTests clean package        ✓ 2.3.5 JAR + V050 applied
-WorkflowCompilerTest                       ✓ 9/9
-E2E Playwright sweep                       ✓ 4× binding × 1 OU step all 200
+tsc -b && vite build                       [x] 90 modules
+./mvnw -q -DskipTests clean package        [x] 2.3.5 JAR + V050 applied
+WorkflowCompilerTest                       [x] 9/9
+E2E Playwright sweep                       [x] 4x binding x 1 OU step all 200
 ```

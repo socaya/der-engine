@@ -20,28 +20,28 @@ Three fixes:
    optional right-side action buttons.
 2. **Overview actions collapsed into the status bar.** The two big
    "Pull metadata now" / "Push data now" cards (with their *View
-   metadata details →* / *View data details →* footers) are gone.
+   metadata details ->* / *View data details ->* footers) are gone.
    The two buttons now sit as compact actions on the right of the
    status bar.
 3. **Live progress feedback.** Clicking Pull or Push now:
    - fires the server trigger
-   - flips the button to *"Pulling metadata…"* / *"Pushing data…"* with
+   - flips the button to *"Pulling metadata..."* / *"Pushing data..."* with
      an inline spinner
    - renders a progress strip below the status bar with a shimmer
      bar while running, then a success / failure summary pulled from
      the new run's detail JSON once it completes
    - polls every 2s with a 60s cap; after the cap the strip reads
-     *"Still running in the background — check History for the result."*
+     *"Still running in the background -- check History for the result."*
      and a *Dismiss* button clears it
 
 ## Changes
 
 ### `admin-ui/src/screens/mockups/shared.tsx`
 
-- New `SyncStatusBar` component — compact one-row card with a 3px
+- New `SyncStatusBar` component -- compact one-row card with a 3px
   tone-coloured left stripe, status title, optional detail chips, and
   optional right-side action slot. Replaces every `borderLeft: 4px
-  solid …` status card in the Sync module.
+  solid ...` status card in the Sync module.
 - New `Spinner` component (CSS-only, injected keyframes on load).
 - New `useTriggerAndWatch()` hook:
   - snapshots the baseline `startedAt` for the target job
@@ -93,15 +93,15 @@ Playwright-verified against the running local DER:
 
 | Check                                                 | Observed                                                                 |
 |-------------------------------------------------------|--------------------------------------------------------------------------|
-| `/sync` status bar present                             | ✓                                                                        |
+| `/sync` status bar present                             | [x]                                                                        |
 | `/sync` status title                                   | `"Sync is working · all local data has been sent"`                       |
-| Pull button on bar · click fires trigger               | button text → `"Pulling metadata…"`, spinner shown                       |
-| Progress strip appears                                 | `"Pull metadata: Running…"` with shimmer bar                             |
+| Pull button on bar · click fires trigger               | button text -> `"Pulling metadata..."`, spinner shown                       |
+| Progress strip appears                                 | `"Pull metadata: Running..."` with shimmer bar                             |
 | Progress strip resolves                                | `"● Pull metadata: Completed."` with Dismiss                             |
-| Push button on bar · click fires trigger               | button text → `"Pushing data…"`, spinner shown                           |
+| Push button on bar · click fires trigger               | button text -> `"Pushing data..."`, spinner shown                           |
 | Push progress strip resolves                           | `"● Push data: Completed · nothing to send"` with Dismiss                |
 | No old hero card on Overview                           | `[data-test="sync-hero"]` not found                                      |
-| No "View metadata details →" footer links              | not found                                                                |
-| All 5 Sync screens render SyncStatusBar                | `/sync`, `/sync/metadata`, `/sync/data`, `/sync/attention`, `/sync/worker` ✓ |
+| No "View metadata details ->" footer links              | not found                                                                |
+| All 5 Sync screens render SyncStatusBar                | `/sync`, `/sync/metadata`, `/sync/data`, `/sync/attention`, `/sync/worker` [x] |
 
-Screenshots in `/tmp/der-sync-progress/` cover idle → pulling → pulled → pushing → pushed, plus the four sub-pages.
+Screenshots in `/tmp/der-sync-progress/` cover idle -> pulling -> pulled -> pushing -> pushed, plus the four sub-pages.

@@ -5,11 +5,11 @@
 
 ## Headline
 
-**R-C/2 — Events module. Local-event browse page replaces the DHIS2
+**R-C/2 -- Events module. Local-event browse page replaces the DHIS2
 Event Capture launch tile; events carry workflow lineage end-to-end
 (record / repo / outbox / NOT NULL).**
 
-## 1. Schema — V076
+## 1. Schema -- V076
 
 Seeds the EVENT_CAPTURE system workflow:
 
@@ -25,7 +25,7 @@ Then backfills untagged `event` rows to the EVENT_CAPTURE run keyed
 on `(program, programStage, orgUnit, created_by)` and flips
 `event.workflow_run_id NOT NULL`.
 
-## 2. Java — workflowRunId threaded through
+## 2. Java -- workflowRunId threaded through
 
 - `Event` record gains a nullable `workflowRunId` field + a
   back-compat 11-arg ctor. The compact ctor still requires the DB
@@ -43,7 +43,7 @@ on `(program, programStage, orgUnit, created_by)` and flips
 ## 3. Auto-wrap on passthrough
 
 - `SystemWorkflowService.ensureEventCaptureRun(program, programStage, orgUnit, actor)`
-  — upserts on the standard `(workflow_id, workflow_version, business_key)`.
+  -- upserts on the standard `(workflow_id, workflow_version, business_key)`.
 - `EventsController` (both `/api/events` and `/api/tracker`) derives
   the EVENT_CAPTURE scope from the first well-formed row in the
   batch and stamps every input with the resulting run id.
@@ -55,9 +55,9 @@ on `(program, programStage, orgUnit, created_by)` and flips
 
 ```
 GET /edge-api/v1/data/events
-  ?program=…&programStage=…&orgUnit=…&status=…&workflowRunId=…&limit=100
+  ?program=...&programStage=...&orgUnit=...&status=...&workflowRunId=...&limit=100
 
-→ { rows: [ { eventId, programUid/Name, programStageUid/Name,
+-> { rows: [ { eventId, programUid/Name, programStageUid/Name,
               orgUnitUid, occurredAt, status, eventVersion,
               dataValueCount, workflowRunId, workflowName,
               workflowBusinessKey, workflowKind, syncState,
@@ -68,7 +68,7 @@ LEFT JOINs `metadata_program`, `metadata_program_stage`,
 `capture_workflow_run`, `capture_workflow` and the latest matching
 `operation_journal` row.
 
-## 5. Admin UI — `/data/events`
+## 5. Admin UI -- `/data/events`
 
 New screen `DataEvents.tsx` replaces `CapEvents`:
 
@@ -80,7 +80,7 @@ New screen `DataEvents.tsx` replaces `CapEvents`:
   system workflows), **Vals** count, **version**, and
   **Sync state** chip (identical cross-link vocabulary to the
   aggregate browse).
-- `ScopedFilterChip` support for `?workflowRunId=…` so cross-module
+- `ScopedFilterChip` support for `?workflowRunId=...` so cross-module
   drill-ins land scoped.
 - **Open DHIS2 capture** action still deep-links to the DHIS2 web
   app (`/dhis-web-event-capture/`).
@@ -88,54 +88,54 @@ New screen `DataEvents.tsx` replaces `CapEvents`:
 ## 6. Files changed
 
 ```
-database/migrations/V076__event_workflow_run_required.sql     — NEW
+database/migrations/V076__event_workflow_run_required.sql     -- NEW
 
-server/.../workflows/events/Event.java                        — + workflowRunId
-server/.../workflows/events/EventService.java                 — EventInput
+server/.../workflows/events/Event.java                        -- + workflowRunId
+server/.../workflows/events/EventService.java                 -- EventInput
                                                                  + threading
-server/.../workflows/events/EventRepository.java              — upsert + mapper
+server/.../workflows/events/EventRepository.java              -- upsert + mapper
                                                                  + SELECTs
-server/.../workflow/SystemWorkflowService.java                — + EVENT_CAPTURE
+server/.../workflow/SystemWorkflowService.java                -- + EVENT_CAPTURE
                                                                  + ensureEventCaptureRun
-server/.../dhis2emulator/EventsController.java                — auto-wrap +
+server/.../dhis2emulator/EventsController.java                -- auto-wrap +
                                                                  toInputWithRun
-server/.../workflows/referral/ReferralIngestService.java      — event ingest
+server/.../workflows/referral/ReferralIngestService.java      -- event ingest
                                                                  wraps in
                                                                  REFERRAL_INGEST run
-server/.../web/DataModuleController.java                      — GET /data/events
+server/.../web/DataModuleController.java                      -- GET /data/events
 
-server/.../test/.../EventRepositoryTest.java                  — upsert mock
+server/.../test/.../EventRepositoryTest.java                  -- upsert mock
                                                                  gains any() arg
-server/.../test/.../EventsControllerTest.java                 — SystemWorkflowService
+server/.../test/.../EventsControllerTest.java                 -- SystemWorkflowService
                                                                  mock bean
 
-admin-ui/src/api/edgeApi.ts                                  — LocalEventRow +
+admin-ui/src/api/edgeApi.ts                                  -- LocalEventRow +
                                                                  listLocalEvents
-admin-ui/src/screens/DataEvents.tsx                          — NEW browse
-admin-ui/src/App.tsx                                         — /data/events →
+admin-ui/src/screens/DataEvents.tsx                          -- NEW browse
+admin-ui/src/App.tsx                                         -- /data/events ->
                                                                  DataEvents
 
-VERSION / server/pom.xml / admin-ui/package.json / sw.js     — 2.3.87
+VERSION / server/pom.xml / admin-ui/package.json / sw.js     -- 2.3.87
 ```
 
 ## 7. Verified
 
 ```
 cd server   && mvn test -Dtest='EventRepositoryTest,EventsControllerTest'
-                                             ✓ 24 pass / 0 fail
-cd server   && mvn -q -DskipTests compile    ✓ clean
-cd admin-ui && npx tsc --noEmit              ✓ clean
-cd admin-ui && npm run build                 ✓ 2.3.87 bundle (783 ms)
+                                             [x] 24 pass / 0 fail
+cd server   && mvn -q -DskipTests compile    [x] clean
+cd admin-ui && npx tsc --noEmit              [x] clean
+cd admin-ui && npm run build                 [x] 2.3.87 bundle (783 ms)
 ```
 
 ## 8. Follow-ups
 
-- **R-C/3** — `enrollment` + `tracked_entity_instance` same
+- **R-C/3** -- `enrollment` + `tracked_entity_instance` same
   treatment (`EnrollmentService` / `TrackedEntityService`
   workflowRunId threading + NOT NULL via V077).
-- **R-C/2.1** — Central-DHIS2 download system workflow for events
+- **R-C/2.1** -- Central-DHIS2 download system workflow for events
   (sibling of 2.3.86's aggregate pull).
-- **R-C/2.2** — Event detail page (`/data/events/:eventId`) listing
+- **R-C/2.2** -- Event detail page (`/data/events/:eventId`) listing
   the per-data-value rows + the raw payload JSON.
 - Workflow kinds: expose a dropdown picker in Workflows admin that
   lets operators filter workflow definitions by `USER` vs `SYSTEM`.

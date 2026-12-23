@@ -9,7 +9,7 @@
 |---|---|
 | FR-14-06 Database recovery | Point-in-time recovery procedure with integrity verification against the latest `backup_run` manifest. |
 | FR-14-07 Backup | Capture a consistent snapshot of the DER state (`der.pg_dump` role) covering local working state, metadata mirror and pending operation journal. |
-| FR-14-08 Restore | Restore a tested snapshot and re-establish a reconciliation checkpoint — the restored journal cursor marks the oldest safe point for central re-attempt. |
+| FR-14-08 Restore | Restore a tested snapshot and re-establish a reconciliation checkpoint -- the restored journal cursor marks the oldest safe point for central re-attempt. |
 | FR-14-09 Storage alarms | Operator-provided warn/reject thresholds halt new write admission before the volume runs out. |
 
 ## Backup
@@ -20,7 +20,7 @@
 - Mechanism: `BackupWorker` shells out to `pg_dump` against the `der`
   database. Because journal, metadata snapshots, device owners and
   conflict buffer all live in that one database, the dump is naturally
-  journal-consistent — pg_dump holds a transactional snapshot throughout.
+  journal-consistent -- pg_dump holds a transactional snapshot throughout.
 - Output: a single `pg_dump` custom-format archive at
   `${der.backup.local.root}/der-<runId>-<timestamp>.dump`. SHA-256 hash
   recorded in `backup_run.sha256`.
@@ -55,8 +55,8 @@
 - Controller: `GET /edge-api/v1/system/storage` reports `status`
   (`OK` / `WARN` / `REJECT`) and raw byte counts.
 - Thresholds (operator-tunable):
-  - `der.storage.warn-bytes` (default 512 MiB) — raises the amber state.
-  - `der.storage.reject-bytes` (default 128 MiB) — admission guard.
+  - `der.storage.warn-bytes` (default 512 MiB) -- raises the amber state.
+  - `der.storage.reject-bytes` (default 128 MiB) -- admission guard.
 - Admission guard: when status is `REJECT`, write-side controllers (data
   value sets, event submission, journal referral enqueue) MUST return a
   structured `STORAGE_FULL_REJECT` error and record a `STORAGE_ALARM`
@@ -70,7 +70,7 @@
 | Scenario | Action |
 |---|---|
 | Scheduled backup OK | `GET /edge-api/v1/backup/runs?limit=10` to confirm each run `COMPLETED`; nightly PASS gate. |
-| Backup FAILED | Inspect `backup_run.message` + stderr tail; most common cause is `pg_dump` binary mismatch — rebuild DER container with pinned PG client. |
+| Backup FAILED | Inspect `backup_run.message` + stderr tail; most common cause is `pg_dump` binary mismatch -- rebuild DER container with pinned PG client. |
 | Storage WARN | Operator rotates older archives off-box; verify `/system/storage` returns to OK. |
 | Storage REJECT | Rotate archives; confirm admission re-enabled; audit any `STORAGE_FULL_REJECT` entries during the outage. |
 | Restore drill (quarterly) | Create a scratch Postgres, pull the latest archive, run `pg_restore`, confirm journal cursor advances, then shutdown. |

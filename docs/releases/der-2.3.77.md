@@ -24,18 +24,18 @@ Old `admin-ui/public/der-logo.png` + `der-logo-short.png` deleted.
 ## 2. Files changed
 
 ```
-admin-ui/src/components/AdminShell.tsx                   — 3 brand <img>
+admin-ui/src/components/AdminShell.tsx                   -- 3 brand <img>
                                                              src swapped
-admin-ui/public/der-logo.png                             — DELETED
-admin-ui/public/der-logo-short.png                       — DELETED
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.77
+admin-ui/public/der-logo.png                             -- DELETED
+admin-ui/public/der-logo-short.png                       -- DELETED
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.77
 ```
 
 ## 3. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit             ✓ clean
-cd admin-ui && npm run build                ✓ 2.3.77 bundle (832 ms)
+cd admin-ui && npx tsc --noEmit             [x] clean
+cd admin-ui && npm run build                [x] 2.3.77 bundle (832 ms)
 ```
 
 ## 4. Follow-ups

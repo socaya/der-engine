@@ -5,8 +5,8 @@
 
 ## Headline
 
-**Workflow section kind 2/9 — `PROGRAM_SECTION`.** DHIS2 v2.30+
-introduced `ProgramSection` metadata — a named grouping of
+**Workflow section kind 2/9 -- `PROGRAM_SECTION`.** DHIS2 v2.30+
+introduced `ProgramSection` metadata -- a named grouping of
 tracked-entity attributes rendered as a section of the enrollment
 form. A workflow step with `sectionKind: PROGRAM_SECTION` captures
 only the attributes DHIS2 declares on that section
@@ -35,7 +35,7 @@ Still rejected on DATA_SET / PROGRAM_STAGE / PROGRAM_STAGE_SECTION.
 
 ## 3. Compiler
 
-`PROGRAM_SECTION` contributes `attributes[]` — the existing
+`PROGRAM_SECTION` contributes `attributes[]` -- the existing
 `compileProgram()` merge path keys by attribute UID and preserves
 section-provenance implicitly. No new compiler code required; new
 test case `programSectionAttributesMergeIntoAttributesArray` locks the
@@ -45,24 +45,24 @@ behaviour in.
 
 ```
 POST /workflows with PROGRAM binding + PROGRAM_SECTION step
-  → 200 OK; stored sectionKind=PROGRAM_SECTION
-    sectionRef=section-demographics-uid ✓
+  -> 200 OK; stored sectionKind=PROGRAM_SECTION
+    sectionRef=section-demographics-uid [x]
 
 POST /workflows with DATA_SET + PROGRAM_SECTION step
-  → 400 SECTION_KIND_INVALID ✓
+  -> 400 SECTION_KIND_INVALID [x]
 
 POST /workflows with PROGRAM_STAGE + PROGRAM_SECTION step
-  → 400 SECTION_KIND_INVALID ✓
+  -> 400 SECTION_KIND_INVALID [x]
 
-WorkflowCompilerTest: Tests run: 4, Failures: 0 ✓
+WorkflowCompilerTest: Tests run: 4, Failures: 0 [x]
 ```
 
 ## 5. Progress on the 9-kind march
 
 | # | Release | Kind | Status |
 |---|---|---|---|
-| 1 | 2.3.1 | ENROLLMENT_FORM | ✓ |
-| 2 | **2.3.2** | **PROGRAM_SECTION** | **✓ shipped** |
+| 1 | 2.3.1 | ENROLLMENT_FORM | [x] |
+| 2 | **2.3.2** | **PROGRAM_SECTION** | **[x] shipped** |
 | 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | queued |
 | 4 | 2.3.4 | ATTRIBUTE_OPTION_COMBO | queued |
 | 5 | 2.3.5 | ORG_UNIT_SCOPE | queued |
@@ -74,8 +74,8 @@ WorkflowCompilerTest: Tests run: 4, Failures: 0 ✓
 ## Build + test
 
 ```
-tsc -b && vite build                       ✓ 90 modules
-./mvnw -q -DskipTests clean package        ✓ 2.3.2 JAR + V047 applied
-WorkflowCompilerTest                       ✓ 4/4
-E2E Playwright sweep                       ✓ 1× allow + 2× rejection
+tsc -b && vite build                       [x] 90 modules
+./mvnw -q -DskipTests clean package        [x] 2.3.2 JAR + V047 applied
+WorkflowCompilerTest                       [x] 4/4
+E2E Playwright sweep                       [x] 1x allow + 2x rejection
 ```
