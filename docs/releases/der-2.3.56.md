@@ -5,7 +5,7 @@
 
 ## Headline
 
-**WorkflowForm Steps + Fields tables — flat compact tabular design
+**WorkflowForm Steps + Fields tables -- flat compact tabular design
 matching the rest of DER.** Removes the card/box visuals, flattens
 the kind icon, left-aligns every cell, and merges the Include
 column with the step number so the table lines up with the Devices /
@@ -21,9 +21,9 @@ aligned creating awkward whitespace.
 - `.ea-wf-steps-table` + `.ea-wf-fields-table` border-collapsed with
   hairline row dividers only; no outer frames, no raised panel
   backgrounds.
-- `.ea-wf-steps-kind-icon` flattened to a 16×16 glyph in text colour
+- `.ea-wf-steps-kind-icon` flattened to a 16x16 glyph in text colour
   (no border, no filled background).
-- `td:last-child {text-align:right}` dropped — every cell left-aligned.
+- `td:last-child {text-align:right}` dropped -- every cell left-aligned.
 
 ## 2. Hierarchy via tint + indent
 
@@ -38,14 +38,14 @@ Rather than nesting cards, nested rows differentiate by:
 
 Operators scan the hierarchy at a glance without any boxing.
 
-## 3. Include column → `#`
+## 3. Include column -> `#`
 
 - Column header renamed `#` (width 64 px).
 - Cell carries the checkbox *and* the step number inline. Step number
   only shows when the row is ticked (blank otherwise). The number
   comes from the running ordinal of included top-level rows.
 - Trailing Order column shrank to 44 px and carries ONLY the ↑/↓
-  reorder icon buttons on top-level rows (borderless, 18×18).
+  reorder icon buttons on top-level rows (borderless, 18x18).
 
 ## 4. Explicit dependency editor removed
 
@@ -63,7 +63,7 @@ without a current use case. Dropped:
 
 If pilot flows later need joins / parallel branches / skipped
 predecessors, a follow-up can re-introduce it as an advanced
-expander — the server model still accepts the field.
+expander -- the server model still accepts the field.
 
 ## 5. Row height
 
@@ -73,27 +73,27 @@ in the same compact feel as the Devices / Users list tables.
 ## 6. Files changed
 
 ```
-admin-ui/src/screens/workflow/WorkflowForm.tsx  — merge Include + step
+admin-ui/src/screens/workflow/WorkflowForm.tsx  -- merge Include + step
                                                    number into a single
                                                    `#` cell; strip the
                                                    Order column label +
                                                    section indent class.
-admin-ui/src/styles.css                          — rewrite .ea-wf-steps-table
+admin-ui/src/styles.css                          -- rewrite .ea-wf-steps-table
                                                    + .ea-wf-fields-table rules:
                                                    flat border-collapsed, no
                                                    backgrounds on the fields
                                                    panel, left-aligned cells,
                                                    compact ord cell + numcell.
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.56
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.56
 ```
 
 ## 7. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit             ✓ clean
-cd admin-ui && npm run build                ✓ 2.3.56 bundle
+cd admin-ui && npx tsc --noEmit             [x] clean
+cd admin-ui && npm run build                [x] 2.3.56 bundle
 cd admin-ui && npm test -- --run            241 passed, 4 pre-existing fails
-cd server && mvn -q -DskipTests package     ✓ der-server-2.3.56.jar
+cd server && mvn -q -DskipTests package     [x] der-server-2.3.56.jar
 ```
 
 ## 8. Follow-ups

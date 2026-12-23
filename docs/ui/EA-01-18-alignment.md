@@ -1,4 +1,4 @@
-# EA-01..18 → Server-Module alignment
+# EA-01..18 -> Server-Module alignment
 
 > **Scope.** This document records the traceability between the EA-01..18
 > design specs under `docs/ui/screens/EA-NN.md`, the admin-ui component
@@ -16,13 +16,13 @@
 >
 > **Naming note.** Production admin-ui components use the `Mockup*` /
 > `Cap*` prefixes for historical reasons. These are **not** mock-only
-> screens — every one calls `edgeApi.*` which forwards to a Spring
+> screens -- every one calls `edgeApi.*` which forwards to a Spring
 > `@RestController` on the DER server. The prefixes predate the
 > alignment and are being retained to avoid cross-import churn.
 
 ## Server-Module nav groups
 
-Six DER Server Modules the device client Launcher is grouped by —
+Six DER Server Modules the device client Launcher is grouped by --
 `client/src/screens/Launcher.tsx` since commit `f05267c`:
 
 - DHIS2 · Synchronisation · Network · Workflows · Data · Administration
@@ -58,8 +58,8 @@ of them.
 ## Verification method
 
 1. Component source: `grep -nE '^export (function|const) <name>'` in `admin-ui/src/screens/`.
-2. Edge API calls: `grep -h 'edgeApi\.' <file>` — every EA-NN component has at least one.
-3. Server endpoint existence: `grep -rn '<path>' server/src/main/java/ug/ac/mak/der/web/` — each path maps to a Spring `@GetMapping` / `@PostMapping`.
+2. Edge API calls: `grep -h 'edgeApi\.' <file>` -- every EA-NN component has at least one.
+3. Server endpoint existence: `grep -rn '<path>' server/src/main/java/ug/ac/mak/der/web/` -- each path maps to a Spring `@GetMapping` / `@PostMapping`.
 4. Nav-group membership: `grep -n '<route>' admin-ui/src/app/navigation.ts`.
 
 ## Legacy routes retained (non-blocking)

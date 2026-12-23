@@ -5,12 +5,12 @@
 
 ## Headline
 
-**Workflow monitoring — activity feed, blockage attribution, open
+**Workflow monitoring -- activity feed, blockage attribution, open
 issues, pending conflicts.** The monitoring surface shipped in
 2.3.59/60 told admins *what's happening*; this release adds *why
 it's stuck and what to do about it*.
 
-## 1. New admin endpoints — `/workflows/activity/*`
+## 1. New admin endpoints -- `/workflows/activity/*`
 
 All ADMIN-only, aggregating existing tables (no new schema).
 
@@ -46,15 +46,15 @@ business-key.
 
 `WorkflowMonitoring` grew four panels and a summary tile strip:
 
-- **Summary tiles** — Completed (last 24 h) · Blocked right now ·
+- **Summary tiles** -- Completed (last 24 h) · Blocked right now ·
   Error issues open · Conflicts pending. Each tile tone-coloured
   (info / warning / danger / neutral) based on count.
-- **Blockages — review and troubleshoot** — one row per blocked
+- **Blockages -- review and troubleshoot** -- one row per blocked
   step with its blocking predecessor(s) + "Since" age.
-- **Open issues** — top 10 by severity · workflow / step / field
+- **Open issues** -- top 10 by severity · workflow / step / field
   attribution · detected-ago.
-- **Pending conflicts** — top 10 with category + run key.
-- **Recent activity** — top 20 transitions as a sync-style
+- **Pending conflicts** -- top 10 with category + run key.
+- **Recent activity** -- top 20 transitions as a sync-style
   activity feed with Status chip, device, and ago.
 
 All five tables use the shared `.ea-table--dense` idiom + Panel
@@ -75,29 +75,29 @@ further rebuild.
 
 ```
 server/src/main/java/.../web/WorkflowActivityController.java   (new)
-server/src/main/java/.../security/SecurityConfig.java          — +activity ADMIN
-admin-ui/src/api/edgeApi.ts                                     — getWorkflowActivityFeed /
+server/src/main/java/.../security/SecurityConfig.java          -- +activity ADMIN
+admin-ui/src/api/edgeApi.ts                                     -- getWorkflowActivityFeed /
                                                                    Blockages / Issues /
                                                                    Conflicts / Summary + types
-admin-ui/src/screens/workflow/WorkflowMonitoring.tsx           — SummaryTile + 4 new panels
-admin-ui/src/styles.css                                         — .ea-wf-monitor-summary +
+admin-ui/src/screens/workflow/WorkflowMonitoring.tsx           -- SummaryTile + 4 new panels
+admin-ui/src/styles.css                                         -- .ea-wf-monitor-summary +
                                                                    .ea-wf-monitor-tile*
-VERSION / server/pom.xml / admin-ui/package.json / sw.js        — 2.3.61
+VERSION / server/pom.xml / admin-ui/package.json / sw.js        -- 2.3.61
 ```
 
 ## 5. Verified
 
 ```
-cd server    && mvn -q -DskipTests compile  ✓ clean (Checkstyle included)
-cd server    && mvn -q -DskipTests package  ✓ der-server-2.3.61.jar
-cd admin-ui  && npx tsc --noEmit            ✓ clean
-cd admin-ui  && npm run build               ✓ 2.3.61 bundle
+cd server    && mvn -q -DskipTests compile  [x] clean (Checkstyle included)
+cd server    && mvn -q -DskipTests package  [x] der-server-2.3.61.jar
+cd admin-ui  && npx tsc --noEmit            [x] clean
+cd admin-ui  && npm run build               [x] 2.3.61 bundle
 cd admin-ui  && npm test -- --run           245 passed, 4 pre-existing fails
 
 # Live:
 kill 10675            # stop der-server-2.3.52.jar
 java -jar server/target/der-server-2.3.61.jar  (via nohup, env from .env.local)
-curl /edge-api/v1/system/health → "version":"2.3.61"
+curl /edge-api/v1/system/health -> "version":"2.3.61"
 Flyway: V067 + V068 applied
 ```
 
@@ -106,6 +106,6 @@ Flyway: V067 + V068 applied
 - Drill-down on blockage rows to the full run detail page.
 - Snooze / dismiss on open issues so operators can quiet warnings
   that are known-safe.
-- Device-level SLO heat-map (p95 turnaround × workflow × device).
+- Device-level SLO heat-map (p95 turnaround x workflow x device).
 - Client-UI prefetch handler (ack flow) so the Prefetch readiness
-  panel starts flipping *Not warming* → *Warm*.
+  panel starts flipping *Not warming* -> *Warm*.

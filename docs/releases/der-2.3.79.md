@@ -5,7 +5,7 @@
 
 ## Headline
 
-**R-A — cross-module round-trips + breadcrumbs for DHIS2 / Sync /
+**R-A -- cross-module round-trips + breadcrumbs for DHIS2 / Sync /
 Network / Workflows drill-down pages.**
 
 Round-trip exits, context breadcrumbs and a device-detail Related
@@ -29,20 +29,20 @@ screen's `SyncStatusBar`.
 
 ## 2. Drill-down pages wired
 
-### WorkflowRunDetail — `/workflows/monitoring/runs/:runId`
+### WorkflowRunDetail -- `/workflows/monitoring/runs/:runId`
 
 - Trail: `Workflows › Monitoring › {workflowName or Run #abc}`.
 - "Back to Monitoring" button removed (breadcrumb covers it).
 - Actions now carry round-trip exits: **Workflow definition** ·
   **Sync queue** · **Sync attention**.
 
-### MockupSyncHistoryDetail — `/sync/history/:runId`
+### MockupSyncHistoryDetail -- `/sync/history/:runId`
 
 - Trail: `Sync › History › {category} · Run {runId}`.
 - `BackLink` dropped (breadcrumb covers it).
 - Actions carry round-trip exit: **Workflow monitoring**.
 
-### MockupDeviceDetail — `/devices/:deviceId`
+### MockupDeviceDetail -- `/devices/:deviceId`
 
 - Trail: `Devices › {displayName or Device #abc}`.
 - Custom `<header className="ea-screen-header">` replaced with the
@@ -57,14 +57,14 @@ screen's `SyncStatusBar`.
 ## 3. Known limits (follow-ups)
 
 The cross-link actions and the Related activity panel are **soft**
-exits — they open the destination module index. True data-driven
+exits -- they open the destination module index. True data-driven
 drilling (e.g. "show only operations produced by this workflow run"
 or "operations submitted by this device") needs schema work:
 
 - Add `workflow_run_id` + `submitted_device_id` columns to
   `operation_journal` and populate on enqueue.
-- Add server-side filters `?workflowRunId=…` /
-  `?deviceId=…` to the journal + sync-job APIs.
+- Add server-side filters `?workflowRunId=...` /
+  `?deviceId=...` to the journal + sync-job APIs.
 - Switch client cross-link URLs to carry the filter.
 
 Scoped out of R-A so the UX wiring ships now; the data link is
@@ -73,24 +73,24 @@ sequenced in follow-up R-A-data.
 ## 4. Files changed
 
 ```
-admin-ui/src/screens/shared.tsx                          — Breadcrumbs component
-admin-ui/src/screens/workflow/WorkflowRunDetail.tsx      — trail + cross-link actions
-admin-ui/src/screens/SyncHistory.tsx                     — trail + Workflow
+admin-ui/src/screens/shared.tsx                          -- Breadcrumbs component
+admin-ui/src/screens/workflow/WorkflowRunDetail.tsx      -- trail + cross-link actions
+admin-ui/src/screens/SyncHistory.tsx                     -- trail + Workflow
                                                              monitoring exit;
                                                              BackLink dropped
-admin-ui/src/screens/MoreScreens.tsx                     — device detail header
+admin-ui/src/screens/MoreScreens.tsx                     -- device detail header
                                                              standardised; trail;
                                                              DeviceRelatedActivity
                                                              panel
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.79
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.79
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit             ✓ clean
-cd admin-ui && npm run build                ✓ 2.3.79 bundle (772 ms)
-cd admin-ui && npm test                     ✓ 245/249 (4 pre-existing CWF-01
+cd admin-ui && npx tsc --noEmit             [x] clean
+cd admin-ui && npm run build                [x] 2.3.79 bundle (772 ms)
+cd admin-ui && npm test                     [x] 245/249 (4 pre-existing CWF-01
                                               RowMenu delete failures unrelated)
 ```
 

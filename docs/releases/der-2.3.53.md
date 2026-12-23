@@ -5,7 +5,7 @@
 
 ## Headline
 
-**Enrolment layer visible on tracker workflows — program sections,
+**Enrolment layer visible on tracker workflows -- program sections,
 TEA display names, and professional field editor.** Tracker programs
 now surface their enrolment form (and its named sections) as service
 points, with correct display names and a tabular field editor that
@@ -26,8 +26,8 @@ workflows started at stage 1 and operators couldn't model
   children (and vice-versa) for both
   `PROGRAM_STAGE ↔ PROGRAM_STAGE_SECTION` and
   `ENROLLMENT_FORM ↔ PROGRAM_SECTION`.
-- `kindLabel` / `kindIcon` extended: *Enrolment* →
-  `enrollment` icon; *Enrolment section* → new dedicated
+- `kindLabel` / `kindIcon` extended: *Enrolment* ->
+  `enrollment` icon; *Enrolment section* -> new dedicated
   `program-section` DER glyph (enrolment clipboard with a
   highlighted inner section).
 
@@ -70,7 +70,7 @@ the section's own TEA list, intersects with the program's TEAs so
 names + mandatory flags carry over, and preserves the section's
 attribute order.
 
-## 4. Fields editor — professional row layout
+## 4. Fields editor -- professional row layout
 
 The dense CSS-grid pill list was replaced by a `.ea-table--dense`
 with three columns:
@@ -96,34 +96,34 @@ and ordering is a trailing action.
 ## 6. Files changed
 
 ```
-server/src/main/java/.../metadata/MetadataSyncService.java     — + programSections
-server/src/main/java/.../dhis2emulator/MetadataListController.java — + /api/programSections
+server/src/main/java/.../metadata/MetadataSyncService.java     -- + programSections
+server/src/main/java/.../dhis2emulator/MetadataListController.java -- + /api/programSections
                                                                       + /api/programSections/{uid}
-admin-ui/src/components/UiIcon.tsx                              — + program-section glyph
-admin-ui/src/screens/workflow/wizardMetadata.ts                 — Breakable gains
+admin-ui/src/components/UiIcon.tsx                              -- + program-section glyph
+admin-ui/src/screens/workflow/wizardMetadata.ts                 -- Breakable gains
                                                                    ENROLLMENT_FORM + PROGRAM_SECTION;
                                                                    fetchEnrolmentBreakables();
                                                                    programTeaFields reads wrapper name;
                                                                    programSectionTeaFields.
-admin-ui/src/screens/workflow/WorkflowForm.tsx                  — mutual-exclusion handles enrolment
+admin-ui/src/screens/workflow/WorkflowForm.tsx                  -- mutual-exclusion handles enrolment
                                                                    parent/child; kindLabel + kindIcon;
                                                                    fields rendered as .ea-table;
                                                                    READONLY / HIDDEN options;
                                                                    coerceReq; Order column trails.
-admin-ui/src/styles.css                                         — .ea-wf-fields-table + columns.
-VERSION / server/pom.xml / admin-ui/package.json / sw.js         — 2.3.53
+admin-ui/src/styles.css                                         -- .ea-wf-fields-table + columns.
+VERSION / server/pom.xml / admin-ui/package.json / sw.js         -- 2.3.53
 ```
 
 ## 7. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit             ✓ clean
-cd admin-ui && npm run build                ✓ 2.3.53 bundle
+cd admin-ui && npx tsc --noEmit             [x] clean
+cd admin-ui && npm run build                [x] 2.3.53 bundle
 cd admin-ui && npm test -- --run            241 passed, 4 pre-existing CWF-01 fails
-cd server && mvn -q -DskipTests package     ✓ der-server-2.3.53.jar
+cd server && mvn -q -DskipTests package     [x] der-server-2.3.53.jar
 # Live-verified against the macOS dev stack:
-#   restarted server → /edge-api/v1/system/health reports 2.3.53
-#   POST /edge-api/v1/sync/metadata → status OK, snapshotId=54
+#   restarted server -> /edge-api/v1/system/health reports 2.3.53
+#   POST /edge-api/v1/sync/metadata -> status OK, snapshotId=54
 #   der.metadata_catalog_item: 2 rows for programSections (PEP demog + prog data)
 ```
 

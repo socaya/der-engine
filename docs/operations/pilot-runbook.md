@@ -6,7 +6,7 @@ runbook for the `der-1.0.0-rc.1` pilot. Topology is ADR-0014
 
 ## 1. Prerequisites
 
-- Hardware: 2–4 vCPU, 4–8 GB RAM, 50+ GB free on the data partition.
+- Hardware: 2-4 vCPU, 4-8 GB RAM, 50+ GB free on the data partition.
 - OS: Debian 12 or Ubuntu 24.04 LTS (fresh install).
 - Java 21: `sudo apt install openjdk-21-jre-headless`.
 - PostgreSQL 17: `sudo apt install postgresql-17`.
@@ -24,7 +24,7 @@ curl -sS -I "${DER_DHIS2_CENTRAL_URL}/api/system/info" | head -n1
 ## 2. Install
 
 ```bash
-# On the build host (dev laptop) — not on the pilot:
+# On the build host (dev laptop) -- not on the pilot:
 ./server/mvnw -f server/pom.xml package -DskipTests
 cd client    && npm ci && npm run build && cd ..
 cd admin-ui  && npm ci && npm run build && cd ..
@@ -37,7 +37,7 @@ cd /tmp/der-source
 sudo bash deployment/pilot/install.sh
 ```
 
-The installer is idempotent — re-running updates layout + units
+The installer is idempotent -- re-running updates layout + units
 without duplicating the system user.
 
 ### RPM-family manual adaptation
@@ -52,10 +52,10 @@ and works unchanged.
 
 Edit `/etc/der/pilot.env` and set at minimum:
 
-- `SPRING_DATASOURCE_PASSWORD` — matches the role seeded by
+- `SPRING_DATASOURCE_PASSWORD` -- matches the role seeded by
   `deployment/pilot/postgres/bootstrap.sql`.
 - `DER_DHIS2_CENTRAL_URL` and `DER_DHIS2_CENTRAL_TOKEN`.
-- `DER_BOOTSTRAP_ADMIN_PASSWORD` — single-use; rotate from the admin
+- `DER_BOOTSTRAP_ADMIN_PASSWORD` -- single-use; rotate from the admin
   UI immediately after first sign-in.
 
 Permissions must be `0640 root:der`:
@@ -117,7 +117,7 @@ DER_SECURITY_REQUIRE_TLS=true
 ### 6.1 Backup-archive at-rest encryption (ADR-0017)
 
 Encryption is **opt-in** and uses a 0400 keyfile on disk. DER never
-generates or rotates this key — operators own it. **Lose the key
+generates or rotates this key -- operators own it. **Lose the key
 and encrypted archives are irrecoverable.**
 
 Generate the key once per site:
@@ -209,7 +209,7 @@ FR-02-09. When the bootstrap admin password is lost (or the sole
 admin account has been revoked from central), DER exposes a
 file-gated recovery path that physically-present operators can
 trigger. The gate requires `der.security.break-glass.enabled=true`
-AND a one-use token file on the host filesystem — nothing on
+AND a one-use token file on the host filesystem -- nothing on
 the network alone can trigger it.
 
 **Enable in production:**
@@ -218,7 +218,7 @@ the network alone can trigger it.
 # /etc/der/pilot.env
 DER_SECURITY_BREAK_GLASS_ENABLED=true
 DER_SECURITY_BREAK_GLASS_TOKEN_PATH=/var/lib/der/break-glass.token
-# Optional — pins the recovery to one admin username.
+# Optional -- pins the recovery to one admin username.
 # Blank falls back to DER_BOOTSTRAP_ADMIN_USERNAME, then the
 # oldest ADMIN row in der.edge_user.
 DER_SECURITY_BREAK_GLASS_ADMIN_USERNAME=der-admin
@@ -244,7 +244,7 @@ curl -s -X POST -H 'Content-Type: application/json' \
   -d '{"token":"<the token above>"}' \
   https://der.local/edge-api/v1/break-glass/recover
 
-# 4. The service deleted the token file as part of the response —
+# 4. The service deleted the token file as part of the response --
 #    the token is one-use by construction. Confirm:
 sudo ls /var/lib/der/break-glass.token    # should be absent
 ```
@@ -256,12 +256,12 @@ security_audit stream. Successful rotations also write
 
 **When the endpoint should return 404:** if
 `der.security.break-glass.enabled=false`, the controller returns
-404 (fingerprint-opaque — a probe can't distinguish "disabled"
+404 (fingerprint-opaque -- a probe can't distinguish "disabled"
 from "no such path"). Set the flag true before the operator
 calls.
 
 **After successful recovery:** the admin's old session (and every
-other active session for that user) is left alone — operators
+other active session for that user) is left alone -- operators
 should sign out and sign back in with the new password. The
 `.env.local` on a dev box will be out of sync with the rotated
 password; update it or run the recovery again with a fresh
@@ -271,7 +271,7 @@ token.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `systemctl start der-server` immediately fails | Flyway refuses — schema drift | `sudo journalctl -u der-server --since '-5 min'`; roll back jar if a migration ran unexpectedly |
+| `systemctl start der-server` immediately fails | Flyway refuses -- schema drift | `sudo journalctl -u der-server --since '-5 min'`; roll back jar if a migration ran unexpectedly |
 | `/edge-api/v1/system/health` reports DHIS2 unreachable | WAN partition | expected offline mode; local workflows keep working. Confirm with `curl -I ${DER_DHIS2_CENTRAL_URL}/api/system/info` |
 | Journal backlog growing | DHIS2 rejecting writes | EA-14 shows last error; EA-17 lists conflicts awaiting review |
 | Backup stuck at REQUESTED | pg_dump path wrong | `which pg_dump`; set `DER_BACKUP_PG_DUMP` in `/etc/der/pilot.env` and restart |

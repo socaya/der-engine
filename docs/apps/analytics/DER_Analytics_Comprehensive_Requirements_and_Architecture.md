@@ -1,4 +1,4 @@
-# DER Analytics — Site-Level Analytics Engine and Application
+# DER Analytics -- Site-Level Analytics Engine and Application
 
 **Software Requirements Specification | System Architecture | Clinical and Aggregate Reporting Analytics | UI/UX | Acceptance and Evaluation**  
 **Version:** 1.0 (implementation baseline)  
@@ -69,7 +69,7 @@ The previously prepared general-hospital package contains 15 parent datasets, 17
 | `HMDS0001` | Hospital Management, Records and Quality - Monthly Report | Monthly | 15 | 53 |
 | `SRDS0001` | Communicable Disease Surveillance - Weekly Report | Weekly | 3 | 72 |
 
-These parent datasets can contain many logically assigned sub-workflows. DER Analytics must expose drilldown by parent dataset → service group → native section → DER subsection → metric/disaggregation → authorised contributing source records.
+These parent datasets can contain many logically assigned sub-workflows. DER Analytics must expose drilldown by parent dataset -> service group -> native section -> DER subsection -> metric/disaggregation -> authorised contributing source records.
 
 ### 2.2 Systems of record and authority
 
@@ -102,7 +102,7 @@ The IDs below are stable software requirements, not DHIS2 metadata codes. `MUST`
 |---|---|---|
 | `AN-FR-001` | MUST | Ingest DHIS2 programme, program stage, data element, option, tracked entity attribute, indicator, category, org unit and reporting metadata by immutable revision. |
 | `AN-FR-002` | MUST | Parse the configured program indicator analytics type (EVENT/ENROLLMENT), aggregation type, expression, filter, program, period boundaries and organisation-unit attribution. |
-| `AN-FR-003` | MUST | Maintain a versioned support matrix for DHIS2 2.41–2.44 expression functions, constructs, variable syntax and semantics. |
+| `AN-FR-003` | MUST | Maintain a versioned support matrix for DHIS2 2.41-2.44 expression functions, constructs, variable syntax and semantics. |
 | `AN-FR-004` | MUST | Reject unknown expressions and missing metadata references with actionable diagnostics; never silently return zero. |
 | `AN-FR-005` | MUST | Compile valid definitions into a typed, safe internal expression AST with explicit null, numeric, date and boolean semantics. |
 | `AN-FR-006` | MUST | Track dependency graphs so changed events or metadata invalidate only affected indicators/partitions. |
@@ -149,7 +149,7 @@ The IDs below are stable software requirements, not DHIS2 metadata codes. `MUST`
 | `AN-FR-032` | MUST | Use governed category groupings; reject overlapping additive age bands and unknown/other omission. |
 | `AN-FR-033` | SHOULD | Support comparable period-over-period and time-series queries including partial-period warnings. |
 
-### 4.5 Analytics → aggregate reporting
+### 4.5 Analytics -> aggregate reporting
 
 | ID | Level | Requirement |
 |---|---|---|
@@ -195,7 +195,7 @@ The IDs below are stable software requirements, not DHIS2 metadata codes. `MUST`
 | Logical period | Example | Intended behaviour | Compatibility handling |
 |---|---|---|---|
 | Daily | `20261110` | Local calendar day | Normalise DHIS2 period syntax at adapter |
-| Weekly ISO | `2026W46` | ISO Monday–Sunday | Explicitly name ISO week system |
+| Weekly ISO | `2026W46` | ISO Monday-Sunday | Explicitly name ISO week system |
 | Weekly variants | Saturday/Sunday/Wednesday/Thursday start | Where mandated | Verify exact target DHIS2 period identifiers before enabling |
 | Biweekly | Two-week period | Only when site reporting requires | Align with native target semantics |
 | Monthly | `202611` | Calendar month | Core HMIS mapping |
@@ -256,17 +256,17 @@ DHIS2 distinguishes event-type program indicators from enrollment-type indicator
 
 ### 6.4 Example correctness vectors
 
-**Vector A — changed event:** Event E1 initially counts for October. Its date is corrected to November. October count becomes 0 and November count becomes 1. Replaying the same correction again changes nothing.
+**Vector A -- changed event:** Event E1 initially counts for October. Its date is corrected to November. October count becomes 0 and November count becomes 1. Replaying the same correction again changes nothing.
 
-**Vector B — visit with 4 stages:** A single OPD encounter has registration, triage, consultation and lab stage events. OPD encounter tally = 1, stage events = 4, laboratory test tally depends on test lines. Distinct patients = 1.
+**Vector B -- visit with 4 stages:** A single OPD encounter has registration, triage, consultation and lab stage events. OPD encounter tally = 1, stage events = 4, laboratory test tally depends on test lines. Distinct patients = 1.
 
-**Vector C — two visits:** Patient P1 attends twice in November. OPD attendances = 2; distinct patients = 1. Summing daily distinct counts could yield 2 and is prohibited for monthly unique-patient statistics.
+**Vector C -- two visits:** Patient P1 attends twice in November. OPD attendances = 2; distinct patients = 1. Summing daily distinct counts could yield 2 and is prohibited for monthly unique-patient statistics.
 
-**Vector D — mortality:** One inpatient admission ends in death with documented underlying cause and two secondary diagnoses. Inpatient deaths = 1; underlying-cause row increments once; secondary diagnoses are not treated as additional deaths.
+**Vector D -- mortality:** One inpatient admission ends in death with documented underlying cause and two secondary diagnoses. Inpatient deaths = 1; underlying-cause row increments once; secondary diagnoses are not treated as additional deaths.
 
-**Vector E — denominator zero:** In a ward with zero discharges, inpatient mortality percentage for discharge episodes is **undefined** (shown as “No denominator”), not 0%.
+**Vector E -- denominator zero:** In a ward with zero discharges, inpatient mortality percentage for discharge episodes is **undefined** (shown as "No denominator"), not 0%.
 
-**Vector F — provisional conflict:** An event is disputed between two peers. Keep last reconciled committed contribution and label potential freshness/quality impact according to the chosen conflict policy; do not count both versions.
+**Vector F -- provisional conflict:** An event is disputed between two peers. Keep last reconciled committed contribution and label potential freshness/quality impact according to the chosen conflict policy; do not count both versions.
 
 ## 7. Engine architecture and processing flow
 
@@ -453,17 +453,17 @@ Navigation:
 
 ### 10.2 Page architecture and interactions
 
-**Overview page** — title, site/period badge, freshness timestamp, 4-6 configurable KPI cards, one main trend chart, a facility summary table and quality issues. A KPI click opens the metric detail, not an arbitrary chart. Empty/loading/error/no-permission states are distinct.
+**Overview page** -- title, site/period badge, freshness timestamp, 4-6 configurable KPI cards, one main trend chart, a facility summary table and quality issues. A KPI click opens the metric detail, not an arbitrary chart. Empty/loading/error/no-permission states are distinct.
 
-**Metric detail page** — metric name, definition, value, period, data-as-of, time series, stratified breakdown, confidence/quality warnings; clicking a non-suppressed cell opens drilldown. The calculation explanation is visible without leaving the page.
+**Metric detail page** -- metric name, definition, value, period, data-as-of, time series, stratified breakdown, confidence/quality warnings; clicking a non-suppressed cell opens drilldown. The calculation explanation is visible without leaving the page.
 
-**Explore builder page** — two-panel mode: compact query controls (metric, time, program, org unit, dimensions, status) and a sizeable results area. Chart/pivot switches preserve filters. For results over thousands of cells, server-side pagination/virtualization is mandatory.
+**Explore builder page** -- two-panel mode: compact query controls (metric, time, program, org unit, dimensions, status) and a sizeable results area. Chart/pivot switches preserve filters. For results over thousands of cells, server-side pagination/virtualization is mandatory.
 
-**Hospital reporting page** — dataset > service group > native section > logical subsection. Show source count, computed count, reported value, difference, completion and reviewer. Device-group assignment is visible as context, not an analytics permission bypass.
+**Hospital reporting page** -- dataset > service group > native section > logical subsection. Show source count, computed count, reported value, difference, completion and reviewer. Device-group assignment is visible as context, not an analytics permission bypass.
 
-**Drilldown page** — header with exact originating chart cell and filter breadcrumbs; source rows with event date, clinical service, masked identity when appropriate, data state, provenance and navigation to record. When privacy threshold is not met, show a suppression explanation instead of identities.
+**Drilldown page** -- header with exact originating chart cell and filter breadcrumbs; source rows with event date, clinical service, masked identity when appropriate, data state, provenance and navigation to record. When privacy threshold is not met, show a suppression explanation instead of identities.
 
-**Record detail page** — dedicated view through authorised DER Capture route, never embedding editable capture form in the analytics table. Maintain return navigation to the originating metric and filter context.
+**Record detail page** -- dedicated view through authorised DER Capture route, never embedding editable capture form in the analytics table. Maintain return navigation to the originating metric and filter context.
 
 **UX interactions:** deep links, saved filters, hover descriptions, patient-safe field masking, export confirmation for potentially sensitive data, keyboard and screen reader support, responsive tablets, no reliance on colour alone, theme consistency, print-friendly reporting.
 
@@ -505,7 +505,7 @@ The following are *design acceptance targets*, subject to site hardware and real
 | AN-NFR-008 | Scale | Benchmark at 1 million events / 100,000 enrollments / 200 indicators without unbounded memory growth |
 | AN-NFR-009 | Recovery | Worker restart and deterministic replay from committed cursor without count inflation |
 | AN-NFR-010 | Observability | Expose ingestion lag, query p95, failed definitions, dead letters and stale partitions |
-| AN-NFR-011 | Compatibility | Explicit tested matrix per DHIS2 2.41–2.44 expression/period/API adapter |
+| AN-NFR-011 | Compatibility | Explicit tested matrix per DHIS2 2.41-2.44 expression/period/API adapter |
 | AN-NFR-012 | Accessibility | Keyboard navigable, WCAG 2.2 AA design target for supported screens |
 | AN-NFR-013 | Maintainability | Isolated parser, engine, storage and UI components with contract tests |
 | AN-NFR-014 | Security | Tenant/site isolation; encrypted transport and storage; least-privilege administration |
@@ -555,7 +555,7 @@ Use synthetic (not real patient) fixtures spanning outpatient, inpatient, emerge
 
 - Versioned SRS with functional and non-functional requirements, traceability and threat model.
 - Technical ADRs for local computation authority, expression language, rollup/grain and publication policy.
-- Metadata compatibility manifest for DHIS2 2.41–2.44 and explicit unsupported features.
+- Metadata compatibility manifest for DHIS2 2.41-2.44 and explicit unsupported features.
 - Typed indicator parser/AST, evaluator, period library and reference test vectors.
 - Durable ingestion, canonical projection, contribution ledger, aggregation materializer and reconciliation services.
 - Authenticated REST API with OpenAPI specification, limits and error codes.
@@ -566,10 +566,10 @@ Use synthetic (not real patient) fixtures spanning outpatient, inpatient, emerge
 
 Authoritative references to verify during implementation:
 
-1. DHIS2, *Tracker Analytics - System Design*, https://docs.dhis2.org/en/implement/database-design/tracker-system-design/tracker-analytics.html — event and enrollment indicator granularity, organisation unit/period interpretation and repeatable stages.
-2. DHIS2, *Configuring Programs (2.43)*, https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/programs.html — program indicator components, filters and aggregation types.
-3. DHIS2, *Analytics Web API (2.42)*, https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-242/analytics.html — analytics, event query, aggregate dimensions and API shape.
-4. DHIS2, *Analytics Web API (2.41)*, https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-241/analytics.html — earlier-version reference for compatibility testing.
+1. DHIS2, *Tracker Analytics - System Design*, https://docs.dhis2.org/en/implement/database-design/tracker-system-design/tracker-analytics.html -- event and enrollment indicator granularity, organisation unit/period interpretation and repeatable stages.
+2. DHIS2, *Configuring Programs (2.43)*, https://docs.dhis2.org/en/use/user-guides/dhis-core-version-243/configuring-the-system/programs.html -- program indicator components, filters and aggregation types.
+3. DHIS2, *Analytics Web API (2.42)*, https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-242/analytics.html -- analytics, event query, aggregate dimensions and API shape.
+4. DHIS2, *Analytics Web API (2.41)*, https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-241/analytics.html -- earlier-version reference for compatibility testing.
 5. DER Hospital Consolidated Aggregate Reporting metadata, locally supplied in this conversation, containing 15 parent datasets and 175 sections (baseline only; full implementation requires actual import validation).
 
 **Clinical standards note:** WHO routine facility reporting and ICD-11, LOINC, SNOMED CT, ATC, UCUM and approved national HMIS classifications may guide the indicator and terminology governance layer, but DER should not assert a standard terminology match without an approved and versioned mapping.

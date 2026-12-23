@@ -1,4 +1,4 @@
-# NFR-31 — Synthetic data for experiments
+# NFR-31 -- Synthetic data for experiments
 
 **Requirement:** NFR-31 "Synthetic data only for planned university
 experiments; collect only necessary audit details."
@@ -7,7 +7,7 @@ experiments; collect only necessary audit details."
 
 This directory holds the synthetic payload corpora that every
 NFR scenario consumes. Nothing in here is PII, PHI, or
-production-sourced — the generator in `generate.py` is
+production-sourced -- the generator in `generate.py` is
 deterministic, seed-controlled, and prefixes every synthetic UID
 with a type-tagged letter (`T...` for TEI, `E...` for
 enrollment, `V...` for event) so a leak-check against central
@@ -52,8 +52,8 @@ invariants:
 Synthetic payload rows carry two audit tags for forensic
 clarity:
 
-- `"_syntheticSource": "NFR-31"` — invariant marker.
-- `"_syntheticIdx": <int>` — the deterministic row index. Pair
+- `"_syntheticSource": "NFR-31"` -- invariant marker.
+- `"_syntheticIdx": <int>` -- the deterministic row index. Pair
   with `--seed` in flight to reproduce any specific row.
 
 If the server rejects unknown top-level fields, the harness
@@ -75,7 +75,7 @@ for the server to interpret.
 | `--program-stage` | `EPEcjy3FWmI` | programStage UID for event corpora |
 
 **Determinism contract:** same `--kind + --count + --seed + --org-units +
---data-set + --program + --program-stage` → **byte-identical**
+--data-set + --program + --program-stage` -> **byte-identical**
 output across hosts. That's what lets NFR-09's reference-
 comparison fixture corpus pin a specific SHA-256 to lock the
 oracle.
@@ -96,7 +96,7 @@ python3 scripts/evaluation/backlog_recovery.py \
 
 (The current `backlog_recovery.py` consumes a single-envelope
 JSON file and replays it N times. Point it at a specific line
-of a generated JSONL or extend it to iterate — see the
+of a generated JSONL or extend it to iterate -- see the
 `--payload-file` flag.)
 
 ### Tracker load (future NFR-17 tracker variant)
@@ -140,7 +140,7 @@ python3 -c "import json,sys; print(json.dumps(json.loads(open('/tmp/one.jsonl').
   > scripts/evaluation/fixtures/aggregate-dataValueSet.json
 ```
 
-Reset: generated corpora live under `/tmp` by default — removal
+Reset: generated corpora live under `/tmp` by default -- removal
 is implicit on reboot. The only in-repo file is this README +
 the hand-authored single-envelope JSON.
 

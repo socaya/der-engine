@@ -5,16 +5,16 @@
 
 ## Headline
 
-**Official DER brand SVG on the topology card + rebalanced layout —
+**Official DER brand SVG on the topology card + rebalanced layout --
 logos left-aligned, status markers right-aligned, redundant text
 dropped.**
 
 ## 1. Asset swap
 
-- `admin-ui/public/assets/der-logo.svg` ← `docs/figures/DER_logo_exact.svg`
+- `admin-ui/public/assets/der-logo.svg` <- `docs/figures/DER_logo_exact.svg`
   (brand mark + "DER" wordmark, 3:1 ratio, 983 KB).
-- `admin-ui/public/assets/der-icon.svg` ← `docs/figures/DER_icon_exact.svg`
-  (icon-only, 1:1 ratio, 907 KB) — available for any icon-only
+- `admin-ui/public/assets/der-icon.svg` <- `docs/figures/DER_icon_exact.svg`
+  (icon-only, 1:1 ratio, 907 KB) -- available for any icon-only
   context that comes up later (header, favicon slot, empty-states).
 - Old `der-logo.png` removed.
 
@@ -31,14 +31,14 @@ Redesigned the central DER card:
 
 ```
 ┌──────────────────────────────────────┐
-│  [DER logo, 40 high, left-aligned]  ●│   ← status marker top-right
-│  Facility Server · Edge Runtime      │   ← quiet caption
+│  [DER logo, 40 high, left-aligned]  ●│   <- status marker top-right
+│  Facility Server · Edge Runtime      │   <- quiet caption
 └──────────────────────────────────────┘
 ```
 
 - The logo is left-aligned at 40 px tall, max width (card − status
   room) so the brand reads cleanly without clipping.
-- Separate "DER Edge Runtime" title removed — the wordmark is
+- Separate "DER Edge Runtime" title removed -- the wordmark is
   already in the logo. Replaced with a single quiet caption
   `Facility Server · Edge Runtime` so the viewer still has
   context.
@@ -55,28 +55,28 @@ Rebalanced to match: logo left, status badge right.
 ```
 
 - `justify-content: space-between` instead of `center`.
-- DHIS2 logo bumped from 28 px → 32 px for better legibility now
+- DHIS2 logo bumped from 28 px -> 32 px for better legibility now
   that it's not fighting the status badge for centre space.
 
 ## 4. Files changed
 
 ```
-admin-ui/public/assets/der-logo.svg                      — NEW (replaces .png)
-admin-ui/public/assets/der-icon.svg                      — NEW (icon-only variant)
-admin-ui/public/assets/der-logo.png                      — DELETED
-admin-ui/src/components/network/NetworkNode.tsx          — DerCard rebuilt;
+admin-ui/public/assets/der-logo.svg                      -- NEW (replaces .png)
+admin-ui/public/assets/der-icon.svg                      -- NEW (icon-only variant)
+admin-ui/public/assets/der-logo.png                      -- DELETED
+admin-ui/src/components/network/NetworkNode.tsx          -- DerCard rebuilt;
                                                              WanBubble rebalanced
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.76
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.76
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit             ✓ clean
-cd admin-ui && npm run build                ✓ 2.3.76 bundle (808 ms)
-                                              dist/assets/der-logo.svg ✓
-                                              dist/assets/der-icon.svg ✓
-                                              dist/assets/dhis2-logo.svg ✓
+cd admin-ui && npx tsc --noEmit             [x] clean
+cd admin-ui && npm run build                [x] 2.3.76 bundle (808 ms)
+                                              dist/assets/der-logo.svg [x]
+                                              dist/assets/der-icon.svg [x]
+                                              dist/assets/dhis2-logo.svg [x]
 ```
 
 ## 6. Follow-ups

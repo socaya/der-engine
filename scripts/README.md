@@ -1,6 +1,6 @@
 # Scripts
 
-Repo-wide developer utilities and the research evaluation harness. Operational install / upgrade / rollback scripts live under [`../deployment/scripts/`](../deployment/scripts/) — this tree is for things the developer runs locally.
+Repo-wide developer utilities and the research evaluation harness. Operational install / upgrade / rollback scripts live under [`../deployment/scripts/`](../deployment/scripts/) -- this tree is for things the developer runs locally.
 
 ---
 
@@ -14,7 +14,7 @@ scripts/
 ├── test_check_registers.py         # Unit tests for check_registers.py
 ├── test_check_version_consistency.py
 ├── verify_dhis2_reference.py       # Confirms the pinned DHIS2 reference matches integration tests
-├── run_all_checks.sh               # Aggregator — runs everything above + evaluation suite
+├── run_all_checks.sh               # Aggregator -- runs everything above + evaluation suite
 │
 ├── dev/                            # Developer loops
 │   ├── restart_der_server.sh       # Safe-swap restart (used by the CLAUDE.md memory)
@@ -52,7 +52,7 @@ bash scripts/run_all_checks.sh
 - Runs the evaluation harness (`scripts/evaluation/*`).
 - Writes a per-run report to `docs/evaluation/evidence/<phase>/<commit>/gate-report.{md,json}`.
 
-The report shape is stable so researchers can diff across commits. Each run appends to the per-commit bucket — rerun safely.
+The report shape is stable so researchers can diff across commits. Each run appends to the per-commit bucket -- rerun safely.
 
 ## Developer loops
 
@@ -77,7 +77,7 @@ This is referenced from the CLAUDE.md memory; do not move it without updating th
 bash scripts/dev/macos_der_local.sh
 ```
 
-Starts PostgreSQL 17, DHIS2 2.44-SNAPSHOT (Tomcat 10), the DER server, and leaves them running. Idempotent — safe to rerun.
+Starts PostgreSQL 17, DHIS2 2.44-SNAPSHOT (Tomcat 10), the DER server, and leaves them running. Idempotent -- safe to rerun.
 
 ### Install a capture app bundle
 
@@ -89,7 +89,7 @@ Builds `client/apps/capture/dist/bundle.js` and uploads it to a running local DE
 
 ## Research evaluation harness
 
-`scripts/evaluation/` contains the executable side of the evaluation protocol described in [`docs/evaluation/`](../docs/evaluation/) and [`docs/DER_System_Documentation.md` §20](../docs/DER_System_Documentation.md#20-testing-research-methodology-and-reproducibility).
+`scripts/evaluation/` contains the executable side of the evaluation protocol described in [`docs/evaluation/`](../docs/evaluation/) and [`docs/DER_System_Documentation.md` section 20](../docs/DER_System_Documentation.md#20-testing-research-methodology-and-reproducibility).
 
 Each script writes JSON + Markdown reports to `docs/evaluation/evidence/<phase>/<commit>/` so results are reproducible, comparable across commits, and preserved in-tree.
 
@@ -110,10 +110,10 @@ bash scripts/evaluation/soak.sh
 
 All three checkers are idempotent and safe to run anywhere in the tree.
 
-- `check_registers.py` — asserts every FR / NFR in `docs/requirements/traceability-matrix.csv` has a matching register entry under `docs/requirements/`.
-- `check_structure.py` — asserts the top-level repo layout matches the declared target (plan §4) and that every UI screen in the register has a matching file under `server/admin-ui/src/screens/`.
-- `check_version_consistency.py` — asserts the root `VERSION` file matches the `<version>` in `server/pom.xml` and the `"version"` in every `package.json`.
-- `verify_dhis2_reference.py` — asserts the `<dhis2.reference.version>` property in `server/pom.xml` matches the integration-test expectations.
+- `check_registers.py` -- asserts every FR / NFR in `docs/requirements/traceability-matrix.csv` has a matching register entry under `docs/requirements/`.
+- `check_structure.py` -- asserts the top-level repo layout matches the declared target (plan section 4) and that every UI screen in the register has a matching file under `server/admin-ui/src/screens/`.
+- `check_version_consistency.py` -- asserts the root `VERSION` file matches the `<version>` in `server/pom.xml` and the `"version"` in every `package.json`.
+- `verify_dhis2_reference.py` -- asserts the `<dhis2.reference.version>` property in `server/pom.xml` matches the integration-test expectations.
 
 ## Lint
 

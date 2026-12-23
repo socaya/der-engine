@@ -2,7 +2,7 @@
 
 Spring Boot module. Runs the DHIS2-compatible `/api/*` emulator, the DER-native `/edge-api/v1/*` routes, the operation journal + drain worker, the Quartz scheduler, Flyway migrations, and embeds the admin UI as a classpath resource.
 
-Target domain packages (plan §5): `analytics · common · data · integration · management · metadata · network · security · sync · validation · workflow`.
+Target domain packages (plan section 5): `analytics · common · data · integration · management · metadata · network · security · sync · validation · workflow`.
 
 ---
 
@@ -25,7 +25,7 @@ Target domain packages (plan §5): `analytics · common · data · integration �
 | JDK | 21 (OpenJDK) |
 | Maven | 3.9.x (via `./mvnw` wrapper) |
 | PostgreSQL | 17 |
-| DHIS2 (optional, for integration) | 2.41 – 2.44+ |
+| DHIS2 (optional, for integration) | 2.41 - 2.44+ |
 
 Default local setup:
 - DHIS2 2.44-SNAPSHOT on Tomcat 10, `:8080`
@@ -61,7 +61,7 @@ src/main/java/ug/ac/mak/der/
 │
 ├── analytics/                       # Query planning + columnar store
 │   ├── column/                      # Segment manifest/sink/governor (~69 files)
-│   ├── engine/                      # Materialiser, period enumerator, …
+│   ├── engine/                      # Materialiser, period enumerator, ...
 │   ├── distributed/ expression/ publication/ reconciliation/ replay/
 │   ├── benchmark/ dlq/ drilldown/
 │   └── Analytics{Controller,EngineController}.java
@@ -83,13 +83,13 @@ src/main/java/ug/ac/mak/der/
 │
 ├── integration/
 │   └── dhis2/                       # Compat engine + reference client + emulator
-│       ├── compatibility/           # Version profiles V241–V244 + probe
+│       ├── compatibility/           # Version profiles V241-V244 + probe
 │       └── emulator/                # 45+ /api/* controllers
 │
 ├── management/
 │   ├── activity/ adminui/ applications/ devices/ lifecycle/
 │   ├── messaging/ monitoring/ ops/ packaging/ provisioning/
-│   ├── scheduler/                   # Quartz jobs (TrackerImportWorker, …)
+│   ├── scheduler/                   # Quartz jobs (TrackerImportWorker, ...)
 │   └── settings/ system/ testing/
 │
 ├── metadata/
@@ -126,9 +126,9 @@ Structural reshuffle details: [`docs/evidence/phase1_server_packages_matrix.md`]
 
 ## Database and Flyway
 
-- Migrations: [`src/main/resources/db/migration/`](src/main/resources/db/migration/) — 137 files, `V001` → `V137`.
+- Migrations: [`src/main/resources/db/migration/`](src/main/resources/db/migration/) -- 137 files, `V001` -> `V137`.
 - Flyway loads from `classpath:db/migration`; config in `src/main/resources/application.yml`.
-- **Migrations are immutable.** Never rename, renumber, edit or reorder applied ones — Flyway CRC32 is content-derived.
+- **Migrations are immutable.** Never rename, renumber, edit or reorder applied ones -- Flyway CRC32 is content-derived.
 - Schema corrections require a new numbered migration + review + backup + upgrade test.
 
 Highest numbered migrations:
@@ -141,7 +141,7 @@ Highest numbered migrations:
 | `V136` | `program_rule_created_event` (Gap #7) |
 | `V137` | `tracker_async_jobs_persistent_queue` (Gap #4) |
 
-SHA-256 checksums for the tail: [`docs/evidence/phase0_baseline.md` §5](../docs/evidence/phase0_baseline.md).
+SHA-256 checksums for the tail: [`docs/evidence/phase0_baseline.md` section 5](../docs/evidence/phase0_baseline.md).
 
 ## Configuration
 
@@ -152,16 +152,16 @@ Primary file: `src/main/resources/application.yml`. Common environment overrides
 | `DER_ADMIN_UI_DIST` | Filesystem dir for the admin UI build output (default `admin-ui/dist`) |
 | `DER_SECURITY_SECRET_KEY` | Secret-envelope sealing key; unset = pass-through (dev only) |
 | `SPRING_DATASOURCE_URL` | Postgres JDBC URL (default `jdbc:postgresql://localhost:5432/der`) |
-| `SPRING_DATASOURCE_USERNAME` | — |
-| `SPRING_DATASOURCE_PASSWORD` | — |
+| `SPRING_DATASOURCE_USERNAME` | -- |
+| `SPRING_DATASOURCE_PASSWORD` | -- |
 
 A `.env.local` at the repo root is sourced by `scripts/dev/restart_der_server.sh`.
 
 ## API surfaces
 
-**DHIS2-compatible `/api/*`** — served by `integration/dhis2/emulator/*Controller`. Lets unmodified DHIS2 web apps and the Android Capture app talk to DER with no changes. Shape matches the pinned DHIS2 version per the compat engine.
+**DHIS2-compatible `/api/*`** -- served by `integration/dhis2/emulator/*Controller`. Lets unmodified DHIS2 web apps and the Android Capture app talk to DER with no changes. Shape matches the pinned DHIS2 version per the compat engine.
 
-**DER-native `/edge-api/v1/*`** — consumed by DER's own admin UI and client runtime. Owned by the distributed controllers across every domain package (see [`docs/evidence/phase1_controllers_matrix.md`](../docs/evidence/phase1_controllers_matrix.md) for the 89-controller map).
+**DER-native `/edge-api/v1/*`** -- consumed by DER's own admin UI and client runtime. Owned by the distributed controllers across every domain package (see [`docs/evidence/phase1_controllers_matrix.md`](../docs/evidence/phase1_controllers_matrix.md) for the 89-controller map).
 
 Verified compat surfaces post gap-closures:
 - `GET/POST /api/dataValueSets` (aggregate; DELETE via blank value)
@@ -172,7 +172,7 @@ Verified compat surfaces post gap-closures:
 ## Testing
 
 ```bash
-./mvnw test                      # full suite — 2925 tests at HEAD
+./mvnw test                      # full suite -- 2925 tests at HEAD
 ./mvnw test -Dtest=X,Y           # targeted
 ./mvnw -q compile                # compile only
 ```

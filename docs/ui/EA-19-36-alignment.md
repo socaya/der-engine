@@ -1,4 +1,4 @@
-# EA-19..36 → Server-Module alignment
+# EA-19..36 -> Server-Module alignment
 
 > **Scope.** Companion to `docs/ui/EA-01-18-alignment.md`. Maps each
 > EA-19..EA-36 design spec to the admin-ui component that implements
@@ -10,7 +10,7 @@
 > component wired to a real Spring `@RestController` endpoint. The one
 > screen the first-pass audit flagged as a gap (**EA-24 Resolution
 > history**) is actually covered cross-module through the generic
-> audit-events feed at `/audit/trail` — every call to
+> audit-events feed at `/audit/trail` -- every call to
 > `POST /journal/conflicts/{id}/resolve` emits an audit event which
 > `MockupSecurityAuditTrail` renders. No dedicated screen is required
 > because the design spec's "trail of resolutions" is the audit trail.
@@ -43,8 +43,8 @@
 Same as EA-01..18 audit:
 
 1. Component source: `grep -nE '^export (function|const) <name>'` in `admin-ui/src/screens/`.
-2. Edge API calls: `grep -h 'edgeApi\.' <file>` — every EA-NN component has at least one.
-3. Server endpoint existence: `grep -rn '<path>' server/src/main/java/ug/ac/mak/der/web/` — each path maps to a Spring `@GetMapping` / `@PostMapping`.
+2. Edge API calls: `grep -h 'edgeApi\.' <file>` -- every EA-NN component has at least one.
+3. Server endpoint existence: `grep -rn '<path>' server/src/main/java/ug/ac/mak/der/web/` -- each path maps to a Spring `@GetMapping` / `@PostMapping`.
 4. Nav-group membership: `grep -n '<route>' admin-ui/src/app/navigation.ts`.
 
 ## Cross-module coverage of EA-24
@@ -73,6 +73,6 @@ though it does not get its own `/sync/attention/history` route.
   cross-module through the shared audit feed.
 - Zero code changes required from this audit.
 - Admin-ui alignment to the six DER Server Modules (DHIS2 ·
-  Synchronisation · Network · Workflows · Data · Administration — plus
+  Synchronisation · Network · Workflows · Data · Administration -- plus
   the four admin-only groups System · Security & Audit · Settings ·
   Overview) is complete.

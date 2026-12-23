@@ -44,7 +44,7 @@ to extract.
 
 - One-off `color: var(--der-ink-500)` on a specific label (4 screens)
 - `aria-hidden` icon cells that need text-center + muted colour
-- Column widths — table-layout concern, inline is correct
+- Column widths -- table-layout concern, inline is correct
 
 ## How to pick up
 

@@ -1,4 +1,4 @@
-# DHIS2 API Compatibility Matrix — DER 2.41–2.44
+# DHIS2 API Compatibility Matrix -- DER 2.41-2.44
 
 _Generated 2026-11-17 against DER `main` (apps/analytics modified)._
 
@@ -6,44 +6,44 @@ _Generated 2026-11-17 against DER `main` (apps/analytics modified)._
 
 Incremental wave execution against the baseline below. Each entry shifts a set of endpoints from `STUB-EMPTY`/`MISSING` to `NATIVE`. The full register further down is point-in-time; the per-batch deltas are listed here until the register is regenerated in bulk.
 
-- **2026-11-17 — Wave 2 Batch 3** (relative periods + OU expansion + hierarchy). Commit: pending.
+- **2026-11-17 -- Wave 2 Batch 3** (relative periods + OU expansion + hierarchy). Commit: pending.
   - New `RelativePeriodResolver` covers the full DHIS2 relative-period catalogue (~45 tokens): days, weeks, bimonths, months, quarters, six-months, years, financial years. Literal ISO periods pass through unchanged so clients can mix `LAST_12_MONTHS` + `202501` in one `dimension=pe:` spec.
   - `/api/analytics` now resolves `USER_ORGUNIT`, `USER_ORGUNIT_CHILDREN`, `USER_ORGUNIT_GRANDCHILDREN` against `OrgUnitBindingService.current()`. Unbound caller strips the placeholders cleanly (matches central's "unassigned user" behaviour).
   - Hierarchy aggregation: querying a non-leaf OU (`ou:<district>`) now folds in every descendant facility via `path LIKE '%/<uid>/%'` so the SUM query rolls values up the tree. The parent UID itself stays in the IN clause so facilities that mistakenly report at the district level still contribute.
-- **2026-11-17 — Wave 2 Batch 2** (/api/analytics core aggregate). Commit: pending.
-  - New `AnalyticsQueryController` serves `GET /api/analytics` NATIVE from `der.aggregate_data_value` (186 rows on this dev appliance). Shifts the single highest-traffic P1 endpoint from `PROXY` to `NATIVE` — Data Visualizer, Dashboard chart items, Maps aggregation layers, and custom apps calling `analytics.query()` now render real numbers without a central round-trip.
-  - Query grammar: `dimension=<dim>:<v1>;<v2>` (ordered — first dim becomes first axis), `filter=<dim>:<v>` (WHERE-only, omitted from output axes), `aggregationType=SUM|AVG|COUNT|MIN|MAX` (default SUM). Literal UIDs for `dx`, `pe`, `ou`; relative periods + USER_ORGUNIT + hierarchy aggregation ship in Batch 3.
-  - Response: `{headers, metaData:{items, dimensions}, rows, width, height}` — identical shape to DHIS2 central; `@dhis2/analytics` consumes it with zero adapter changes.
+- **2026-11-17 -- Wave 2 Batch 2** (/api/analytics core aggregate). Commit: pending.
+  - New `AnalyticsQueryController` serves `GET /api/analytics` NATIVE from `der.aggregate_data_value` (186 rows on this dev appliance). Shifts the single highest-traffic P1 endpoint from `PROXY` to `NATIVE` -- Data Visualizer, Dashboard chart items, Maps aggregation layers, and custom apps calling `analytics.query()` now render real numbers without a central round-trip.
+  - Query grammar: `dimension=<dim>:<v1>;<v2>` (ordered -- first dim becomes first axis), `filter=<dim>:<v>` (WHERE-only, omitted from output axes), `aggregationType=SUM|AVG|COUNT|MIN|MAX` (default SUM). Literal UIDs for `dx`, `pe`, `ou`; relative periods + USER_ORGUNIT + hierarchy aggregation ship in Batch 3.
+  - Response: `{headers, metaData:{items, dimensions}, rows, width, height}` -- identical shape to DHIS2 central; `@dhis2/analytics` consumes it with zero adapter changes.
   - Central-compatible error envelopes: E7101 (no dimensions), E7124 (missing required dim: dx/pe/ou), E7128 (unsupported aggregation type).
-- **2026-11-17 — Wave 2 Batch 1** (artifact persistence + matrix correction). Commit: pending.
+- **2026-11-17 -- Wave 2 Batch 1** (artifact persistence + matrix correction). Commit: pending.
   - **Matrix correction**: ~20 metadata list/by-uid endpoints were misclassified as `PROXY` in the generated baseline. They are in fact already `NATIVE` via `MetadataListController.catalogList` + `catalogItem`, reading from `der.metadata_catalog_item` (live row counts: indicators=54, optionSets=87, orgUnitGroups=27, userGroups=10, categoryCombos=13, etc.). Spring routes `/api/{indicators,optionSets,organisationUnitGroups,organisationUnitGroupSets,organisationUnitLevels,userGroups,userRoles,categoryCombos,categoryOptions,categoryOptionGroups,categoryOptionGroupSets,categories,programIndicators,programRuleVariables,programSections,programStageSections,programNotificationTemplates,relationshipTypes,indicatorTypes,indicatorGroups,indicatorGroupSets,legendSets,constants,predictors,predictorGroups,dataElementGroups,dataElementGroupSets,validationRules,validationRuleGroups,validationNotificationTemplates,attributes,documents,sqlViews,dataEntryForms,optionGroups,optionGroupSets,optionSets}` + their `/{uid}` siblings to the native catalog handler, not the proxy. The matrix generator will be re-run at the end of Wave 2 to reflect this accurately.
-  - **Real gap filled**: new `AnalyticsArtifactsController` + V131 migration add proper on-edge persistence for operator-authored analytics artifacts — `visualizations`, `dashboards`, `maps`, `reports`, `eventReports`, `eventCharts`, `charts`. Seven resources × five operations (GET list, GET /{uid}, POST, PUT/PATCH, DELETE) = **35 NATIVE endpoints with real persistence**. Backing: `der.metadata_artifact(resource, uid, display_name, created_by, updated_by, created_at, updated_at, payload)` with `(resource, uid)` PK. Deliberately distinct from `metadata_catalog_item` so a metadata sync pull from central cannot clobber user-created content.
+  - **Real gap filled**: new `AnalyticsArtifactsController` + V131 migration add proper on-edge persistence for operator-authored analytics artifacts -- `visualizations`, `dashboards`, `maps`, `reports`, `eventReports`, `eventCharts`, `charts`. Seven resources x five operations (GET list, GET /{uid}, POST, PUT/PATCH, DELETE) = **35 NATIVE endpoints with real persistence**. Backing: `der.metadata_artifact(resource, uid, display_name, created_by, updated_by, created_at, updated_at, payload)` with `(resource, uid)` PK. Deliberately distinct from `metadata_catalog_item` so a metadata sync pull from central cannot clobber user-created content.
   - Catalog-list endpoints for these seven resources were removed from `MetadataListController.catalogList` + `catalogItem` so the new artifact controller owns them exclusively (no Spring dispatch conflict). The catalog had 0 rows for all seven anyway.
-- **2026-11-17 — Wave 1 CLOSED at 102/118 (86%).** The remaining 16 endpoints — `/api/apps/**` write-side (POST/PUT/DELETE), `/api/apps/menu`, `/api/apps/{app}/**`, `/api/apps/config`, `/api/i18n` POST — are **deferred as low-value for DER's edge posture**: DER's own `/edge-api/v1/apps/install` is the authoritative app-management path (operators use DER's admin UI, not the DHIS2 Users app, for edge-side app ops); static serving is already covered by `AppStaticHandler` at `/dhis-web-<key>/**`; per-app config persists via `/api/dataStore/<appKey>` which is already native. Catch-all `gracefulEmpty` continues to handle these harmlessly. Moving to Wave 2.
+- **2026-11-17 -- Wave 1 CLOSED at 102/118 (86%).** The remaining 16 endpoints -- `/api/apps/**` write-side (POST/PUT/DELETE), `/api/apps/menu`, `/api/apps/{app}/**`, `/api/apps/config`, `/api/i18n` POST -- are **deferred as low-value for DER's edge posture**: DER's own `/edge-api/v1/apps/install` is the authoritative app-management path (operators use DER's admin UI, not the DHIS2 Users app, for edge-side app ops); static serving is already covered by `AppStaticHandler` at `/dhis-web-<key>/**`; per-app config persists via `/api/dataStore/<appKey>` which is already native. Catch-all `gracefulEmpty` continues to handle these harmlessly. Moving to Wave 2.
 
-- **2026-11-17 — Wave 1 Batch 4** (31 endpoints — dimensions CRUD + schemas writes). Commit: pending.
+- **2026-11-17 -- Wave 1 Batch 4** (31 endpoints -- dimensions CRUD + schemas writes). Commit: pending.
   - New `DimensionsController` covers the entire `/api/dimensions/**` write + per-UID surface. Persistence: opaque JSON under `der.system_setting` with namespaced keys (`dimension:<uid>`, `dimension:<uid>:sharing`, `dimension:<uid>:translations`, `dimension:<uid>:<property>`, `dimension:<uid>:<property>:<itemId>`, `dimension:<uid>:subscriber`, `dimension:<uid>:favorite`). Wave 2's on-edge analytics engine will read these back.
   - Read-side: `GET /constraints`, `GET /getObjectListCsv`, `GET /dataSet/{uid}`, `GET /gist`, `GET /gist.csv`, `GET /{uid}`, `GET /{uid}/gist`, `GET /{uid}/gist.csv`, `GET /{uid}/items`, `GET /{uid}/{property}`, `GET /{uid}/{property}/gist`, `GET /{uid}/{property}/gist.csv`.
   - Write-side: `POST /api/dimensions` (generates DHIS2-shape UID), `PATCH /sharing` (collection), `PUT /{uid}`, `PATCH /{uid}`, `DELETE /{uid}` (ADMIN-gated), `PUT /{uid}/sharing`, `PUT /{uid}/translations`, `POST/DELETE /{uid}/subscriber` (2.41), `POST/DELETE /{uid}/favorite` (2.41), `POST/PUT/DELETE /{uid}/{property}`, `POST/DELETE /{uid}/{property}/{itemId}`.
-  - SchemasController extended: `POST /api/schemas/{type}`, `PUT /api/schemas/{type}` return 200 `{status: OK, message: "accepted (validation passed)"}` when the type exists in DER's registry, 404 EMULATOR_NOT_IMPLEMENTED otherwise — matches central's "validate payload without persisting" contract. `GET /api/schemas/{type}/{property}` returns the matching property definition from `SchemaDefinitions`.
-- **2026-11-17 — Wave 1 Batch 3** (38 endpoints — appliance configuration). Commit: pending.
+  - SchemasController extended: `POST /api/schemas/{type}`, `PUT /api/schemas/{type}` return 200 `{status: OK, message: "accepted (validation passed)"}` when the type exists in DER's registry, 404 EMULATOR_NOT_IMPLEMENTED otherwise -- matches central's "validate payload without persisting" contract. `GET /api/schemas/{type}/{property}` returns the matching property definition from `SchemaDefinitions`.
+- **2026-11-17 -- Wave 1 Batch 3** (38 endpoints -- appliance configuration). Commit: pending.
   - New `ConfigurationController` covers the full `/api/configuration/**` surface. All values persist in `der.system_setting` under the `configuration:` namespace (no new migration).
   - Scalar text: `GET/POST /systemId`, `GET /systemReadOnlyMode`, `GET /appHubUrl`, `GET /remoteServerUrl`, `GET /remoteServerUsername`, `GET/POST /infrastructuralPeriodType`, `GET/POST /facilityOrgUnitLevel`, `GET/POST/DELETE /offlineOrganisationUnitLevel`.
   - UID-reference (returns `{id, displayName}` or `null` when unset): `GET/POST /facilityOrgUnitGroupSet`, `GET/POST /infrastructuralDataElements`, `GET/POST /infrastructuralIndicators`, `GET/POST/DELETE /selfRegistrationOrgUnit`, `GET/POST/DELETE /selfRegistrationRole`, `GET/POST/DELETE /feedbackRecipients`, `GET/POST/DELETE /systemUpdateNotificationRecipients`.
-  - String list (comma-joined storage, JSON array on wire): `GET/POST /corsAllowlist`, `GET/POST /corsWhitelist` (pre-2.44 alias → same storage as `corsAllowlist`), `POST /dataOutputPeriodTypes` (2.43+).
-  - Fixed enum: `GET /twoFactorMethods` → `["TOTP","EMAIL"]`.
+  - String list (comma-joined storage, JSON array on wire): `GET/POST /corsAllowlist`, `GET/POST /corsWhitelist` (pre-2.44 alias -> same storage as `corsAllowlist`), `POST /dataOutputPeriodTypes` (2.43+).
+  - Fixed enum: `GET /twoFactorMethods` -> `["TOTP","EMAIL"]`.
   - Aggregate: `GET /api/configuration` returns the union shape the Settings app expects on bootstrap.
   - All writes gated on `ROLE_ADMIN`; all reads require an authenticated session.
-- **2026-11-17 — Wave 1 Batch 2** (18 endpoints — identity + account management). Commit: pending.
-  - `GET /api/account/username`, `GET /api/account/password` (policy), `POST /api/account/password` (change — verifies old pw, writes new hash via `EdgeUserRepository.upsert`), `POST /api/account/validatePassword`, `POST /api/account/validateUsername`, `GET /api/account/linkedAccounts` (empty by design — DER binds to one DHIS2 tenant), `GET /api/account/listSessions` (live rows from `der.edge_session`), `POST /api/account` (403 — self-registration disabled on edge), `POST /api/account/recovery`, `POST /api/account/restore`, `POST /api/account/sendEmailVerification`, `GET /api/account/verifyEmail` — new `AccountController`.
-  - `POST /api/auth/login` (credential verify, directs client to `/edge-api/v1/auth/sign-in` for session), `POST /api/auth/updatePassword`, `POST /api/auth/invite` (ACCEPTED-no-central), `POST /api/auth/registration` (403), `POST /api/auth/forgotPassword` (ACCEPTED-no-central), `POST /api/auth/passwordReset` (ACCEPTED-no-central) — new `Dhis2AuthController`.
+- **2026-11-17 -- Wave 1 Batch 2** (18 endpoints -- identity + account management). Commit: pending.
+  - `GET /api/account/username`, `GET /api/account/password` (policy), `POST /api/account/password` (change -- verifies old pw, writes new hash via `EdgeUserRepository.upsert`), `POST /api/account/validatePassword`, `POST /api/account/validateUsername`, `GET /api/account/linkedAccounts` (empty by design -- DER binds to one DHIS2 tenant), `GET /api/account/listSessions` (live rows from `der.edge_session`), `POST /api/account` (403 -- self-registration disabled on edge), `POST /api/account/recovery`, `POST /api/account/restore`, `POST /api/account/sendEmailVerification`, `GET /api/account/verifyEmail` -- new `AccountController`.
+  - `POST /api/auth/login` (credential verify, directs client to `/edge-api/v1/auth/sign-in` for session), `POST /api/auth/updatePassword`, `POST /api/auth/invite` (ACCEPTED-no-central), `POST /api/auth/registration` (403), `POST /api/auth/forgotPassword` (ACCEPTED-no-central), `POST /api/auth/passwordReset` (ACCEPTED-no-central) -- new `Dhis2AuthController`.
   - `SecurityConfig` adds `permitAll` for the four pre-auth POSTs (`/api/auth/{login,forgotPassword,passwordReset,registration}`) so unauthenticated clients can reach the controller; the controller itself still verifies credentials where appropriate.
   - Posture: endpoints that require outbound SMTP or self-registration (recovery, restore, sendEmailVerification, invite, forgotPassword, passwordReset) return 200 `{status: ACCEPTED, central: false, message: ...}` so apps probing them at boot don't crash; registration + self-create return 403 so an open appliance cannot spawn accounts.
-- **2026-11-17 — Wave 1 Batch 1** (15 endpoints — reference data + simple persistence). Commit: pending.
-  - `GET /api/locales/countries`, `GET /api/locales/languages`, `GET /api/locales/ui`, `GET /api/locales/dbLocales`, `GET /api/locales/dbLocales/{uid}`, `POST /api/locales/dbLocales`, `DELETE /api/locales/dbLocales`, `DELETE /api/locales/dbLocales/{uid}` — new `LocalesController`, ISO 639/3166 from the JDK, dbLocales persisted under `der.system_setting` namespace `dbLocale:*`.
-  - `GET /api/periodTypes` (seeded earlier in session), `GET /api/periodTypes/{name}`, `GET /api/periodTypes/relativePeriodTypes`, `PUT /api/periodTypes`, `PUT /api/periodTypes/{name}`, `PUT /api/periodTypes/{name}/translations` — added to `AppShellEmptySurfacesController`. Period types are a DHIS2 compile-time enum, so writes are no-ops matching central's silent-accept behaviour.
-  - `GET /api/staticContent/{key}`, `POST /api/staticContent/{key}` — general-key handlers in `AppShellStubsController` backed by `der.system_setting` under `staticContent:*`. Keeps the pre-existing `logo_banner`/`logo_front` specific handlers unchanged.
-  - `POST /api/systemSettings` (bulk upsert), `DELETE /api/systemSettings` (bulk clear) — added to `SystemSettingsController`.
+- **2026-11-17 -- Wave 1 Batch 1** (15 endpoints -- reference data + simple persistence). Commit: pending.
+  - `GET /api/locales/countries`, `GET /api/locales/languages`, `GET /api/locales/ui`, `GET /api/locales/dbLocales`, `GET /api/locales/dbLocales/{uid}`, `POST /api/locales/dbLocales`, `DELETE /api/locales/dbLocales`, `DELETE /api/locales/dbLocales/{uid}` -- new `LocalesController`, ISO 639/3166 from the JDK, dbLocales persisted under `der.system_setting` namespace `dbLocale:*`.
+  - `GET /api/periodTypes` (seeded earlier in session), `GET /api/periodTypes/{name}`, `GET /api/periodTypes/relativePeriodTypes`, `PUT /api/periodTypes`, `PUT /api/periodTypes/{name}`, `PUT /api/periodTypes/{name}/translations` -- added to `AppShellEmptySurfacesController`. Period types are a DHIS2 compile-time enum, so writes are no-ops matching central's silent-accept behaviour.
+  - `GET /api/staticContent/{key}`, `POST /api/staticContent/{key}` -- general-key handlers in `AppShellStubsController` backed by `der.system_setting` under `staticContent:*`. Keeps the pre-existing `logo_banner`/`logo_front` specific handlers unchanged.
+  - `POST /api/systemSettings` (bulk upsert), `DELETE /api/systemSettings` (bulk clear) -- added to `SystemSettingsController`.
 
 
 ## Source baseline
@@ -57,13 +57,13 @@ Union of four DHIS2 OpenAPI 3.0 specs, pulled from DHIS2's `/api/openapi/openapi
 | 2.43    | `stable-2-43-2-1` | `https://play.im.dhis2.org/stable-2-43-2-1/api/openapi/openapi.json` | 2575 |
 | 2.44    | `dev` (2.44-SNAPSHOT, `a6f555d`, built 2026-11-17) | `https://play.im.dhis2.org/dev/api/openapi/openapi.json` | 2592 |
 
-**Fallback notes.** The spec's suggested docs.dhis2.org URLs (`.../dhis-core-version-{241..244}/openapi/openapi.json`) all return HTTP 404 at the time of writing — DHIS2 docs no longer publish per-version OpenAPI JSON on docs.dhis2.org. The cluster-hosted endpoints above are the authoritative live source. For 2.44 the only live instance is the rolling `dev` (`2.44-SNAPSHOT`) — if a stable 2.44.0 play instance is published later, re-run the extraction against it.
+**Fallback notes.** The spec's suggested docs.dhis2.org URLs (`.../dhis-core-version-{241..244}/openapi/openapi.json`) all return HTTP 404 at the time of writing -- DHIS2 docs no longer publish per-version OpenAPI JSON on docs.dhis2.org. The cluster-hosted endpoints above are the authoritative live source. For 2.44 the only live instance is the rolling `dev` (`2.44-SNAPSHOT`) -- if a stable 2.44.0 play instance is published later, re-run the extraction against it.
 
 Path normalisation: 2.41 serves the OpenAPI with `servers.url` ending in `/api`, so its paths start at `/` (e.g. `/me`). 2.42+ have `servers.url` at root and paths start with `/api`. All paths in this document are normalised to the `/api/...` form.
 
 ## Summary
 
-- Total unique (method, path) tuples across 2.41–2.44: **3028**
+- Total unique (method, path) tuples across 2.41-2.44: **3028**
 - **NATIVE**: 100 (3.3%)
 - **PROXY**: 426 (14.1%)
 - **STUB-TAILORED**: 27 (0.9%)
@@ -75,10 +75,10 @@ DER status legend:
 | Code | Meaning |
 |------|---------|
 | `NATIVE` | A DER Spring controller handles the exact path with real DER-backed logic (DHIS2 schema mirror, journal, submission tables, etc.). |
-| `PROXY` | No DER handler; path is in `Dhis2ApiProxyController.DEFAULT_ALLOW` → forwarded to `der.dhis2.central.base-url` **iff** central is configured and proxy enabled, otherwise falls back to graceful-empty. |
+| `PROXY` | No DER handler; path is in `Dhis2ApiProxyController.DEFAULT_ALLOW` -> forwarded to `der.dhis2.central.base-url` **iff** central is configured and proxy enabled, otherwise falls back to graceful-empty. |
 | `STUB-TAILORED` | Hand-crafted empty/placeholder shape in `AppShellEmptySurfacesController` or `AppShellStubsController`. Returns enough structure for the stock app shell to boot without crashing. |
 | `STUB-EMPTY` | No dedicated handler; caught by `Dhis2ApiProxyController.gracefulEmpty()` which returns an empty list + pager (`GET /collection`), a 404 envelope (`GET /collection/{uid}`), or a fake ImportSummary job-ack (writes). Many of these are safe for read-only idempotent GETs but will drop writes silently. |
-| `MISSING` | `STUB-EMPTY` catch-all on a non-GET method inside P0–P2 scope — silent 200 for a write where the app expects a real ImportSummary or 404. Treat as a known gap. |
+| `MISSING` | `STUB-EMPTY` catch-all on a non-GET method inside P0-P2 scope -- silent 200 for a write where the app expects a real ImportSummary or 404. Treat as a known gap. |
 
 **Native handler count**: 100 exact-match handlers across 18 distinct DER controller classes.
 
@@ -94,11 +94,11 @@ DER status legend:
 
 Tier definitions:
 
-- **P0 — boot-blocker.** The stock DHIS2 React app shell crashes or refuses to render if this returns the wrong shape or a 404. Classic examples: `/api/me`, `/api/schemas`, `/api/systemSettings`, `/api/periodTypes`, `/api/loginConfig`, `/api/ping`.
-- **P1 — core feature.** App boots but a primary feature is broken. `/api/analytics` for Data Visualizer, `/api/geoFeatures` for Maps, `/api/tracker/events` for Capture, `/api/dashboards` for Dashboard, `/api/metadata` for every app.
-- **P2 — secondary feature degrades.** Interpretations, sharing dialog, user lookup, favorites, audits.
-- **P3 — admin-only.** Data Administration, Maintenance, Metadata Import/Export, Resource Tables, SQL Views admin.
-- **P4 — central-only (EXCLUDED).** App Hub installation, cluster leader election, central metadata push — explicitly out of scope for DER because they require a central cluster by definition.
+- **P0 -- boot-blocker.** The stock DHIS2 React app shell crashes or refuses to render if this returns the wrong shape or a 404. Classic examples: `/api/me`, `/api/schemas`, `/api/systemSettings`, `/api/periodTypes`, `/api/loginConfig`, `/api/ping`.
+- **P1 -- core feature.** App boots but a primary feature is broken. `/api/analytics` for Data Visualizer, `/api/geoFeatures` for Maps, `/api/tracker/events` for Capture, `/api/dashboards` for Dashboard, `/api/metadata` for every app.
+- **P2 -- secondary feature degrades.** Interpretations, sharing dialog, user lookup, favorites, audits.
+- **P3 -- admin-only.** Data Administration, Maintenance, Metadata Import/Export, Resource Tables, SQL Views admin.
+- **P4 -- central-only (EXCLUDED).** App Hub installation, cluster leader election, central metadata push -- explicitly out of scope for DER because they require a central cluster by definition.
 
 ## By app (observed hard-coded /api/* refs)
 
@@ -139,14 +139,14 @@ Per-app observed root list (from bundle grep):
     - literals: `/api/system/info`
 - **eregisters** (27 literal refs, 6 roots)
     - roots: `/api/auth`, `/api/loginConfig`, `/api/me`, `/api/ping`, `/api/router`, `/api/system`
-    - literals: `/api/auth/login`, `/api/loginConfig`, `/api/me`, `/api/ping`, `/api/router/RouterType`, `/api/router/createRootRouteFunction`, `/api/router/createRootRouteWithContextFunction`, `/api/router/createRouteFunction`, `/api/router/createRouterFunction`, `/api/router/getRouteApiFunction`, `/api/router/linkComponent`, `/api/router/linkOptions`, `/api/router/matchRouteComponent`, `/api/router/navigateComponent`, `/api/router/notFoundFunction`, `/api/router/outletComponent`, `/api/router/redirectFunction`, `/api/router/useLinkPropsHook`, `/api/router/useLoaderDataHook`, `/api/router/useLoaderDepsHook`, `/api/router/useMatchHook`, `/api/router/useMatchRouteHook`, `/api/router/useNavigateHook`, `/api/router/useParamsHook`, `/api/router/useRouterHook` …
+    - literals: `/api/auth/login`, `/api/loginConfig`, `/api/me`, `/api/ping`, `/api/router/RouterType`, `/api/router/createRootRouteFunction`, `/api/router/createRootRouteWithContextFunction`, `/api/router/createRouteFunction`, `/api/router/createRouterFunction`, `/api/router/getRouteApiFunction`, `/api/router/linkComponent`, `/api/router/linkOptions`, `/api/router/matchRouteComponent`, `/api/router/navigateComponent`, `/api/router/notFoundFunction`, `/api/router/outletComponent`, `/api/router/redirectFunction`, `/api/router/useLinkPropsHook`, `/api/router/useLoaderDataHook`, `/api/router/useLoaderDepsHook`, `/api/router/useMatchHook`, `/api/router/useMatchRouteHook`, `/api/router/useNavigateHook`, `/api/router/useParamsHook`, `/api/router/useRouterHook` ...
 - **maps** (9 literal refs, 9 roots)
     - roots: `/api/auth`, `/api/fileResources`, `/api/loginConfig`, `/api/maps`, `/api/me`, `/api/ping`, `/api/schemas`, `/api/store`, `/api/system`
     - literals: `/api/auth/login`, `/api/fileResources`, `/api/loginConfig`, `/api/maps/render/get-map-tile`, `/api/me`, `/api/ping`, `/api/schemas/dataElement`, `/api/store`, `/api/system/info`
 
 ## P0 gaps (boot-blocker STUB-EMPTY / MISSING)
 
-The following P0 endpoints currently fall through to `gracefulEmpty()` — the shell may still boot because the catch-all returns `{}`/`[]`/404 envelopes, but any app that destructures a specific field will crash. These are the top priority to implement natively.
+The following P0 endpoints currently fall through to `gracefulEmpty()` -- the shell may still boot because the catch-all returns `{}`/`[]`/404 envelopes, but any app that destructures a specific field will crash. These are the top priority to implement natively.
 
 | Method | Path | Versions | Status | Notes |
 |--------|------|----------|--------|-------|
@@ -262,16 +262,16 @@ The following P0 endpoints currently fall through to `gracefulEmpty()` — the s
 | DELETE | `/api/systemSettings` | 2.42,2.43,2.44 | MISSING | write-side; silent 200 ImportSummary |
 | POST | `/api/systemSettings` | 2.41,2.42,2.43,2.44 | MISSING | write-side; silent 200 ImportSummary |
 
-## Phasing — proposed implementation waves
+## Phasing -- proposed implementation waves
 
-Waves ordered by (tier × app-coverage × endpoint fan-out). Endpoint counts are the number of OpenAPI tuples the wave is responsible for; actual Spring handler count will be smaller because one native handler can cover many OpenAPI tuples (sibling methods, path variants).
+Waves ordered by (tier x app-coverage x endpoint fan-out). Endpoint counts are the number of OpenAPI tuples the wave is responsible for; actual Spring handler count will be smaller because one native handler can cover many OpenAPI tuples (sibling methods, path variants).
 
-- **Wave 1 — P0 shell parity** (2–3 weeks, ~118 endpoints). Replace `gracefulEmpty` for `/api/account/**`, `/api/auth/**`, `/api/configuration/**`, `/api/dimensions/**`, `/api/locales/**`, `/api/periodTypes/**`, `/api/schemas/**`, `/api/staticContent/**`, `/api/systemSettings` (write path). Outcome: every DHIS2 app boots to first render without destructure crashes, regardless of whether the backend has real content.
-- **Wave 2 — P1 analytics + metadata read** (4–6 weeks, ~1369 endpoints after Wave 1). Native handlers for `/api/analytics` (aggregate + event + enrollments + outliers), `/api/geoFeatures`, `/api/metadata` (bulk export/import), `/api/dataValueSets`, plus full read of metadata collections (`/api/dataElements`, `/api/indicators`, `/api/organisationUnits`, `/api/dashboards`, `/api/visualizations`, `/api/maps`, `/api/dataSets`). Unblocks Data Visualizer, Maps, Dashboard offline queries. Current PROXY entries become NATIVE.
-- **Wave 3 — P1 tracker + capture write-side** (2–3 weeks, ~137 endpoints). Full `/api/tracker/**` native parity (events, enrollments, trackedEntities, relationships), including POST import with real ImportSummary + journal entry. Switches today's `MISSING` writes under tracker to NATIVE.
-- **Wave 4 — P2 secondary** (3–4 weeks, ~333 endpoints). Interpretations, messageConversations, sharing, userLookup, favorites, audits, minMaxValues, lockExceptions. Enables full Dashboard discussion flows and Data Entry min/max validation offline.
-- **Wave 5 — P3 admin** (4 weeks, ~903 endpoints). Data Administration, Maintenance, Metadata Import/Export UI, Resource Tables, SQL Views admin, Job Configurations (where applicable to edge).
-- **Excluded — P4 central-only**: `/api/appHub` (install from online Hub), `/api/leader` (cluster leader election), `/api/synchronization/metadataPull` (central metadata push). These require a central cluster by design; DER's architecture is explicitly edge-first.
+- **Wave 1 -- P0 shell parity** (2-3 weeks, ~118 endpoints). Replace `gracefulEmpty` for `/api/account/**`, `/api/auth/**`, `/api/configuration/**`, `/api/dimensions/**`, `/api/locales/**`, `/api/periodTypes/**`, `/api/schemas/**`, `/api/staticContent/**`, `/api/systemSettings` (write path). Outcome: every DHIS2 app boots to first render without destructure crashes, regardless of whether the backend has real content.
+- **Wave 2 -- P1 analytics + metadata read** (4-6 weeks, ~1369 endpoints after Wave 1). Native handlers for `/api/analytics` (aggregate + event + enrollments + outliers), `/api/geoFeatures`, `/api/metadata` (bulk export/import), `/api/dataValueSets`, plus full read of metadata collections (`/api/dataElements`, `/api/indicators`, `/api/organisationUnits`, `/api/dashboards`, `/api/visualizations`, `/api/maps`, `/api/dataSets`). Unblocks Data Visualizer, Maps, Dashboard offline queries. Current PROXY entries become NATIVE.
+- **Wave 3 -- P1 tracker + capture write-side** (2-3 weeks, ~137 endpoints). Full `/api/tracker/**` native parity (events, enrollments, trackedEntities, relationships), including POST import with real ImportSummary + journal entry. Switches today's `MISSING` writes under tracker to NATIVE.
+- **Wave 4 -- P2 secondary** (3-4 weeks, ~333 endpoints). Interpretations, messageConversations, sharing, userLookup, favorites, audits, minMaxValues, lockExceptions. Enables full Dashboard discussion flows and Data Entry min/max validation offline.
+- **Wave 5 -- P3 admin** (4 weeks, ~903 endpoints). Data Administration, Maintenance, Metadata Import/Export UI, Resource Tables, SQL Views admin, Job Configurations (where applicable to edge).
+- **Excluded -- P4 central-only**: `/api/appHub` (install from online Hub), `/api/leader` (cluster leader election), `/api/synchronization/metadataPull` (central metadata push). These require a central cluster by design; DER's architecture is explicitly edge-first.
 
 ## Full endpoint register
 

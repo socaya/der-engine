@@ -25,7 +25,7 @@ the program-rule evaluator computed.
 - `ProgressiveValidator.Issue` grows a `suggestedValue` component.
   The old 7-arg constructor is kept as a convenience overload so
   non-ASSIGN call sites (SHOWERROR, HIDEFIELD, SETMANDATORYFIELD,
-  …) don't need to change.
+  ...) don't need to change.
 - `ProgramRuleEvaluator.assignIssue` now writes the resolved value
   into the structured field in addition to the message string.
 - `rewritePersistedIssues` writes the column; `findForRun` reads it.
@@ -38,7 +38,7 @@ the program-rule evaluator computed.
 - `useRunValidation` prefers the structured value; falls back to the
   message-text parser for pre-V063 issue rows so operators who
   upgrade mid-run see no regression.
-- `RunValidation` admin page renders `→ <value>` after the field
+- `RunValidation` admin page renders `-> <value>` after the field
   reference when the structured value is present.
 
 ## 4. Verified live
@@ -47,27 +47,27 @@ the program-rule evaluator computed.
 Seed synthetic ASSIGN rule (data_expression='77', target 'DE_TARGET')
 Trigger via contribution of #{trigger}
 GET /workflows/runs/{runId}/validation
-  → issues: 1
-    PROGRAM_RULE_ASSIGN suggestedValue= 77      ✓
+  -> issues: 1
+    PROGRAM_RULE_ASSIGN suggestedValue= 77      [x]
 
-client/npm test                   ✓ 158/158 (+1 fallback coverage)
-server/CaptureWorkflowControllerTest  ✓ 20/20
+client/npm test                   [x] 158/158 (+1 fallback coverage)
+server/CaptureWorkflowControllerTest  [x] 20/20
 ```
 
 ## 5. Files changed
 
 ```
 database/migrations/V063__workflow_validation_suggested_value.sql    (new)
-server/.../workflow/ProgressiveValidator.java        — Issue.suggestedValue
+server/.../workflow/ProgressiveValidator.java        -- Issue.suggestedValue
                                                         + INSERT/SELECT columns
-server/.../workflow/ProgramRuleEvaluator.java        — assignIssue stores value
-server/.../web/WorkflowRunController.java            — API payload
-client/src/api/edgeApi.ts                            — ValidationIssue.suggestedValue
-client/src/hooks/useRunValidation.ts                 — prefer structured, keep regex fallback
-client/src/hooks/useRunValidation.test.tsx           — + legacy-fallback test
-client/src/screens/AggregateEntry.test.tsx           — fixture carries suggestedValue
-client/src/screens/DC06to17.test.tsx                 — fixture carries suggestedValue
-admin-ui/src/api/edgeApi.ts                          — ValidationIssue.suggestedValue
-admin-ui/src/screens/workflow/RunValidation.tsx      — renders → <value> on the issue
-VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json — 2.3.37
+server/.../workflow/ProgramRuleEvaluator.java        -- assignIssue stores value
+server/.../web/WorkflowRunController.java            -- API payload
+client/src/api/edgeApi.ts                            -- ValidationIssue.suggestedValue
+client/src/hooks/useRunValidation.ts                 -- prefer structured, keep regex fallback
+client/src/hooks/useRunValidation.test.tsx           -- + legacy-fallback test
+client/src/screens/AggregateEntry.test.tsx           -- fixture carries suggestedValue
+client/src/screens/DC06to17.test.tsx                 -- fixture carries suggestedValue
+admin-ui/src/api/edgeApi.ts                          -- ValidationIssue.suggestedValue
+admin-ui/src/screens/workflow/RunValidation.tsx      -- renders -> <value> on the issue
+VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json -- 2.3.37
 ```

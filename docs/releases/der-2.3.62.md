@@ -9,7 +9,7 @@
 `/workflows/activity/drafts` endpoint surfaces what each service
 point has actually captured on in-flight runs. All drill-downs on
 Monitoring (and the Activity overview tiles) now stay inside the
-admin surface — no more redirecting admins to operator-facing
+admin surface -- no more redirecting admins to operator-facing
 pages.
 
 ## 1. Draft data captured so far
@@ -50,7 +50,7 @@ Shows top 15 in-flight contributions.
 Previously, panel-head actions and Activity-overview tiles sent
 admins into the operator-facing surfaces (`/workflows/queue`,
 `/approvals`, `/referral/inbox`, `/devices`). The Monitoring
-module is admin-only — drill-downs now stay inside the admin
+module is admin-only -- drill-downs now stay inside the admin
 surface:
 
 - Panel-head drill-outs removed (By workflow / By device /
@@ -58,7 +58,7 @@ surface:
 - `WorkflowActivity` tiles redirect to `/workflows/monitoring`
   instead of operator surfaces.
 - Row-level links still open the admin workflow detail page
-  (`/workflows/{id}`) — never the client-UI operator queue.
+  (`/workflows/{id}`) -- never the client-UI operator queue.
 
 Operator / reviewer / intake surfaces (`/workflows/queue`,
 `/approvals`, `/referral/inbox`) remain reachable as
@@ -69,31 +69,31 @@ there.
 ## 3. Files changed
 
 ```
-server/src/main/java/.../web/WorkflowActivityController.java   — +drafts endpoint,
+server/src/main/java/.../web/WorkflowActivityController.java   -- +drafts endpoint,
                                                                    countTopLevelFields,
                                                                    preview helpers
-admin-ui/src/api/edgeApi.ts                                     — getWorkflowDrafts +
+admin-ui/src/api/edgeApi.ts                                     -- getWorkflowDrafts +
                                                                    WorkflowDraftRow type
-admin-ui/src/screens/workflow/WorkflowMonitoring.tsx           — drafts state + reload +
+admin-ui/src/screens/workflow/WorkflowMonitoring.tsx           -- drafts state + reload +
                                                                    panel; drill-out
                                                                    actions removed
-admin-ui/src/screens/workflow/WorkflowActivity.tsx             — tile drill links to
+admin-ui/src/screens/workflow/WorkflowActivity.tsx             -- tile drill links to
                                                                    /workflows/monitoring
-VERSION / server/pom.xml / admin-ui/package.json / sw.js        — 2.3.62
+VERSION / server/pom.xml / admin-ui/package.json / sw.js        -- 2.3.62
 ```
 
 ## 4. Verified
 
 ```
-cd server    && mvn -q -DskipTests compile  ✓ clean (Checkstyle included)
-cd server    && mvn -q -DskipTests package  ✓ der-server-2.3.62.jar
-cd admin-ui  && npx tsc --noEmit            ✓ clean
-cd admin-ui  && npm run build               ✓ 2.3.62 bundle
+cd server    && mvn -q -DskipTests compile  [x] clean (Checkstyle included)
+cd server    && mvn -q -DskipTests package  [x] der-server-2.3.62.jar
+cd admin-ui  && npx tsc --noEmit            [x] clean
+cd admin-ui  && npm run build               [x] 2.3.62 bundle
 cd admin-ui  && npm test -- --run           245 passed, 4 pre-existing fails
 ```
 
 Live stack is still on `der-server-2.3.61.jar` (PID 47207). Swap
-to the new jar in-place when ready — V067 and V068 already
+to the new jar in-place when ready -- V067 and V068 already
 applied; this release ships no new migration.
 
 ## 5. Follow-ups

@@ -5,10 +5,10 @@
 
 ## Headline
 
-**Workflow section kind 8/9 — `DATASET_ELEMENT`.** Captures ONE
+**Workflow section kind 8/9 -- `DATASET_ELEMENT`.** Captures ONE
 specific DataSet element row (the `dataElement` + optional
 categoryCombo override declared on `DataSet.dataSetElements[]`). A
-step owns a single DE across all its disaggregation rows — useful
+step owns a single DE across all its disaggregation rows -- useful
 when a high-stakes indicator needs a dedicated capture
 responsibility.
 
@@ -17,7 +17,7 @@ responsibility.
 ```sql
 der.capture_workflow_step
   CHECK section_kind IN (
-      …,
+      ...,
       'DATASET_ELEMENT',   -- V053
       'AD_HOC')
 ```
@@ -30,7 +30,7 @@ der.capture_workflow_step
 
 Rejected on PROGRAM / PROGRAM_STAGE / PROGRAM_STAGE_SECTION.
 
-## 3. Compiler — DE stamp on dataValues
+## 3. Compiler -- DE stamp on dataValues
 
 `compileDataSet()` now also stamps `dataElement` on each contributed
 dataValue when `sectionKind == DATASET_ELEMENT` and the row doesn't
@@ -44,7 +44,7 @@ if (deStamp != null && !deStamp.isBlank() && noDE(value)) {
 }
 ```
 
-The merge key stays `(DE, CoC, AOC, OU)` — the stamp just populates
+The merge key stays `(DE, CoC, AOC, OU)` -- the stamp just populates
 the DE slot. Payloads can therefore carry only `categoryOptionCombo`
 + `value` per row:
 
@@ -57,7 +57,7 @@ the DE slot. Payloads can therefore carry only `categoryOptionCombo`
 }
 ```
 
-→ compiled to
+-> compiled to
 
 ```json
 {
@@ -71,13 +71,13 @@ the DE slot. Payloads can therefore carry only `categoryOptionCombo`
 ## 4. Verified live
 
 ```
-POST /workflows with DATA_SET + DATASET_ELEMENT step     → 200 OK ✓
-POST /workflows with PROGRAM + DATASET_ELEMENT           → 400 SECTION_KIND_INVALID ✓
-POST /workflows with PROGRAM_STAGE + DATASET_ELEMENT     → 400 SECTION_KIND_INVALID ✓
-POST /workflows with PROGRAM_STAGE_SECTION + DATASET_ELEMENT → 400 SECTION_KIND_INVALID ✓
+POST /workflows with DATA_SET + DATASET_ELEMENT step     -> 200 OK [x]
+POST /workflows with PROGRAM + DATASET_ELEMENT           -> 400 SECTION_KIND_INVALID [x]
+POST /workflows with PROGRAM_STAGE + DATASET_ELEMENT     -> 400 SECTION_KIND_INVALID [x]
+POST /workflows with PROGRAM_STAGE_SECTION + DATASET_ELEMENT -> 400 SECTION_KIND_INVALID [x]
 
-WorkflowCompilerTest: Tests run: 13, Failures: 0 ✓
-  + aggregateDatasetElementStampsDataElement — payload with only
+WorkflowCompilerTest: Tests run: 13, Failures: 0 [x]
+  + aggregateDatasetElementStampsDataElement -- payload with only
     CoC + value rows; compiled output has dataElement=DE_ANC_VISITS
     stamped on every row
 ```
@@ -86,21 +86,21 @@ WorkflowCompilerTest: Tests run: 13, Failures: 0 ✓
 
 | # | Release | Kind | Status |
 |---|---|---|---|
-| 1 | 2.3.1 | ENROLLMENT_FORM | ✓ |
-| 2 | 2.3.2 | PROGRAM_SECTION | ✓ |
-| 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | ✓ |
-| 4 | 2.3.4 | ATTRIBUTE_OPTION_COMBO | ✓ |
-| 5 | 2.3.5 | ORG_UNIT_SCOPE | ✓ |
-| 6 | 2.3.6 | RELATIONSHIP | ✓ |
-| 7 | 2.3.7 | EVENT_INSTANCE | ✓ |
-| 8 | **2.3.8** | **DATASET_ELEMENT** | **✓ shipped** |
+| 1 | 2.3.1 | ENROLLMENT_FORM | [x] |
+| 2 | 2.3.2 | PROGRAM_SECTION | [x] |
+| 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | [x] |
+| 4 | 2.3.4 | ATTRIBUTE_OPTION_COMBO | [x] |
+| 5 | 2.3.5 | ORG_UNIT_SCOPE | [x] |
+| 6 | 2.3.6 | RELATIONSHIP | [x] |
+| 7 | 2.3.7 | EVENT_INSTANCE | [x] |
+| 8 | **2.3.8** | **DATASET_ELEMENT** | **[x] shipped** |
 | 9 | 2.3.9 | PERIOD_SCOPE | queued |
 
 ## Build + test
 
 ```
-tsc -b && vite build                       ✓ 90 modules
-./mvnw -q -DskipTests clean package        ✓ 2.3.8 JAR + V053 applied
-WorkflowCompilerTest                       ✓ 13/13
-E2E Playwright sweep                       ✓ 1× allow + 3× reject
+tsc -b && vite build                       [x] 90 modules
+./mvnw -q -DskipTests clean package        [x] 2.3.8 JAR + V053 applied
+WorkflowCompilerTest                       [x] 13/13
+E2E Playwright sweep                       [x] 1x allow + 3x reject
 ```

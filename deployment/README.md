@@ -11,7 +11,7 @@ Operational artefacts: nginx vhosts, systemd units, PostgreSQL config, TLS helpe
 ```
 deployment/
 ├── README.md                     # this file
-├── nginx/                        # TLS termination + reverse-proxy → DER server (:8085)
+├── nginx/                        # TLS termination + reverse-proxy -> DER server (:8085)
 ├── packages/
 │   ├── deb/                      # Debian package builder (dpkg-deb)
 │   │   ├── DEBIAN/{control,postinst,prerm}
@@ -33,7 +33,7 @@ deployment/
 ## Component responsibilities
 
 ### `nginx/`
-TLS termination, HSTS, HTTP→HTTPS redirect, reverse-proxy to the DER server on `:8085`. Separates certificate management from the Spring Boot process so cert rotation doesn't require a server restart.
+TLS termination, HSTS, HTTP->HTTPS redirect, reverse-proxy to the DER server on `:8085`. Separates certificate management from the Spring Boot process so cert rotation doesn't require a server restart.
 
 ### `systemd/`
 Unit files for the DER server (and optionally the agent). Ties the JVM to the host's resource limits, journal, and restart policy. Tails `/var/log/der/` by default.
@@ -66,14 +66,14 @@ bash deployment/packages/tarball/build.sh
 Output: `dist/der-<version>-portable.tar.gz`.
 
 ### `pilot/`
-The pilot deployment runbook — topology diagrams, DNS + IP plan, LAN discovery, device provisioning sequence, rollback drill. Lives beside the deployment artefacts so a new site operator reads it before touching `install.sh`.
+The pilot deployment runbook -- topology diagrams, DNS + IP plan, LAN discovery, device provisioning sequence, rollback drill. Lives beside the deployment artefacts so a new site operator reads it before touching `install.sh`.
 
 ### `scripts/deploy/`
-- `install.sh` — fresh-install flow (fetch package → run postinst → smoke-test).
-- `upgrade.sh` — safe upgrade (snapshot DB → stop service → swap jar → migrate → start → health probe → rollback on failure).
-- `rollback.sh` — restore previous jar + optional DB snapshot restore.
-- `connectivity-policy.yml` — allowed outbound hosts for air-gap pilot audit.
-- `_test_install_lifecycle.sh` — exercises install → upgrade → rollback on a disposable VM.
+- `install.sh` -- fresh-install flow (fetch package -> run postinst -> smoke-test).
+- `upgrade.sh` -- safe upgrade (snapshot DB -> stop service -> swap jar -> migrate -> start -> health probe -> rollback on failure).
+- `rollback.sh` -- restore previous jar + optional DB snapshot restore.
+- `connectivity-policy.yml` -- allowed outbound hosts for air-gap pilot audit.
+- `_test_install_lifecycle.sh` -- exercises install -> upgrade -> rollback on a disposable VM.
 
 ### `scripts/install/bootstrap-host.sh`
 Idempotent setup of a fresh VM: installs JDK 21, PostgreSQL 17, nginx, systemd timers, creates the DER service account, and prepares `/opt/der/` and `/var/log/der/`.
@@ -93,10 +93,10 @@ curl http://localhost:8085/edge-api/v1/system/health
 
 Use [`scripts/der-manager.sh`](scripts/der-manager.sh) for routine admin:
 
-- `der-manager status` — service state + health probe + last 20 journal lines
-- `der-manager backup` — ad-hoc backup via the server's `/edge-api/v1/backup` endpoint
-- `der-manager upgrade <version>` — fetch + verify + apply an upgrade
-- `der-manager journal-stats` — pending / drained / failed counts
+- `der-manager status` -- service state + health probe + last 20 journal lines
+- `der-manager backup` -- ad-hoc backup via the server's `/edge-api/v1/backup` endpoint
+- `der-manager upgrade <version>` -- fetch + verify + apply an upgrade
+- `der-manager journal-stats` -- pending / drained / failed counts
 
 ## Air-gap deployment
 
@@ -112,5 +112,5 @@ For sites with no internet:
 
 - Admin UI config: [`server/admin-ui/README.md`](../server/admin-ui/README.md)
 - Server config + env vars: [`server/README.md`](../server/README.md#configuration)
-- Deployment chapter of the manual: [§18](../docs/DER_System_Documentation.md#18-build-installation-configuration-and-deployment)
+- Deployment chapter of the manual: [section 18](../docs/DER_System_Documentation.md#18-build-installation-configuration-and-deployment)
 - Backup + restore: `server/src/main/java/ug/ac/mak/der/sync/backup/`

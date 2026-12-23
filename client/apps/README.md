@@ -2,7 +2,7 @@
 
 Signed ESM bundles that run inside the client runtime shell (ADR-0037). Each app is independent, bundled by `esbuild` from a single `src/index.tsx`, signed Ed25519 by the server at upload, verified by the client at install, and dynamic-imported from a Blob URL into `AppHost`.
 
-Apps **only** depend on [`@der/app-sdk`](../sdk/README.md) at runtime — `react`, `react-dom`, `react-router-dom` and the SDK itself are externals, resolved by the shell's `<script type="importmap">` so the app shares the shell's React instance.
+Apps **only** depend on [`@der/app-sdk`](../sdk/README.md) at runtime -- `react`, `react-dom`, `react-router-dom` and the SDK itself are externals, resolved by the shell's `<script type="importmap">` so the app shares the shell's React instance.
 
 ---
 
@@ -13,7 +13,7 @@ Apps **only** depend on [`@der/app-sdk`](../sdk/README.md) at runtime — `react
 | [`data-entry/`](data-entry/) | Data | Aggregate dataset entry + validation + submission | `client/runtime/src/screens/AggregateEntry.tsx` (legacy) |
 | [`capture/`](capture/) | Capture | Unified Tracker + Event capture (list, register, detail, stage form, event sheet, relationships, program rules) | previously-separate `capture-event` + `capture-tracker` scaffolds |
 | [`workflow-capture/`](workflow-capture/) | Data | Workflow-run capture | `client/runtime/src/screens/CaptureRun{List,Form}.tsx` (legacy) |
-| [`analytics/`](analytics/) | Analytics | Site-local offline-capable analytics UI — Explore, Data catalogue, Data quality | n/a (new surface) |
+| [`analytics/`](analytics/) | Analytics | Site-local offline-capable analytics UI -- Explore, Data catalogue, Data quality | n/a (new surface) |
 
 ## Manifest
 
@@ -32,9 +32,9 @@ Every app declares a `derAppManifest` block in its `package.json`:
 }
 ```
 
-- `appKey` — stable launcher identifier (slug).
-- `module` — group in the launcher UI (`Data`, `Capture`, `Analytics`, `Workflow`, `Admin`).
-- `requiresDerApi` — minimum SDK major; installer refuses a bundle whose required version is newer than the shell's.
+- `appKey` -- stable launcher identifier (slug).
+- `module` -- group in the launcher UI (`Data`, `Capture`, `Analytics`, `Workflow`, `Admin`).
+- `requiresDerApi` -- minimum SDK major; installer refuses a bundle whose required version is newer than the shell's.
 
 ## Build
 
@@ -57,11 +57,11 @@ npx esbuild src/index.tsx --bundle --format=esm \
   --outfile=dist/bundle.js
 ```
 
-(Prefer `npm run build:apps` — it also updates `manifest.webapp` for DHIS2 compatibility.)
+(Prefer `npm run build:apps` -- it also updates `manifest.webapp` for DHIS2 compatibility.)
 
 ## File sizes (follow-up decomposition targets)
 
-Per [`docs/evidence/phase1_frontend_matrix.md`](../../docs/evidence/phase1_frontend_matrix.md) §3:
+Per [`docs/evidence/phase1_frontend_matrix.md`](../../docs/evidence/phase1_frontend_matrix.md) section 3:
 
 | File | Lines | Action |
 |---|---:|---|

@@ -58,7 +58,7 @@ export interface DerApi {
   readonly submitAggregate: (input: unknown) => Promise<unknown>;
   readonly listDrafts: () => Promise<unknown>;
   readonly listEvents: (program: string, pageSize?: number) => Promise<unknown>;
-  // Growing per phase1_api_clients_overlap.md §5 as apps need more
+  // Growing per phase1_api_clients_overlap.md section 5 as apps need more
 }
 
 export interface DerOnline {
@@ -128,9 +128,9 @@ StatusPill({ tone: 'success'|'warning'|'danger'|'info'|'neutral', children, data
    npm run build:apps
    ```
 
-   Output: `client/apps/<your-app>/dist/bundle.js` — a single ESM module with a default-exported React component.
+   Output: `client/apps/<your-app>/dist/bundle.js` -- a single ESM module with a default-exported React component.
 
-5. **Upload** via the admin UI (`Admin UI → Settings → App catalogue`). The server signs the bundle with Ed25519 before storing (`management/applications/AppSigningKeyService`).
+5. **Upload** via the admin UI (`Admin UI -> Settings -> App catalogue`). The server signs the bundle with Ed25519 before storing (`management/applications/AppSigningKeyService`).
 
 6. **Install on a device**. The shell's `AppDispatcher` sees the new version in the catalogue, downloads the bundle, verifies the signature with WebCrypto, caches it in IndexedDB, then dynamic-imports its Blob URL and mounts `module.default`.
 

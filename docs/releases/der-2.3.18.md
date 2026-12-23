@@ -5,14 +5,14 @@
 
 ## Headline
 
-**Program-rule execution (spec §35).** DER now evaluates DHIS2
+**Program-rule execution (spec section 35).** DER now evaluates DHIS2
 program rules against the merged contribution payload on every
 `contribute()`. Rules that fire with `SHOWERROR` or `SHOWWARNING`
 actions land as `ProgressiveValidator` issues in the same bucket as
-the §36 checks, so operators see rule findings in-line on the
+the section 36 checks, so operators see rule findings in-line on the
 `/workflows/queue` red issue pill and on the run-validation page.
 
-## 1. New service — `ProgramRuleEvaluator`
+## 1. New service -- `ProgramRuleEvaluator`
 
 Loads program rules + rule variables from the metadata mirror
 (`der.metadata_program_rule`, `der.metadata_program_rule_action`,
@@ -23,21 +23,21 @@ emits one validation issue per firing action.
 ### Supported expression grammar (v1)
 
 ```
-d2:hasValue(#{UID})            — true iff payload has a non-blank
+d2:hasValue(#{UID})            -- true iff payload has a non-blank
                                   value for that variable/UID
-#{UID}  /  A{UID}              — resolves to the field value
-#{var}                         — resolves via programRuleVariable name
-                                  mapping (name → dataElement UID)
-== != <= >= < >                — numeric or lexical comparison
-&&  ||                         — short-circuiting logic
-!                              — negation (prefix)
-(…)                            — grouping
-true / false                   — literals
+#{UID}  /  A{UID}              -- resolves to the field value
+#{var}                         -- resolves via programRuleVariable name
+                                  mapping (name -> dataElement UID)
+== != <= >= < >                -- numeric or lexical comparison
+&&  ||                         -- short-circuiting logic
+!                              -- negation (prefix)
+(...)                            -- grouping
+true / false                   -- literals
 ```
 
-Unparseable fragments → the rule is skipped (logged at `DEBUG`), never
+Unparseable fragments -> the rule is skipped (logged at `DEBUG`), never
 a crash. Rules that reference a value DER does not have in the current
-payload → `d2:hasValue` returns false, so dependent comparisons short-
+payload -> `d2:hasValue` returns false, so dependent comparisons short-
 circuit cleanly.
 
 ### Supported actions
@@ -48,7 +48,7 @@ circuit cleanly.
 | `SHOWERRORONCOMPLETE` | `PROGRAM_RULE_SHOWERRORONCOMPLETE` · severity ERROR |
 | `SHOWWARNING` | `PROGRAM_RULE_SHOWWARNING` · severity WARNING |
 | `WARNINGONCOMPLETE` | `PROGRAM_RULE_WARNINGONCOMPLETE` · severity WARNING |
-| others (HIDEFIELD, ASSIGN, CREATEEVENT, …) | skipped — a follow-up |
+| others (HIDEFIELD, ASSIGN, CREATEEVENT, ...) | skipped -- a follow-up |
 
 The issue carries the action's `content` as the operator-visible
 message and the action's `dataElement`/`trackedEntityAttribute` as the
@@ -57,14 +57,14 @@ field reference.
 ## 2. Wiring
 
 ```
-WorkflowRunCoordinator.contribute() → …
-  issues  = ProgressiveValidator.validateRun(...)   (§36 rules)
-  issues += ProgramRuleEvaluator.evaluate(...)      (§35 rules)
+WorkflowRunCoordinator.contribute() -> ...
+  issues  = ProgressiveValidator.validateRun(...)   (section 36 rules)
+  issues += ProgramRuleEvaluator.evaluate(...)      (section 35 rules)
   rewritePersistedIssues(runId, issues)
-  if any ERROR → run stays AWAITING
+  if any ERROR -> run stays AWAITING
 ```
 
-ERROR-severity rule findings gate completion exactly like the §36
+ERROR-severity rule findings gate completion exactly like the section 36
 findings do, so a workflow bound to a program that fires SHOWERROR
 can't finalise until the operator reworks the contribution.
 
@@ -77,28 +77,28 @@ upstream mirror having action-type data:
 
 ```
 rule       cond: d2:hasValue(#{cd4}) && #{cd4} <= 100
-action     SHOWERROR · "CD4 is critically low — route to AHD pathway"
-variable   cd4 → DE_CD4
+action     SHOWERROR · "CD4 is critically low -- route to AHD pathway"
+variable   cd4 -> DE_CD4
 
-Phase A  workflow + run opened                  ✓
-Phase B  contribute CD4=80  (triggers rule)     ✓ errorCount=1
+Phase A  workflow + run opened                  [x]
+Phase B  contribute CD4=80  (triggers rule)     [x] errorCount=1
                                                  [ERROR] PROGRAM_RULE_SHOWERROR
-                                                 "CD4 is critically low …"
-Phase C  re-contribute CD4=500 (safe)           ✓ errorCount=0 · issues cleared
+                                                 "CD4 is critically low ..."
+Phase C  re-contribute CD4=500 (safe)           [x] errorCount=0 · issues cleared
 ```
 
 ## 4. Files changed
 
 ```
 server/.../workflow/ProgramRuleEvaluator.java    (new)
-server/.../workflow/ProgressiveValidator.java    — + programRules.evaluate(…)
+server/.../workflow/ProgressiveValidator.java    -- + programRules.evaluate(...)
                                                    constructor arg
-VERSION / server/pom.xml / admin-ui/package.json / sw.js   — 2.3.18
+VERSION / server/pom.xml / admin-ui/package.json / sw.js   -- 2.3.18
 ```
 
-The validation API surface is unchanged — rule findings flow through
+The validation API surface is unchanged -- rule findings flow through
 the same `GET /workflows/runs/:runId/validation` and queue
-`validationErrorCount` paths the §36 release already exposed.
+`validationErrorCount` paths the section 36 release already exposed.
 
 ## 5. What this does NOT do yet
 
@@ -112,15 +112,15 @@ the same `GET /workflows/runs/:runId/validation` and queue
   stores `UNKNOWN` for `action_type` on real DHIS2 2.44 data because
   the upstream `fields=` filter doesn't descend into
   `programRuleActions`. Fix is to re-fetch each rule's actions
-  individually — tracked as a follow-up on
+  individually -- tracked as a follow-up on
   `MetadataSyncService.importProgramRules`. Once that lands, the
   evaluator picks up live rules without further code changes.
 
 ## 6. Build + test
 
 ```
-mvn -q -DskipTests package                       ✓ 2.3.18 JAR
-mvn test -Dtest=CaptureWorkflowControllerTest    ✓ 20/20
-End-to-end rule sweep                            ✓ seed → trigger → clear
+mvn -q -DskipTests package                       [x] 2.3.18 JAR
+mvn test -Dtest=CaptureWorkflowControllerTest    [x] 20/20
+End-to-end rule sweep                            [x] seed -> trigger -> clear
 admin-ui unit tests                              241/245 (4 pre-existing baseline failures)
 ```

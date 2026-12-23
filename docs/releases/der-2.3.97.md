@@ -8,11 +8,11 @@
 **The Data module is now workflow-driven and payload-aware.**
 Every Data screen can be scoped to a workflow definition (not just a
 specific run), and a new "Ready for Central" drawer shows the exact
-DHIS2 2.44-shaped envelope the sync worker will POST next — the Data
+DHIS2 2.44-shaped envelope the sync worker will POST next -- the Data
 module *compiles the workflow-captured rows and aligns them to the
 Central data models*, for all three types (aggregate, events, tracker).
 
-## 1. R-E/workflow-filter — ?workflowId= across Data endpoints
+## 1. R-E/workflow-filter -- ?workflowId= across Data endpoints
 
 Each of the three browse endpoints gains a `workflowId` query
 parameter alongside the existing `workflowRunId`:
@@ -34,26 +34,26 @@ calls `GET /edge-api/v1/workflows`, filters by the appropriate
 `boundMetadataKind` (DATA_SET for aggregate; PROGRAM / PROGRAM_STAGE
 for events + tracker) and updates `?workflowId=` on change.
 
-## 2. R-E/payload-preview — "Ready for Central"
+## 2. R-E/payload-preview -- "Ready for Central"
 
 Three new endpoints emit the DHIS2 envelope the sync worker will
 POST next, scoped to a workflow definition (or a specific run):
 
 ```
 GET /edge-api/v1/data/aggregate/payload?workflowId=<uid>
-    → { endpoint: "/api/dataValueSets", payload: { dataValues: [...] } }
+    -> { endpoint: "/api/dataValueSets", payload: { dataValues: [...] } }
 
 GET /edge-api/v1/data/events/payload?workflowId=<uid>
-    → { endpoint: "/api/events",       payload: { events: [...] } }
+    -> { endpoint: "/api/events",       payload: { events: [...] } }
 
 GET /edge-api/v1/data/tracker/payload?workflowId=<uid>
-    → { endpoint: "/api/tracker",      payload: {
+    -> { endpoint: "/api/tracker",      payload: {
           trackedEntities: [...], enrollments: [...], events: [...] } }
 ```
 
 Each returns `count`, the target `endpoint`, and the exact JSON body.
 Only rows whose latest `operation_journal` state is unset / `PENDING`
-/ `RETRYABLE` are included — i.e. "what the next drain tick will
+/ `RETRYABLE` are included -- i.e. "what the next drain tick will
 push". If both `workflowId` and `workflowRunId` are blank the
 endpoint fails fast with `WORKFLOW_SCOPE_REQUIRED`.
 
@@ -74,9 +74,9 @@ Server up at `der-server-2.3.97`, Central at
 `http://localhost:8080/dhis`, DHIS2 2.44-SNAPSHOT:
 
 ```
-POST /edge-api/v1/tracked-entities         →  TEI SMKR093506
+POST /edge-api/v1/tracked-entities         ->  TEI SMKR093506
 GET  /edge-api/v1/data/tracker/payload
-       ?workflowRunId=11c272fe-...         →  count=1
+       ?workflowRunId=11c272fe-...         ->  count=1
                                               payload: {
                                                  trackedEntities: [{
                                                    trackedEntity: SMKR093506,
@@ -88,25 +88,25 @@ GET  /edge-api/v1/data/tracker/payload
                                               }
 ```
 
-Guard also live-verified: `/aggregate/payload` with no scope → `400
+Guard also live-verified: `/aggregate/payload` with no scope -> `400
 WORKFLOW_SCOPE_REQUIRED`.
 
 ## 4. Files changed
 
 ```
-server/.../web/DataModuleController.java              — + workflowId filter
+server/.../web/DataModuleController.java              -- + workflowId filter
                                                         + 3 payload endpoints
                                                         + selectReady() helper
 
-admin-ui/src/api/edgeApi.ts                           — workflowId opt + 3
+admin-ui/src/api/edgeApi.ts                           -- workflowId opt + 3
                                                         preview fetchers
-admin-ui/src/components/WorkflowPicker.tsx            — NEW
-admin-ui/src/components/CentralPayloadDrawer.tsx      — NEW
-admin-ui/src/screens/DataAggregate.tsx                — picker + chip + drawer
-admin-ui/src/screens/DataEvents.tsx                   — picker + chip + drawer
-admin-ui/src/screens/DataTracker.tsx                  — picker + chip + drawer
+admin-ui/src/components/WorkflowPicker.tsx            -- NEW
+admin-ui/src/components/CentralPayloadDrawer.tsx      -- NEW
+admin-ui/src/screens/DataAggregate.tsx                -- picker + chip + drawer
+admin-ui/src/screens/DataEvents.tsx                   -- picker + chip + drawer
+admin-ui/src/screens/DataTracker.tsx                  -- picker + chip + drawer
 
-VERSION / server/pom.xml / admin-ui/package.json / sw.js  — 2.3.97
+VERSION / server/pom.xml / admin-ui/package.json / sw.js  -- 2.3.97
 ```
 
 ## 5. Verified
@@ -116,20 +116,20 @@ cd server && ./mvnw test \
        -Dtest='CaptureWorkflowControllerTest,
                ReferralPayloadEncoderTest,
                TrackerServiceTest,
-               JournalPublisherTest'                 ✓ 52/52
-cd admin-ui && npx tsc --noEmit                      ✓ clean
+               JournalPublisherTest'                 [x] 52/52
+cd admin-ui && npx tsc --noEmit                      [x] clean
 cd admin-ui && DER_ADMIN_UI_BASE=/admin/ npm run build
-                                                     ✓ 2.3.97 bundle
-cd server   && ./mvnw -DskipTests package            ✓ der-server-2.3.97.jar
-java -jar target/der-server-2.3.97.jar               ✓ /system/health 200
-curl /edge-api/v1/data/tracker/payload               ✓ live envelope OK
+                                                     [x] 2.3.97 bundle
+cd server   && ./mvnw -DskipTests package            [x] der-server-2.3.97.jar
+java -jar target/der-server-2.3.97.jar               [x] /system/health 200
+curl /edge-api/v1/data/tracker/payload               [x] live envelope OK
 ```
 
 ## 6. Follow-ups queued for 2.3.98 (R-F)
 
 - Per-row payload lineage drawer: show the single-row DHIS2 payload
   + the operation_journal history for one entity_ref.
-- Workflow-run → bundle manifest: given a run id, list the operation
+- Workflow-run -> bundle manifest: given a run id, list the operation
   IDs that will carry its rows to Central (so the manifest closes
   the loop with /sync/data).
 - Smoke script extensions: `scripts/smoke/aggregate_payload.sh` and

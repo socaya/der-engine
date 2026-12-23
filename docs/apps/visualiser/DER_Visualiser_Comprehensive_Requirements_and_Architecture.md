@@ -1,7 +1,7 @@
-# DER Visualiser — Comprehensive Software Requirements and Implementation Architecture
+# DER Visualiser -- Comprehensive Software Requirements and Implementation Architecture
 
 **Software Requirements Specification (SRS) • Visual Analytics Architecture • Modern UI/UX Specification • API Contracts • Security • Quality Assurance**  
-**Version:** 1.0 — engineering design baseline  
+**Version:** 1.0 -- engineering design baseline  
 **Date:** 10 November 2026  
 **System:** DHIS2 Edge Runtime (DER) | Server and Client  
 **Target DHIS2 interoperability:** 2.41, 2.42, 2.43, 2.44 (feature-by-feature verification required)  
@@ -21,7 +21,7 @@ The separation of responsibilities is deliberate: **DER Analytics executes calcu
 2. Reuse Analytics query models and metadata references (DHIS2 UIDs, stable `SSTTNNNN` codes where applicable), without copying patient data into saved charts.
 3. Work from site-local Analytics materialisations; where configured, use the central DHIS2 analytics adapter as a **separately labelled** comparison source.
 4. Persist visualisation definitions, dashboards, story decks, user preferences, access controls and revisions in DER Server; persist only a permitted encrypted view cache on clients.
-5. Drill from visual → segment → aggregate cell → authorized de-identified contributors or individual records, with explicit role/purpose permission and audit.
+5. Drill from visual -> segment -> aggregate cell -> authorized de-identified contributors or individual records, with explicit role/purpose permission and audit.
 6. Display **data status** (live provisional, locally verified, aggregate approved, central reconciled), **as-of timestamp**, **period interpretation**, and **source coverage** on every visualisation.
 7. Dynamic metadata change requires safe remapping/migration; incompatible visualisations are not silently rewritten or shown as valid.
 8. Publishing, sharing and exporting must comply with patient privacy, minimum-cell suppression and facility policy.
@@ -58,7 +58,7 @@ flowchart TD
 
 The referenced DER hospital design includes **15 parent datasets**, **175 native sections** and **1,039 aggregate data elements**. These are design-package counts; the visualiser must inspect the connected site's actual metadata and availability rather than assuming they are installed. The 15 parents represent outpatient care, inpatient care, emergency, maternity and newborn care, maternal/child/reproductive health, immunisation, HIV, TB/leprosy, diagnostics, surgery/procedures, pharmacy and supply chain, billing, infection prevention, hospital management/quality and weekly surveillance.
 
-**Navigation:** Parent dataset → service group → DHIS2 section → DER subsection → data element/category option combo → reportable value → permitted source lineage. Data source may instead originate from program indicators, events, enrollments, inventory or an approved derived measure.
+**Navigation:** Parent dataset -> service group -> DHIS2 section -> DER subsection -> data element/category option combo -> reportable value -> permitted source lineage. Data source may instead originate from program indicators, events, enrollments, inventory or an approved derived measure.
 
 ### 2.2 Source-of-truth contracts
 
@@ -87,18 +87,18 @@ The referenced DER hospital design includes **15 parent datasets**, **175 native
 
 **Primary app routes**
 
-- `/visualiser` — Overview and recent/shared content
-- `/visualiser/explore` — Explore workspace and visual builder
-- `/visualiser/visualisations` — Searchable visualisation library
-- `/visualiser/visualisations/:id` — Dedicated visualisation detail/editor page
-- `/visualiser/pivots/:id` — Pivot table workspace
-- `/visualiser/maps/:id` — Map workspace
-- `/visualiser/dashboards` and `/visualiser/dashboards/:id` — Dashboard library and viewer/editor
-- `/visualiser/stories` and `/visualiser/stories/:id` — Narrative report/story editor
-- `/visualiser/present/:id` — Fullscreen presentation mode
-- `/visualiser/drilldowns/:token` — Secure, short-lived drilldown result page
-- `/visualiser/exports` — Export jobs/history
-- `/visualiser/admin` — Metadata, performance, visualisation policies, audit
+- `/visualiser` -- Overview and recent/shared content
+- `/visualiser/explore` -- Explore workspace and visual builder
+- `/visualiser/visualisations` -- Searchable visualisation library
+- `/visualiser/visualisations/:id` -- Dedicated visualisation detail/editor page
+- `/visualiser/pivots/:id` -- Pivot table workspace
+- `/visualiser/maps/:id` -- Map workspace
+- `/visualiser/dashboards` and `/visualiser/dashboards/:id` -- Dashboard library and viewer/editor
+- `/visualiser/stories` and `/visualiser/stories/:id` -- Narrative report/story editor
+- `/visualiser/present/:id` -- Fullscreen presentation mode
+- `/visualiser/drilldowns/:token` -- Secure, short-lived drilldown result page
+- `/visualiser/exports` -- Export jobs/history
+- `/visualiser/admin` -- Metadata, performance, visualisation policies, audit
 
 **List and editor must be different pages.** Use lightweight dialogs only for actions such as rename, save-as, filter selection, share and confirmation. The main chart builder is a dedicated workspace; drilldown is a side panel for aggregate dimensions or a separate secure page for record-level results.
 
@@ -125,23 +125,23 @@ The referenced DER hospital design includes **15 parent datasets**, **175 native
 | Visual | Use case | Required validation | Drilldown |
 |---|---|---|---|
 | KPI / single value | OPD visits today, births this month | One scalar metric + explicit unit/as-of | Source breakdown |
-| Line / area | Period trends | Time ordered and consistent metric; show missing period gaps | Period → breakdown |
-| Column / bar | Compare departments or diagnoses | Finite categories; sorting; top-N and other group | Category → contributor |
-| Stacked / 100% stacked | Outcome composition | Categories must be mutually exclusive or warn; 100% denominator | Segment → source |
+| Line / area | Period trends | Time ordered and consistent metric; show missing period gaps | Period -> breakdown |
+| Column / bar | Compare departments or diagnoses | Finite categories; sorting; top-N and other group | Category -> contributor |
+| Stacked / 100% stacked | Outcome composition | Categories must be mutually exclusive or warn; 100% denominator | Segment -> source |
 | Combo line + bar | Visits vs waiting time | Separate units/axes with visible labels; no misleading axis truncation | Series and time |
-| Histogram | Waiting time, length of stay | Governed bins and inclusion range | Bin → records |
-| Scatter / bubble | Workload vs performance | Numeric axes; point entity type; de-identification | Point → scope |
-| Heatmap | Diagnosis × age, service × month | Proper treatment of suppressed/zero cells | Cell → detail |
-| Funnel | Patient flow / workflow progression | Denominators and cohort/time definition per step | Stage → attrition |
-| Cohort / retention | Longitudinal programme follow-up | Cohort date and follow-up window; unique patient rules | Cohort → list |
-| Box / distribution | Waiting or length-of-stay variation | Quantiles from underlying approved distribution | Group → distribution |
-| Control/run chart | Monthly quality improvement | Control rules versioned; no false significance claims | Outlier → contributors |
-| Pivot table | Morbidity by diagnosis/sex/age | Mixed dimensions, cell suppression, subtotals and totals | Cell → lineage |
-| Choropleth | Geographical rates at permitted OU scale | Valid geometry and denominator; legend | Area → facilities |
+| Histogram | Waiting time, length of stay | Governed bins and inclusion range | Bin -> records |
+| Scatter / bubble | Workload vs performance | Numeric axes; point entity type; de-identification | Point -> scope |
+| Heatmap | Diagnosis x age, service x month | Proper treatment of suppressed/zero cells | Cell -> detail |
+| Funnel | Patient flow / workflow progression | Denominators and cohort/time definition per step | Stage -> attrition |
+| Cohort / retention | Longitudinal programme follow-up | Cohort date and follow-up window; unique patient rules | Cohort -> list |
+| Box / distribution | Waiting or length-of-stay variation | Quantiles from underlying approved distribution | Group -> distribution |
+| Control/run chart | Monthly quality improvement | Control rules versioned; no false significance claims | Outlier -> contributors |
+| Pivot table | Morbidity by diagnosis/sex/age | Mixed dimensions, cell suppression, subtotals and totals | Cell -> lineage |
+| Choropleth | Geographical rates at permitted OU scale | Valid geometry and denominator; legend | Area -> facilities |
 | Point/cluster map | Facilities, service counts | Verified coordinates; patient point privacy restriction | Facility aggregate |
-| Flow/Sankey (optional) | Referrals between service points | Non-identifying flow counts; no invented paths | Link → breakdown |
-| Small multiples | Side-by-side clinic trends | Harmonised axes or explicitly independent scales | Panel → records |
-| Table / ranked list | Top diagnoses, stockouts | Explicit ordering, pagination, raw count vs rate | Row → lineage |
+| Flow/Sankey (optional) | Referrals between service points | Non-identifying flow counts; no invented paths | Link -> breakdown |
+| Small multiples | Side-by-side clinic trends | Harmonised axes or explicitly independent scales | Panel -> records |
+| Table / ranked list | Top diagnoses, stockouts | Explicit ordering, pagination, raw count vs rate | Row -> lineage |
 
 **Chart safety:** avoid 3D chart types; bar axes should usually start at zero; color must not be the sole carrier of meaning; avoid pie charts for many categories; use rate denominators for comparisons involving differing population sizes; mask low-frequency diagnoses in export and drilldown when required by policy.
 
@@ -208,16 +208,16 @@ The catalog panel supports domain/program search, recent selections, description
 
 **Drilldown types**
 
-1. **Dimensional drill:** click OPD visits by month → selected month by service point → diagnosis category → age × sex; resulting chart is still aggregate.
-2. **Geographical drill:** hospital → ward/service-unit or authorized organisation-unit hierarchy; not every department is a DHIS2 org unit.
-3. **Metric component drill:** rate → numerator, denominator, exclusions and timing definitions.
-4. **Lineage drill:** aggregate cell → de-identified, paginated contributing event/enrollment identifiers and contribution weights; then, only for authorised roles, jump to Capture record.
-5. **Workflow drill:** dataset → section → DER subsection → assignment/completeness/quality issues; uses DER operational states rather than patient records.
-6. **Cross-application drill:** trend → DER Analytics metric detail or Capture record; inventory chart → inventory batch transactions; billing chart → permitted finance records.
+1. **Dimensional drill:** click OPD visits by month -> selected month by service point -> diagnosis category -> age x sex; resulting chart is still aggregate.
+2. **Geographical drill:** hospital -> ward/service-unit or authorized organisation-unit hierarchy; not every department is a DHIS2 org unit.
+3. **Metric component drill:** rate -> numerator, denominator, exclusions and timing definitions.
+4. **Lineage drill:** aggregate cell -> de-identified, paginated contributing event/enrollment identifiers and contribution weights; then, only for authorised roles, jump to Capture record.
+5. **Workflow drill:** dataset -> section -> DER subsection -> assignment/completeness/quality issues; uses DER operational states rather than patient records.
+6. **Cross-application drill:** trend -> DER Analytics metric detail or Capture record; inventory chart -> inventory batch transactions; billing chart -> permitted finance records.
 
 **Enforcement:** Every drill request must reauthorize at the server; avoid client-supplied freeform SQL; carry a signed short-lived query context and a server-side lineage token (not a list of patient IDs). Apply row-level, column-level, OU/department and purpose-of-use checks on each transition; audit the query and record access. If privacy threshold suppresses a chart cell, suppress its source list and exporting. Explicitly prevent differencing attacks using overlapping filters and repeated queries. Drilldown APIs return counts and redacted fields according to policy; full patient identifiers are not exposed to general report viewers.
 
-**Example drill sequence:** Hospital Dashboard → IPD mortality trend → October 2026 → discharge ward → underlying cause grouping → approved count → authorised contributor list → Capture encounter record. The authorised path must identify whether a metric is based on inpatient discharges, death events, patient deaths or mortality reviews.
+**Example drill sequence:** Hospital Dashboard -> IPD mortality trend -> October 2026 -> discharge ward -> underlying cause grouping -> approved count -> authorised contributor list -> Capture encounter record. The authorised path must identify whether a metric is based on inpatient discharges, death events, patient deaths or mortality reviews.
 
 **Usability:** breadcrumbs, back/restore, query pills, clear all filters, context retained, loading/error/empty states, no surprise navigation or drilldown on unlabeled points, export of the current aggregate slice with access controls.
 
@@ -345,7 +345,7 @@ Use the following endpoints as **proposed DER APIs**, not official DHIS2 endpoin
 
 ## 10. Interoperability with central DHIS2
 
-**DHIS2 2.41–2.44**: use the appropriate server metadata and analytics API, central `visualizations` and dashboard resources where supported and where round-trip mapping is demonstrated by tests. DHIS2 analytics supports dimensions including `dx`, `pe` and `ou`; event/enrollment analytics and Tracker dimensions have version-specific differences. DER Visualiser must not assume all 2.44 features exist in 2.41. For example, 2.43 release notes describe expanded event/enrollment dimension support and period-related changes.
+**DHIS2 2.41-2.44**: use the appropriate server metadata and analytics API, central `visualizations` and dashboard resources where supported and where round-trip mapping is demonstrated by tests. DHIS2 analytics supports dimensions including `dx`, `pe` and `ou`; event/enrollment analytics and Tracker dimensions have version-specific differences. DER Visualiser must not assume all 2.44 features exist in 2.41. For example, 2.43 release notes describe expanded event/enrollment dimension support and period-related changes.
 
 **Central compatibility modes:**
 
@@ -399,19 +399,19 @@ Use the following endpoints as **proposed DER APIs**, not official DHIS2 endpoin
 
 | Area | Views | Drilldown sequence |
 |---|---|---|
-| OPD | daily attendance, new/revisit, diagnosis trends, age/sex distribution | Month → diagnosis → age-sex → authorised encounters |
-| IPD | admissions, discharges, inpatient deaths, mean stay, bed utilisation | Ward → period → outcome → permitted episodes |
-| Emergency | arrival/triage acuity, wait time, referral/admission/death disposition | Acuity → shift → outcome → source events |
-| Maternity/newborn | births, maternal outcomes, neonatal events, stillbirths | Period → outcome → designated case-review records |
-| HIV/TB | enrollment cohorts, retention, service outcomes | Program → cohort → follow-up window → controlled roster |
-| Laboratory | orders, tests performed, rejected specimens, turnaround distributions | Test group → test → period → lab requests |
-| Pharmacy | prescriptions, dispensing, stockout duration, expiry | Store → product → batch movement (inventory permission) |
-| Referral | incoming/outgoing, pending closure, turnaround | Source unit → receiving unit → case-flow |
-| Billing | charges, clearance, payment and revenue metrics | Department → service category → authorised finance ledger |
-| Surveillance | weekly suspected/confirmed cases, trends, alert thresholds | Week → disease → reporting section; disclosure restricted |
-| Data quality | reporting completeness, reconciliation differences, stale computations | Dataset → section → DER subsection → task/issue |
+| OPD | daily attendance, new/revisit, diagnosis trends, age/sex distribution | Month -> diagnosis -> age-sex -> authorised encounters |
+| IPD | admissions, discharges, inpatient deaths, mean stay, bed utilisation | Ward -> period -> outcome -> permitted episodes |
+| Emergency | arrival/triage acuity, wait time, referral/admission/death disposition | Acuity -> shift -> outcome -> source events |
+| Maternity/newborn | births, maternal outcomes, neonatal events, stillbirths | Period -> outcome -> designated case-review records |
+| HIV/TB | enrollment cohorts, retention, service outcomes | Program -> cohort -> follow-up window -> controlled roster |
+| Laboratory | orders, tests performed, rejected specimens, turnaround distributions | Test group -> test -> period -> lab requests |
+| Pharmacy | prescriptions, dispensing, stockout duration, expiry | Store -> product -> batch movement (inventory permission) |
+| Referral | incoming/outgoing, pending closure, turnaround | Source unit -> receiving unit -> case-flow |
+| Billing | charges, clearance, payment and revenue metrics | Department -> service category -> authorised finance ledger |
+| Surveillance | weekly suspected/confirmed cases, trends, alert thresholds | Week -> disease -> reporting section; disclosure restricted |
+| Data quality | reporting completeness, reconciliation differences, stale computations | Dataset -> section -> DER subsection -> task/issue |
 
-**Hospital-wide example:** `OPD Monthly Report` → `Specialised Outpatient Clinics` → `Diabetes` → `Patients reviewed` → `age × sex` pivot → role-authorised source. Ensure non-additive unique patient count is recalculated correctly if age/sex filters change.
+**Hospital-wide example:** `OPD Monthly Report` -> `Specialised Outpatient Clinics` -> `Diabetes` -> `Patients reviewed` -> `age x sex` pivot -> role-authorised source. Ensure non-additive unique patient count is recalculated correctly if age/sex filters change.
 
 **Presentation example:** an HMIS officer composes a monthly hospital performance story with OPD trend, IPD mortality summary, maternal outcomes, laboratory turnaround distribution, pharmacy stockout chart, key issues and methodology. Story pins the approved data snapshot and records its generation timestamp.
 
@@ -489,7 +489,7 @@ Requirement IDs are stable for planning and verification. **MUST** requirements 
 - **VIS-FR-045 [MUST]** Import only demonstrably supported native DHIS2 visualisations/dashboards with mapping diagnostics.
 - **VIS-FR-046 [MUST]** Export supported native DHIS2 visualisation definitions only after capability validation.
 - **VIS-FR-047 [MUST]** Retain code/UID mappings, original option values, compatible period and OU semantics.
-- **VIS-FR-048 [MUST]** Report unsupported API features or visualisation types for DHIS2 2.41–2.44 without guessing.
+- **VIS-FR-048 [MUST]** Report unsupported API features or visualisation types for DHIS2 2.41-2.44 without guessing.
 
 ### Offline and consistency
 
@@ -540,77 +540,77 @@ Requirement IDs are stable for planning and verification. **MUST** requirements 
 
 Tests require synthetic or carefully de-identified data and known expected results. Repeat relevant contract tests against each supported DHIS2 version's actual metadata and analytics behaviour. Source data must have deliberately crafted duplicates, conflicting versions, missing values, different timezones, late updates and suppressed cells.
 
-- **VIS-AT-001 — Catalogue:** Metadata search returns only authorised codes and preserves clinical names. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-001 -- Catalogue:** Metadata search returns only authorised codes and preserves clinical names. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-002 — Chart:** OPD monthly visits uses encounter count, not event count. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-002 -- Chart:** OPD monthly visits uses encounter count, not event count. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-003 — Chart:** Blank period distinguishes missing data from zero. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-003 -- Chart:** Blank period distinguishes missing data from zero. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-004 — Chart:** Stacked percentage rejects nonexclusive categories or warns. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-004 -- Chart:** Stacked percentage rejects nonexclusive categories or warns. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-005 — Chart:** Nonadditive unique-patient metric is recomputed across period totals. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-005 -- Chart:** Nonadditive unique-patient metric is recomputed across period totals. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-006 — Pivot:** Diagnosis × age × sex pivot matches governed source totals. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-006 -- Pivot:** Diagnosis x age x sex pivot matches governed source totals. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-007 — Pivot:** Small suppressed cells cannot be recovered from subtotals. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-007 -- Pivot:** Small suppressed cells cannot be recovered from subtotals. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-008 — Pivot:** 10k-cell pivot remains responsive under reference-load test. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-008 -- Pivot:** 10k-cell pivot remains responsive under reference-load test. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-009 — Map:** No unauthorised facility point or fine-grained location leakage. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-009 -- Map:** No unauthorised facility point or fine-grained location leakage. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-010 — Map:** Missing geometry yields a clear unavailable state. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-010 -- Map:** Missing geometry yields a clear unavailable state. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-011 — Drill:** Aggregate bar click opens correct period/category breakdown. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-011 -- Drill:** Aggregate bar click opens correct period/category breakdown. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-012 — Drill:** Rate drill displays numerator and denominator with definitions. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-012 -- Drill:** Rate drill displays numerator and denominator with definitions. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-013 — Drill:** Unauthorised user cannot resolve contributor records. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-013 -- Drill:** Unauthorised user cannot resolve contributor records. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-014 — Drill:** Changing filters cannot reveal suppressed small cells. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-014 -- Drill:** Changing filters cannot reveal suppressed small cells. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-015 — Dashboard:** Global period filter only applies to compatible widgets. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-015 -- Dashboard:** Global period filter only applies to compatible widgets. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-016 — Dashboard:** Concurrent edits produce revision conflict and recovery flow. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-016 -- Dashboard:** Concurrent edits produce revision conflict and recovery flow. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-017 — Dashboard:** Per-widget freshness shows mixed source watermarks. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-017 -- Dashboard:** Per-widget freshness shows mixed source watermarks. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-018 — Story:** Pinned PDF snapshot reproduces approved chart values. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-018 -- Story:** Pinned PDF snapshot reproduces approved chart values. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-019 — Story:** Live presentation clearly labels provisional data. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-019 -- Story:** Live presentation clearly labels provisional data. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-020 — Share:** Dashboard shared to another user rechecks their scope. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-020 -- Share:** Dashboard shared to another user rechecks their scope. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-021 — Share:** Link cannot elevate recipient to creator permissions. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-021 -- Share:** Link cannot elevate recipient to creator permissions. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-022 — Export:** No clinical identifiers in manager-level PDF/CSV export. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-022 -- Export:** No clinical identifiers in manager-level PDF/CSV export. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-023 — Export:** CSV protects against spreadsheet formula injection. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-023 -- Export:** CSV protects against spreadsheet formula injection. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-024 — Offline:** WAN outage leaves local site visualisation operational. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-024 -- Offline:** WAN outage leaves local site visualisation operational. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-025 — Offline:** Client-server outage shows cached data as stale/read-only. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-025 -- Offline:** Client-server outage shows cached data as stale/read-only. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-026 — Metadata:** Renamed indicator retains UID and visual spec validity. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-026 -- Metadata:** Renamed indicator retains UID and visual spec validity. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-027 — Metadata:** Removed/incompatible dimension flags definition for review. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-027 -- Metadata:** Removed/incompatible dimension flags definition for review. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-028 — Interop:** DHIS2 2.41–2.44 adapter reports supported/unsupported options. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-028 -- Interop:** DHIS2 2.41-2.44 adapter reports supported/unsupported options. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-029 — Interop:** Local vs central charts do not conflate different data status. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-029 -- Interop:** Local vs central charts do not conflate different data status. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-030 — Security:** Direct API call cannot bypass chart UI filters. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-030 -- Security:** Direct API call cannot bypass chart UI filters. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-031 — Performance:** Cached dashboard meets agreed reference p95 target. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-031 -- Performance:** Cached dashboard meets agreed reference p95 target. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-032 — Performance:** Heavy export respects concurrency and timeout limits. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-032 -- Performance:** Heavy export respects concurrency and timeout limits. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-033 — Recovery:** Render job retries remain idempotent after restart. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-033 -- Recovery:** Render job retries remain idempotent after restart. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-034 — Accessibility:** All chart values accessible via equivalent table/summary. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-034 -- Accessibility:** All chart values accessible via equivalent table/summary. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-035 — Audit:** Record-level drill and export logged without PII. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-035 -- Audit:** Record-level drill and export logged without PII. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
-- **VIS-AT-036 — Clinical:** IPD deaths correctly distinguish death events and discharge outcomes. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
+- **VIS-AT-036 -- Clinical:** IPD deaths correctly distinguish death events and discharge outcomes. **Pass evidence:** automated assertion and/or reviewed screenshot/log with reproducible fixture.
 
 ## 18. Implementation phases and delivery criteria
 
@@ -622,7 +622,7 @@ Tests require synthetic or carefully de-identified data and known expected resul
 | 3 | Dashboards, cross-filters, configurable sharing, refresh state | Revision and multi-widget scope tests |
 | 4 | Map studio and facility geography | Geo permission, coordinates and offline tile tests |
 | 5 | Story editor, presentation mode, PDF/PNG and tabular exports | Reproducible snapshot exports and no-leak checks |
-| 6 | Native DHIS2 2.41–2.44 adapters, central comparison, hardening | Versioned end-to-end parity/compatibility manifest |
+| 6 | Native DHIS2 2.41-2.44 adapters, central comparison, hardening | Versioned end-to-end parity/compatibility manifest |
 
 **Definition of done:** feature is implemented in DER Server/Client; access tested; metadata semantics documented; visual and keyboard QA passed; performance measured on reference site hardware; observability available; rollback and recovery documented; administrator and user instructions updated. A static mock-up is never counted as completed functionality.
 
@@ -658,9 +658,9 @@ The following are documentation references for **interoperability design**, not 
 - DHIS2, *Data Visualizer*, version 2.42 user documentation: https://docs.dhis2.org/en/use/user-guides/dhis-core-version-242/analysing-data/data-visualizer.html
 - DHIS2, *Analytics API*, version 2.41: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-241/analytics.html
 - DHIS2, *Analytics API*, version 2.42: https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-242/analytics.html
-- DHIS2, *Analyze — Product features*: https://dhis2.org/features/analyze/
+- DHIS2, *Analyze -- Product features*: https://dhis2.org/features/analyze/
 - DHIS2 2.43 release notes (analytics and period-type updates): https://github.com/dhis2/dhis2-releases/blob/master/releases/2.43/ReleaseNote-2.43.0.md
 - DHIS2, *Tracker Analytics* design notes: https://docs.dhis2.org/en/implement/database-design/tracker-system-design/tracker-analytics.html
 
-**Validation boundary:** Visualisation type parity, exact API schemas, permitted 2.41–2.44 expression/dimension features, low-count disclosure policies, and applicable national reporting constraints require target-site verification. The generated JSON examples in this manual describe DER's proposed contracts, not native DHIS2 import payloads.
+**Validation boundary:** Visualisation type parity, exact API schemas, permitted 2.41-2.44 expression/dimension features, low-count disclosure policies, and applicable national reporting constraints require target-site verification. The generated JSON examples in this manual describe DER's proposed contracts, not native DHIS2 import payloads.
 

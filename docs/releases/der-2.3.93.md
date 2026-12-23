@@ -5,11 +5,11 @@
 
 ## Headline
 
-**R-C/3.1 — Central-DHIS2 download for tracker (cascaded TEI →
-enrolment → events) and R-C/pick-lists — searchable metadata-mirror
+**R-C/3.1 -- Central-DHIS2 download for tracker (cascaded TEI ->
+enrolment -> events) and R-C/pick-lists -- searchable metadata-mirror
 pickers in every Pull-from-Central dialog.**
 
-## 1. R-C/3.1 — Tracker central-download
+## 1. R-C/3.1 -- Tracker central-download
 
 A facility going fully local-first can now pull its tracker
 history for one program/orgUnit cascade into DER's local store so
@@ -20,19 +20,19 @@ operators start capturing against the real baseline.
 `CentralDownloadService.pullTracker(program, orgUnit, actor, ip, ua)`:
 
 1. `SystemWorkflowService.ensureCentralDownloadRun(program, orgUnit, "tracker", actor)`
-   — same CENTRAL_DOWNLOAD system workflow used by aggregate +
+   -- same CENTRAL_DOWNLOAD system workflow used by aggregate +
    events pulls (`0..03`); business key `program|orgUnit|tracker`
    so repeated tracker pulls for the same scope share one run.
 2. One request to `/api/trackedEntityInstances.json` on Central
-   with `fields=…` targeted to get TEI + attributes + enrolments
+   with `fields=...` targeted to get TEI + attributes + enrolments
    + events + dataValues in a single response. `paging=false`;
    `includeAllAttributes=true`.
 3. For each TEI returned, cascade through to the three local
    tables:
-   - `tracked_entity` ← upsert via `TrackedEntityRepository`.
-   - `edge_enrollment` ← upsert via `EnrollmentRepository`
+   - `tracked_entity` <- upsert via `TrackedEntityRepository`.
+   - `edge_enrollment` <- upsert via `EnrollmentRepository`
      (status / enrollmentDate / incidentDate parsed).
-   - `edge_tracker_event` ← upsert via `TrackerEventRepository`
+   - `edge_tracker_event` <- upsert via `TrackerEventRepository`
      (status / occurredDate / dataValues JSON built from Central's
      `dataValues[]`).
 
@@ -46,11 +46,11 @@ without stopping the batch and surfaced in the response.
 POST /edge-api/v1/data/tracker/pull-from-central
 { "program": "...", "orgUnit": "..." }
 
-→ 200 { "runId", "teis", "enrolments", "events",
+-> 200 { "runId", "teis", "enrolments", "events",
         "errors", "errorDetails": [{ "key", "reason" }] }
-→ 400 missing program or orgUnit
-→ 502 Central returned a malformed payload
-→ 503 Central unreachable
+-> 400 missing program or orgUnit
+-> 502 Central returned a malformed payload
+-> 503 Central unreachable
 ```
 
 ### Admin UI
@@ -61,7 +61,7 @@ lists); result panel shows per-level counts (TEIs / enrolments /
 events) + any error count + deep-link to the resulting workflow
 run page.
 
-## 2. R-C/pick-lists — searchable metadata pickers
+## 2. R-C/pick-lists -- searchable metadata pickers
 
 Pull dialogs previously accepted free-text UIDs. Operators don't
 memorise 11-char DHIS2 UIDs, so we added a type-ahead picker
@@ -83,63 +83,63 @@ backed by the local metadata mirror.
 
 ### Dialogs upgraded
 
-- **Pull aggregate** (`/data/aggregate`) — Dataset + OrgUnit are
+- **Pull aggregate** (`/data/aggregate`) -- Dataset + OrgUnit are
   now pickers. Period stays a free-text input (periods aren't
   mirrored).
-- **Pull events** (`/data/events`) — Program + Program stage +
+- **Pull events** (`/data/events`) -- Program + Program stage +
   OrgUnit are pickers.
-- **Pull tracker** (`/data/tracker`) — Program + OrgUnit are
+- **Pull tracker** (`/data/tracker`) -- Program + OrgUnit are
   pickers.
 
 ## 3. Files changed
 
 ```
-server/.../workflows/aggregate/CentralDownloadService.java    — + pullTracker,
+server/.../workflows/aggregate/CentralDownloadService.java    -- + pullTracker,
                                                                  TrackerPullResult
                                                                  + new deps on
                                                                  TrackedEntity /
                                                                  Enrollment /
                                                                  TrackerEvent
                                                                  repositories
-server/.../web/DataModuleController.java                      — POST
+server/.../web/DataModuleController.java                      -- POST
                                                                  /tracker/pull-from-central
 
-admin-ui/src/components/MetadataPicker.tsx                   — NEW component
-admin-ui/src/api/edgeApi.ts                                  — PullTrackerResult +
+admin-ui/src/components/MetadataPicker.tsx                   -- NEW component
+admin-ui/src/api/edgeApi.ts                                  -- PullTrackerResult +
                                                                  pullTrackerFromCentral
-admin-ui/src/screens/DataAggregate.tsx                        — dataset + orgUnit
+admin-ui/src/screens/DataAggregate.tsx                        -- dataset + orgUnit
                                                                  pickers in dialog
-admin-ui/src/screens/DataEvents.tsx                           — program + stage +
+admin-ui/src/screens/DataEvents.tsx                           -- program + stage +
                                                                  orgUnit pickers
-admin-ui/src/screens/DataTracker.tsx                          — Pull button + modal
+admin-ui/src/screens/DataTracker.tsx                          -- Pull button + modal
                                                                  + pickers
 
-VERSION / server/pom.xml / admin-ui/package.json / sw.js      — 2.3.93
+VERSION / server/pom.xml / admin-ui/package.json / sw.js      -- 2.3.93
 ```
 
 ## 4. Verified
 
 ```
-cd server   && mvn -q -DskipTests compile    ✓ clean
+cd server   && mvn -q -DskipTests compile    [x] clean
 cd server   && mvn test \
        -Dtest='EventServiceTest,AggregateDataValueServiceTest,
                EnrollmentRepositoryTest,TrackedEntityRepositoryTest,
                TrackerEventRepositoryTest'
-                                             ✓ 24 pass / 0 fail
-cd admin-ui && npx tsc --noEmit              ✓ clean
-cd admin-ui && npm run build                 ✓ 2.3.93 bundle (790 ms)
+                                             [x] 24 pass / 0 fail
+cd admin-ui && npx tsc --noEmit              [x] clean
+cd admin-ui && npm run build                 [x] 2.3.93 bundle (790 ms)
 ```
 
-## 5. R-C sequence — complete
+## 5. R-C sequence -- complete
 
 With R-C/3.1 shipped, the Data module now has full parity across
 all three data types:
 
 | Data type | Browse | Row detail | Workflow lineage | Central pull |
 |-----------|--------|------------|------------------|--------------|
-| Aggregate | ✓ 2.3.81 | ✓ 2.3.92 | ✓ 2.3.84 | ✓ 2.3.86 |
-| Events    | ✓ 2.3.87 | ✓ 2.3.92 | ✓ 2.3.87 | ✓ 2.3.91 |
-| Tracker   | ✓ 2.3.89 | ✓ 2.3.92 | ✓ 2.3.89 | ✓ 2.3.93 |
+| Aggregate | [x] 2.3.81 | [x] 2.3.92 | [x] 2.3.84 | [x] 2.3.86 |
+| Events    | [x] 2.3.87 | [x] 2.3.92 | [x] 2.3.87 | [x] 2.3.91 |
+| Tracker   | [x] 2.3.89 | [x] 2.3.92 | [x] 2.3.89 | [x] 2.3.93 |
 
 ## 6. Follow-ups
 

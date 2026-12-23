@@ -7,18 +7,18 @@
 
 **Lineage drawer's response cell is now honest + fully expandable.**
 The column was labelled "Error" but DER persists Central's response
-envelope in `last_error` for every outcome — so a successful
+envelope in `last_error` for every outcome -- so a successful
 `CENTRAL_ACCEPTED` row showed the OK envelope styled like a failure
 and truncated with ellipsis. Fixed in R-AJ.
 
-## 1. R-AJ — Response cell: label + state-aware + expandable
+## 1. R-AJ -- Response cell: label + state-aware + expandable
 
 **Before**
 
 ```
 | State            | Att. | Updated          | Error
 |------------------|------|------------------|------------------------
-| CENTRAL_ACCEPTED | 0    | 2026-11-01 20:15 | {"httpStatus":"OK",…
+| CENTRAL_ACCEPTED | 0    | 2026-11-01 20:15 | {"httpStatus":"OK",...
 ```
 
 - The cell was called "Error" even when the state was ACCEPTED.
@@ -26,7 +26,7 @@ and truncated with ellipsis. Fixed in R-AJ.
   including successful OK envelopes.
 - Content was single-line + ellipsis-truncated at `maxWidth: 240`;
   full text only visible via hover `title=`.
-- Rejected responses were silently truncated — operators had to
+- Rejected responses were silently truncated -- operators had to
   copy the title text or inspect the DOM to see the full error.
 
 **After**
@@ -45,7 +45,7 @@ and truncated with ellipsis. Fixed in R-AJ.
 - Summary tone is muted on success, danger on reject. State-aware
   (not blindly keyed off `last_error` presence).
 - **Full JSON always available** via a native `<details>` disclosure
-  — click the summary to reveal the pretty-printed envelope in a
+  -- click the summary to reveal the pretty-printed envelope in a
   bordered monospace block (max-height 220px with scroll).
 
 Covers all five entity-type journal tables rendered by the drawer
@@ -55,16 +55,16 @@ journal fallback).
 ## 2. Live verification
 
 ```
-GET /system/health                              → 200
-tsc --noEmit                                     → clean
-scripts/lint/check_cross_module.sh admin-ui/src  → clean
-der-server-2.3.113.jar packaged + swapped       → OK
+GET /system/health                              -> 200
+tsc --noEmit                                     -> clean
+scripts/lint/check_cross_module.sh admin-ui/src  -> clean
+der-server-2.3.113.jar packaged + swapped       -> OK
 ```
 
 ## 3. Files changed
 
 ```
-admin-ui/src/components/PayloadLineageDrawer.tsx     — "Error" →
+admin-ui/src/components/PayloadLineageDrawer.tsx     -- "Error" ->
                                                        "Response"
                                                      + ResponseCell
                                                        with summary +
@@ -72,7 +72,7 @@ admin-ui/src/components/PayloadLineageDrawer.tsx     — "Error" →
                                                      + summariseEnvelope
                                                      + prettyJson helpers
 
-VERSION / server/pom.xml / admin-ui/package.json / sw.js  — 2.3.113
+VERSION / server/pom.xml / admin-ui/package.json / sw.js  -- 2.3.113
 ```
 
 ## 4. Follow-ups

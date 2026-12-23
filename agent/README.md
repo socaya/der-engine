@@ -18,7 +18,7 @@ Alpha scaffold. The Spring Boot shell compiles and runs; metadata polling + webh
 |---|---|
 | JDK | 21 |
 | Maven | 3.9.x |
-| DHIS2 | 2.41 – 2.44+ (reachable over HTTP from the agent host) |
+| DHIS2 | 2.41 - 2.44+ (reachable over HTTP from the agent host) |
 
 ## Build + run
 
@@ -29,7 +29,7 @@ cd agent && mvn package
 # Run
 java -jar target/dhis2-edge-agent-*.jar
 
-# Tests (currently none — the scaffold has no test sources yet)
+# Tests (currently none -- the scaffold has no test sources yet)
 mvn test
 ```
 
@@ -58,7 +58,7 @@ Each edge's `MetadataSyncController` (`server/src/main/java/ug/ac/mak/der/sync/M
 
 ## Deployment
 
-- Package via `mvn package` → `target/dhis2-edge-agent-<version>.jar`.
+- Package via `mvn package` -> `target/dhis2-edge-agent-<version>.jar`.
 - Deploy as a Linux service (systemd unit or similar) on the same host network segment as central DHIS2 so latency is low and the credentials never cross the WAN.
 - Edges register themselves out-of-band (admin-UI managed) so the agent only broadcasts to approved edges.
 

@@ -19,8 +19,8 @@ ALTER TABLE der.workflow_peer
     ADD COLUMN auth_password TEXT;
 ```
 
-Plaintext in the pilot DB — documented in the UI hint
-("Stored plaintext in the pilot DB — rotate quarterly") and in the
+Plaintext in the pilot DB -- documented in the UI hint
+("Stored plaintext in the pilot DB -- rotate quarterly") and in the
 release note here. Encryption at rest is a follow-up once key
 management lands.
 
@@ -30,16 +30,16 @@ management lands.
 if (peer has credentials):
     POST  <peer>/edge-api/v1/auth/sign-in
     extract DER_SESSION cookie from Set-Cookie
-    POST  <peer>/edge-api/v1/workflows/import   with Cookie: DER_SESSION=…
+    POST  <peer>/edge-api/v1/workflows/import   with Cookie: DER_SESSION=...
 else:
-    POST  <peer>/edge-api/v1/workflows/import   (anonymous — pre-2.3.35 path)
+    POST  <peer>/edge-api/v1/workflows/import   (anonymous -- pre-2.3.35 path)
 ```
 
 A failed sign-in short-circuits before the body is sent and reports
 `sign-in HTTP <code>` as the `last_push_status`, so the operator
 sees "bad creds" vs. "import rejected" distinctly.
 
-Receiving-side logic is unchanged — the existing cookie-session
+Receiving-side logic is unchanged -- the existing cookie-session
 filter + ADMIN gate on `/workflows/import` is now the authoritative
 check.
 
@@ -67,7 +67,7 @@ Four fields now:
 - Service-account username (optional)
 - Service-account password (optional)
 
-With a hint: "Stored plaintext in the pilot DB — rotate quarterly."
+With a hint: "Stored plaintext in the pilot DB -- rotate quarterly."
 
 ### Peers table
 
@@ -81,29 +81,29 @@ New **Auth** column with:
 ## 5. Verified live
 
 ```
-Register loopback peer with authUsername=der-admin + password  ✓
-Push                                                            ✓ status: OK
+Register loopback peer with authUsername=der-admin + password  [x]
+Push                                                            [x] status: OK
                                                                   receiver created wf
-list → authUsername shown, lastPushStatus=OK                    ✓
+list -> authUsername shown, lastPushStatus=OK                    [x]
 
-Rotate credentials to bad password                              ✓
-Push → status: sign-in HTTP 401                                 ✓
+Rotate credentials to bad password                              [x]
+Push -> status: sign-in HTTP 401                                 [x]
 ```
 
 ## 6. Files changed
 
 ```
 database/migrations/V062__workflow_peer_auth.sql            (new)
-server/.../web/WorkflowPeerController.java                  — + auth columns,
+server/.../web/WorkflowPeerController.java                  -- + auth columns,
                                                              POST /credentials,
                                                              push: sign-in-first + cookie
                                                              replay with timeout handling
-admin-ui/src/api/edgeApi.ts                                 — addWorkflowPeer({…, auth*}),
+admin-ui/src/api/edgeApi.ts                                 -- addWorkflowPeer({..., auth*}),
                                                              setWorkflowPeerCredentials,
                                                              WorkflowPeer.authUsername
-admin-ui/src/screens/workflow/WorkflowPeers.tsx             — new form fields + Auth
+admin-ui/src/screens/workflow/WorkflowPeers.tsx             -- new form fields + Auth
                                                              column + rotate disclosure
-VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json — 2.3.35
+VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json -- 2.3.35
 ```
 
 ## 7. Follow-ups

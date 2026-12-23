@@ -5,37 +5,37 @@
 
 ## Headline
 
-**Workflow module UI cleanup — record-management flow, no wizard.**
+**Workflow module UI cleanup -- record-management flow, no wizard.**
 Replace the six-tab wizard with a single flat admin form, fix the
 device-scope filter on the queue, and strip verbose subtitles across
 the Workflow / Snapshots / Approvals / Referral screens to match the
 rest of the admin surface.
 
-## 1. Wizard → flat form
+## 1. Wizard -> flat form
 
 `admin-ui/src/screens/workflow/WorkflowWizard.tsx` is removed.
 `WorkflowForm.tsx` is a single-page record-management screen that
 handles both create and edit on the same route:
 
 ```
-/workflows/new           → WorkflowForm (create)
-/workflows/:id           → WorkflowForm (edit)
-/workflows/:id/advanced  → WorkflowDesignerRoute (unchanged escape hatch)
+/workflows/new           -> WorkflowForm (create)
+/workflows/:id           -> WorkflowForm (edit)
+/workflows/:id/advanced  -> WorkflowDesignerRoute (unchanged escape hatch)
 ```
 
 Sections, top-to-bottom:
 
-1. Workflow — name, status, approval, default device
-2. Target — type + metadata picker
-3. Steps — included set + per-step owner device / role + field selector
-4. Dependencies — COMPLETES_BEFORE edges
-5. Metadata pin — only in edit mode
+1. Workflow -- name, status, approval, default device
+2. Target -- type + metadata picker
+3. Steps -- included set + per-step owner device / role + field selector
+4. Dependencies -- COMPLETES_BEFORE edges
+5. Metadata pin -- only in edit mode
 6. Save
 
 No stepper, no tabs, no "next" / "back" cues. All state logic from the
 old wizard is preserved; only the chrome changed.
 
-## 2. My work (queue) — fixes the device scope filter
+## 2. My work (queue) -- fixes the device scope filter
 
 Previous bug: when the user picked "All devices" (empty value), the
 UI passed `undefined` to the queue API, which let the server fall back
@@ -65,13 +65,13 @@ der-2.1.65 KPI-strip stripping across other sub-modules:
 
 | Screen | Removed |
 |---|---|
-| Workflow queue (My work) | "Workflow steps that are ready to capture… 60-second safety-net poll" |
-| Workflow peers | "Register other DER edges… Pushing POSTs the canonical JSON" |
-| Workflow inbox | "Workflow definitions peers have pushed to this edge…" |
-| Snapshot list | "Each DHIS2 metadata sync lands as a snapshot…" |
+| Workflow queue (My work) | "Workflow steps that are ready to capture... 60-second safety-net poll" |
+| Workflow peers | "Register other DER edges... Pushing POSTs the canonical JSON" |
+| Workflow inbox | "Workflow definitions peers have pushed to this edge..." |
+| Snapshot list | "Each DHIS2 metadata sync lands as a snapshot..." |
 | Snapshot diff | "Added, removed and changed metadata UIDs between two syncs" |
-| Pending approvals | "Operations awaiting a reviewer's sign-off…" |
-| Referral inbox | "Pending referrals discovered on central addressed to…" |
+| Pending approvals | "Operations awaiting a reviewer's sign-off..." |
+| Referral inbox | "Pending referrals discovered on central addressed to..." |
 | Run validation | collapsed into the heading as `Validation · <runId>` |
 
 Field hints under peer-form (`Dedicated ADMIN user on the remote
@@ -80,29 +80,29 @@ edge`) also dropped.
 ## 4. Files changed
 
 ```
-admin-ui/src/screens/workflow/WorkflowForm.tsx          (new — replaces wizard)
+admin-ui/src/screens/workflow/WorkflowForm.tsx          (new -- replaces wizard)
 admin-ui/src/screens/workflow/WorkflowWizard.tsx        (removed)
-admin-ui/src/screens/workflow/WorkflowQueue.tsx         — scope filter + copy
-admin-ui/src/screens/workflow/WorkflowPeers.tsx         — copy
-admin-ui/src/screens/workflow/WorkflowImportInbox.tsx   — copy
-admin-ui/src/screens/workflow/RunValidation.tsx         — copy
-admin-ui/src/screens/metadata/SnapshotList.tsx          — copy
-admin-ui/src/screens/metadata/SnapshotDiff.tsx          — copy
-admin-ui/src/screens/EACoreScreens.tsx                  — copy (approvals + referral)
-admin-ui/src/App.tsx                                    — WorkflowForm route
-admin-ui/src/App.test.tsx                               — mock + routing test
-server/.../web/CaptureWorkflowController.java           — scope-filter comment
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.46
+admin-ui/src/screens/workflow/WorkflowQueue.tsx         -- scope filter + copy
+admin-ui/src/screens/workflow/WorkflowPeers.tsx         -- copy
+admin-ui/src/screens/workflow/WorkflowImportInbox.tsx   -- copy
+admin-ui/src/screens/workflow/RunValidation.tsx         -- copy
+admin-ui/src/screens/metadata/SnapshotList.tsx          -- copy
+admin-ui/src/screens/metadata/SnapshotDiff.tsx          -- copy
+admin-ui/src/screens/EACoreScreens.tsx                  -- copy (approvals + referral)
+admin-ui/src/App.tsx                                    -- WorkflowForm route
+admin-ui/src/App.test.tsx                               -- mock + routing test
+server/.../web/CaptureWorkflowController.java           -- scope-filter comment
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.46
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit        ✓ clean
-cd admin-ui && npm run build           ✓ 2.3.46 bundle
+cd admin-ui && npx tsc --noEmit        [x] clean
+cd admin-ui && npm run build           [x] 2.3.46 bundle
 cd admin-ui && npm test -- --run       241 passed, 4 pre-existing fails
-                                        (CWF-01 row-menu delete — same before/after)
-cd server && mvn -q -DskipTests package ✓ der-server-2.3.46.jar
+                                        (CWF-01 row-menu delete -- same before/after)
+cd server && mvn -q -DskipTests package [x] der-server-2.3.46.jar
 ```
 
 ## 6. Follow-ups

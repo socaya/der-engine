@@ -1,4 +1,4 @@
-# DER Engine — Repository Restructuring Plan
+# DER Engine -- Repository Restructuring Plan
 
 **Repository:** https://github.com/socaya/der-engine  
 **Project:** DHIS2 Edge Runtime (DER), MSc DCSE, Makerere University  
@@ -316,4 +316,4 @@ Research scenarios must include connected operation; WAN unavailable with LAN in
 
 This plan authorizes no destructive operation by itself. Obtain approval for branch publication, deletion of obsolete implementations, behavioural changes, schema changes, merging and release tagging. The implementing engineer should work autonomously within approved structural scope, but stop at ambiguous ownership, failed baseline, data-loss risk or unverified compatibility. Produce a temporary source migration matrix, documentation consolidation matrix, baseline report and regression report under docs/evidence or as review artefacts; consolidate durable findings into the manual. Keep the plan as a historical implementation record or incorporate it into the architecture decision record after completion.
 
-The current plan is based on the earlier repository tree and selected source inspection. It is not a complete class-by-class audit, and no build, tests, repository changes or branch creation have been performed for this deliverable. The proposed paths and thresholds require validation during Phase 0–1. Preserve existing functionality rather than forcing every class into an assumed target.
+The current plan is based on the earlier repository tree and selected source inspection. It is not a complete class-by-class audit, and no build, tests, repository changes or branch creation have been performed for this deliverable. The proposed paths and thresholds require validation during Phase 0-1. Preserve existing functionality rather than forcing every class into an assumed target.

@@ -1,6 +1,6 @@
 # DER Client Runtime (PWA)
 
-Vite + React + TypeScript progressive web app. The device-facing shell that CHWs and operators sign into. Runs standalone in any Chromium-based browser (desktop or mobile), inside the Capacitor WebView wrap, or — functionally equivalently — alongside the native Android app.
+Vite + React + TypeScript progressive web app. The device-facing shell that CHWs and operators sign into. Runs standalone in any Chromium-based browser (desktop or mobile), inside the Capacitor WebView wrap, or -- functionally equivalently -- alongside the native Android app.
 
 Local dev port `:5174`. Production builds are served by the DER server at `http://<der-host>/client/` (via nginx or a local static host).
 
@@ -52,7 +52,7 @@ src/
 │
 ├── apps/                      # App-dispatch shell (ADR-0037)
 │   ├── AppHost.tsx            # Iframe-free host that mounts signed ESM bundles
-│   ├── AppDispatcher.tsx      # Route /apps/<key>/* → AppHost
+│   ├── AppDispatcher.tsx      # Route /apps/<key>/* -> AppHost
 │   ├── IframeHost.tsx         # Fallback host for DHIS2 custom apps
 │   ├── catalogue.ts           # Installed-app catalogue
 │   ├── installer.ts           # Download + verify (Ed25519) + install
@@ -63,7 +63,7 @@ src/
 ├── auth/
 │   └── AuthContext.tsx        # Session + sign-in + token refresh
 │
-├── components/                # Shared UI primitives (CaptureFormRenderer, SyncStatusPill, …)
+├── components/                # Shared UI primitives (CaptureFormRenderer, SyncStatusPill, ...)
 │
 ├── dbe/                       # Device-backed environment (storage + continuity + prefetch)
 │   ├── storage.ts             # Persistent storage (opt-in) + eviction guard
@@ -116,8 +116,8 @@ src/
 │   ├── DeviceBoot                           # Enrolment splash
 │   ├── signin/                              # Layout variants (hero, marketing, sidebar, standard)
 │   ├── Drafts, SubmittedReview, Dhis2Status, DerStorage, DevicePeers, SyncStatus,
-│   │  OfflineQueue, NetworkStatus, Help, AboutDer, AccountPreferences, …
-│   └── (AggregateEntry.tsx is legacy — client/apps/data-entry is the replacement)
+│   │  OfflineQueue, NetworkStatus, Help, AboutDer, AccountPreferences, ...
+│   └── (AggregateEntry.tsx is legacy -- client/apps/data-entry is the replacement)
 │
 ├── shell/                     # Top-level chrome
 │   ├── DerShell.tsx           # Router shell with topbar + nav
@@ -133,7 +133,7 @@ src/
 └── test/                      # Vitest setup + renderWithProviders
 ```
 
-Test helpers at the root: `verify-analytics.mjs`, `verify-dbe-cache.mjs`, `verify-dbe-storage.mjs`, `verify-p2p-dbe-e2e.mjs`, `verify-peers.mjs` — real Playwright-driven end-to-end checks used during development.
+Test helpers at the root: `verify-analytics.mjs`, `verify-dbe-cache.mjs`, `verify-dbe-storage.mjs`, `verify-p2p-dbe-e2e.mjs`, `verify-peers.mjs` -- real Playwright-driven end-to-end checks used during development.
 
 ## App dispatch (ADR-0037)
 
@@ -151,17 +151,17 @@ See [`client/sdk/README.md`](../sdk/README.md) for the contract.
 
 ## Service worker + offline queue
 
-- `public/sw.js` — small, hand-written SW. Scope = `/` of the serving origin. Caches the SPA shell + pinned vendor chunks + critical `/edge-api/v1/*` responses.
-- `src/offline/queue.ts` + `vault.ts` — mutations queue in IndexedDB + an encrypted vault; `replay.ts` drains them when reachability returns.
-- `src/dbe/storage.ts` — requests persistent-storage permission at install; falls back with an in-app banner explaining eviction risk.
+- `public/sw.js` -- small, hand-written SW. Scope = `/` of the serving origin. Caches the SPA shell + pinned vendor chunks + critical `/edge-api/v1/*` responses.
+- `src/offline/queue.ts` + `vault.ts` -- mutations queue in IndexedDB + an encrypted vault; `replay.ts` drains them when reachability returns.
+- `src/dbe/storage.ts` -- requests persistent-storage permission at install; falls back with an in-app banner explaining eviction risk.
 
 ## P2P mesh (ADR-0041)
 
 Edge-server-down mode. `src/p2p/*` establishes a mesh of devices via WebRTC data channels, with mDNS or an admin-chosen relay for signalling. The mesh carries:
 
-- Operation-journal entries (`journalReplicator.ts`) — enables LAN capture when the edge server is offline.
-- Workflow state (`workflowReplicator.ts`) — enables field hand-off between devices.
-- Metadata sync (`metadataSyncReplicator.ts`) — enables metadata refresh via peers when the edge is unreachable.
+- Operation-journal entries (`journalReplicator.ts`) -- enables LAN capture when the edge server is offline.
+- Workflow state (`workflowReplicator.ts`) -- enables field hand-off between devices.
+- Metadata sync (`metadataSyncReplicator.ts`) -- enables metadata refresh via peers when the edge is unreachable.
 
 Framing + versioning is in `derPeerProtocol.ts`.
 
@@ -169,16 +169,16 @@ Framing + versioning is in `derPeerProtocol.ts`.
 
 ```bash
 npm test -- --run        # 678 vitest tests
-npm run typecheck        # tsc --noEmit — zero errors expected
+npm run typecheck        # tsc --noEmit -- zero errors expected
 ```
 
 E2E lives at `e2e/` (Playwright). The `verify-*.mjs` scripts at the root are developer loops used to debug specific flows (DBE cache, storage, P2P handshake, analytics). They require a running server.
 
 ## Config and env
 
-- `__DER_VERSION__` — injected at build from the root `VERSION` file.
-- `__DER_APP__` — injected into dispatched bundles; identifies the current app context.
-- The dev server proxies `/api/*` and `/edge-api/v1/*` to `http://localhost:8085` by default — change in `vite.config.ts`.
+- `__DER_VERSION__` -- injected at build from the root `VERSION` file.
+- `__DER_APP__` -- injected into dispatched bundles; identifies the current app context.
+- The dev server proxies `/api/*` and `/edge-api/v1/*` to `http://localhost:8085` by default -- change in `vite.config.ts`.
 
 ## Pointers
 

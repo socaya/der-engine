@@ -5,7 +5,7 @@
 
 ## Headline
 
-**Workflow section kind 4/9 — `ATTRIBUTE_OPTION_COMBO`.** The
+**Workflow section kind 4/9 -- `ATTRIBUTE_OPTION_COMBO`.** The
 funder / project / donor split, cross-cutting over every parent
 binding. One person captures the GAVI-funded slice of a dataset,
 another captures the World-Bank-funded slice, and the compiler
@@ -37,7 +37,7 @@ Accepted under **DATA_SET**, **PROGRAM**, **PROGRAM_STAGE**, and
 **PROGRAM_STAGE_SECTION**. The step's `sectionRef` is the DHIS2
 AttributeOptionCombo UID.
 
-## 3. Compiler — AOC stamping
+## 3. Compiler -- AOC stamping
 
 ### Aggregate (DATA_SET)
 
@@ -70,37 +70,37 @@ timestamp but different funders stay distinct.
 ### Enrollments (PROGRAM)
 
 AOC step payload with any enrollment-level fields
-(`enrollmentDate`, `enrollment`, …) also sets
+(`enrollmentDate`, `enrollment`, ...) also sets
 `enrollment.attributeOptionCombo`.
 
 ## 4. Verified live
 
 ```
-POST /workflows with ATTRIBUTE_OPTION_COMBO step under…
-  DATA_SET                → 200 OK ✓
-  PROGRAM                 → 200 OK ✓
-  PROGRAM_STAGE           → 200 OK ✓
-  PROGRAM_STAGE_SECTION   → 200 OK ✓
+POST /workflows with ATTRIBUTE_OPTION_COMBO step under...
+  DATA_SET                -> 200 OK [x]
+  PROGRAM                 -> 200 OK [x]
+  PROGRAM_STAGE           -> 200 OK [x]
+  PROGRAM_STAGE_SECTION   -> 200 OK [x]
 
-WorkflowCompilerTest: Tests run: 7, Failures: 0 ✓
+WorkflowCompilerTest: Tests run: 7, Failures: 0 [x]
   - aggregate (DE, CoC) merge
   - event within-event field merge
   - tracker enrollment fold
   - program section attribute merge
   - tei type attributes trackedEntity block
-  - aggregate AOC stamp (new) — two steps on same (DE, CoC) emit
+  - aggregate AOC stamp (new) -- two steps on same (DE, CoC) emit
     two rows with distinct AOCs
-  - event AOC stamp (new) — event carries AOC on compiled output
+  - event AOC stamp (new) -- event carries AOC on compiled output
 ```
 
 ## 5. Progress on the 9-kind march
 
 | # | Release | Kind | Status |
 |---|---|---|---|
-| 1 | 2.3.1 | ENROLLMENT_FORM | ✓ |
-| 2 | 2.3.2 | PROGRAM_SECTION | ✓ |
-| 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | ✓ |
-| 4 | **2.3.4** | **ATTRIBUTE_OPTION_COMBO** | **✓ shipped** |
+| 1 | 2.3.1 | ENROLLMENT_FORM | [x] |
+| 2 | 2.3.2 | PROGRAM_SECTION | [x] |
+| 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | [x] |
+| 4 | **2.3.4** | **ATTRIBUTE_OPTION_COMBO** | **[x] shipped** |
 | 5 | 2.3.5 | ORG_UNIT_SCOPE | queued |
 | 6 | 2.3.6 | RELATIONSHIP | queued |
 | 7 | 2.3.7 | EVENT_INSTANCE | queued |
@@ -110,8 +110,8 @@ WorkflowCompilerTest: Tests run: 7, Failures: 0 ✓
 ## Build + test
 
 ```
-tsc -b && vite build                       ✓ 90 modules
-./mvnw -q -DskipTests clean package        ✓ 2.3.4 JAR + V049 applied
-WorkflowCompilerTest                       ✓ 7/7
-E2E Playwright sweep                       ✓ 4× binding × 1 AOC step all 200
+tsc -b && vite build                       [x] 90 modules
+./mvnw -q -DskipTests clean package        [x] 2.3.4 JAR + V049 applied
+WorkflowCompilerTest                       [x] 7/7
+E2E Playwright sweep                       [x] 4x binding x 1 AOC step all 200
 ```

@@ -1,4 +1,4 @@
-# DER-ENGINE Implementation Gaps — Plan
+# DER-ENGINE Implementation Gaps -- Plan
 
 **Scope:** 9 confirmed gaps across Tracker import, retrieval, async processing,
 deletion semantics, program-rule actions and aggregate validation expressions.
@@ -21,13 +21,13 @@ deletion semantics, program-rule actions and aggregate validation expressions.
   #7 Auto CREATEEVENT (benefits by nesting created events)
 
   #4 Async Tracker import
-        ← improved by #1 (more object types → richer progress)
+        <- improved by #1 (more object types -> richer progress)
 
-  #2 Enrolment retrieval          — independent
-  #3 Relationship retrieval       — independent
-  #6 Aggregate deletion           — independent
-  #8 Extended program-rule actions — independent, per-action
-  #9 Extended validation expressions — independent, per-token-type
+  #2 Enrolment retrieval          -- independent
+  #3 Relationship retrieval       -- independent
+  #6 Aggregate deletion           -- independent
+  #8 Extended program-rule actions -- independent, per-action
+  #9 Extended validation expressions -- independent, per-token-type
 ```
 
 ## Delivery order (phased, lowest risk first)
@@ -35,7 +35,7 @@ deletion semantics, program-rule actions and aggregate validation expressions.
 | Phase | Gap | Rationale |
 |-------|-----|-----------|
 | 1A | **#6** Aggregate deletion | Smallest surface area, isolated to one controller, no schema change |
-| 1B | **#2** Enrolment retrieval | Existing repo supports most queries — extend list filters + ACL |
+| 1B | **#2** Enrolment retrieval | Existing repo supports most queries -- extend list filters + ACL |
 | 1C | **#3** Relationship retrieval | Add `/api/tracker/relationships` route alias over existing controller |
 | 2A | **#1** Tracker combined-payload import | Prerequisite for #5 + #7 full behaviour; additive schema (old shape still works) |
 | 2B | **#5** Tracker deletion via import API | Needs #1 so deletion payloads can span all tracker object types |
@@ -57,7 +57,7 @@ will land alongside, and the exit criteria that prove "100%".
 **Current.** `POST /api/tracker` only accepts `{ events: [...] }`. The
 `TrackerRequest` record in
 `server/src/main/java/ug/ac/mak/der/dhis2emulator/EventsController.java`
-(lines 333–345) has no field for tracked entities, enrolments, or
+(lines 333-345) has no field for tracked entities, enrolments, or
 relationships, and no way to nest one inside another.
 
 **Target.** Accept the modern DHIS2 2.44 Tracker bundle shape:
@@ -95,12 +95,12 @@ correct service, with cross-object references (`enrollment.trackedEntity`,
 `event.enrollment`) back-filled from the nesting context.
 
 **Files to change.**
-- `EventsController.java` — expand `TrackerRequest`; split dispatch.
-- *New* `TrackerImportCoordinator` (service) — flattens the nested payload,
+- `EventsController.java` -- expand `TrackerRequest`; split dispatch.
+- *New* `TrackerImportCoordinator` (service) -- flattens the nested payload,
   validates referential consistency, routes each row to the respective
   service, aggregates per-object conflict reports.
 - `TrackedEntityService` / `EnrollmentService` / `EventService` /
-  `RelationshipService` — expose `importOne(...)` that the coordinator calls.
+  `RelationshipService` -- expose `importOne(...)` that the coordinator calls.
 - Existing `EventService.submit()` kept and wired for the flat `events`
   path (back-compat).
 
@@ -110,7 +110,7 @@ correct service, with cross-object references (`enrollment.trackedEntity`,
 
 **Tests (landing with the change).**
 - JSON fixtures of every DHIS2 2.44 combined-payload shape.
-- Round-trip test: POST bundle → read back each object through the
+- Round-trip test: POST bundle -> read back each object through the
   corresponding GET endpoint, confirm identity.
 - Mixed import strategy test (bundle contains some new + some updated
   objects).
@@ -150,11 +150,11 @@ hiding).
   route that shares the same repository calls.
 
 **Files to change.**
-- `EnrollmentController.java` — add `/api/tracker/enrollments` route + new
+- `EnrollmentController.java` -- add `/api/tracker/enrollments` route + new
   query params + pager wrapping + ACL check.
-- `EnrollmentRepository.java` — extend `findBy(...)` with the new filters +
+- `EnrollmentRepository.java` -- extend `findBy(...)` with the new filters +
   `offset / limit`.
-- *New* `EnrollmentAccessChecker` service — wraps the existing ACL helpers.
+- *New* `EnrollmentAccessChecker` service -- wraps the existing ACL helpers.
 
 **Tests.**
 - One scenario per filter (program, programStatus, date ranges, ouMode).
@@ -185,13 +185,13 @@ returns a cursor-paginated `{ relationships, nextCursor }`. There is no
 - `includeDeleted=true` opt-in.
 
 **Files to change.**
-- `TrackerRelationshipController.java` — add DHIS2-shape route + new
+- `TrackerRelationshipController.java` -- add DHIS2-shape route + new
   parameters + pager envelope + ACL.
-- `TrackerRelationshipRepository.java` — extend the query with the new
+- `TrackerRelationshipRepository.java` -- extend the query with the new
   filters.
 
 **Tests.**
-- Each filter in isolation + combinations (direction × relationshipType).
+- Each filter in isolation + combinations (direction x relationshipType).
 - ACL: both-ends check.
 - Pager correctness.
 
@@ -204,12 +204,12 @@ returns a cursor-paginated `{ relationships, nextCursor }`. There is no
 
 **Current.** `POST /api/tracker?async=true` inserts a RUNNING job row then
 calls the importer inline on the request thread, flips the row to
-COMPLETED, and returns 202. "Async" is a lie — the client still waits.
+COMPLETED, and returns 202. "Async" is a lie -- the client still waits.
 
 **Target.** Real background execution:
 
-- A persistent queue (`tracker_import_job`) with states `QUEUED → RUNNING
-  → COMPLETED | FAILED | CANCELLED`, created at request time, picked up by
+- A persistent queue (`tracker_import_job`) with states `QUEUED -> RUNNING
+  -> COMPLETED | FAILED | CANCELLED`, created at request time, picked up by
   a background executor.
 - `TrackerImportExecutor` worker (Quartz job already registered in
   `SchedulerConfig`; new job ingests queued rows in FIFO order).
@@ -220,12 +220,12 @@ COMPLETED, and returns 202. "Async" is a lie — the client still waits.
   the HTTP response; trim rows older than 30 days on housekeeping.
 
 **Files to change.**
-- `EventsController.postTracker()` — persist a QUEUED row and return 202
+- `EventsController.postTracker()` -- persist a QUEUED row and return 202
   immediately. Do NOT call the importer inline.
-- *New* `TrackerImportExecutor` — Quartz job that polls for QUEUED, locks a
+- *New* `TrackerImportExecutor` -- Quartz job that polls for QUEUED, locks a
   row, delegates to `TrackerImportCoordinator` (#1), updates the row as it
   goes.
-- `TrackerJobsController` — new DELETE action + extended GET report.
+- `TrackerJobsController` -- new DELETE action + extended GET report.
 - *New* V-series Flyway migration adding `tracker_import_job_queue` and
   `tracker_import_report` tables (plus the state ENUM extension).
 
@@ -263,11 +263,11 @@ service's delete path (soft-delete + tombstone journal entry).
   the originating import-job id so the chain is auditable.
 
 **Files to change.**
-- `TrackerImportCoordinator` (from #1) — add `DELETE` branch.
+- `TrackerImportCoordinator` (from #1) -- add `DELETE` branch.
 - `TrackedEntityService.delete(uid)`, `EnrollmentService.delete(uid)`,
   `EventService.delete(uid)` (lifted and generalised from the existing
   per-type DELETE controllers).
-- `TrackerRelationshipService.delete(uid)` — new.
+- `TrackerRelationshipService.delete(uid)` -- new.
 
 **Tests.**
 - Delete a tracked entity with 2 enrolments / 5 events / 1 relationship;
@@ -294,15 +294,15 @@ row is hard-deleted from `data_value`, counted in
 `importCount.deleted`, and a journal tombstone is produced for drain.
 
 **Files to change.**
-- `DataValueSetsController` — in the import loop, detect blank-value rows
+- `DataValueSetsController` -- in the import loop, detect blank-value rows
   and call `dataValueService.delete(deTuple)`.
-- `DataValueService.delete(...)` — new method; hard delete + tombstone.
-- `importSummary()` — count real deletions.
+- `DataValueService.delete(...)` -- new method; hard delete + tombstone.
+- `importSummary()` -- count real deletions.
 
 **Tests.**
 - Submit a mixed set (10 writes, 3 blanks); assert `imported: 10`,
   `deleted: 3`.
-- Blank-value row for a non-existent cell → counted as `ignored` with the
+- Blank-value row for a non-existent cell -> counted as `ignored` with the
   reason `NOT_FOUND`.
 - Tombstone enqueued on the operation journal for every real delete.
 
@@ -314,7 +314,7 @@ reaches central on the next drain cycle.
 
 ### #7 · Automatic CREATEEVENT program-rule action
 
-**Current.** `ProgramRuleEvaluator.createEventIssue()` (lines 486–507 of
+**Current.** `ProgramRuleEvaluator.createEventIssue()` (lines 486-507 of
 `ProgramRuleEvaluator.java`) emits an INFO issue carrying the target
 program-stage UID; it does NOT create the event. Clients have to react to
 the issue manually.
@@ -336,17 +336,17 @@ creates and persists an event:
   that the rule generated an event (same channel as other rule cues).
 
 **Files to change.**
-- `ProgramRuleEvaluator.createEventIssue()` — becomes a wrapper around
+- `ProgramRuleEvaluator.createEventIssue()` -- becomes a wrapper around
   `EventService.create(newEventFrom(action))`.
-- *New* `ProgramRuleCreatedEventRepository` — tracks the dedupe key.
+- *New* `ProgramRuleCreatedEventRepository` -- tracks the dedupe key.
 - *New* Flyway migration for `program_rule_created_event` idempotency
   table.
 
 **Tests.**
-- Rule fires once → event created.
-- Rule fires twice with same context → one event still, second call
+- Rule fires once -> event created.
+- Rule fires twice with same context -> one event still, second call
   returns the existing UID.
-- Rule fires in different contexts (different enrolment) → two separate
+- Rule fires in different contexts (different enrolment) -> two separate
   events.
 - Event auto-created on DER reaches central via the normal drain path.
 
@@ -374,12 +374,12 @@ DISPLAYTEXT, DISPLAYKEYVALUEPAIR). Everything else silently returns null.
 | `HIDEPROGRAMSTAGE` | Emit INFO cue |
 | `SHOWOPTIONGROUP` | Explicit show (counterpart to HIDE) |
 | `WARNONCOMPLETION_ON_FIELD` | Emit WARNING tied to the specific field UID at completion time |
-| `CREATETASK` (DHIS2 ≥ 2.45) | Guard behind capability flag; no-op when disabled |
+| `CREATETASK` (DHIS2 >= 2.45) | Guard behind capability flag; no-op when disabled |
 
 **Files to change.**
-- `ProgramRuleEvaluator` — route each action to its handler.
+- `ProgramRuleEvaluator` -- route each action to its handler.
 - *New* `ProgramRuleActionDispatcher` that keeps the switch narrow.
-- `DeviceMessagingService` — expose `enqueue(templatedMessage)` for
+- `DeviceMessagingService` -- expose `enqueue(templatedMessage)` for
   SENDMESSAGE.
 - *New* `scheduled_message` table + Flyway migration + Quartz worker.
 
@@ -407,7 +407,7 @@ metadata can resolve:
 
 | Token | Approach |
 |---|---|
-| `I{indicator}` | Parse indicator formula → recursive evaluate (indicators are themselves `#{...}` compositions) |
+| `I{indicator}` | Parse indicator formula -> recursive evaluate (indicators are themselves `#{...}` compositions) |
 | `A{programIndicator}` | Program-indicator evaluator over local tracker data (SQL-level aggregation against `program_stage_event`) |
 | `OUG{ouGroup}` | Membership check against mirrored `organisation_unit_group_membership` |
 | `R{reportingRate.*}` | Compute from `dataset_completion_registration` + expected form counts |
@@ -415,7 +415,7 @@ metadata can resolve:
 | DHIS2-style modifiers (`#{de}.aggregationType=SUM`, `period=LAST_3_MONTHS`) | Resolve the period window locally, aggregate the matching data |
 
 **Files to change.**
-- `ValidationRuleEvaluator` — replace the DEFERRED fall-through with a
+- `ValidationRuleEvaluator` -- replace the DEFERRED fall-through with a
   pluggable `ExpressionResolver` list; add resolvers per token type.
 - *New* `IndicatorExpressionResolver`, `ProgramIndicatorResolver`,
   `OuGroupResolver`, `ReportingRateResolver`.
@@ -437,7 +437,7 @@ same set to a reference DHIS2 instance.
 ## Operational notes
 
 - **Branching.** All work lands on `feat/der-engine-gaps`; per-gap
-  commits keyed to the item number (`feat(server): gap-#N …`).
+  commits keyed to the item number (`feat(server): gap-#N ...`).
 - **Migrations.** Each new Flyway migration follows the existing
   `VNNNN__description.sql` convention, strictly append-only. No existing
   migration is altered.
@@ -469,4 +469,4 @@ For each gap, the delivery sequence is:
 7. Metric wired (where applicable)
 8. Commit + push + PR
 
-No gap is considered "done" until steps 1–8 are all through.
+No gap is considered "done" until steps 1-8 are all through.

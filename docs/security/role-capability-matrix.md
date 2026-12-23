@@ -12,10 +12,10 @@ authority split).
   `SecurityConfig` and the per-controller `requireAdmin()` helpers).
 - **Roles** are named bundles of authorities (`role_definition` table +
   `role_authority` link table). The system ships four **built-in** roles
-  — `ADMIN`, `OPERATOR`, `REVIEWER`, `SYNC_WORKER` — that cannot be
+  -- `ADMIN`, `OPERATOR`, `REVIEWER`, `SYNC_WORKER` -- that cannot be
   renamed or deleted but whose authority sets can be edited. Admins
   create **custom** roles with any mix of catalogue authorities.
-- **Grants** — each user may hold any number of role grants:
+- **Grants** -- each user may hold any number of role grants:
   - Built-in role grants land in `edge_role` (Phase 02 table) and also
     issue a Spring `ROLE_<NAME>` for the legacy `.hasRole(..)` paths.
   - Custom role grants land in `edge_user_role_custom`.
@@ -23,14 +23,14 @@ authority split).
     authority set from every role grant and attaches it to the
     `EdgeUserPrincipal`.
 
-Any role (built-in or custom) can hold any authority — custom-role
+Any role (built-in or custom) can hold any authority -- custom-role
 grants of the four ADMIN-only authorities below mean a custom role
 can be as powerful as ADMIN, or a stripped-down slice of it.
 
 ## 2. Full authority catalogue (55 authorities)
 
 Grouped by module. Add new rows in `AuthorityCatalog.java` + a seed
-migration, not here directly — this file follows the enum.
+migration, not here directly -- this file follows the enum.
 
 ### Users (6)
 
@@ -113,7 +113,7 @@ migration, not here directly — this file follows the enum.
 | `der.network.topology.write` | Edit routing + topology |
 | `der.network.firewall.write` | Edit firewall + lease rules |
 
-### Workflows — capture workflows (5)
+### Workflows -- capture workflows (5)
 
 | Authority | Description |
 |---|---|
@@ -158,7 +158,7 @@ migration, not here directly — this file follows the enum.
 | `der.system.testing.run` | Run chaos / fault-injection harness |
 | `der.system.decommission` | Decommission the edge (irreversible) |
 
-## 3. Built-in roles → authority grants
+## 3. Built-in roles -> authority grants
 
 Seeded by V086 + V087. Edits persist through the admin UI but are
 reset to the seeded set by any future seed migration.
@@ -246,10 +246,10 @@ Legend: ✅ granted · · not granted
 | `der.system.testing.run` | ✅ | · | · | · |
 | `der.system.decommission` | ✅ | · | · | · |
 
-**Totals** — ADMIN: 55 authorities. OPERATOR: 25. REVIEWER: 19.
+**Totals** -- ADMIN: 55 authorities. OPERATOR: 25. REVIEWER: 19.
 SYNC_WORKER: 5.
 
-## 4. Path → authority (SecurityConfig)
+## 4. Path -> authority (SecurityConfig)
 
 ### Public (no auth)
 
@@ -314,7 +314,7 @@ operations, admin metrics.
 - **UI:** `/admin/access/roles` (admin UI). ADMIN or anyone with
   `der.roles.write` can create / edit / delete roles, with an
   authority-picker grouped by module.
-- **API:** `GET/POST/PUT/DELETE /edge-api/v1/admin/roles` — gated by
+- **API:** `GET/POST/PUT/DELETE /edge-api/v1/admin/roles` -- gated by
   `der.roles.write`. Authority catalogue: `GET
   /edge-api/v1/admin/roles/authorities/catalog`.
 - Every mutation is audited as `ROLE_CREATED`, `ROLE_UPDATED`, or
@@ -326,8 +326,8 @@ operations, admin metrics.
 
 ## 6. Non-goals (still)
 
-- Fine-grained per-record ACL (write-only-to-own-OU, etc.) — not in
+- Fine-grained per-record ACL (write-only-to-own-OU, etc.) -- not in
   the current threat model. Postgres RLS could layer this later.
-- API-key auth — all auth is cookie-session based per ADR-0028.
-- Rate limiting per-authority — rate limits are per-user. Add
+- API-key auth -- all auth is cookie-session based per ADR-0028.
+- Rate limiting per-authority -- rate limits are per-user. Add
   authority-aware rate limits before scaling the operator surface.

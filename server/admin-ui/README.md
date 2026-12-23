@@ -54,9 +54,9 @@ src/
 │   └── demo/                  # Deterministic simulate-store for screen demos
 │
 ├── i18n/                      # en / fr / pt bundles
-├── lib/                       # dhis2Periods, parseAppManifest, …
+├── lib/                       # dhis2Periods, parseAppManifest, ...
 ├── screens/                   # 70+ screens
-│   ├── CapabilityScreens.tsx  # Capabilities → specific capability detail pages
+│   ├── CapabilityScreens.tsx  # Capabilities -> specific capability detail pages
 │   ├── EACoreScreens.tsx      # Edge-admin core (overview, health, policies)
 │   ├── workflow/              # WorkflowForm, run detail, peer exchange, prefetch
 │   ├── sync/                  # Attention list / detail, conflict history, worker health
@@ -75,7 +75,7 @@ All colour, radius, type-scale, shadow and motion tokens live at [`../../client/
 
 ### API client
 
-Currently a single [`src/api/edgeApi.ts`](src/api/edgeApi.ts) (~4 300 lines, ~500 exports). Scheduled for split into domain modules (`metadata.ts`, `data.ts`, `workflow.ts`, `sync.ts`, …) per [`docs/evidence/phase1_api_clients_overlap.md`](../../docs/evidence/phase1_api_clients_overlap.md) — 20 functions overlap with `client/runtime/src/api/edgeApi.ts` and will converge into `client/sdk/`.
+Currently a single [`src/api/edgeApi.ts`](src/api/edgeApi.ts) (~4 300 lines, ~500 exports). Scheduled for split into domain modules (`metadata.ts`, `data.ts`, `workflow.ts`, `sync.ts`, ...) per [`docs/evidence/phase1_api_clients_overlap.md`](../../docs/evidence/phase1_api_clients_overlap.md) -- 20 functions overlap with `client/runtime/src/api/edgeApi.ts` and will converge into `client/sdk/`.
 
 ## Server embedding
 
@@ -101,9 +101,9 @@ A small SW at `public/sw.js` caches the SPA shell + static assets. Scope is `/ad
 
 ## Testing
 
-- `npm test -- --run` runs vitest across `src/**/*.test.{ts,tsx}` — **1 758 tests** at HEAD.
+- `npm test -- --run` runs vitest across `src/**/*.test.{ts,tsx}` -- **1 758 tests** at HEAD.
 - `npm run typecheck` runs `tsc --noEmit`.
-- Playwright E2E lives at `e2e/` — opt-in because it needs a running server; install with `npm run test:e2e:install`.
+- Playwright E2E lives at `e2e/` -- opt-in because it needs a running server; install with `npm run test:e2e:install`.
 
 ## Conventions
 

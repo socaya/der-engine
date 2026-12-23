@@ -42,7 +42,7 @@ A data element or option set is classed as cross-cutting when referenced by mult
 
 ### 1.3 DHIS2 metadata references
 
-All original UIDs are retained. Program, stage, variable, rule, indicator, data element, tracked entity type, tracked entity attribute, and option-set metadata receive an eight-character `code`. Foreign-key relationships remain UID-based. Option values are intentionally unchanged. Any external API or ETL using legacy metadata codes must be migrated deliberately, by UID lookup or the registry’s previous-code mapping.
+All original UIDs are retained. Program, stage, variable, rule, indicator, data element, tracked entity type, tracked entity attribute, and option-set metadata receive an eight-character `code`. Foreign-key relationships remain UID-based. Option values are intentionally unchanged. Any external API or ETL using legacy metadata codes must be migrated deliberately, by UID lookup or the registry's previous-code mapping.
 
 ## 2. Package composition and counts
 
@@ -648,13 +648,13 @@ The lists below specify purpose and data collection points for every generated s
 ## 5. DHIS2 program relationships and DER associations
 | Relationship | Scope | Integration strategy |
 |---|---|---|
-| Mother–newborn | Patient to/from patient | Native TE–TE when configured; consent and child-protection restrictions |
-| OPD consultation–IPD admission | Event to/from enrollment | Configured native relation where supported, plus encounter transition mapping |
-| Request–result | Event to/from event | Native only where constraints allow; operational order IDs otherwise |
-| Prescription–dispense–administration | Event to/from event | Validate eligible stage constraints; DER lifecycle owns each item |
-| Patient–contact | Patient to/from patient | Controlled contact tracing and consent/authorisation |
+| Mother-newborn | Patient to/from patient | Native TE-TE when configured; consent and child-protection restrictions |
+| OPD consultation-IPD admission | Event to/from enrollment | Configured native relation where supported, plus encounter transition mapping |
+| Request-result | Event to/from event | Native only where constraints allow; operational order IDs otherwise |
+| Prescription-dispense-administration | Event to/from event | Validate eligible stage constraints; DER lifecycle owns each item |
+| Patient-contact | Patient to/from patient | Controlled contact tracing and consent/authorisation |
 | Service-point handoff | DER task to/from event | DER-only workflow link, never falsely exported as native |
-| Commodity movement–dispensing | Inventory ledger to/from clinical event | Reference and idempotency mapping, not a patient-to-stock relationship |
+| Commodity movement-dispensing | Inventory ledger to/from clinical event | Reference and idempotency mapping, not a patient-to-stock relationship |
 
 ## 6. Metadata components and counts
 | Metadata type | Count |
@@ -742,7 +742,7 @@ The four JSON files intentionally use **one conservative common metadata schema 
 2. GET existing `/api/metadata` (or targeted `/api/programs`, `/api/trackedEntityTypes`, `/api/dataElements`, `/api/optionSets`) and compare UIDs, codes, names, conflicts, categories and ownership.
 3. First use `POST /api/metadata?importMode=VALIDATE&importStrategy=CREATE` (or version-supported dry-run endpoint/parameters); capture complete import report. Exact parameters must be checked against server version.
 4. Resolve duplicate objects, invalid fields, option-set constraints and program stage associations; do not modify existing national metadata blindly.
-5. Validate every program-rule condition and action expression through the instance’s expression-description endpoints, and check evaluated rules in Capture and Tracker importer.
+5. Validate every program-rule condition and action expression through the instance's expression-description endpoints, and check evaluated rules in Capture and Tracker importer.
 6. Verify clinical data fixtures against `/api/tracker` with `importMode=VALIDATE`; test TE, enrollment, event and eligible relationship references, including offline replay.
 7. Rebuild analytics and validate program-indicator expressions and reported data against independent hand-calculated fixtures.
 8. Configure organisation unit assignments, program access levels, program stage sharing, data protection, patient search permissions, user groups and service-point roles.

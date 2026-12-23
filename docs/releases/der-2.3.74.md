@@ -6,7 +6,7 @@
 ## Headline
 
 **Internet simulator control moved out of the topology card into
-Settings — Workspace stays clean, preference persists, Auto detects
+Settings -- Workspace stays clean, preference persists, Auto detects
 localhost regardless of port.**
 
 ## 1. Settings home for the simulator
@@ -15,14 +15,14 @@ The `Simulate` pill + "sim" caption on the Internet node are gone.
 In their place a **Demo & simulation** section lives on
 `/settings` (EA-36) with three radio options:
 
-- **Auto** (default) — simulate iff DHIS2 Central is a local URL.
+- **Auto** (default) -- simulate iff DHIS2 Central is a local URL.
   `localhost`, `127.0.0.1`, `[::1]`, `der.local`, or any `*.local`
   host triggers it; port numbers do not matter so
   `http://localhost:8080` and `http://localhost:9999` both qualify.
-- **Always on** — cycle the state regardless of probe. Use for a
+- **Always on** -- cycle the state regardless of probe. Use for a
   walkthrough on real pilot hardware where the uplink is actually
   healthy.
-- **Off** — never simulate; show the live server probe truthfully.
+- **Off** -- never simulate; show the live server probe truthfully.
 
 The preference is persisted to `localStorage` under
 `der.demo.internetSimulate` and distributed through a tiny pub/sub
@@ -53,26 +53,26 @@ feeds the Auto decision.
 ## 4. Files changed
 
 ```
-admin-ui/src/features/demo/simulateStore.ts              — NEW; pub/sub preference
+admin-ui/src/features/demo/simulateStore.ts              -- NEW; pub/sub preference
                                                              (modes: auto/on/off)
-admin-ui/src/components/network/TopologyCanvas.tsx       — subscribes to the store;
+admin-ui/src/components/network/TopologyCanvas.tsx       -- subscribes to the store;
                                                              no toggle state
-admin-ui/src/components/network/NetworkNode.tsx          — InternetBubble: toggle
+admin-ui/src/components/network/NetworkNode.tsx          -- InternetBubble: toggle
                                                              removed; `simulated`
                                                              prop drives · sim chip
-admin-ui/src/screens/EARemainderScreens.tsx              — new
+admin-ui/src/screens/EARemainderScreens.tsx              -- new
                                                              InternetSimulatePreference
                                                              radio group inside
                                                              EASettings
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.74
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.74
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit             ✓ clean
-cd admin-ui && npm run build                ✓ 2.3.74 bundle (850 ms)
-cd admin-ui && npm test                     ✓ 245/249 pass (4 pre-existing
+cd admin-ui && npx tsc --noEmit             [x] clean
+cd admin-ui && npm run build                [x] 2.3.74 bundle (850 ms)
+cd admin-ui && npm test                     [x] 245/249 pass (4 pre-existing
                                               CWF-01 RowMenu delete failures
                                               unrelated to this change)
 ```

@@ -1,8 +1,8 @@
-# Next-phases execution plan — Phases 13–16
+# Next-phases execution plan -- Phases 13-16
 
 **Prepared:** 2026-11-03
-**Source:** gap register in `docs/status/status.md` §3
-**Autonomous-shippable:** 10 of 28 remaining items — the ones that
+**Source:** gap register in `docs/status/status.md` section 3
+**Autonomous-shippable:** 10 of 28 remaining items -- the ones that
 don't need pilot hardware, UI design review, or ops-policy
 decisions I can't make unilaterally.
 
@@ -25,27 +25,27 @@ decisions I can't make unilaterally.
 | 13.5 | G3 Admin UI user-edit | Needs role-boundary decisions you haven't signed off on |
 | 13.6 | G4 Clock-skew session invalidation | Needs threshold policy from ops |
 | 13.7 | G5 Break-glass admin recovery | Needs SOP + physical-access protocol |
-| 14.4 | G15 Hardware signals → sync pause | Needs threshold policy + hw inventory |
+| 14.4 | G15 Hardware signals -> sync pause | Needs threshold policy + hw inventory |
 | 14.5 | G20 Cross-LAN peer discovery | Needs tenant model + central relay design |
 
 ## Pilot-hardware blocked
 
 | Phase | Gap | Notes |
 |---|---|---|
-| 15.1 | G6 72h soak + NFR sweep | Needs 2–4 vCPU / 4–8 GB RAM pilot box |
+| 15.1 | G6 72h soak + NFR sweep | Needs 2-4 vCPU / 4-8 GB RAM pilot box |
 | 15.2 | G7 der-1.0.0 cut | Blocked on 15.1 |
 
 ## Execution order (autonomous track)
 
 Sequence picked for low-risk-first + high-leverage early:
 
-1. **13.2 — manual pull result polling** (smallest, pure additive)
-2. **14.2 — referral ack cross-check** (security fix, small)
-3. **13.4 — conflict-detail central-value column** (unblocks ops UX)
-4. **14.1 — rule-run audit trail** (observability improvement)
-5. **13.3 — cross-entity topological sort** (correctness)
-6. **13.1 — pull-write interlock + ADR-0035** (largest, most impact)
-7. **14.3 — tracker draft publishing** (closes a visible UI gap)
+1. **13.2 -- manual pull result polling** (smallest, pure additive)
+2. **14.2 -- referral ack cross-check** (security fix, small)
+3. **13.4 -- conflict-detail central-value column** (unblocks ops UX)
+4. **14.1 -- rule-run audit trail** (observability improvement)
+5. **13.3 -- cross-entity topological sort** (correctness)
+6. **13.1 -- pull-write interlock + ADR-0035** (largest, most impact)
+7. **14.3 -- tracker draft publishing** (closes a visible UI gap)
 
 Each slice ships as its own commit with the Phase.{sub} prefix.
 Each starts a TaskCreate, executes, commits, marks the task done.

@@ -2,7 +2,7 @@
 
 First real DER-dispatched app (C-UI-5c slice 3). Replaces
 `client/src/screens/AggregateEntry.tsx` over the slice-3/4 rollout.
-The shell screen is **unchanged** by this slice — this app and the
+The shell screen is **unchanged** by this slice -- this app and the
 shell screen coexist. The shell screen flips to a redirect in a
 later release.
 
@@ -12,7 +12,7 @@ later release.
 cd client && node scripts/build-apps.mjs
 ```
 
-Output lands at `apps/data-entry/dist/bundle.js` — a 2.7 KB ESM
+Output lands at `apps/data-entry/dist/bundle.js` -- a 2.7 KB ESM
 module. The bundle externals `react`, `react-dom`,
 `react-router-dom`, `@der/app-sdk`; each resolves to a shell-served
 `/vendor/<name>.js` via the index.html importmap so the app and
@@ -20,7 +20,7 @@ shell share one React instance (hooks require this).
 
 ## Install
 
-From the **Admin UI** → **Settings → App catalogue** → **Install
+From the **Admin UI** -> **Settings -> App catalogue** -> **Install
 app**:
 
 - App key: `data-entry`
@@ -40,7 +40,7 @@ Minimal end-to-end path:
 
 - Signed-in operator + bound OU displayed in the header.
 - Four inputs: dataset UID, period, data-element UID, value.
-- Submit button calls `useDerApi().submitAggregate({…})`.
+- Submit button calls `useDerApi().submitAggregate({...})`.
 - Success / error strip under the heading.
 - Online status pill reflects `useOnlineStatus()`.
 

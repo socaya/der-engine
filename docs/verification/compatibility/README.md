@@ -24,4 +24,4 @@ from the environment, walks every row, and writes an evidence JSON to
 
 A row that lacks a Phase-01 `der_phase` tag is still probed (so later-phase
 regressions surface early) but a failure on it DOES NOT block the Phase 01
-gate — only the `der_phase=01` rows do.
+gate -- only the `der_phase=01` rows do.

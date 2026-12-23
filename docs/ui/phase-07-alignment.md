@@ -1,17 +1,17 @@
-# Phase 07 (backup / restore engine) — Server-Module alignment
+# Phase 07 (backup / restore engine) -- Server-Module alignment
 
 > **Scope.** Audits the Phase 07 backup/restore engine (shipped
 > `der-0.7.0-alpha.1`) against the Server-Module alignment pattern
 > applied to EA-01..18 (`docs/ui/EA-01-18-alignment.md`) and EA-19..36
 > (`docs/ui/EA-19-36-alignment.md`). Produced on commit `9629083`.
 >
-> **Finding.** The engine's operator-facing surface — request a backup,
-> list runs, request a restore, upload a restore archive, verify WAL —
+> **Finding.** The engine's operator-facing surface -- request a backup,
+> list runs, request a restore, upload a restore archive, verify WAL --
 > is aligned: every endpoint called by the admin-ui resolves to a
 > Spring `@RestController` under the `Security & Audit` nav group. Four
 > server endpoints (`/backup/pitr/wal/segments`,
 > `/backup/pitr/wal/postgresql-conf`, `/backup/pitr/plan`,
-> `/backup/runs/{id}/archive`) are **reserved for future UI** —
+> `/backup/runs/{id}/archive`) are **reserved for future UI** --
 > deliberate hold-outs behind the current backup/restore workflow.
 
 ## Server endpoints
@@ -37,7 +37,7 @@
 Path prefixes are singular (`/backup`, `/restore`) in the live server.
 See the "Correction" section at the bottom of this doc for a minor
 drift in the EA-19..36 traceability table (which used `/backups`
-plural) — that doc is amended to match.
+plural) -- that doc is amended to match.
 
 ## Admin-ui screens
 
@@ -51,15 +51,15 @@ plural) — that doc is amended to match.
 The four endpoints below exist on the server (Phase 07 technical
 plumbing) but are not yet surfaced in any screen:
 
-1. `GET /backup/runs/{id}/archive` — raw archive download. The admin-ui
+1. `GET /backup/runs/{id}/archive` -- raw archive download. The admin-ui
    `MockupBackupList` lists runs and exposes verify flows but not a
    per-run download button. Access is via direct URL or the `curl`
    runbook in `docs/operations/backup-runbook.md`.
-2. `GET /backup/pitr/wal/segments` — WAL segment listing. Deferred
+2. `GET /backup/pitr/wal/segments` -- WAL segment listing. Deferred
    until the PITR dashboard (post-1.0 roadmap).
-3. `GET /backup/pitr/wal/postgresql-conf` — operator-facing PITR
+3. `GET /backup/pitr/wal/postgresql-conf` -- operator-facing PITR
    configuration. Deferred.
-4. `POST /backup/pitr/plan` — PITR recovery planner. Deferred.
+4. `POST /backup/pitr/plan` -- PITR recovery planner. Deferred.
 
 These are intentional hold-outs, not gaps. They will be wired when the
 post-1.0 PITR dashboard initiative is scheduled.
@@ -68,7 +68,7 @@ post-1.0 PITR dashboard initiative is scheduled.
 
 Same approach as EA-01..18 and EA-19..36:
 
-1. Server endpoints: `grep -n '@(Get|Post)Mapping|@RequestMapping' server/src/main/java/ug/ac/mak/der/web/BackupController.java …`.
+1. Server endpoints: `grep -n '@(Get|Post)Mapping|@RequestMapping' server/src/main/java/ug/ac/mak/der/web/BackupController.java ...`.
 2. Admin-ui callers: `grep -nE "'/edge-api/v1/(backup|restore)" admin-ui/src/api/edgeApi.ts`.
 3. Nav-group membership: `grep -n '/backup\|/restore' admin-ui/src/app/navigation.ts`.
 

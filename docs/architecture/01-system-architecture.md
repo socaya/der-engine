@@ -24,7 +24,7 @@ flowchart TB
 ## Runtime request path
 Browser -> local TLS gateway -> DHIS2 supported API/application -> local transaction -> local commit response. DER journal/worker asynchronously reads the accepted change intent -> supported central API -> verifies outcome -> updates status. Inbound updates need explicit overlap/conflict/version policy.
 
-## Design options — decision required
+## Design options -- decision required
 **A:** full local DHIS2 release. **B:** selective compatibility implementation. **C:** hybrid reuse of DHIS2 services. Evaluate functionality parity, Java/Tomcat requirements, portability, security, footprint, operation capture, API upgrade surface and proof of atomic journaling. Recommended hypothesis is A + separate DER service, but no design is approved without the spike and decision record.
 
 ## Non-goals and constraints
