@@ -11,7 +11,7 @@ function isDerUp(status: string | undefined | null): boolean {
   return status === 'UP' || status === 'starter-ready' || status === 'ready';
 }
 
-/** DER Server Operations Dashboard — matches docs/media/ui/DER Server Operations Dashboard.png */
+/** DER Server Operations Dashboard — matches docs/figures/ui/DER Server Operations Dashboard.png */
 export function Dashboard(): JSX.Element {
   const [h, setH] = useState<edgeApi.HealthResponse | null>(null);
   const [si, setSi] = useState<edgeApi.SystemInfo | null>(null);

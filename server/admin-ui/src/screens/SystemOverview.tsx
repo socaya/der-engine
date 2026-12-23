@@ -11,7 +11,7 @@ function isDerUp(status: string | undefined | null): boolean {
   return status === 'UP' || status === 'starter-ready' || status === 'ready';
 }
 
-/** DER System Overview — matches docs/media/ui/DER DHIS2 Edge Runtime System Overview.png */
+/** DER System Overview — matches docs/figures/ui/DER DHIS2 Edge Runtime System Overview.png */
 export function SystemOverview(): JSX.Element {
   const [h, setH] = useState<edgeApi.HealthResponse | null>(null);
   const [si, setSi] = useState<edgeApi.SystemInfo | null>(null);

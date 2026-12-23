@@ -12,8 +12,8 @@ duplication that lived under the Workspace sidebar group.
 ## Changes
 
 - New `MockupWorkspace` component (`admin-ui/src/screens/mockups/
-  Workspace.tsx`) merges the best of docs/media/ui/DER DHIS2 Edge
-  Runtime System Overview.png and docs/media/ui/DER Server Operations
+  Workspace.tsx`) merges the best of docs/figures/ui/DER DHIS2 Edge
+  Runtime System Overview.png and docs/figures/ui/DER Server Operations
   Dashboard.png into one page.
 - Workspace nav group collapsed from 3 items (Overview / Dashboard /
   System info) to 2 (Workspace / System info).

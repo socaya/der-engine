@@ -118,7 +118,7 @@ Current `docs/` subtree sizing (from `git ls-files`):
 | `docs/releases/` | 328 | **The dominant group.** Per-release notes. Plan §9 says git history is not a substitute, but 328 files is excessive. **ARCHIVE** older notes into `docs/releases/archive/` by year; keep only the current major cycle in the manual. |
 | `docs/ui/` | 67 | Screen register + per-screen specs (per CLAUDE.md memory `project_docs_authoritative.md`). **KEEP** as authoritative supporting material for the manual; link from the UI chapter. |
 | `docs/architecture/` | 47 (42 ADRs under `decisions/`) | **KEEP** ADRs as historical records; roll active decisions into the Architecture chapter. |
-| `docs/media/` | 28 | Figures and screenshots. **MOVE** to `docs/figures/`. |
+| `docs/figures/` | 28 | Figures and screenshots. **MOVE** to `docs/figures/`. |
 | `docs/pilot/` | 16 | Research artefact (General Hospital metadata) — **MOVE** to `docs/evidence/pilot/`. |
 | `docs/apps/` | 15 | Per-app specs. **MOVE** to `docs/specifications/apps/` or fold into client chapter. |
 | `docs/evaluation/` | 12 | Research evaluation. **MOVE** to `docs/evidence/evaluation/` (merges with `scripts/evaluation/`). |

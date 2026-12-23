@@ -6,7 +6,7 @@
 ## Headline
 
 Second compaction pass for the admin UI — tightens every surface
-noticeably closer to the docs/media/ui/* mockup density.
+noticeably closer to the docs/figures/ui/* mockup density.
 
 ## Changes
 

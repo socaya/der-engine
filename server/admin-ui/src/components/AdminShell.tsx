@@ -33,7 +33,7 @@ function iconForMode(mode: string): UiIconId {
 
 /**
  * DER admin shell per
- * docs/media/ui/DER_ADMIN_UI_NAVIGATION_IMPLEMENTATION.md.
+ * docs/figures/ui/DER_ADMIN_UI_NAVIGATION_IMPLEMENTATION.md.
  *
  * Shell:
  *   ┌──────────┬────────────────────────────────────┐

@@ -6,7 +6,7 @@
 ## Headline
 
 **Facility Mesh topology — redesigned per the DER Mesh Topology
-spec** (`docs/media/DER Mesh Topology — Claude Implementation Instruction.md`).
+spec** (`docs/figures/DER Mesh Topology — Claude Implementation Instruction.md`).
 
 - DER Edge Runtime card in the centre (diamond glyph, Facility Server
   subtitle).

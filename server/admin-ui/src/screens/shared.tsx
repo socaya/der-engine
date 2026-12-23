@@ -7,7 +7,7 @@ import { PageHeader } from '../components/PageHeader';
 
 /**
  * Mockup-matched helpers used across the Dashboard, Overview, Sync,
- * Metadata, Data, Queues, History and Users pages (docs/media/ui/*).
+ * Metadata, Data, Queues, History and Users pages (docs/figures/ui/*).
  */
 
 // ────────────────────────────────────────────────────────────────────

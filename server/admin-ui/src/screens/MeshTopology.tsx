@@ -28,7 +28,7 @@ interface AdjacencyRow {
 }
 
 /** Facility mesh — DER centre + facility devices + peer edges + WAN.
- *  Spec: docs/media/DER Mesh Topology — Claude Implementation Instruction.md */
+ *  Spec: docs/figures/DER Mesh Topology — Claude Implementation Instruction.md */
 export function MeshTopology(): JSX.Element {
   const { topology, loading, error, reload } = useMeshTopology(15000);
   const [selected, setSelected] = useState<SelectedNode | null>(null);

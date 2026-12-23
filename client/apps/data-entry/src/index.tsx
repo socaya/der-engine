@@ -2921,7 +2921,7 @@ function SyncLogos(
 
 /**
  * DER brand mark (12-path "nodes + arms" glyph).
- * Source: docs/media/singlecolors/DER_icon_singlecolor_navy.svg.
+ * Source: docs/figures/singlecolors/DER_icon_singlecolor_navy.svg.
  * `fill="currentColor"` so the parent pin recolours it via CSS
  * (orange while sync is in progress, green when both edges confirm).
  */
@@ -3015,7 +3015,7 @@ function DerBrandMark(): JSX.Element {
 
 /**
  * DHIS2 brand mark — the blue hexagon logotype only (the "dhis2"
- * text is cropped off via viewBox). Source: docs/media/dhislogo.svg.
+ * text is cropped off via viewBox). Source: docs/figures/dhislogo.svg.
  * `fill="currentColor"` so the pin's colour drives the mark's tint.
  */
 function Dhis2BrandMark(): JSX.Element {

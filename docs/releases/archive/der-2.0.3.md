@@ -15,7 +15,7 @@ items reaching a real screen. In this cut every one of the 54 items
 in the navigation specification is routed to a functional,
 data-backed screen, and the whole surface has been re-skinned to a
 quiet navy/teal Atlassian+DHIS2 hybrid that matches the
-docs/media/ui/* mockups.
+docs/figures/ui/* mockups.
 
 ## Scorecard
 
@@ -33,7 +33,7 @@ DHIS2 2.44-SNAPSHOT in ~1.6s.
 
 ### 1. Full 10-group admin navigation
 
-Driven by `docs/media/ui/DER_ADMIN_UI_NAVIGATION_IMPLEMENTATION.md`.
+Driven by `docs/figures/ui/DER_ADMIN_UI_NAVIGATION_IMPLEMENTATION.md`.
 The sidebar now presents all 10 groups and 44 items; every entry
 routes to a screen backed by a real `/edge-api/v1` endpoint.
 
