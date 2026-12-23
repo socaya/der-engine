@@ -103,7 +103,7 @@ class Nfr21AuditChainScenarioTest {
     @Test
     void nfr21AuditTableSchemaPinsActorTimestampOutcome() throws IOException {
         final Path migrationDir = Paths.get(System.getProperty("user.dir"))
-                .resolve("../database/migrations").normalize();
+                .resolve("src/main/resources/db/migration").normalize();
         final String base = read(migrationDir.resolve(
                 "V001__phase02_identity.sql"));
         // Actor column — nullable so anonymous sign-in-attempt
@@ -129,7 +129,7 @@ class Nfr21AuditChainScenarioTest {
     @Test
     void nfr21AuditChainColumnsAndTriggerPresent() throws IOException {
         final Path migrationDir = Paths.get(System.getProperty("user.dir"))
-                .resolve("../database/migrations").normalize();
+                .resolve("src/main/resources/db/migration").normalize();
         final String chain = read(migrationDir.resolve(
                 "V017__phase11_audit_chain.sql"));
         // Both chain columns present.
@@ -228,7 +228,7 @@ class Nfr21AuditChainScenarioTest {
         // caught a real regression during ADR-0021 development
         // where Postgres's default to_char emitted milliseconds.
         final Path migrationDir = Paths.get(System.getProperty("user.dir"))
-                .resolve("../database/migrations").normalize();
+                .resolve("src/main/resources/db/migration").normalize();
         final String chain = read(migrationDir.resolve(
                 "V017__phase11_audit_chain.sql"));
         assertThat(chain)

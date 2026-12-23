@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import ug.ac.mak.der.device.DeviceAdjacencyService;
-import ug.ac.mak.der.dhis2.Dhis2ConnectionConfigRepository;
+import ug.ac.mak.der.management.devices.DeviceAdjacencyService;
+import ug.ac.mak.der.integration.dhis2.Dhis2ConnectionConfigRepository;
 import ug.ac.mak.der.network.NetworkEntities.ClientLink;
 import ug.ac.mak.der.network.NetworkEntities.ClientTrust;
 import ug.ac.mak.der.network.NetworkEntities.ConnectivityState;

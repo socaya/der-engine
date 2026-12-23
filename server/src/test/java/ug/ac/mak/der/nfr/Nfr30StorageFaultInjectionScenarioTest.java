@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-import ug.ac.mak.der.ops.StorageAdmissionInterceptor;
-import ug.ac.mak.der.ops.StorageHealthProbe;
+import ug.ac.mak.der.management.ops.StorageAdmissionInterceptor;
+import ug.ac.mak.der.management.ops.StorageHealthProbe;
 
 /**
  * NFR-30 — "When disk, DB or credentials prevent durable

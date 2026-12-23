@@ -9,7 +9,7 @@ import java.util.Objects;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
 
 /**
  * FR-05-10/11/12: inspects a journal entry's payload for references to

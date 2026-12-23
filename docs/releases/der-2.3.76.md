@@ -11,9 +11,9 @@ dropped.**
 
 ## 1. Asset swap
 
-- `admin-ui/public/assets/der-logo.svg` ← `docs/media/DER_logo_exact.svg`
+- `admin-ui/public/assets/der-logo.svg` ← `docs/figures/DER_logo_exact.svg`
   (brand mark + "DER" wordmark, 3:1 ratio, 983 KB).
-- `admin-ui/public/assets/der-icon.svg` ← `docs/media/DER_icon_exact.svg`
+- `admin-ui/public/assets/der-icon.svg` ← `docs/figures/DER_icon_exact.svg`
   (icon-only, 1:1 ratio, 907 KB) — available for any icon-only
   context that comes up later (header, favicon slot, empty-states).
 - Old `der-logo.png` removed.
@@ -22,7 +22,7 @@ dropped.**
 > base64 so they are visually faithful to the source but ~900 KB
 > each. They cache on first request and never re-download, but if
 > this becomes a problem the smaller `DER_icon_vector.svg` (7 KB)
-> and `DER_logo_vector.svg` (49 KB) in `docs/media/` are true
+> and `DER_logo_vector.svg` (49 KB) in `docs/figures/` are true
 > vector exports and swap in trivially.
 
 ## 2. DerCard layout

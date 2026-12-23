@@ -9,7 +9,7 @@
 
 ## 1. Logo assets
 
-Two brand assets copied from `docs/media/` into
+Two brand assets copied from `docs/figures/` into
 `admin-ui/public/assets/` so Vite bundles them into
 `/admin/assets/`:
 

@@ -24,14 +24,14 @@ import ug.ac.mak.der.metadata.MirroredDataSet;
 import ug.ac.mak.der.metadata.MirroredProgram;
 import ug.ac.mak.der.metadata.MirroredProgramStage;
 import ug.ac.mak.der.metadata.MirroredTrackedEntityAttribute;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValue;
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueRepository;
-import ug.ac.mak.der.workflows.events.Event;
-import ug.ac.mak.der.workflows.events.EventRepository;
-import ug.ac.mak.der.workflows.tracker.Enrollment;
-import ug.ac.mak.der.workflows.tracker.EnrollmentRepository;
-import ug.ac.mak.der.workflows.tracker.TrackerEvent;
-import ug.ac.mak.der.workflows.tracker.TrackerEventRepository;
+import ug.ac.mak.der.data.aggregate.AggregateDataValue;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueRepository;
+import ug.ac.mak.der.data.event.Event;
+import ug.ac.mak.der.data.event.EventRepository;
+import ug.ac.mak.der.data.tracker.Enrollment;
+import ug.ac.mak.der.data.tracker.EnrollmentRepository;
+import ug.ac.mak.der.data.tracker.TrackerEvent;
+import ug.ac.mak.der.data.tracker.TrackerEventRepository;
 
 /**
  * ADR-0036 — projects a {@link CaptureWorkflowRun}'s current step onto a

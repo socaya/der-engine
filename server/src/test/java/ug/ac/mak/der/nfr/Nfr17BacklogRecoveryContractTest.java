@@ -72,7 +72,7 @@ class Nfr17BacklogRecoveryContractTest {
         final Class<?> controller;
         try {
             controller = Class.forName(
-                    "ug.ac.mak.der.web.JournalWorkerController");
+                    "ug.ac.mak.der.sync.journal.JournalWorkerController");
         } catch (ClassNotFoundException e) {
             throw new AssertionError(
                     "JournalWorkerController missing — NFR-17 harness "
@@ -113,7 +113,7 @@ class Nfr17BacklogRecoveryContractTest {
         // reflective, not a hardcoded copy, so a rename on the
         // enum lands here too.
         final Class<?> stateEnum =
-                ug.ac.mak.der.workflows.aggregate.OperationJournalEntry
+                ug.ac.mak.der.data.aggregate.OperationJournalEntry
                         .State.class;
         final java.util.List<String> names = java.util.Arrays
                 .stream(stateEnum.getEnumConstants())

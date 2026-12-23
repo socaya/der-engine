@@ -260,15 +260,15 @@ class CaptureWorkflowServiceTest {
     @Test
     void saveRejectsNonApprovedOwnerDeviceWhenDeviceRepoWired() {
         final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
-        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
-                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final ug.ac.mak.der.management.devices.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.management.devices.EdgeDeviceRepository.class);
         final UUID pendingId = UUID.randomUUID();
         when(deviceRepo.findById(pendingId)).thenReturn(Optional.of(
-                new ug.ac.mak.der.device.EdgeDevice(pendingId, null, "h", NOW, null, null, null,
+                new ug.ac.mak.der.management.devices.EdgeDevice(pendingId, null, "h", NOW, null, null, null,
                         "ua", null,
-                        ug.ac.mak.der.device.EdgeDevice.Status.PENDING,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.PENDING,
                         "Kiosk P",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
         final UUID wfId = UUID.randomUUID();
         final CaptureWorkflow incoming = new CaptureWorkflow(wfId, "wf",
                 CaptureWorkflow.BindingKind.DATA_SET, "ds1", true, 1, NOW, NOW, null,
@@ -290,15 +290,15 @@ class CaptureWorkflowServiceTest {
     @Test
     void saveAcceptsApprovedOwnerDeviceAndDefaultDevice() {
         final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
-        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
-                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final ug.ac.mak.der.management.devices.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.management.devices.EdgeDeviceRepository.class);
         final UUID approvedId = UUID.randomUUID();
         when(deviceRepo.findById(approvedId)).thenReturn(Optional.of(
-                new ug.ac.mak.der.device.EdgeDevice(approvedId, null, "h", NOW, null, NOW, NOW,
+                new ug.ac.mak.der.management.devices.EdgeDevice(approvedId, null, "h", NOW, null, NOW, NOW,
                         "ua", null,
-                        ug.ac.mak.der.device.EdgeDevice.Status.APPROVED,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.APPROVED,
                         "Kiosk A",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.TABLET)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET)));
         when(repo.findById(any())).thenReturn(Optional.empty());
         when(repo.upsert(any())).thenAnswer(inv -> inv.getArgument(0));
         final UUID wfId = UUID.randomUUID();
@@ -317,15 +317,15 @@ class CaptureWorkflowServiceTest {
     @Test
     void saveRejectsNonApprovedPerFieldOwnerDevice() {
         final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
-        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
-                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final ug.ac.mak.der.management.devices.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.management.devices.EdgeDeviceRepository.class);
         final UUID revokedId = UUID.randomUUID();
         when(deviceRepo.findById(revokedId)).thenReturn(Optional.of(
-                new ug.ac.mak.der.device.EdgeDevice(revokedId, null, "h", NOW, null, null, null,
+                new ug.ac.mak.der.management.devices.EdgeDevice(revokedId, null, "h", NOW, null, null, null,
                         "ua", null,
-                        ug.ac.mak.der.device.EdgeDevice.Status.REVOKED,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.REVOKED,
                         "Kiosk R",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
         final UUID wfId = UUID.randomUUID();
         final UUID stepId = UUID.randomUUID();
         final CaptureWorkflow incoming = new CaptureWorkflow(wfId, "wf",
@@ -359,15 +359,15 @@ class CaptureWorkflowServiceTest {
     @Test
     void reassignRunOwnerSwapsStepOwnerAndClearsBlocking() {
         final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
-        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
-                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final ug.ac.mak.der.management.devices.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.management.devices.EdgeDeviceRepository.class);
         final UUID approvedId = UUID.randomUUID();
         when(deviceRepo.findById(approvedId)).thenReturn(Optional.of(
-                new ug.ac.mak.der.device.EdgeDevice(approvedId, null, "h", NOW, null, NOW, NOW,
+                new ug.ac.mak.der.management.devices.EdgeDevice(approvedId, null, "h", NOW, null, NOW, NOW,
                         "ua", null,
-                        ug.ac.mak.der.device.EdgeDevice.Status.APPROVED,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.APPROVED,
                         "Backup kiosk",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.TABLET)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET)));
         final UUID runId = UUID.randomUUID();
         final UUID stepId = UUID.randomUUID();
         final CaptureWorkflowRun run = new CaptureWorkflowRun(runId, UUID.randomUUID(),
@@ -383,15 +383,15 @@ class CaptureWorkflowServiceTest {
     @Test
     void reassignRunOwnerRejectsNonApprovedDevice() {
         final CaptureWorkflowRepository repo = mock(CaptureWorkflowRepository.class);
-        final ug.ac.mak.der.device.EdgeDeviceRepository deviceRepo =
-                mock(ug.ac.mak.der.device.EdgeDeviceRepository.class);
+        final ug.ac.mak.der.management.devices.EdgeDeviceRepository deviceRepo =
+                mock(ug.ac.mak.der.management.devices.EdgeDeviceRepository.class);
         final UUID pendingId = UUID.randomUUID();
         when(deviceRepo.findById(pendingId)).thenReturn(Optional.of(
-                new ug.ac.mak.der.device.EdgeDevice(pendingId, null, "h", NOW, null, null, null,
+                new ug.ac.mak.der.management.devices.EdgeDevice(pendingId, null, "h", NOW, null, null, null,
                         "ua", null,
-                        ug.ac.mak.der.device.EdgeDevice.Status.PENDING,
+                        ug.ac.mak.der.management.devices.EdgeDevice.Status.PENDING,
                         "Kiosk P",
-                        ug.ac.mak.der.device.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
         final UUID runId = UUID.randomUUID();
         final CaptureWorkflowRun run = new CaptureWorkflowRun(runId, UUID.randomUUID(),
                 1, "bk", UUID.randomUUID(), CaptureWorkflowRun.State.AWAITING,

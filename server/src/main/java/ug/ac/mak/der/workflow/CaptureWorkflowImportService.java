@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Service;
 
-import ug.ac.mak.der.device.EdgeDeviceRepository;
+import ug.ac.mak.der.management.devices.EdgeDeviceRepository;
 
 /**
  * ADR-0024 D-WIX-5/6/7. Translates the canonical workflow JSON shape

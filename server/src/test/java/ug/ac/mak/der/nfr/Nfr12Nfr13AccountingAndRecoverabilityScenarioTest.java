@@ -20,12 +20,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import ug.ac.mak.der.observability.DerMetrics;
+import ug.ac.mak.der.management.monitoring.DerMetrics;
 import ug.ac.mak.der.security.AuditEvent;
 import ug.ac.mak.der.security.SecurityAuditRepository;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalRepository;
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry.State;
-import ug.ac.mak.der.workflows.journal.JournalInFlightReaperRunner;
+import ug.ac.mak.der.data.aggregate.OperationJournalRepository;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry.State;
+import ug.ac.mak.der.sync.journal.JournalInFlightReaperRunner;
 
 /**
  * NFR-12 — "Each eligible journal operation has a traceable

@@ -29,7 +29,7 @@ import ug.ac.mak.der.analytics.engine.AnalyticsDefinition;
 import ug.ac.mak.der.analytics.engine.AnalyticsEngineRepository;
 import ug.ac.mak.der.analytics.publication.PublicationProposal;
 import ug.ac.mak.der.analytics.publication.PublicationRepository;
-import ug.ac.mak.der.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 
 /**
  * Central-side half of reconciliation (spec §12, AN-FR-039). On a

@@ -24,7 +24,7 @@ import org.mockito.ArgumentCaptor;
 
 import ug.ac.mak.der.analytics.publication.PublicationProposal;
 import ug.ac.mak.der.analytics.publication.PublicationRepository;
-import ug.ac.mak.der.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 
 class AnalyticsReconciliationFetcherTest {
 

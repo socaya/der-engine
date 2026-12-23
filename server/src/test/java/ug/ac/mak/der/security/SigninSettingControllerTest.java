@@ -32,7 +32,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import ug.ac.mak.der.web.TestSecurityConfig;
 
 @WebMvcTest(SigninSettingController.class)
 @ActiveProfiles("test")

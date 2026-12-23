@@ -15,8 +15,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import ug.ac.mak.der.workflows.tracker.TrackerEvent;
-import ug.ac.mak.der.workflows.tracker.TrackerService;
+import ug.ac.mak.der.data.tracker.TrackerEvent;
+import ug.ac.mak.der.data.tracker.TrackerService;
 
 /**
  * Gap-#7 — server-side CREATEEVENT program-rule action.

@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import ug.ac.mak.der.workflows.aggregate.OperationJournalEntry;
+import ug.ac.mak.der.data.aggregate.OperationJournalEntry;
 
 /** Single-threaded daemon scheduler for {@link InstantDrainTrigger}.
  *  A single thread is enough: the drain itself is bounded by batch
@@ -25,7 +25,7 @@ public class SyncPolicyConfig {
 
     /** Exposes {@link InstantDrainTrigger#onWrite} as a plain
      *  {@code Consumer} so {@link
-     *  ug.ac.mak.der.workflows.aggregate.OperationJournalRepository}
+     *  ug.ac.mak.der.data.aggregate.OperationJournalRepository}
      *  can call it without taking a compile-time dependency on the
      *  sync-policy package (keeps the write path inert if the
      *  sync-policy beans are ever disabled). */

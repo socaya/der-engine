@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
  * <p>Enumerates the half-open local-time windows that the analytics
  * query layer uses when projecting event dates into DHIS2 period codes.
  * Lives separately from the pre-existing {@link
- * ug.ac.mak.der.workflows.periods.PeriodParser} because that class
+ * ug.ac.mak.der.metadata.period.PeriodParser} because that class
  * parses a single operator-supplied code; this service produces the
  * ordered list of every period in a year for a given type, which the
  * `/edge-api/v1/analytics/v1/periods` endpoint and the materializer

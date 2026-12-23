@@ -15,9 +15,9 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
-import ug.ac.mak.der.workflows.events.EventService;
-import ug.ac.mak.der.workflows.tracker.TrackerService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.event.EventService;
+import ug.ac.mak.der.data.tracker.TrackerService;
 
 /**
  * NFR-32 — "A successful supported local operation makes no
@@ -37,7 +37,7 @@ import ug.ac.mak.der.workflows.tracker.TrackerService;
  * of each service via reflection and asserts none carries a type
  * (or a generic parameter of a type) in the forbidden set:
  * {@code java.net.http.HttpClient}, {@code
- * ug.ac.mak.der.dhis2.Dhis2ReferenceClient}, Spring's
+ * ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient}, Spring's
  * {@code RestTemplate} / {@code WebClient}, Apache HTTP
  * components. Fails the gate if any new field or param lands
  * one of these on the hot path.</p>
@@ -69,10 +69,10 @@ class Nfr32NoCentralCouplingTest {
             "org.apache.http.client.HttpClient",
             "org.springframework.web.client.RestTemplate",
             "org.springframework.web.reactive.function.client.WebClient",
-            "ug.ac.mak.der.dhis2.Dhis2ReferenceClient",
-            "ug.ac.mak.der.dhis2.CentralReferralSearchClient",
-            "ug.ac.mak.der.apps.central.CentralAppClient",
-            "ug.ac.mak.der.apps.central.AppHubClient");
+            "ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient",
+            "ug.ac.mak.der.integration.dhis2.CentralReferralSearchClient",
+            "ug.ac.mak.der.management.applications.central.CentralAppClient",
+            "ug.ac.mak.der.management.applications.central.AppHubClient");
 
     @Test
     void noHotPathServiceDependsOnACentralHttpClient() {
@@ -157,7 +157,7 @@ class Nfr32NoCentralCouplingTest {
     @Test
     void forbiddenSetStillIncludesCanonicalCentralClient() {
         assertThat(FORBIDDEN_TYPES)
-                .contains("ug.ac.mak.der.dhis2.Dhis2ReferenceClient")
+                .contains("ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient")
                 .contains("java.net.http.HttpClient");
     }
 

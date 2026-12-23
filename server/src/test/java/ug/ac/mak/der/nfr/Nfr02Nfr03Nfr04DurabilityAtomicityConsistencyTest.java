@@ -14,10 +14,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
 
-import ug.ac.mak.der.workflows.aggregate.AggregateDataValueService;
-import ug.ac.mak.der.workflows.events.EventService;
-import ug.ac.mak.der.workflows.journal.ConflictReviewService;
-import ug.ac.mak.der.workflows.tracker.TrackerService;
+import ug.ac.mak.der.data.aggregate.AggregateDataValueService;
+import ug.ac.mak.der.data.event.EventService;
+import ug.ac.mak.der.sync.journal.ConflictReviewService;
+import ug.ac.mak.der.data.tracker.TrackerService;
 
 /**
  * NFR-02 — "No acknowledged local commit is lost in tested
@@ -128,7 +128,7 @@ class Nfr02Nfr03Nfr04DurabilityAtomicityConsistencyTest {
     @Test
     void nfr04BusinessTablesReferenceMetadataMirrorViaForeignKey() throws IOException {
         final Path migrationDir = Paths.get(System.getProperty("user.dir"))
-                .resolve("../database/migrations").normalize();
+                .resolve("src/main/resources/db/migration").normalize();
         assertThat(Files.isDirectory(migrationDir))
                 .as("migration dir on disk: %s", migrationDir)
                 .isTrue();
@@ -155,7 +155,7 @@ class Nfr02Nfr03Nfr04DurabilityAtomicityConsistencyTest {
         }
         for (final String sig : expectedFkSignatures) {
             assertThat(allMigrationSql)
-                    .as("NFR-04 FK invariant: %s present somewhere in /database/migrations", sig)
+                    .as("NFR-04 FK invariant: %s present somewhere in /src/main/resources/db/migration", sig)
                     .contains(sig);
         }
     }
@@ -172,7 +172,7 @@ class Nfr02Nfr03Nfr04DurabilityAtomicityConsistencyTest {
     @Test
     void nfr02OperationJournalStateCheckConstraintPresent() throws IOException {
         final Path migrationDir = Paths.get(System.getProperty("user.dir"))
-                .resolve("../database/migrations").normalize();
+                .resolve("src/main/resources/db/migration").normalize();
         final String baseMigration = read(migrationDir.resolve(
                 "V003__phase03_5_aggregate_writes_and_journal.sql"));
         // CHECK must enumerate exactly the seven canonical states
@@ -214,7 +214,7 @@ class Nfr02Nfr03Nfr04DurabilityAtomicityConsistencyTest {
     @Test
     void nfr02DrainPredicateHasCoveringIndex() throws IOException {
         final Path migrationDir = Paths.get(System.getProperty("user.dir"))
-                .resolve("../database/migrations").normalize();
+                .resolve("src/main/resources/db/migration").normalize();
         final String baseMigration = read(migrationDir.resolve(
                 "V003__phase03_5_aggregate_writes_and_journal.sql"));
         assertThat(baseMigration)
