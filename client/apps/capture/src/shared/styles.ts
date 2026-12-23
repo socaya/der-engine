@@ -30,7 +30,7 @@ export const CAPTURE_STYLES = `
 :root {
   /*
    * UX-A: Capture reads from the shared DER token sheet
-   * (apps/app-sdk/src/tokens.css) loaded by the host client shell.
+   * (client/sdk/src/tokens.css) loaded by the host client shell.
    * This block now only owns the capture-local aliases that keep
    * existing .cap-* selectors working without a repo-wide rename.
    *

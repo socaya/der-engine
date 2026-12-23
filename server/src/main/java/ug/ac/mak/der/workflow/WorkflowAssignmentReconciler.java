@@ -1,5 +1,7 @@
 package ug.ac.mak.der.workflow;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.time.Clock;
 import java.util.Objects;
 
@@ -32,6 +34,7 @@ public class WorkflowAssignmentReconciler {
     private final CaptureWorkflowRepository repo;
     private final Clock clock;
 
+    @Autowired
     public WorkflowAssignmentReconciler(final CaptureWorkflowRepository repo,
                                           final Clock clock) {
         this.repo = Objects.requireNonNull(repo, "repo");

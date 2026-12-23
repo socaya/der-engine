@@ -1,4 +1,4 @@
-/* UX-A: all token values live in apps/app-sdk/src/tokens.css —
+/* UX-A: all token values live in client/sdk/src/tokens.css —
  * a single source consumed by admin-ui, client, capture, data-entry
  * and workflow-capture. Any palette, radius, or type-scale change
  * happens there; this file only owns admin-ui component rules.
@@ -12,7 +12,7 @@
  *   @media (max-width: 1024px)  tablet  portrait-tablet density
  *   @media (max-width: 1280px)  lg      tablet-landscape / small desktop
  */
-@import '../../apps/app-sdk/src/tokens.css';
+@import '../../../client/sdk/src/tokens.css';
 
 /*
  * §8 A11y foundations — skip link, focus-visible outline, visually-hidden,

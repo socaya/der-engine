@@ -23,6 +23,7 @@ public class DeviceService {
      *  service directly leave this null to stay offline. */
     private final ApplicationEventPublisher events;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public DeviceService(final EdgeDeviceRepository repo, final PasswordHasher hasher,
                           final ApplicationEventPublisher events) {
         this.repo = Objects.requireNonNull(repo, "repo");

@@ -1,5 +1,7 @@
 package ug.ac.mak.der.analytics.column.feedback;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,6 +32,7 @@ public class WorkloadStatsStore {
     private final int capacity;
     private final LinkedHashMap<String, WorkloadShapeStats> stats;
 
+    @Autowired
     public WorkloadStatsStore(final WorkloadStatsProperties properties) {
         Objects.requireNonNull(properties, "properties");
         this.capacity = properties.shapeCapacity();
