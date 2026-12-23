@@ -1,5 +1,7 @@
 package ug.ac.mak.der.analytics.column.feedback;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -33,6 +35,7 @@ public class PlanFeedbackStore {
     private final Deque<PlanFeedback> buffer;
     private final int capacity;
 
+    @Autowired
     public PlanFeedbackStore(final PlanFeedbackProperties properties) {
         Objects.requireNonNull(properties, "properties");
         this.capacity = properties.capacity();

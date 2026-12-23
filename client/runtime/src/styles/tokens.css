@@ -1,7 +1,7 @@
 /**
  * DER device-client design tokens — UX-A re-export.
  *
- * All values live in `apps/app-sdk/src/tokens.css`; this file
+ * All values live in `client/sdk/src/tokens.css`; this file
  * re-exports them so the existing client import path
  * (`src/styles/tokens.css`) keeps working after the UX-A sweep.
  *
@@ -10,4 +10,4 @@
  * shadow, motion and typography token the client shell + apps use;
  * no per-surface overrides are needed here.
  */
-@import '../../../apps/app-sdk/src/tokens.css';
+@import '../../../sdk/src/tokens.css';

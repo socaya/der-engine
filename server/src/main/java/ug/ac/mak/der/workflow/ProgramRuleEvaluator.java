@@ -1,5 +1,7 @@
 package ug.ac.mak.der.workflow;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -110,6 +112,7 @@ public class ProgramRuleEvaluator {
     private final org.springframework.beans.factory.ObjectProvider<
             ProgramRuleCreatedEventService> createEventSvc;
 
+    @Autowired
     public ProgramRuleEvaluator(final ExtendedMirrorRepository mirror,
                                   final ObjectMapper mapper,
                                   final JdbcTemplate jdbc,
