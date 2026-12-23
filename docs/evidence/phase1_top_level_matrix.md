@@ -1,6 +1,6 @@
 # DER Phase 1 -- Top-Level Directory Migration Matrix
 
-Scope: the 16 visible root directories of `der-engine`, classified against the target layout in `docs/plan.md` section 4. Measurements use `git ls-files` (tracked only) at commit `18fc2e48` on branch `refactor/der-engine-structure`.
+Scope: the 16 visible root directories of `der-engine`, classified against the target layout in `development/restructuring-plan.md` section 4. Measurements use `git ls-files` (tracked only) at commit `18fc2e48` on branch `refactor/der-engine-structure`.
 
 Disposition legend (per section 3): **KEEP** / **MOVE** / **SPLIT** / **MERGE** / **ARCHIVE** / **REMOVE** / **INVESTIGATE**.
 

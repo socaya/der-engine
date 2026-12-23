@@ -1,21 +1,102 @@
-# DER -- System documentation index
+# DER Documentation
 
-> **Project baseline:** Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. **DER target:** DHIS2 2.43+, initially pin one tested 2.43.x patch. **Status:** Design specification; neither DHIS2 integration nor passing tests is asserted. **Audience:** Student developer, supervisor, reviewers and future maintainers.
+Authoritative documentation tree for the DER prototype. Start with the single manual, then drill into the supporting specs, matrices, ADRs and evidence by chapter.
 
-This is the authoritative design documentation package for the academic DER prototype. It belongs in the repository under `docs/`; filenames and links are relative to that folder. Read the [project charter](project/01-project-charter.md), [scope baseline](project/02-scope-and-change-control.md), [architecture](architecture/01-system-architecture.md), then the [full FR catalogue](requirements/functional-requirements.md) and [NFR catalogue](requirements/non-functional-requirements.md).
+**Canonical manual**: [`DER_System_Documentation.md`](DER_System_Documentation.md) -- 22 chapters spanning introduction, requirements, architecture, per-domain detail, API contracts, build, deployment, testing, troubleshooting, traceability.
 
-| Area | Documents | Why it matters |
-|---|---|---|
-| Project | Charter, scope, glossary, decisions | Keeps implementation aligned with the proposal |
-| Requirements | Complete FR/NFR catalogues, mappings, use cases | Defines exactly what must be built and tested |
-| Architecture | Components, state machine, data design, compatibility | Resolves boundaries and distributed-systems semantics |
-| Interfaces | APIs, metadata and identity contracts | Prevents implicit assumptions about DHIS2 2.43+ |
-| UI | Design system and 54 individual screen specifications | Provides implementation-level client/admin requirements |
-| Security | Threat model, access policies | Protects data in disconnected operation |
-| Operations | Install, monitor, backup, recovery, upgrade | Makes runtime operable on real edge hardware |
-| Tests | Scenarios, traceability, experiments, release gates | Produces reproducible Plan B evidence |
-| Delivery | Milestones, versioning, readiness | Controls staged implementation |
+This folder focuses on **what DER is and how to use it**. Development-cycle planning artefacts (restructuring plan, admin-UI UX audit, engine-gaps plan, simplification progress) live at [`../development/`](../development/) so the documentation browse stays focused on the system itself.
 
-**Source precedence:** 1. Approved academic proposal and any supervisor-approved amendments; 2. confirmed 176-FR / 35-NFR requirements baseline; 3. approved architecture decisions; 4. this documentation package; 5. implementation. In a conflict, stop and request a documented decision rather than silently expanding scope.
+---
 
-**Readiness definitions:** `specified` describes intended behaviour, `implemented` means code exists, `verified` means evidence-backed tests pass, `released` means a tagged build is packaged. This package is **specified**, not verified.
+## Fast pointers
+
+| Looking for | Go to |
+|---|---|
+| **What does DER do?** | `DER_System_Documentation.md` section 1 + the [root README](../README.md) |
+| **Where does feature X live?** | `DER_System_Documentation.md` section 4 (feature -> source index) |
+| **Can I use FR or NFR N?** | [`requirements/functional-requirements.md`](requirements/functional-requirements.md) + [`requirements/non-functional-requirements.md`](requirements/non-functional-requirements.md) + [`requirements/traceability-matrix.csv`](requirements/traceability-matrix.csv) |
+| **What's the architecture decision log?** | [`architecture/decisions/`](architecture/decisions/) -- 42 ADRs |
+| **DHIS2-compat API behaviour** | `DER_System_Documentation.md` sections 10 and 17 + [`dhis2-apps-req.md`](dhis2-apps-req.md) (DER-APPS-DHIS2-001) |
+| **DER-native `/edge-api/v1/*`** | `DER_System_Documentation.md` section 17 + [`evidence/phase1_controllers_matrix.md`](evidence/phase1_controllers_matrix.md) (89 controllers mapped) |
+| **How do I build + run locally?** | `DER_System_Documentation.md` section 18 + [root README](../README.md#quick-start) |
+| **UI screen specs** | [`ui/`](ui/) + [`ui/screens/`](ui/screens/) |
+| **NFR scenario specs** | [`specifications/nfr/`](specifications/nfr/) |
+| **Release notes** | [`releases/`](releases/) -- current cycle at top, older under [`releases/archive/`](releases/archive/) |
+| **Why the repo looks the way it does** | [`../development/`](../development/) |
+
+## Tree
+
+```
+docs/
++-- DER_System_Documentation.md       # Canonical manual (22 chapters)
++-- README.md                         # This file
++-- dhis2-apps-req.md                 # DER-APPS-DHIS2-001 (accepted DHIS2-apps requirements)
++-- analytics/                        # Analytics specs
++-- apps/                             # Per-DER-app specs (data-entry, capture, analytics, visualiser)
++-- architecture/                     # Architecture + ADRs
+|   `-- decisions/                    # 42 ADRs
++-- delivery/                         # Milestone + release methodology
++-- evaluation/                       # Research protocol + per-commit evidence
++-- evidence/                         # Restructuring provenance (phase 0 + phase 1 matrices)
++-- figures/                          # Diagrams and screenshots
++-- hardware/                         # Hardware / profile notes
++-- interfaces/                       # API contracts, OpenAPI, request/response examples
++-- operations/                       # Install / monitor / backup / recovery / upgrade
++-- pilot/                            # Research-pilot artefacts
++-- project/                          # Repo-process notes
++-- proposal/                         # Original academic proposal
++-- releases/                         # Release notes
+|   +-- der-2.3.*.md                  # Current major cycle (121 notes)
+|   `-- archive/                      # Older notes sharded (207 notes)
++-- requirements/                     # FR/NFR registers + traceability matrix
++-- roadmap/                          # Planned future work
++-- security/                         # Threat model + policies
++-- site/                             # Per-site notes
++-- specifications/
+|   `-- nfr/                          # NFR scenario specs
++-- status/                           # Historical status snapshots
++-- ui/                               # Screen register + per-screen specs
+|   `-- screens/                      # 55 screen briefs
+`-- verification/                     # Test methodology + compatibility
+    `-- compatibility/                # DHIS2 compat verification notes
+```
+
+## How to use this tree
+
+### As a reader
+
+1. Start at [`DER_System_Documentation.md`](DER_System_Documentation.md).
+2. Follow its chapter links when you want depth on a topic.
+3. Use the feature -> source index in section 4 to jump straight from a concept (e.g. "tracker async import") to the owning server package + UI screen + spec.
+
+### As a contributor
+
+- New feature -> add to section 4 feature index after shipping.
+- New requirement -> entry in `requirements/` + a matching row in `traceability-matrix.csv`.
+- New architecture decision -> next-numbered ADR in `architecture/decisions/`.
+- New release -> new file in `releases/der-<version>.md`.
+- New UI screen -> spec under `ui/screens/` + registration in `ui/`.
+
+### As a researcher
+
+- Run `bash scripts/run_all_checks.sh` to produce new evidence under `evaluation/evidence/<phase>/<commit>/`.
+- Preserve synthetic datasets in `pilot/`; never commit live patient data.
+
+## Source precedence
+
+1. Approved academic proposal and any supervisor-approved amendments
+2. Confirmed FR / NFR requirements baseline
+3. Approved architecture decisions (ADRs)
+4. This documentation package
+5. Implementation
+
+In a conflict, stop and request a documented decision rather than silently expanding scope.
+
+## Readiness vocabulary
+
+- `specified` -- intended behaviour is documented.
+- `implemented` -- code exists.
+- `verified` -- evidence-backed tests pass.
+- `released` -- a tagged build is packaged.
+
+At time of writing the system is `implemented` + `verified` on `main` for the 2 925 server tests + 1 758 admin-UI tests + 678 client tests; pilot `release` evidence is the responsibility of the Phase 8 research-protocol run.

@@ -1,6 +1,6 @@
 # DER Phase 1 -- Database, Scripts, Deployment & Documentation Matrix
 
-Scope: the rest of the repository root not covered by the server-package and frontend matrices. Target layout from `docs/plan.md` section 4, section 8, section 9.
+Scope: the rest of the repository root not covered by the server-package and frontend matrices. Target layout from `development/restructuring-plan.md` section 4, section 8, section 9.
 
 ## 1. database/ -- Flyway migrations and local SQL
 
@@ -135,10 +135,10 @@ Current `docs/` subtree sizing (from `git ls-files`):
 Root `docs/*.md` (8 files):
 
 - `docs/README.md` -> stays as a thin index.
-- `docs/plan.md` -> **KEEP** as implementation record (section 16).
-- `docs/DER_Admin_UI_UX_Audit_2026-12-18.md` -> fold into `docs/DER_System_Documentation.md` UI chapter; keep as audit artefact under `docs/evidence/audits/`.
+- `development/restructuring-plan.md` -> **KEEP** as implementation record (section 16).
+- `development/admin-ui-ux-audit.md` -> fold into `docs/DER_System_Documentation.md` UI chapter; keep as audit artefact under `docs/evidence/audits/`.
 - `docs/DER_Admin_UI_Simplification_Enhancement_Plan.md` -> superseded by the completed Phase A + B UI work; **ARCHIVE** under `docs/evidence/audits/`.
-- `docs/DER_Implementation_Gaps_2026-12-21.md` -> **KEEP** as engine-gap plan; gaps were implemented in PR #1. Consider folding into traceability matrix and archiving the plan.
+- `development/engine-gaps-plan.md` -> **KEEP** as engine-gap plan; gaps were implemented in PR #1. Consider folding into traceability matrix and archiving the plan.
 - `docs/dhis2-apps-req.md` -> **MERGE** into Integration chapter.
 - `docs/implementation_status.md` -> **VERIFY vs source** (plan section 3 warns status docs are inconsistent); likely **REMOVE** and replace with generated traceability.
 - `docs/next-fixes.md` -> **REMOVE** after confirming nothing is unaddressed (git grep for referrers).
