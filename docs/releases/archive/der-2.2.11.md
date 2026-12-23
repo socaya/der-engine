@@ -5,17 +5,17 @@
 
 ## Headline
 
-**`https://der.local` just works** — on macOS dev hosts and on Ubuntu
+**`https://der.local` just works** -- on macOS dev hosts and on Ubuntu
 pilots. The DER server listens on 8443 (non-privileged), and this
 release adds the two things needed to make the bare `https://der.local`
 URL reach it without a port number:
 
 1. Trust the DER self-signed cert in the system trust store (so the
    browser shows a green lock).
-2. Redirect port 443 → 8443 at the kernel level (so no `:8443` in the
+2. Redirect port 443 -> 8443 at the kernel level (so no `:8443` in the
    URL and the server stays unprivileged).
 
-## 1. macOS dev — `scripts/dev/macos_der_local.sh`
+## 1. macOS dev -- `scripts/dev/macos_der_local.sh`
 
 One-shot script, idempotent, runs in ~5 s with two sudo prompts:
 
@@ -33,7 +33,7 @@ Steps:
    rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 443 -> 127.0.0.1 port 8443
    ```
 4. **Patches** `/etc/pf.conf` once with `rdr-anchor` + `load anchor`
-   directives (idempotent — won't duplicate).
+   directives (idempotent -- won't duplicate).
 5. **Verifies** with `curl https://der.local/edge-api/v1/system/health`.
 
 Uninstall:
@@ -42,12 +42,12 @@ Uninstall:
 bash scripts/dev/macos_der_local.sh --uninstall
 ```
 
-Fingerprint-shift aware — if the DER keystore is regenerated, re-running
+Fingerprint-shift aware -- if the DER keystore is regenerated, re-running
 the script replaces the previous keychain entry.
 
-## 2. Ubuntu pilot — baked into `install.sh` + new `der-manager local-tls`
+## 2. Ubuntu pilot -- baked into `install.sh` + new `der-manager local-tls`
 
-### `deployment/pilot/install.sh` §6.5b (new)
+### `deployment/pilot/install.sh` section 6.5b (new)
 
 Runs during `der-manager install` on Ubuntu. Does two things:
 
@@ -83,7 +83,7 @@ Skip either half with `SKIP_LOCAL_TLS=1` env var when running
 sudo der-manager local-tls
 ```
 
-Re-runs the same two steps outside the full installer — use it after:
+Re-runs the same two steps outside the full installer -- use it after:
 
 - Cert rotation (keystore regenerated, trust store needs refreshing)
 - Fresh host that was installed with `SKIP_LOCAL_TLS=1`
@@ -96,10 +96,10 @@ at the end.
 ## 3. Why this layout
 
 - Keeping the Spring Boot listener on 8443 means it never needs root,
-  which plays well with AppArmor + systemd hardening (§6).
+  which plays well with AppArmor + systemd hardening (section 6).
 - Kernel-level redirect (`pf` on macOS, `nftables` on Ubuntu) is
   invisible to the server and reversible without redeploying.
-- Both scripts are idempotent and expose uninstall / skip paths —
+- Both scripts are idempotent and expose uninstall / skip paths --
   nothing is one-way.
 
 ## 4. Files changed
@@ -107,12 +107,12 @@ at the end.
 ```
 scripts/dev/macos_der_local.sh                            (new, +x)
 deployment/pilot/nftables/der-local-tls.nft               (new)
-deployment/pilot/install.sh                               — §6.5b local-tls step
-scripts/der-manager.sh                                    — local-tls subcommand + usage
+deployment/pilot/install.sh                               -- section 6.5b local-tls step
+scripts/der-manager.sh                                    -- local-tls subcommand + usage
 docs/releases/der-2.2.11.md                               (this file)
 ```
 
-No server-side changes — the HTTPS listener was already there since
+No server-side changes -- the HTTPS listener was already there since
 2.0.x. This release is pure dev/ops ergonomics.
 
 ## 5. How to use

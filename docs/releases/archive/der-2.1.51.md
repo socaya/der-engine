@@ -18,14 +18,14 @@ review notes:
 > "Each row must have an applicable context menu, as a select field,
 > as the last column (far right)."
 >
-> "On Metadata sync, I think this Last pull / … / DHIS2 version
+> "On Metadata sync, I think this Last pull / ... / DHIS2 version
 > block is not required."
 >
 > "All pages must be cleaned, no hero content."
 
 ## What changed
 
-### Drawer → details page across 6 screens
+### Drawer -> details page across 6 screens
 
 Every `SplitWithDrawer` on the list screens is gone. Each list is
 now full-width; clicking a row navigates to a dedicated details
@@ -42,7 +42,7 @@ route that lays the former drawer content out full-width inside
 | `/referral/inbox` | right-side drawer | `/referral/inbox/:inboxId` |
 
 Each detail page carries:
-- `← Back to <list>` link above the title.
+- `<- Back to <list>` link above the title.
 - `SyncStatusBar` with the entity name as title + status chip +
   context actions on the right (Push now / Approve / Reject /
   Accept referral / Dismiss / Resolve etc.)
@@ -54,9 +54,9 @@ Each detail page carries:
 New `RowMenu` component in `shared.tsx` renders as a native
 `<details>` popup anchored to a `⋮` kebab icon. Sits in the last
 column, far-right. Items can be:
-- `to: '/path'` — navigates
-- `onSelect: () => …` — fires a callback
-- `danger: true` — rendered in the destructive-action red tone
+- `to: '/path'` -- navigates
+- `onSelect: () => ...` -- fires a callback
+- `danger: true` -- rendered in the destructive-action red tone
 - `disabled` when a prerequisite isn't met
 
 Menu items vary per row context, e.g.:
@@ -79,22 +79,22 @@ Every refactored list table is now `width: 100%`. The old
 drawer-constrained width is gone, so long entity-refs no longer
 wrap into the "Record" column.
 
-### `/sync/data` — stats cards removed
+### `/sync/data` -- stats cards removed
 
 The six-column strip above the table (Waiting / Sending / Sent /
 Retrying / Rejected / Needs attention) is gone. The same counts
 now live inline in the status-header subtitle so the screen opens
 on the records directly.
 
-### `/sync/metadata` — duplicate block removed
+### `/sync/metadata` -- duplicate block removed
 
 The horizontal "Last pull / Result / Duration / Triggered by /
 DHIS2 version" strip was duplicating what the status-header
-subtitle already said (`Last successful pull … · Central DHIS2
+subtitle already said (`Last successful pull ... · Central DHIS2
 reachable`). Dropped. The Recent pulls table is now a full-width
 clickable list that navigates to `/sync/history/:runId` for details.
 
-### Hero cleanup — global
+### Hero cleanup -- global
 
 Rather than touch 25+ screens still using `HeroHeader`, the
 component itself now delegates to the standard `.ea-screen-header`
@@ -108,12 +108,12 @@ Playwright-swept the 6 refactored list pages:
 
 | Route | Drawer removed | No dash-hero | Row menu |
 |-------|----------------|--------------|----------|
-| `/sync/data` | ✓ | ✓ | ✓ |
-| `/sync/history` | ✓ | ✓ | ✓ |
-| `/sync/attention` | ✓ | ✓ | ✓ (when rows present) |
-| `/sync/metadata` | ✓ | ✓ | ✓ |
-| `/approvals` | ✓ | ✓ | ✓ (when rows present) |
-| `/referral/inbox` | ✓ | ✓ | ✓ (when rows present) |
+| `/sync/data` | [x] | [x] | [x] |
+| `/sync/history` | [x] | [x] | [x] |
+| `/sync/attention` | [x] | [x] | [x] (when rows present) |
+| `/sync/metadata` | [x] | [x] | [x] |
+| `/approvals` | [x] | [x] | [x] (when rows present) |
+| `/referral/inbox` | [x] | [x] | [x] (when rows present) |
 
 Screenshot `/tmp/der-pages-v51/sync-data.png` shows the Data page
 cleaned up: no 6-tile strip, full-width table, kebab menu on the
@@ -124,5 +124,5 @@ right column, status chip inline with the H1.
 - Users dashboard (`/provisioning/users`) and Data overview
   (`/data`) still use `SplitWithDrawer`. Will follow the same
   pattern in a follow-up release.
-- `Mockup*` function/filename renames to `Mockup`-free names —
+- `Mockup*` function/filename renames to `Mockup`-free names --
   cosmetic; not blocking.

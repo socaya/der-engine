@@ -5,10 +5,10 @@
 
 ## Headline
 
-**Receive-side import inbox** — peer pushes no longer silently
+**Receive-side import inbox** -- peer pushes no longer silently
 overwrite the receiver's workflow catalogue. They land as PENDING
 imports an operator reviews and accepts or rejects. Closes the trust
-gap in the §62–§63 peer flow.
+gap in the section 62-section 63 peer flow.
 
 ## 1. Schema (V064)
 
@@ -34,7 +34,7 @@ CREATE TABLE der.workflow_import_inbox (
 
 ```
 POST /edge-api/v1/workflows/import?inbox=true&fromLabel=<peer-label>
-   → 200 { status: PENDING_REVIEW, importId, displayName }
+   -> 200 { status: PENDING_REVIEW, importId, displayName }
 
 GET  /edge-api/v1/workflows/import-inbox[?status=PENDING|ACCEPTED|REJECTED]
 POST /edge-api/v1/workflows/import-inbox/{importId}/accept
@@ -54,24 +54,24 @@ POST /edge-api/v1/workflows/import-inbox/{importId}/reject   body { note }
 with `?inbox=true&fromLabel=peer-<first-8-of-peerId>`. Receivers see
 every incoming push as PENDING and decide.
 
-## 4. UI — `/admin/workflows/import-inbox`
+## 4. UI -- `/admin/workflows/import-inbox`
 
 - `ea-screen-header` + tab bar (Pending / Accepted / Rejected / All).
 - Table: workflow name, peer label, received-at, binding kind:id,
   status pill, action cell (Accept + reject-note input + Reject on
   PENDING rows; decision timestamp + note on resolved rows).
-- Sidebar entry: Workflows → **Import inbox**.
+- Sidebar entry: Workflows -> **Import inbox**.
 
 ## 5. Verified live
 
 ```
-Register loopback peer with service-account creds        ✓
-Push workflow (defaults to inbox mode)                   ✓ receiver returns
+Register loopback peer with service-account creds        [x]
+Push workflow (defaults to inbox mode)                   [x] receiver returns
                                                              PENDING_REVIEW + importId
-GET /import-inbox                                        ✓ 1 PENDING entry
-POST /import-inbox/{id}/accept                           ✓ workflow materialised
+GET /import-inbox                                        [x] 1 PENDING entry
+POST /import-inbox/{id}/accept                           [x] workflow materialised
                                                              (new workflow_id returned)
-GET /import-inbox?status=PENDING                         ✓ 0 entries
+GET /import-inbox?status=PENDING                         [x] 0 entries
 ```
 
 CaptureWorkflowControllerTest 20/20.
@@ -80,22 +80,22 @@ CaptureWorkflowControllerTest 20/20.
 
 ```
 database/migrations/V064__workflow_import_inbox.sql     (new)
-server/.../web/CaptureWorkflowController.java           — + ?inbox=true branch
+server/.../web/CaptureWorkflowController.java           -- + ?inbox=true branch
                                                            + /import-inbox GET + accept
                                                            + /import-inbox reject
                                                            + JdbcTemplate ctor arg
-server/.../web/WorkflowPeerController.java              — push defaults to inbox mode
-server/.../web/CaptureWorkflowControllerTest.java       — + JdbcTemplate MockBean
-admin-ui/src/api/edgeApi.ts                             — listImportInbox + accept + reject
+server/.../web/WorkflowPeerController.java              -- push defaults to inbox mode
+server/.../web/CaptureWorkflowControllerTest.java       -- + JdbcTemplate MockBean
+admin-ui/src/api/edgeApi.ts                             -- listImportInbox + accept + reject
 admin-ui/src/screens/workflow/WorkflowImportInbox.tsx   (new)
-admin-ui/src/App.tsx                                    — /workflows/import-inbox route
-admin-ui/src/app/navigation.ts                          — sidebar "Import inbox"
-VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json — 2.3.38
+admin-ui/src/App.tsx                                    -- /workflows/import-inbox route
+admin-ui/src/app/navigation.ts                          -- sidebar "Import inbox"
+VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json -- 2.3.38
 ```
 
 ## 7. Follow-ups
 
-- Diff view on PENDING inbox entries — compare the incoming
+- Diff view on PENDING inbox entries -- compare the incoming
   canonical doc against the local workflow by displayName /
   boundMetadataId so operators see what would change on accept.
 - Peer-level default: today every push goes to the receiver's inbox.

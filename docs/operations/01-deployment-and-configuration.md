@@ -21,7 +21,7 @@ One Linux edge host / VM with PostgreSQL, version-pinned local DHIS2 Core, DER S
 ## Secret-at-rest key (`DER_SECURITY_SECRET_KEY`)
 DER seals DHIS2 per-user service credentials (`der.edge_user_dhis2_mapping.credential_cipher`) with AES-256-GCM via `SecretEnvelope`. The key is read from `der.security.secret-key` (env var `DER_SECURITY_SECRET_KEY`), a base64-encoded 32-byte value.
 
-**When unset, `SecretEnvelope.seal()` is a pass-through and credentials land as plaintext in the DB** — documented fallback for dev convenience, not for pilot or production. Generate and set the key before onboarding real operator credentials:
+**When unset, `SecretEnvelope.seal()` is a pass-through and credentials land as plaintext in the DB** -- documented fallback for dev convenience, not for pilot or production. Generate and set the key before onboarding real operator credentials:
 
 ```
 openssl rand -base64 32
@@ -33,7 +33,7 @@ Key rotation currently requires re-saving each mapping with the new key active (
 
 ## Local dev: restart after gate rebuilds
 
-Spring Boot's fat-jar Launcher reads `server/target/der-server-<version>.jar` lazily — new classes load on first use. Running `scripts/run_all_checks.sh` (or any `./mvnw verify / package`) rewrites that file in place, which invalidates the open file handle in the running JVM. The server then appears UP on `/system/health` but 15-second hangs on any request that triggers a class load that wasn't resolved before the rebuild.
+Spring Boot's fat-jar Launcher reads `server/target/der-server-<version>.jar` lazily -- new classes load on first use. Running `scripts/run_all_checks.sh` (or any `./mvnw verify / package`) rewrites that file in place, which invalidates the open file handle in the running JVM. The server then appears UP on `/system/health` but 15-second hangs on any request that triggers a class load that wasn't resolved before the rebuild.
 
 `scripts/dev/restart_der_server.sh` copies the fresh jar to `~/.der/current-der-server.jar` before launching, so gate reruns of `server/target/...` never touch the file the running JVM holds open. Use it in place of `java -jar server/target/...` for local dev:
 

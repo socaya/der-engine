@@ -5,26 +5,26 @@
 
 ## Headline
 
-**§5 Backup + DR production hardening — PITR, automated verification,
+**section 5 Backup + DR production hardening -- PITR, automated verification,
 operator CLI.** Phase 07's pg_dump pipeline already shipped the local
 + encrypted + remote-upload path; this release adds the four pieces
 that separate "we have backups" from "we have usable disaster
 recovery":
 
 1. **WAL archive tracking** for point-in-time recovery
-2. **PITR plan endpoint** — operator asks for a target time, DER
+2. **PITR plan endpoint** -- operator asks for a target time, DER
    returns the exact WAL segments + recovery.conf snippet
-3. **Automated restore verification** — scheduled test-restore to a
+3. **Automated restore verification** -- scheduled test-restore to a
    shadow DB every Sunday 04:00 so "backups you haven't restored
    from are backups you don't have"
-4. **`der-manager` CLI extensions** — `backup`, `restore`, `pitr`,
+4. **`der-manager` CLI extensions** -- `backup`, `restore`, `pitr`,
    `verify` subcommands
 
 ## 1. Schema (V039)
 
 ```
-der.wal_segment            — one row per archived WAL file
-der.backup_verification    — scheduled restore-test outcomes
+der.wal_segment            -- one row per archived WAL file
+der.backup_verification    -- scheduled restore-test outcomes
 + retention_policy for wal_segment (7 days) and backup_verification (90 days)
 ```
 
@@ -38,7 +38,7 @@ archive_path + size + SHA-256.
 
 ```
 GET /edge-api/v1/backup/pitr/wal/postgresql-conf
-→ { note, lines: [
+-> { note, lines: [
     "wal_level = replica",
     "archive_mode = on",
     "archive_command = 'test ! -f /var/lib/der/wal/%f && cp %p /var/lib/der/wal/%f'",
@@ -55,11 +55,11 @@ and WAL segments start accumulating in `/var/lib/der/wal/`.
 
 ```
 GET /edge-api/v1/backup/pitr/wal
-→ { walEnabled, walDirectory, walDirExists,
+-> { walEnabled, walDirectory, walDirExists,
      segmentCount, earliestArchive, latestArchive, totalBytes }
 
 GET /edge-api/v1/backup/pitr/wal/segments?limit=100
-→ { segments: [{ segmentId, filename, archivePath, sizeBytes,
+-> { segments: [{ segmentId, filename, archivePath, sizeBytes,
                   archivedAt, uploadedAt, uploadDestination, sha256 }] }
 ```
 
@@ -68,10 +68,10 @@ GET /edge-api/v1/backup/pitr/wal/segments?limit=100
 ```
 POST /edge-api/v1/backup/pitr/plan
      body: { target: "2026-10-29T14:00:00Z" }
-→ {
+-> {
     recoveryTarget: "2026-10-29T14:00:00Z",
     segmentCount: 42,
-    segments: [{ filename, archivedAt, archivePath }, …],
+    segments: [{ filename, archivedAt, archivePath }, ...],
     recoveryConfSnippet: [
       "restore_command = 'cp /var/lib/der/wal/%f %p'",
       "recovery_target_time = '2026-10-29T14:00:00Z'",
@@ -87,7 +87,7 @@ feed the snippet into a stopped standby to roll forward.
 
 ```
 POST /pitr/plan { target: "<now>" }
-→ segmentCount: 0  (no WAL dir on dev)
+-> segmentCount: 0  (no WAL dir on dev)
    recoveryConfSnippet present
 ```
 
@@ -118,10 +118,10 @@ GET  /edge-api/v1/backup/pitr/verify/status
 ### Verified
 
 ```
-GET  /verify/status      → { enabled: true, pgRestore: null, lastRun: null }
-POST /verify/run         → 200 { outcome: "SKIPPED",
+GET  /verify/status      -> { enabled: true, pgRestore: null, lastRun: null }
+POST /verify/run         -> 200 { outcome: "SKIPPED",
                                   reason: "no COMPLETED backup to verify" }
-GET  /verify/history     → history rows: 1  latest: SKIPPED
+GET  /verify/history     -> history rows: 1  latest: SKIPPED
 ```
 
 (Dev host has no completed backup; a pilot box with an hourly
@@ -153,14 +153,14 @@ sudo mkdir -p /var/lib/der/wal && sudo chown postgres:postgres /var/lib/der/wal
 sudo systemctl restart postgresql
 
 # Schedule a weekly test-restore (already runs via @Scheduled)
-# No action — the Sunday 04:00 cron fires automatically.
+# No action -- the Sunday 04:00 cron fires automatically.
 
 # Operator triggers a manual verify after a release
 sudo der-manager verify
 
 # Operator pre-flights a PITR before trying it in anger
 sudo der-manager pitr 2026-10-29T14:00:00Z
-# → prints the segments + recovery.conf snippet to paste
+# -> prints the segments + recovery.conf snippet to paste
 ```
 
 ## 7. Files changed
@@ -170,25 +170,25 @@ database/migrations/V039__phase_prod_backup_pitr.sql                           (
 server/src/main/java/ug/ac/mak/der/workflows/backup/WalArchiveService.java      (new)
 server/src/main/java/ug/ac/mak/der/workflows/backup/BackupVerificationService.java (new)
 server/src/main/java/ug/ac/mak/der/web/BackupPitrController.java                (new)
-scripts/der-manager.sh                                                           — backup/restore/pitr/verify subcommands
+scripts/der-manager.sh                                                           -- backup/restore/pitr/verify subcommands
 ```
 
 ## 8. Next step in the sequential march
 
-- **2.2.3** — §6 Security hardening (AppArmor, fail2ban, Vault, FIPS)
-- **2.2.4** — §8 UI maturity (multi-edge fleet, onboarding, a11y, offline-first)
-- **2.2.5** — §9 Testing (chaos, load, soak, golden)
-- **2.2.6** — §10 Packaging (.deb, OCI, HW kits, docs site)
+- **2.2.3** -- section 6 Security hardening (AppArmor, fail2ban, Vault, FIPS)
+- **2.2.4** -- section 8 UI maturity (multi-edge fleet, onboarding, a11y, offline-first)
+- **2.2.5** -- section 9 Testing (chaos, load, soak, golden)
+- **2.2.6** -- section 10 Packaging (.deb, OCI, HW kits, docs site)
 
 ## Build + test
 
 ```
-./mvnw -q -DskipTests clean package  ✓ 2.2.2 JAR + V039 applied
+./mvnw -q -DskipTests clean package  [x] 2.2.2 JAR + V039 applied
 Verified end-to-end:
-  GET  /wal                            → segmentCount, enabled, path ✓
-  GET  /wal/postgresql-conf            → 6-line snippet ✓
-  POST /pitr/plan                      → recoveryConfSnippet present ✓
-  POST /verify/run                     → SKIPPED (no completed backup) ✓
-  GET  /verify/history                 → 1 row logged ✓
-der-manager CLI help lists backup/restore/pitr/verify subcommands ✓
+  GET  /wal                            -> segmentCount, enabled, path [x]
+  GET  /wal/postgresql-conf            -> 6-line snippet [x]
+  POST /pitr/plan                      -> recoveryConfSnippet present [x]
+  POST /verify/run                     -> SKIPPED (no completed backup) [x]
+  GET  /verify/history                 -> 1 row logged [x]
+der-manager CLI help lists backup/restore/pitr/verify subcommands [x]
 ```

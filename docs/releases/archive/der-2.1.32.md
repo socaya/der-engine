@@ -30,20 +30,20 @@ Audit of the Sync module revealed:
 
 ### New shared helpers in `admin-ui/src/screens/mockups/shared.tsx`
 
-- `humaniseJob(name)` — maps 12 known Quartz job constants to
-  user-facing labels (e.g. `METADATA_SYNC_FULL` → "Pull latest
-  metadata", `JOURNAL_WORKER_DRAIN` → "Push outgoing data",
-  `ANALYTICS_REFRESH` → "Rebuild analytics tables",
-  `REFERRAL_INBOX_POLL` → "Check incoming referrals"). Unknown
+- `humaniseJob(name)` -- maps 12 known Quartz job constants to
+  user-facing labels (e.g. `METADATA_SYNC_FULL` -> "Pull latest
+  metadata", `JOURNAL_WORKER_DRAIN` -> "Push outgoing data",
+  `ANALYTICS_REFRESH` -> "Rebuild analytics tables",
+  `REFERRAL_INBOX_POLL` -> "Check incoming referrals"). Unknown
   constants fall back to Title-Case of the raw name.
-- `humaniseState(state)` — maps 14 known journal / worker /
-  trigger-outcome states (e.g. `IN_FLIGHT` → "In transit",
-  `CENTRAL_ACCEPTED` → "Accepted by DHIS2", `RETRYABLE` →
-  "Will retry", `SCHEDULED` → "Scheduled", `SUCCEEDED` →
+- `humaniseState(state)` -- maps 14 known journal / worker /
+  trigger-outcome states (e.g. `IN_FLIGHT` -> "In transit",
+  `CENTRAL_ACCEPTED` -> "Accepted by DHIS2", `RETRYABLE` ->
+  "Will retry", `SCHEDULED` -> "Scheduled", `SUCCEEDED` ->
   "Succeeded"). Unknown states fall back to Title-Case.
-- `describeCron(expr)` — turns Quartz cron into plain English
+- `describeCron(expr)` -- turns Quartz cron into plain English
   for the three common patterns we ship: "Every N minutes",
-  "Every N hours", "Daily at HH:MM". Anything else → "Custom
+  "Every N hours", "Daily at HH:MM". Anything else -> "Custom
   schedule". Keeps the exact expression one hover away.
 
 ### `admin-ui/src/screens/mockups/MoreScreens.tsx`
@@ -71,7 +71,7 @@ Audit of the Sync module revealed:
   the raw detail JSON, which still appears below for anyone
   debugging.
 
-### `admin-ui/src/screens/CapabilityScreens.tsx` — `CapSyncSchedule`
+### `admin-ui/src/screens/CapabilityScreens.tsx` -- `CapSyncSchedule`
 
 - Rewrote the sync-schedule editor:
   - Each configured cron key renders as a two-column card: a

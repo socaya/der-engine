@@ -5,7 +5,7 @@
 
 ## Headline
 
-**DER-MSG v2 — the four v1 non-goals now ship.** SSE push for
+**DER-MSG v2 -- the four v1 non-goals now ship.** SSE push for
 sub-second latency, X25519 key registry + E2E encryption fields,
 CRDT document type, and edge-to-edge message forwarding.
 
@@ -35,20 +35,20 @@ event: hello
 data: { "deviceId":"X", "protocol":"der-msg", "version":"2.0" }
 
 event: message
-data: { messageId, channel, fromDeviceId, messageType, payload, … }
+data: { messageId, channel, fromDeviceId, messageType, payload, ... }
 ```
 
 `MessageStreamDispatcher` keeps a `ConcurrentHashMap<deviceId,
 List<SseEmitter>>` of live streams. When a message is published,
 `afterInsert` resolves the target device set from the channel kind
-(direct → one device; role/broadcast → every subscribing device)
+(direct -> one device; role/broadcast -> every subscribing device)
 and sends the message as an SSE event to every live emitter.
 
 Dead emitters are dropped on IOException; the per-emitter 30-min
 timeout and three lifecycle hooks (onCompletion / onTimeout /
 onError) keep the map clean.
 
-Admin page opens its own stream as `deviceId=ADMIN-UI` → the
+Admin page opens its own stream as `deviceId=ADMIN-UI` -> the
 subtitle shows **SSE live (N streams)** when connected, flips to
 **SSE disconnected** on error. Panels auto-refresh on every SSE
 event (no more 5-s poll waits).
@@ -66,8 +66,8 @@ Stream stats: liveDevices=1, liveStreams=1
 POST /edge-api/v1/messaging/keys
   { deviceId, x25519PublicKeyBase64, ed25519PublicKeyBase64? }
 
-GET  /edge-api/v1/messaging/keys/{deviceId}  → single row
-GET  /edge-api/v1/messaging/keys              → all rows (admin)
+GET  /edge-api/v1/messaging/keys/{deviceId}  -> single row
+GET  /edge-api/v1/messaging/keys              -> all rows (admin)
 ```
 
 New table `der.device_crypto_key`. X25519 is the ECDH key used
@@ -83,15 +83,15 @@ update.
 
 The server never decrypts payloads. Clients handle:
 
-1. `GET /messaging/keys/{recipientDeviceId}` → recipient's X25519 pubkey
+1. `GET /messaging/keys/{recipientDeviceId}` -> recipient's X25519 pubkey
 2. Generate an **ephemeral** X25519 keypair
 3. ECDH: `shared = X25519(ephemeralPriv, recipientPub)`
-4. HKDF-SHA256(shared) → AES-256-GCM key
-5. Encrypt `{patient, vitals, …}` → `(ciphertext, nonce)`
+4. HKDF-SHA256(shared) -> AES-256-GCM key
+5. Encrypt `{patient, vitals, ...}` -> `(ciphertext, nonce)`
 6. `POST /messaging/publish` with `encrypted=true, ciphertext,
    senderEphemeralPubkey, nonce`
-7. Receiver: ECDH with its static priv + sender's ephemeral pub →
-   derive the same AES key → decrypt
+7. Receiver: ECDH with its static priv + sender's ephemeral pub ->
+   derive the same AES key -> decrypt
 
 New columns on `der.device_message`: `encrypted`, `recipient_device_id`,
 `sender_ephemeral_pubkey`, `nonce`.
@@ -99,7 +99,7 @@ New columns on `der.device_message`: `encrypted`, `recipient_device_id`,
 ### UI
 
 Recent messages table shows an **E2E** chip next to the message
-type and renders payload as `(encrypted — server opaque)` when
+type and renders payload as `(encrypted -- server opaque)` when
 `encrypted=true`. Admins see the metadata but not the plaintext.
 
 ### Verified
@@ -168,7 +168,7 @@ PEER_UNREACHABLE), HTTP status, and reason.
 
 ```
 Publish edge:remote-edge-99:broadcast (no matching peer):
-  Forward log: remote-edge-99 → NO_PEER
+  Forward log: remote-edge-99 -> NO_PEER
                "no TRUSTED+CONNECTED peer with nodeId=remote-edge-99"
 ```
 
@@ -184,9 +184,9 @@ ALTER TABLE der.device_message
   ADD sender_ephemeral_pubkey TEXT,
   ADD nonce TEXT;
 
-der.device_crypto_key      — X25519 + Ed25519 public key registry
-der.crdt_document          — CRDT doc index (op count + last op)
-der.message_forward_log    — edge-to-edge relay attempt audit
+der.device_crypto_key      -- X25519 + Ed25519 public key registry
+der.crdt_document          -- CRDT doc index (op count + last op)
+der.message_forward_log    -- edge-to-edge relay attempt audit
 ```
 
 ## 7. Live assertions
@@ -197,21 +197,21 @@ der.message_forward_log    — edge-to-edge relay attempt audit
   stream stats: liveDevices=1, liveStreams=1
 
 == 2. Device key registry ==
-  POST /keys → 201
-  GET  /keys/TAB-ALPHA → x25519 pubkey round-trips
+  POST /keys -> 201
+  GET  /keys/TAB-ALPHA -> x25519 pubkey round-trips
 
 == 3. E2E encrypted direct message ==
-  Publish encrypted=true → 201
+  Publish encrypted=true -> 201
   Recipient poll:
     encrypted flag round-trip: true
     payload is ciphertext:     true  (server opaque)
 
 == 4. CRDT document ==
-  Publish crdt:patient-queue-triage CRDT_OP → 201
+  Publish crdt:patient-queue-triage CRDT_OP -> 201
   Documents: patient-queue-triage LWW_MAP ops=1
 
 == 5. Edge-to-edge forward ==
-  Publish edge:remote-edge-99:broadcast → 201
+  Publish edge:remote-edge-99:broadcast -> 201
   Forward log: NO_PEER  "no TRUSTED+CONNECTED peer with nodeId=remote-edge-99"
 
 == 6. UI ==
@@ -226,29 +226,29 @@ pageerrors: 0
 Screenshot `/tmp/der-2.1.97-v2.png` shows the full page: SSE
 chip in the subtitle, 7 top channels including the new `edge:` and
 `crdt:` prefixes, encrypted messages shown as **"E2E"** chip +
-`(encrypted — server opaque)` payload, and all three new v2
+`(encrypted -- server opaque)` payload, and all three new v2
 panels at the bottom populated.
 
 ## 8. Files changed
 
 ```
 database/migrations/V034__phase_n5_messaging_v2.sql                     (new)
-server/src/main/java/ug/ac/mak/der/DerApplication.java                  — @EnableAsync for forwarder
-server/src/main/java/ug/ac/mak/der/security/SecurityConfig.java         — permit /messaging/relay
+server/src/main/java/ug/ac/mak/der/DerApplication.java                  -- @EnableAsync for forwarder
+server/src/main/java/ug/ac/mak/der/security/SecurityConfig.java         -- permit /messaging/relay
 server/src/main/java/ug/ac/mak/der/messaging/MessageStreamDispatcher.java (new)
 server/src/main/java/ug/ac/mak/der/messaging/MessagingV2Repository.java  (new)
 server/src/main/java/ug/ac/mak/der/messaging/EdgeMessageForwarder.java   (new)
-server/src/main/java/ug/ac/mak/der/messaging/DeviceMessageRepository.java — encrypted/recipient/ephemeral/nonce columns, SELECT updated
-server/src/main/java/ug/ac/mak/der/messaging/DeviceMessageService.java   — v2 publish overload + SSE fan-out + CRDT index + edge forward
-server/src/main/java/ug/ac/mak/der/web/DeviceMessageController.java     — /stream + /keys + /documents + /relay + /forwards endpoints
-admin-ui/src/screens/DeviceMessaging.tsx                                — SSE client, "E2E" chip, 3 new panels
-admin-ui/src/api/edgeApi.ts                                             — v2 helpers
+server/src/main/java/ug/ac/mak/der/messaging/DeviceMessageRepository.java -- encrypted/recipient/ephemeral/nonce columns, SELECT updated
+server/src/main/java/ug/ac/mak/der/messaging/DeviceMessageService.java   -- v2 publish overload + SSE fan-out + CRDT index + edge forward
+server/src/main/java/ug/ac/mak/der/web/DeviceMessageController.java     -- /stream + /keys + /documents + /relay + /forwards endpoints
+admin-ui/src/screens/DeviceMessaging.tsx                                -- SSE client, "E2E" chip, 3 new panels
+admin-ui/src/api/edgeApi.ts                                             -- v2 helpers
 ```
 
 ## Build + test
 
 ```
-tsc -b && vite build          ✓
-./mvnw -q -DskipTests package ✓ 2.1.97 JAR + Flyway V034
-E2E Playwright sweep          ✓ SSE + E2E + CRDT + edge-forward all green, 0 pageerrors
+tsc -b && vite build          [x]
+./mvnw -q -DskipTests package [x] 2.1.97 JAR + Flyway V034
+E2E Playwright sweep          [x] SSE + E2E + CRDT + edge-forward all green, 0 pageerrors
 ```

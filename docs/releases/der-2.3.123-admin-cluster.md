@@ -1,4 +1,4 @@
-# der-2.3.123 — Admin cluster UI polish
+# der-2.3.123 -- Admin cluster UI polish
 
 Nine admin-side screens enhanced with the DER UI standards
 (docs/ui/01-design-system-and-navigation.md): `SyncStatusBar` +
@@ -11,8 +11,8 @@ coverage on every actionable node.
 | Screen | Route | Key additions |
 |---|---|---|
 | Users dashboard | `/provisioning/users` | Real DHIS2-mapping column (consumes `listUserDhis2Mappings`) replacing the hard-coded 'Unmapped' chip; row-menu adds Map/Edit DHIS2 mapping; status-bar action for DHIS2 mappings. |
-| **DHIS2 mappings (NEW)** | `/access/dhis2-mappings` | Edge-user → DHIS2-user mapping table with Map/Edit/Clear dialog (DHIS2 UID + username + optional display name). Search + status-bar mapped/unmapped counts. Audit cross-link. |
-| Roles | `/access/roles` | 4-role catalogue with live per-role user counts from `listUsers`; 10-capability matrix pinned to `docs/security/role-capability-matrix.md`; per-role "View N-role users →" drills. |
+| **DHIS2 mappings (NEW)** | `/access/dhis2-mappings` | Edge-user -> DHIS2-user mapping table with Map/Edit/Clear dialog (DHIS2 UID + username + optional display name). Search + status-bar mapped/unmapped counts. Audit cross-link. |
+| Roles | `/access/roles` | 4-role catalogue with live per-role user counts from `listUsers`; 10-capability matrix pinned to `docs/security/role-capability-matrix.md`; per-role "View N-role users ->" drills. |
 | Sessions | `/access/sessions` | Recent SIGN_IN audit table via `securityAuditEvents`; session-policy `dl` with TTL + rotation path; cross-links to Credentials + audit stream. |
 | Credentials | `/access/credentials` | Four Panels (Password policy, Session binding, Second factors + federation, Audit); every field cites its backing source (Argon2id params, cookie attrs, TTL property, ADRs). TOTP flagged Implemented, OIDC flagged Roadmap. |
 
@@ -27,9 +27,9 @@ coverage on every actionable node.
 
 ## New server surfaces reached
 
-- `GET /edge-api/v1/admin/users/dhis2-mappings` + `PUT` + `DELETE` — now exposed in the admin UI (DHIS2 mappings screen)
-- `GET /edge-api/v1/security/audit/events?eventType=SIGN_IN` — reached by the enhanced Sessions screen
-- `POST /edge-api/v1/devices/{id}/{approve,suspend,revoke}` — reached by the enhanced enrolment screen
+- `GET /edge-api/v1/admin/users/dhis2-mappings` + `PUT` + `DELETE` -- now exposed in the admin UI (DHIS2 mappings screen)
+- `GET /edge-api/v1/security/audit/events?eventType=SIGN_IN` -- reached by the enhanced Sessions screen
+- `POST /edge-api/v1/devices/{id}/{approve,suspend,revoke}` -- reached by the enhanced enrolment screen
 
 No new server endpoints; every wiring surface already shipped.
 

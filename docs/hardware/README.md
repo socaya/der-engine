@@ -1,6 +1,6 @@
 # Reference hardware kits
 
-DER is deliberately not a vertically-integrated appliance — it runs on
+DER is deliberately not a vertically-integrated appliance -- it runs on
 whatever Linux-capable hardware a site can get. These three reference
 kits represent tested configurations across the price/capability curve
 so operators have a starting point rather than a spec sheet.
@@ -15,13 +15,13 @@ so operators have a starting point rather than a spec sheet.
 
 | User load | Minimum tier |
 |---|---|
-| ≤ 20 concurrent devices, ≤ 50k records/mo | pi5-field |
-| ≤ 100 concurrent, ≤ 500k records/mo | mini-n100 |
-| 100-500 concurrent, ≥ 1M records/mo, must meet HA | rack-1u |
+| <= 20 concurrent devices, <= 50k records/mo | pi5-field |
+| <= 100 concurrent, <= 500k records/mo | mini-n100 |
+| 100-500 concurrent, >= 1M records/mo, must meet HA | rack-1u |
 
 ## What's shared across tiers
 
-- **OS:** Ubuntu 24.04 LTS, Debian 12, or RHEL 9 — any systemd-based
+- **OS:** Ubuntu 24.04 LTS, Debian 12, or RHEL 9 -- any systemd-based
   distro the `der` .deb or portable tarball installs onto.
 - **Postgres:** 15 / 16 / 17 bundled by the distro.
 - **TLS:** nginx reverse-proxy with Let's Encrypt (if facility has DNS)

@@ -12,7 +12,7 @@ flips the page tone to warning, drops a labelled banner explaining
 the situation, chips the Org-unit field as "Out of bound OU", and
 adds a Lineage drill button alongside the existing navigation.
 
-## 1. R-AK — OU-scope awareness + layout polish
+## 1. R-AK -- OU-scope awareness + layout polish
 
 ### Trigger
 
@@ -40,7 +40,7 @@ under. Caused by one of:
 
 ### Scope-check logic
 
-Client-side only — no server change needed:
+Client-side only -- no server change needed:
 
 ```ts
 const edgeOuPath = useOrgUnit().binding?.orgUnitPath;
@@ -56,7 +56,7 @@ Unbound edges treat every row as in-scope.
 
 ### What the user now sees
 
-**In-scope row** (99% case): unchanged — same tone (info), same
+**In-scope row** (99% case): unchanged -- same tone (info), same
 status label (`v<n>`), no banner.
 
 **Out-of-scope row**:
@@ -73,7 +73,7 @@ status label (`v<n>`), no banner.
   > before the current binding, or a bypass of the OU scope
   > interceptor. The row is still shown so operators can triage; it
   > will keep syncing to Central with its stored OU.
-  > [Change edge OU binding →](/integration/organisation-unit)
+  > [Change edge OU binding ->](/integration/organisation-unit)
 - The Org-unit field in the "Tracked entity" panel renders an
   **"Out of bound OU"** chip alongside the name/UID.
 - The cross-module Link to the binding screen carries
@@ -84,9 +84,9 @@ status label (`v<n>`), no banner.
 - New **Lineage** primary button opens the per-TEI
   `PayloadLineageDrawer` directly (previously only reachable from
   the Tracker list).
-- Renamed "Workflow run (origin)" → "**Capture workflow**" (shorter,
+- Renamed "Workflow run (origin)" -> "**Capture workflow**" (shorter,
   clearer).
-- Renamed "TEI UID" → "**DHIS2 UID**" (matches the rest of the UI).
+- Renamed "TEI UID" -> "**DHIS2 UID**" (matches the rest of the UI).
 - New **Timeline** row consolidates Created / Updated / Version
   into one line with human-friendly formatting + `fmtAgo` relative
   stamp for Updated.
@@ -94,25 +94,25 @@ status label (`v<n>`), no banner.
 ## 2. Live verification
 
 ```
-GET /system/health                              → 200
-GET /edge-api/v1/system/org-unit                → bound OU
-                                                   A&A Medcare…
-                                                   path /…/HL2zXaIULBe
-GET /edge-api/v1/data/tracker/tei/RFFF095525    → OU nKz5rXN02cd
+GET /system/health                              -> 200
+GET /edge-api/v1/system/org-unit                -> bound OU
+                                                   A&A Medcare...
+                                                   path /.../HL2zXaIULBe
+GET /edge-api/v1/data/tracker/tei/RFFF095525    -> OU nKz5rXN02cd
                                                    (Albion VCA)
-→ Admin UI renders:
+-> Admin UI renders:
    - tone warning
    - "Out of bound OU" status label
    - full-width warning banner
    - "Out of bound OU" chip on Org-unit field
-tsc --noEmit                                     → clean
-cross-module lint                                → clean
+tsc --noEmit                                     -> clean
+cross-module lint                                -> clean
 ```
 
 ## 3. Files changed
 
 ```
-admin-ui/src/screens/DataTeiDetail.tsx           — + useOrgUnit import
+admin-ui/src/screens/DataTeiDetail.tsx           -- + useOrgUnit import
                                                  + Lineage drawer wiring
                                                  + OU-scope detection
                                                  + "Out of bound OU"
@@ -121,13 +121,13 @@ admin-ui/src/screens/DataTeiDetail.tsx           — + useOrgUnit import
                                                    DHIS2 UID / Timeline
                                                    relabel + layout
 
-VERSION / server/pom.xml / admin-ui/package.json / sw.js  — 2.3.114
+VERSION / server/pom.xml / admin-ui/package.json / sw.js  -- 2.3.114
 ```
 
 ## 4. Follow-ups
 
 - The same scope check should apply to `DataEventDetail` and
-  `DataAggregateDetail` — any row with `orgUnitUid` can carry the
+  `DataAggregateDetail` -- any row with `orgUnitUid` can carry the
   same warning. Not shipped here to keep R-AK scope tight.
 - Server-side: `OrgUnitScopeInterceptor` only guards write paths;
   a background job that flags existing out-of-scope rows (e.g. post
@@ -135,6 +135,6 @@ VERSION / server/pom.xml / admin-ui/package.json / sw.js  — 2.3.114
   visible per-row. Design: a `/admin/ops/scope/audit` endpoint that
   lists rows outside the current bound subtree.
 - Smoke scripts (`scripts/smoke/tracker_e2e.sh`) hard-code
-  `ORG_UNIT=nKz5rXN02cd` — in a world where the edge is bound to a
+  `ORG_UNIT=nKz5rXN02cd` -- in a world where the edge is bound to a
   specific OU, the script should default to the edge's bound OU or
   explicitly disclose the OU it's testing with.

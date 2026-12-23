@@ -7,14 +7,14 @@
 
 `/dhis2/metadata-drift` cleaned up:
 
-1. **Long explainer text folded behind an info-hint icon** —
+1. **Long explainer text folded behind an info-hint icon** --
    the "Metadata mirror fidelity · one-way comparison / DHIS2 is
-   the source of truth…" paragraph is replaced with a quiet
+   the source of truth..." paragraph is replaced with a quiet
    click-to-reveal popover.
-2. **Direction strip removed** — the full-width Central → DER
+2. **Direction strip removed** -- the full-width Central -> DER
    card with the big navy arrow and separate "one-way" chip is
    gone. Direction now sits on the subtitle as a short label.
-3. **Related tiles depilled** — the three emoji-fronted
+3. **Related tiles depilled** -- the three emoji-fronted
    `.ea-link-tile` cards (◱ Metadata browser, ▶ Metadata sync,
    ⏱ Sync history) are replaced with three ghost buttons
    carrying matching `UiIcon` glyphs.
@@ -29,7 +29,7 @@
 
 An 18 px round `ⓘ` button in the screen-header subtitle, next to
 the direction label. Classic Atlassian-style outlined circle +
-line + dot — SVG, 14 × 14 inside the trigger button.
+line + dot -- SVG, 14 x 14 inside the trigger button.
 
 ### Open state
 
@@ -53,9 +53,9 @@ Click reveals a `<details>` popover anchored under the icon:
 - Native `<details>` so no React state needed.
 - `.ea-info-popover-body` positioned absolutely with
   `top: calc(100% + 6px); left: 0`.
-- 280–360 px wide; `.ea-surface` background, 1 px border, `el-2`
+- 280-360 px wide; `.ea-surface` background, 1 px border, `el-2`
   shadow.
-- Click-outside doesn't close it (native `<details>` quirk) —
+- Click-outside doesn't close it (native `<details>` quirk) --
   clicking the `ⓘ` again toggles it back, which is the
   familiar native-browser dismiss pattern.
 
@@ -77,26 +77,26 @@ Click reveals a `<details>` popover anchored under the icon:
 }
 ```
 
-## 2. Direction strip — removed
+## 2. Direction strip -- removed
 
 ```
 Before (full-width card, 56 px tall):
 ┌─────────────────────────────────────────────────────────┐
-│ Central → DER   Metadata mirror fidelity · one-way      │
+│ Central -> DER   Metadata mirror fidelity · one-way      │
 │                 DHIS2 is the source of truth. This probe│  [one-way]
 │                 hashes the mirrored resources against   │
 │                 central, so a mismatch means the next   │
-│                 metadata-sync pull will update DER …    │
+│                 metadata-sync pull will update DER ...    │
 └─────────────────────────────────────────────────────────┘
 
 After (one line, folded in subtitle):
 Metadata drift · ● In sync
-Central → DER (one-way) · ⓘ · Added 0 · Removed 0 · Modified 0 …
+Central -> DER (one-way) · ⓘ · Added 0 · Removed 0 · Modified 0 ...
 ```
 
-Four lines → one line. Explainer still one click away.
+Four lines -> one line. Explainer still one click away.
 
-## 3. Related — tiles → buttons
+## 3. Related -- tiles -> buttons
 
 ```tsx
 // was
@@ -121,7 +121,7 @@ horizontal row with the other two cross-links.
 
 ## 4. Fingerprint panel
 
-- `=` / `≠` separator: `.ea-chip --success / --warning` → bold
+- `=` / `≠` separator: `.ea-chip --success / --warning` -> bold
   20 px glyph in success-ink / warning-ink.
 - New right-slot `<Status>` marker on the panel header reads
   **Identical** (success tone) or **Different** (warning tone).
@@ -132,11 +132,11 @@ horizontal row with the other two cross-links.
 drift page:
   .ea-info-popover summary  : present
   popover open before click : false
-  popover open after click  : true, text starts "About metadata drift…"
+  popover open after click  : true, text starts "About metadata drift..."
 ```
 
 Screenshot `/tmp/der-2.1.84-drift-open.png` shows the clean
-single-line subtitle with the ⓘ icon between "Central → DER
+single-line subtitle with the ⓘ icon between "Central -> DER
 (one-way)" and the Added / Removed / Modified counts, and the
 popover anchored under the icon with the full two-paragraph
 explainer.
@@ -144,8 +144,8 @@ explainer.
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.84 JAR built
-Server serves 2.1.84           ✓
-Playwright drift-page sweep    ✓
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.84 JAR built
+Server serves 2.1.84           [x]
+Playwright drift-page sweep    [x]
 ```

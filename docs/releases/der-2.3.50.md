@@ -5,7 +5,7 @@
 
 ## Headline
 
-**Workflow steps — reorderable + repeatable-stage aware.** Operators
+**Workflow steps -- reorderable + repeatable-stage aware.** Operators
 can now define the clinic flow by moving steps up/down; the DHIS2
 `repeatable` program-stage flag is visible on every stage row; and
 the Dependencies section's intent is clear once reorder exists.
@@ -24,12 +24,12 @@ only useful if the operator controls the top-to-bottom order.
   every top-level row; disabled on the first/last row.
 - Nested stage sections show the step number inline (no controls)
   since they travel with their parent.
-- Reorder changes the implicit chain only — explicit
+- Reorder changes the implicit chain only -- explicit
   `COMPLETES_BEFORE` edges stay untouched.
 
 ## 2. Repeatable program-stage flag surfaced
 
-DHIS2 tracks `repeatable` on each program stage — can it fire
+DHIS2 tracks `repeatable` on each program stage -- can it fire
 multiple times per enrolment (e.g. visit) or exactly once (e.g.
 enrolment / final outcome).
 
@@ -51,38 +51,38 @@ Previous copy was ambiguous once reorder landed. New sub-copy on the
 > Default order is the row order above (reorder with ↑ / ↓ in the #
 > column): each step opens once the one immediately above completes.
 > **Explicit dependencies** override that default for non-linear
-> flows — e.g. a step that must wait on *two* predecessors (join),
+> flows -- e.g. a step that must wait on *two* predecessors (join),
 > a parallel branch that converges later, or a step that may open
 > after any one of several earlier steps. If your flow is strictly
 > top-to-bottom you don't need to add any rules here.
 
 So the mental model is explicit:
-- Linear flow → ↑/↓ reorder, no rules.
-- Join (B & C → D) → add explicit `B → D` and `C → D` rules.
-- OR-type opening (D after B *or* C) → broader explicit rules.
-- Skip predecessor → explicit rule to bypass a row.
+- Linear flow -> ↑/↓ reorder, no rules.
+- Join (B & C -> D) -> add explicit `B -> D` and `C -> D` rules.
+- OR-type opening (D after B *or* C) -> broader explicit rules.
+- Skip predecessor -> explicit rule to bypass a row.
 
 ## 4. Files changed
 
 ```
-admin-ui/src/screens/workflow/wizardMetadata.ts  — Breakable.repeatable;
+admin-ui/src/screens/workflow/wizardMetadata.ts  -- Breakable.repeatable;
                                                     pull `repeatable` from program-stage payload
-admin-ui/src/screens/workflow/WorkflowForm.tsx   — moveStep + ↑/↓ controls in the # column;
+admin-ui/src/screens/workflow/WorkflowForm.tsx   -- moveStep + ↑/↓ controls in the # column;
                                                     second Kind chip (Repeats / Once);
                                                     HandoverFlowPreview Repeats chip;
                                                     rewritten Dependencies sub-copy
-admin-ui/src/styles.css                           — .ea-wf-steps-ord-cell / .ea-wf-steps-ord-moves,
+admin-ui/src/styles.css                           -- .ea-wf-steps-ord-cell / .ea-wf-steps-ord-moves,
                                                     .ea-wf-steps-kind-cell, widened # + Kind columns
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.50
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.50
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit         ✓ clean
-cd admin-ui && npm run build            ✓ 2.3.50 bundle
+cd admin-ui && npx tsc --noEmit         [x] clean
+cd admin-ui && npm run build            [x] 2.3.50 bundle
 cd admin-ui && npm test -- --run        241 passed, 4 pre-existing CWF-01 fails
-cd server && mvn -q -DskipTests package ✓ der-server-2.3.50.jar
+cd server && mvn -q -DskipTests package [x] der-server-2.3.50.jar
 ```
 
 ## 6. Follow-ups

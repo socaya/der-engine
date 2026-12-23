@@ -14,10 +14,10 @@ via `der.journal.drain.cron`), picks a bounded batch of `PENDING` rows
 whose `next_attempt_at` is null or past, flips them to `IN_FLIGHT`, calls
 the per-entity `JournalPublisher`, then transitions by response:
 
-- `2xx` → `CENTRAL_ACCEPTED`.
-- `409` → `CONFLICT_REVIEW` (ADR-0009 admin resolves).
-- `5xx` or I/O → `PENDING` with `next_attempt_at` = backoff.
-- `4xx` other than `409` → `CENTRAL_REJECTED` + `last_error`.
+- `2xx` -> `CENTRAL_ACCEPTED`.
+- `409` -> `CONFLICT_REVIEW` (ADR-0009 admin resolves).
+- `5xx` or I/O -> `PENDING` with `next_attempt_at` = backoff.
+- `4xx` other than `409` -> `CENTRAL_REJECTED` + `last_error`.
 
 Backoff: exponential (base 30 s, cap 1 h, jitter 10 %) stored in
 `next_attempt_at`.

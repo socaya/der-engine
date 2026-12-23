@@ -1,4 +1,4 @@
-# Local TLS for DER — Phase 02 skeleton
+# Local TLS for DER -- Phase 02 skeleton
 
 > **Status:** install guidance only. Spring Boot HTTPS is NOT enabled by default at Phase 02 so unit/integration tests run over plain HTTP against the dev loopback. Enabling TLS is a Phase 06 (operational resilience) deliverable and will introduce proper certificate rotation.
 

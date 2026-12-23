@@ -14,14 +14,14 @@ Unified Compatibility page with a supported DHIS2 version matrix.
   `/dhis2/compat`:
   - Hero + 4 KPIs (probe status, central version, compat profile,
     probe RTT + probe-reliability % over the history).
-  - **Supported DHIS2 version matrix** — 4-column responsive grid
+  - **Supported DHIS2 version matrix** -- 4-column responsive grid
     of cards, one per shipped compat profile (V2_41 .. V2_44). Each
     card lists the key capture / sync / audit surface differences
     as a legend-dotted highlight list (ok / info / warn / danger).
     The profile the current probe resolves to gets a 'live' badge
     + a green accent stripe + a soft ring.
-  - Live profile capabilities table (array values → chip rows,
-    booleans → yes/no chips, scalars → monospace).
+  - Live profile capabilities table (array values -> chip rows,
+    booleans -> yes/no chips, scalars -> monospace).
   - Snapshot history dense table (first 25 of N snapshots).
 - Nav: drop the standalone 'Compat history' entry from the DHIS2
   group since it's merged in. `/dhis2/compat-history` continues to

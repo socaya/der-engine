@@ -6,7 +6,7 @@
 ## Headline
 
 Metadata browser coverage now matches the DHIS2
-metadata-management surface — 45 resources, up from 34.
+metadata-management surface -- 45 resources, up from 34.
 
 ## Changes
 
@@ -14,11 +14,11 @@ metadata-management surface — 45 resources, up from 34.
 - `MetadataListController.dedicatedList()` extended to stream
   three more dedicated mirror tables in the standard DHIS2 catalog
   shape:
-  - `/api/trackedEntityAttributes` → `der.metadata_tracked_entity_attribute`
-  - `/api/programStages` → `der.metadata_program_stage`
-  - `/api/categoryOptionCombos` → `der.metadata_category_option_combo`
+  - `/api/trackedEntityAttributes` -> `der.metadata_tracked_entity_attribute`
+  - `/api/programStages` -> `der.metadata_program_stage`
+  - `/api/categoryOptionCombos` -> `der.metadata_category_option_combo`
 - `MetadataSyncService.CATALOG_RESOURCES` adds 8 reporting /
-  analytics / entry collections — `sqlViews`, `dashboards`,
+  analytics / entry collections -- `sqlViews`, `dashboards`,
   `visualizations`, `reports`, `maps`, `eventReports`,
   `eventCharts`, `dataEntryForms`.
 - Matching `/api/{resource}` + `/api/{resource}/{uid}` paths added

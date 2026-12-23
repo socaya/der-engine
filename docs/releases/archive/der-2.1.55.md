@@ -10,10 +10,10 @@ Two bugs found in browser verification:
 1. **"Recent pulls" shown as "Never run"** on `/sync/metadata` after
    a server restart, even though the database contained 5+ persisted
    metadata runs. Root cause: client was fetching the global
-   `listJobs(50)` and then filtering client-side — but 50 recent
+   `listJobs(50)` and then filtering client-side -- but 50 recent
    runs are dominated by `JOURNAL_WORKER_DRAIN` (every minute), so
    the metadata runs fell outside the window.
-2. **"Import count" row cramped** — `Imported 0Updated 0Ignored
+2. **"Import count" row cramped** -- `Imported 0Updated 0Ignored
    0Deleted 0` with no spacing. Also no explanation of what a
    200-OK response with zero changes actually means.
 
@@ -38,14 +38,14 @@ Two bugs found in browser verification:
   pull regardless of how busy the drain/analytics loops have been in
   between.
 
-### `/sync/data/:operationId` — Last response
+### `/sync/data/:operationId` -- Last response
 
 - Import count row re-laid using flexbox: 20 px gap between
   Imported / Updated / Ignored / Deleted. No more cramped strings.
 - When the response is HTTP 200/OK but all four counts are zero,
   a small muted sub-note explains:
   > *Central DHIS2 accepted the request (HTTP 200) but didn't change
-  > any records — the data was already present or matched an
+  > any records -- the data was already present or matched an
   > existing value.*
 
 ## Live assertions (all green)
@@ -55,8 +55,8 @@ Playwright-swept the running local DER:
 | Check                                             | Observed |
 |---------------------------------------------------|----------|
 | `/sync/metadata` Recent pulls row count           | 20 runs (back to 10/25/2026) |
-| Header reads `Up to date` + last pull timestamp   | ✓ |
+| Header reads `Up to date` + last pull timestamp   | [x] |
 | `/sync/data/:id` import-count row has spacing      | `Imported 0 · Updated 0 · Ignored 0 · Deleted 0` |
-| Clarification note shown when counts are all zero  | ✓ |
+| Clarification note shown when counts are all zero  | [x] |
 
 Screenshots: `/tmp/der-fix/metadata.png`, `/tmp/der-fix/data-detail.png`.

@@ -1,8 +1,8 @@
-# DER 2.0.1-alpha.3 — close NFR gaps + strict code-sweep DONE promotions
+# DER 2.0.1-alpha.3 -- close NFR gaps + strict code-sweep DONE promotions
 
 > **Scope:** NFR evaluation harness + operator metrics endpoint + a11y
 > coverage confirmation (7 NFRs DONE). Plus a strict code-sweep over
-> the remaining 178 `in-progress` rows → 125 promoted to DONE after
+> the remaining 178 `in-progress` rows -> 125 promoted to DONE after
 > per-item verification, 53 held with specific gap notes.
 
 **Release label:** `der-2.0.1-alpha.3`
@@ -12,15 +12,15 @@
 
 ### NFR cluster (7 DONE)
 
-- `OperatorMetricsController` at `/edge-api/v1/admin/metrics` —
+- `OperatorMetricsController` at `/edge-api/v1/admin/metrics` --
   process (uptime, heap, threads, cpus) + journal state counts +
   queue depth. Authenticated any-user. **NFR-20.**
-- `scripts/evaluation/nfr_sweep.sh` — one-shot runner that captures
+- `scripts/evaluation/nfr_sweep.sh` -- one-shot runner that captures
   `bench-health-{1,5,10,20}.json` + `resource-sample.json` +
   `operator-metrics.json` + `backup-integrity.json` + `manifest.json`
   under `docs/evaluation/evidence/phase-15/<run-id>/`.
   **NFR-15 / NFR-16 / NFR-18 / NFR-19 / NFR-29.**
-- `docs/evaluation/evidence/phase-15/sample-template/` — sample
+- `docs/evaluation/evidence/phase-15/sample-template/` -- sample
   bundle shape (manifest + README) so operators know the output
   format before running.
 - **NFR-26** confirmed via existing `admin-ui/e2e/axe.spec.ts` sweep
@@ -61,7 +61,7 @@ shipped code artifact. Covers:
 
 The 53 remaining PARTIAL rows are listed with specific per-item gaps
 in `docs/implementation_status.md`. None is scoped to a *new* feature
-— each is either (a) evidence capture on pilot hardware, or (b) a
+-- each is either (a) evidence capture on pilot hardware, or (b) a
 narrow extension to existing shipped code (specific detection
 taxonomy, retention knob, enforcement test, oracle fixture corpus).
 

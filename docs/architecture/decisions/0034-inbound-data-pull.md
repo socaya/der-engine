@@ -1,4 +1,4 @@
-# ADR-0034 — Inbound data pull
+# ADR-0034 -- Inbound data pull
 
 Status: **Accepted** (Phase 09)
 Supersedes: n/a (closes FR-13-02..09)
@@ -29,8 +29,8 @@ limited to what the single-edge operator model needs today:
 ## Decision
 
 Introduce `DataPullService` + `DataPullJob` + `data_pull_cursor`
-(V082). Three pullers — aggregate (`/api/dataValueSets`), events
-(`/api/events`), tracker (`/api/tracker`) — each driven by a
+(V082). Three pullers -- aggregate (`/api/dataValueSets`), events
+(`/api/events`), tracker (`/api/tracker`) -- each driven by a
 per-(entity, orgUnit) `last_pulled_at` watermark. The scheduled job
 runs every 5 minutes, is gated by the Phase 08
 `CentralReachabilityGate` (skipped when OFFLINE, logs
@@ -53,7 +53,7 @@ For each row central returns:
 is one the operator (or a prior worker tick) has already shipped to
 central. Central's authoritative value is by definition "what we
 sent, maybe edited since". Overwriting is safe and expected. A
-non-terminal row is one the operator is still working on — their
+non-terminal row is one the operator is still working on -- their
 local draft is more trustworthy than central's older copy, and
 auto-overwriting would silently lose their work.
 
@@ -67,7 +67,7 @@ drift against central can be minutes on an unsynced edge. Comparing
 `data_pull_cursor` is `(entity_type, org_unit_uid, last_pulled_at,
 last_cursor, consecutive_failures, last_error)`. On each successful
 pull we advance `last_pulled_at` to the max `lastUpdated` central
-returned for this scope. First-time cursor: `null` → pull everything
+returned for this scope. First-time cursor: `null` -> pull everything
 central has for the OU subtree in one batch (operator sees this as
 "initial reconciliation"; expected to be slow on fresh installs).
 
@@ -91,7 +91,7 @@ central has for the OU subtree in one batch (operator sees this as
   evaluation screens can reconcile against central without being
   stale.
 - **Positive**: terminal rows always converge to central's authoritative
-  value — a basic guarantee the schema has implied for alpha.1..4 but
+  value -- a basic guarantee the schema has implied for alpha.1..4 but
   not actually delivered.
 - **Negative**: first pull on fresh install may be slow (full OU
   subtree history). Operator-facing banner when first cursor is null;

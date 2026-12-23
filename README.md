@@ -1,6 +1,6 @@
-# DER — DHIS2 Edge Runtime
+# DER -- DHIS2 Edge Runtime
 
-> Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. MSc DCSE research prototype, Makerere University. DHIS2 reference range 2.41–2.44+.
+> Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. MSc DCSE research prototype, Makerere University. DHIS2 reference range 2.41-2.44+.
 
 DER lets a Local Area Network keep running DHIS2 workflows when the Wide Area Network goes dark. It emulates DHIS2's `/api/*` surface at every clinic, speaks the DHIS2 shape to standard DHIS2 apps and devices, journals every change, resolves conflicts explicitly, drains back to a central DHIS2 installation when connectivity returns, and pulls data back the other way to reconcile.
 
@@ -22,7 +22,7 @@ cd client/runtime && npm install && npm test -- --run
 cd agent && mvn test
 ```
 
-Local run requires PostgreSQL 17 and (optionally) a DHIS2 2.44-SNAPSHOT on Tomcat 10 for integration tests. See [§18 Build, installation, configuration and deployment](docs/DER_System_Documentation.md#18-build-installation-configuration-and-deployment).
+Local run requires PostgreSQL 17 and (optionally) a DHIS2 2.44-SNAPSHOT on Tomcat 10 for integration tests. See [section 18 Build, installation, configuration and deployment](docs/DER_System_Documentation.md#18-build-installation-configuration-and-deployment).
 
 ## Repository layout
 
@@ -36,7 +36,7 @@ server/               Spring Boot module (+ admin-ui/, + Flyway migrations)
 tests/                cross-component tests
 ```
 
-Full feature-to-source index is in [§4 of the manual](docs/DER_System_Documentation.md#4-repository-map-and-feature-to-source-index).
+Full feature-to-source index is in [section 4 of the manual](docs/DER_System_Documentation.md#4-repository-map-and-feature-to-source-index).
 
 ## Contributing
 
@@ -45,7 +45,7 @@ Full feature-to-source index is in [§4 of the manual](docs/DER_System_Documenta
 - Add JavaDoc on public API; TSDoc on exported TypeScript contracts.
 - Never commit secrets, patient data, or built artefacts.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [§19 of the manual](docs/DER_System_Documentation.md#19-developer-guide-coding-conventions-and-feature-changes).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [section 19 of the manual](docs/DER_System_Documentation.md#19-developer-guide-coding-conventions-and-feature-changes).
 
 ## License
 

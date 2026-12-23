@@ -1,4 +1,4 @@
-# DER 1.4.0-alpha.9 — Initiative 2 scaffold
+# DER 1.4.0-alpha.9 -- Initiative 2 scaffold
 
 > **Scope:** Edge Agent module skeleton under
 > `agents/dhis2-edge-agent/`, plus the edge-side `/sync/notify`
@@ -11,7 +11,7 @@
 
 ## New
 
-- `agents/dhis2-edge-agent/` — Maven module, Spring Boot shell,
+- `agents/dhis2-edge-agent/` -- Maven module, Spring Boot shell,
   `application.yml` template, README.
 - `SyncNotifyController` at `POST /edge-api/v1/sync/notify`
   (authenticated any-user). Accepts `{ objects, kinds }`, fires

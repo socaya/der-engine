@@ -1,8 +1,8 @@
-# DER 1.1.0-alpha.3 — Initiative 8 part 1: security hardening
+# DER 1.1.0-alpha.3 -- Initiative 8 part 1: security hardening
 
 > **Scope:** Third slice of the post-1.0 roadmap. Ships ADR-0017
 > (TLS enforcement, PII log masking, backup-archive at-rest
-> encryption). Everything is **opt-in** — default behaviour matches
+> encryption). Everything is **opt-in** -- default behaviour matches
 > rc.2. Enabling the switches in `pilot.env` is a per-site operator
 > decision.
 
@@ -12,19 +12,19 @@
 
 ## New
 
-- **ADR-0017 Security hardening part 1** — accepted. TLS enforcement
+- **ADR-0017 Security hardening part 1** -- accepted. TLS enforcement
   hard-fails in prod (default-off), PII log-mask helper + known
   hot-spot application, backup archives encrypted via `openssl
   enc -aes-256-cbc -pbkdf2` with a 0400 keyfile.
-- `TlsEnforcementFilter` — Spring `OncePerRequestFilter` that
+- `TlsEnforcementFilter` -- Spring `OncePerRequestFilter` that
   rejects HTTP with **426 UPGRADE_REQUIRED** when
   `der.security.require-tls=true`. Honours `X-Forwarded-Proto` for
   nginx-terminated TLS. Loopback (`127.0.0.1`, `::1`, `localhost`)
   exempt by default so the pilot smoke-test keeps working.
-- `PiiMasking` — static helper (`maskUsername`, `maskEmail`,
+- `PiiMasking` -- static helper (`maskUsername`, `maskEmail`,
   `maskDisplayName`). Applied at `BootstrapAdminProvisioner` first;
   Phase 11 widens the sweep.
-- `BackupEncryption` — wraps `pg_dump` output through `openssl enc`
+- `BackupEncryption` -- wraps `pg_dump` output through `openssl enc`
   on the way out; `pg_restore` input is decrypted first. Archive
   naming gains a `.enc` suffix when encryption is on.
 - `BackupWorker` + `RestoreWorker` take `BackupEncryption` as a
@@ -58,7 +58,7 @@ sudo systemctl restart der-server
 ```
 
 Operators who **lose the keyfile cannot restore encrypted archives**.
-The pilot runbook §6.1 (to be added in `der-1.1.0-alpha.4`) spells
+The pilot runbook section 6.1 (to be added in `der-1.1.0-alpha.4`) spells
 this out.
 
 ## Error shapes
@@ -79,20 +79,20 @@ HTTP 500 (backup) when key file missing with encryption enabled:
 - Admin-ui unchanged: **157 tests, 100/91.31/99.24/100**.
 - `mvn verify` green; SpotBugs + Checkstyle clean.
 - `BackupEncryption` is excluded from the per-class JaCoCo gate for
-  the same reason as `BackupWorker` — subprocess-timeout + Interrupt
+  the same reason as `BackupWorker` -- subprocess-timeout + Interrupt
   branches need a hanging binary; lift at der-1.1.0 stable with
   Testcontainers fixtures.
 
 ## Deliberate non-goals
 
-- MFA on admin sign-in (D11 — `der-1.3.0`).
+- MFA on admin sign-in (D11 -- `der-1.3.0`).
 - Hash-chained `security_audit` for tamper evidence (`der-1.2.0`).
 - Automatic key rotation / KMS integration (`der-1.3.0`+).
 - GPG-wrapping archives on the S3-compatible remote (`der-1.2.0`).
-- Full codebase PII-log sweep — ADR-0017 lands the helper + wires
+- Full codebase PII-log sweep -- ADR-0017 lands the helper + wires
   the auth path; the wider audit is Phase 11 work.
 
 ## Promotion path
 
-`der-1.1.0-alpha.3` → `der-1.1.0-alpha.4` (pilot runbook §6.1
-updates + Initiative 9 cleanup) → stable `der-1.1.0`.
+`der-1.1.0-alpha.3` -> `der-1.1.0-alpha.4` (pilot runbook section 6.1
+updates + Initiative 9 cleanup) -> stable `der-1.1.0`.

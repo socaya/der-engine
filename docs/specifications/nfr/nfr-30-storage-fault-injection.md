@@ -1,4 +1,4 @@
-# NFR-30 — Storage fault-injection (no false acknowledgement)
+# NFR-30 -- Storage fault-injection (no false acknowledgement)
 
 **ID:** nfr-30-storage-fault-injection
 **Status:** PINNED
@@ -20,12 +20,12 @@ success."
 
 The probe boundary is where fault enters:
 
-- **Test env** — the scenario subclasses `StorageHealthProbe` and
+- **Test env** -- the scenario subclasses `StorageHealthProbe` and
   overrides `sample()` to return
   `Status.REJECT` with `usableBytes = 100 MB`,
   `rejectBytes = 200 MB`. No real disk IO, no tmpfs, deterministic
   across hosts.
-- **Pilot env** — operator fills a tmpfs mount to >99% of total
+- **Pilot env** -- operator fills a tmpfs mount to >99% of total
   (or sets the reject-bytes knob high enough that normal usable
   space drops below). `Files.getUsableSpace(root)` in
   `StorageHealthProbe` picks that up and reports REJECT on the
@@ -50,7 +50,7 @@ with HTTP 507 + `STORAGE_FULL_REJECT` body:
 ### Read pass-through
 
 For each hot read path, assert the gate admits (200 or whatever
-the handler returns — read methods are always allowed):
+the handler returns -- read methods are always allowed):
 
 | Method | Path | Expected |
 |---|---|---|
@@ -71,14 +71,14 @@ REJECT so operators can free space without lifting the alarm first:
 
 ## Invariants pinned
 
-1. **Short-circuit at the gate** — `preHandle` returns `false`,
+1. **Short-circuit at the gate** -- `preHandle` returns `false`,
    so the controller + service never see the request and nothing
    lands in `operation_journal`. No false acknowledgement.
-2. **HTTP 507 + structured discriminator** — clients get a
+2. **HTTP 507 + structured discriminator** -- clients get a
    specific `STORAGE_FULL_REJECT` code they can switch on, not
    a generic 5xx that would conflate with transient faults.
-3. **Reads survive** — operators can diagnose through the alarm.
-4. **Admin recovery survives** — sign-in + purge + integrity-check
+3. **Reads survive** -- operators can diagnose through the alarm.
+4. **Admin recovery survives** -- sign-in + purge + integrity-check
    stay reachable so operators can free space / clean up without
    first having to lift the alarm manually.
 
@@ -100,9 +100,9 @@ sudo fallocate -l 510M /mnt/der-storage-drill/filler
 
 # 3. Confirm the probe reports REJECT.
 curl -s -b "$DER_COOKIE" https://der.local/edge-api/v1/system/storage | jq '.status'
-# → "REJECT"
+# -> "REJECT"
 
-# 4. Attempt a write — expect HTTP 507 + STORAGE_FULL_REJECT.
+# 4. Attempt a write -- expect HTTP 507 + STORAGE_FULL_REJECT.
 curl -s -b "$DER_COOKIE" -X POST -H 'Content-Type: application/json' \
   -d '{"dataSet":"...","dataValues":[...]}' \
   https://der.local/api/dataValueSets -i | head
@@ -113,7 +113,7 @@ curl -s -b "$DER_COOKIE" -X POST -H 'Content-Type: application/json' \
 # 5. Verify no row was persisted.
 psql -h localhost -U der -d der \
   -c "SELECT count(*) FROM der.operation_journal WHERE created_at > now() - interval '1 minute';"
-# → 0
+# -> 0
 
 # 6. Tear down the drill.
 sudo rm /mnt/der-storage-drill/filler
@@ -129,7 +129,7 @@ the every-release gate output.
 
 ## Reset instructions
 
-Test env: none required — the fault is injected via a probe
+Test env: none required -- the fault is injected via a probe
 subclass, no state outlasts the test.
 
 Pilot env: drop the filler file (step 6 above), `systemctl
@@ -137,13 +137,13 @@ restart der-server`.
 
 ## Cross-references
 
-- `StorageAdmissionInterceptor` — the gate.
-- `StorageHealthProbe` — the fault source.
-- `StorageWebConfig` — registers the gate on `/edge-api/**` and
+- `StorageAdmissionInterceptor` -- the gate.
+- `StorageHealthProbe` -- the fault source.
+- `StorageWebConfig` -- registers the gate on `/edge-api/**` and
   `/api/**`.
 - NFR-07 pair pin: shows acknowledged writes do travel across
-  clients. Combined, you get "acknowledged → observable;
-  unacknowledged → never persisted."
+  clients. Combined, you get "acknowledged -> observable;
+  unacknowledged -> never persisted."
 - NFR-32: pins no central IO on the write path (complementary).
 - FR-14-09: the parent FR that shipped the storage-alarm
   mechanism itself.

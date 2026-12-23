@@ -10,7 +10,7 @@
 
 ## Context
 
-DER-ENG-001 §3 originally required DER to pin a single DHIS2 patch version at
+DER-ENG-001 section 3 originally required DER to pin a single DHIS2 patch version at
 build time. ADR-0002 did so (2.44-SNAPSHOT). Phase 01's `Dhis2CompatibilityGuard`
 fail-closes any `/api/system/info.version` that does not start with the pinned
 string.
@@ -34,7 +34,7 @@ Three forces broke that model:
 
 A rigid prefix pin ignored the drift silently and refused to boot otherwise.
 A fully-dynamic feature-probing engine with no static knowledge would be
-non-deterministic and would require a reachable central at every boot — the
+non-deterministic and would require a reachable central at every boot -- the
 opposite of DER's offline-first thesis.
 
 ## Decision
@@ -45,13 +45,13 @@ probing** and **cached capability snapshots**.
 
 The engine has three inputs and one output:
 
-1. **Static profiles** — one Java class per supported DHIS2 minor version
+1. **Static profiles** -- one Java class per supported DHIS2 minor version
    (`V2_41Profile`, `V2_42Profile`, `V2_43Profile`, `V2_44Profile`). Each
    profile declares the capability flags DER knows that minor exhibits in
    its reference configuration. New minors are added as new profile classes
    alongside DER releases that validate them against the running DHIS2.
 
-2. **Dynamic probe** (`Dhis2CapabilityProbe`) — a battery of HTTP probes
+2. **Dynamic probe** (`Dhis2CapabilityProbe`) -- a battery of HTTP probes
    against the configured central: `/api/system/info`, `/api/tracker/*`,
    `/api/trackedEntityInstances`, `/api/categoryOptionCombos`,
    `/api/programRules`, `/api/periodTypes`, `/api/dataValueSets` OPTIONS,
@@ -59,7 +59,7 @@ The engine has three inputs and one output:
    `{endpoint, method, status, durationMs, shapeDigest, notes}`. The probe
    outcomes override specific profile defaults.
 
-3. **Cached snapshot** (`dhis2_capability_snapshot` table from V004) — every
+3. **Cached snapshot** (`dhis2_capability_snapshot` table from V004) -- every
    probe writes a row with the parsed version, chosen profile name, raw
    probe report, resolved capability flags, trigger (`STARTUP`,
    `ADMIN_REFRESH`, `SCHEDULED`, `TEST`), and timing. The most recent row
@@ -67,7 +67,7 @@ The engine has three inputs and one output:
 
 The resolved **`CapabilityFlags`** record is the single value every DER code
 path consults when it needs to know "which Web API shape does the central
-speak today?" — `MetadataSyncService`, controllers in `dhis2emulator`, the
+speak today?" -- `MetadataSyncService`, controllers in `dhis2emulator`, the
 rules engine's period parser, etc.
 
 ### Admission policy
@@ -110,11 +110,11 @@ that central at least once before.
 
 ### Deprecations
 
-- `der.dhis2.compatibility.pinned-version` → deprecated alias for
+- `der.dhis2.compatibility.pinned-version` -> deprecated alias for
   `max-tested-version`. Kept one release, logs WARN that points at this ADR.
-- `der.dhis2.compatibility.allow-mismatch` → deprecated alias for
+- `der.dhis2.compatibility.allow-mismatch` -> deprecated alias for
   `allow-unsupported`. Same treatment.
-- `GET /edge-api/v1/dhis2/compatibility` (Phase 01) → kept one release with
+- `GET /edge-api/v1/dhis2/compatibility` (Phase 01) -> kept one release with
   `Deprecation:` header; replaced by `GET /edge-api/v1/compat`.
 
 ## Consequences
@@ -131,7 +131,7 @@ that central at least once before.
   routing, ImportSummary vs TrackerImportReport response shape) move
   behind a single `capabilities()` call rather than being scattered.
 - Future DHIS2 releases are supported by adding a profile class + probe
-  fixture + release note — no breaking changes required.
+  fixture + release note -- no breaking changes required.
 
 ### Negative
 
@@ -144,7 +144,7 @@ that central at least once before.
   signal, not a hidden silent override: the raw probe report is persisted
   so an admin can see why a flag flipped.
 
-### Negative — scope boundaries
+### Negative -- scope boundaries
 
 - The engine deliberately does not implement **capability negotiation at
   runtime** (e.g. detecting mid-session that central was upgraded). Phase 05
@@ -157,27 +157,27 @@ that central at least once before.
 
 ## Alternatives considered
 
-**(A) Keep rigid pin, require per-site rebuild.** Rejected — defeats the
+**(A) Keep rigid pin, require per-site rebuild.** Rejected -- defeats the
 "deploy to any health facility" thesis.
 
-**(B) Pure dynamic probe with no profiles.** Rejected — non-deterministic,
+**(B) Pure dynamic probe with no profiles.** Rejected -- non-deterministic,
 requires reachable central at every boot, no reasonable test strategy
 without a battery of recorded live DHIS2 responses.
 
 **(C) Hybrid, chosen above.** Static profile defaults for determinism, probe
 overrides for forks and SNAPSHOTs, cache for offline continuity.
 
-**(D) Delegate to DHIS2's own `dhis-service-system` jars.** Rejected — the
+**(D) Delegate to DHIS2's own `dhis-service-system` jars.** Rejected -- the
 upstream library pulls Hibernate and the full DHIS2 server classpath; DER
 would absorb its runtime weight and version-coupling of the thing we are
 trying to abstract away from.
 
 ## Compliance and traceability
 
-- FR-04-04, FR-04-10 — version-aware behaviour at the metadata and write
+- FR-04-04, FR-04-10 -- version-aware behaviour at the metadata and write
   layers.
-- FR-12-01 … FR-12-04 — compatibility reporting surface.
-- NFR-22, NFR-35 — operational observability of the version choice.
+- FR-12-01 ... FR-12-04 -- compatibility reporting surface.
+- NFR-22, NFR-35 -- operational observability of the version choice.
 
 Evidence:
 
@@ -190,7 +190,7 @@ Evidence:
 ## Related work
 
 - ADR-0002 (SUPERSEDED BY 0006).
-- ADR-0004 (hybrid architecture — the engine is the thing that lets a
+- ADR-0004 (hybrid architecture -- the engine is the thing that lets a
   single DER emulate `/api/*` for multiple DHIS2 minors).
-- ADR-0005 PROPOSED (custom apps — the engine's `shapeDigest` is one of the
+- ADR-0005 PROPOSED (custom apps -- the engine's `shapeDigest` is one of the
   inputs to the fork-tolerance discussion continued there).

@@ -1,4 +1,4 @@
-# DER 0.3.0 — Phase 02, edge identity, offline sessions, authorisation
+# DER 0.3.0 -- Phase 02, edge identity, offline sessions, authorisation
 
 > **Project baseline:** Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. **Phase scope:** DER-owned user mirror, Argon2id credentials, opaque sessions, role-based admission, security audit. **Status at this release:** sign-in, session validation, role enforcement, bootstrap-admin provisioning are implemented and unit-covered; integration tests against the live Postgres opt-in.
 
@@ -6,7 +6,7 @@
 **Git tag:** `der-0.3.0`
 **Maven artifact:** `ug.ac.mak.der:der-server:0.3.0`
 **Pinned DHIS2 reference:** `2.44-SNAPSHOT` (unchanged, ADR-0002)
-**Architecture:** Option A — full local DHIS2 instance (ADR-0003, unchanged)
+**Architecture:** Option A -- full local DHIS2 instance (ADR-0003, unchanged)
 **Option (b) selected:** DER issues its own sessions and reconciles users (user decision 2026-10-21).
 
 ## Scope committed
@@ -23,7 +23,7 @@
 | Audit | `security_audit` append-only writer with structured JSONB detail. Writes on sign-in success, failure, rate-limit, bootstrap, provisioning, denied access. |
 | TLS | `deployment/tls/README.md` runbook for self-signed PKCS#12 keystore; Phase 02 ships HTTPS wiring but does not enforce it (Phase 06 handles rotation). |
 | Secrets | `.env.local.example` template; `.env.local` is gitignored. Every secret flows through environment variables. |
-| Traceability | Updated for FR-01-01/03/04, FR-02-01…07, FR-03-01/05/10, FR-16-03/05/06/09 → `in-progress`. |
+| Traceability | Updated for FR-01-01/03/04, FR-02-01...07, FR-03-01/05/10, FR-16-03/05/06/09 -> `in-progress`. |
 
 ## Phase 02 self-test results
 
@@ -53,7 +53,7 @@ Live DHIS2 compatibility (`verify_dhis2_reference.py`): **9/9 Phase 01 rows PASS
 
 ## Known limitations and NOT-RUN items
 
-- The DHIS2→DER user reconciliation endpoint `POST /sync-users` returns 501.
+- The DHIS2->DER user reconciliation endpoint `POST /sync-users` returns 501.
   Real reconciliation is a Phase 05 deliverable.
 - Playwright E2E suites still NOT RUN (opt-in). Unchanged from Phase 00/01.
 - OWASP dependency-check still NOT RUN by default (opt-in). Unchanged.
@@ -75,7 +75,7 @@ psql -h localhost -U postgres -f deployment/postgresql/der-db-bootstrap.sql
 
 # Fill in secrets.
 cp .env.local.example .env.local
-# edit .env.local — generate DER_SESSION_SECRET via `openssl rand -base64 48`,
+# edit .env.local -- generate DER_SESSION_SECRET via `openssl rand -base64 48`,
 # set DER_BOOTSTRAP_ADMIN_PASSWORD to a strong passphrase.
 
 # Run every Phase 02 check end-to-end.

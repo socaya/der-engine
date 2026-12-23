@@ -80,20 +80,20 @@ script for details).
 
 1. Browse to `https://der.<facility>.local/admin/sign-in`, sign in
    with the bootstrap admin credentials from `/etc/der/pilot.env`.
-2. Open **DHIS2 → Metadata**, trigger a sync. Wait until the sync
+2. Open **DHIS2 -> Metadata**, trigger a sync. Wait until the sync
    status shows **UP** and the counters match what you expect
    (programs, dataElements, programRules).
-3. Open **Workflows → New**. The three-step wizard:
+3. Open **Workflows -> New**. The three-step wizard:
    - Step 1: pick the capture type (Aggregate / Event / Tracker).
    - Step 2: name the workflow + pick the DataSet or Program by name.
    - Step 3: tick which sections / stages are captured, assign a
      role + device per step, flip the Approval / Enabled toggles,
      add explicit dependencies if the default linear chain is wrong.
-4. Save → the workflow appears in **Workflows**. Operators can now
+4. Save -> the workflow appears in **Workflows**. Operators can now
    open runs against it.
 
 Pin the workflow to the current snapshot via the **Metadata pin**
-panel in step 3 — this locks its schema even if a later upstream
+panel in step 3 -- this locks its schema even if a later upstream
 metadata change renames a field.
 
 ---
@@ -102,7 +102,7 @@ metadata change renames a field.
 
 - Operators pick up assigned steps via **My queue**. The queue
   auto-scopes to their preferred device after the first pick.
-- The server runs §35 program rules and §36 progressive validation
+- The server runs section 35 program rules and section 36 progressive validation
   on every contribute. ERROR findings block completion; WARNINGs
   surface in the per-run validation page.
 - Approval-gated workflows require a REVIEWER to sign off on the
@@ -115,7 +115,7 @@ metadata change renames a field.
 - **Snapshots** page lists every sync. Pin workflows to known-good
   snapshots; retire obsolete ones.
 - **Compare** column opens the per-UID diff: added / removed /
-  changed per resource (programs, dataElements, programRules …).
+  changed per resource (programs, dataElements, programRules ...).
 - Program-rule validation findings labelled `PINNED_SNAPSHOT_DRIFT`
   mean the pin has gone stale (a later sync overwrote the pinned
   row); the evaluator falls back to the live mirror automatically.
@@ -126,12 +126,12 @@ metadata change renames a field.
 
 If the pilot runs across two or more facilities:
 
-1. On each edge, open **Workflows → Peers** and register the others.
+1. On each edge, open **Workflows -> Peers** and register the others.
 2. Push a workflow by picking it from the row and clicking **Push**.
 3. On the receiving edge the canonical JSON lands via
    `/workflows/import` and appears in the catalogue.
 
-Service-account auth for inter-edge push is a follow-up — pilots on
+Service-account auth for inter-edge push is a follow-up -- pilots on
 a shared VPN use a shared bootstrap cookie.
 
 ---
@@ -172,9 +172,9 @@ server log answers "what was running when it happened".
 ## 7. What's deliberately NOT in this runbook
 
 - The DHIS2 central install itself (upstream has its own guide).
-- Hardware procurement, UPS sizing, LAN topology — see
+- Hardware procurement, UPS sizing, LAN topology -- see
   `docs/hardware/`.
-- Compliance paperwork — see `docs/compliance/`.
+- Compliance paperwork -- see `docs/compliance/`.
 - NFR evaluation (phase 08) is a dedicated process; this runbook is
   for day-two operations.
 
@@ -182,9 +182,9 @@ server log answers "what was running when it happened".
 
 ## 8. Who to call
 
-- Workflow / rule questions → DER engineering team.
-- DHIS2 upstream questions → central MOH DHIS2 team.
-- Infrastructure (networking, TLS, storage) → facility IT lead.
+- Workflow / rule questions -> DER engineering team.
+- DHIS2 upstream questions -> central MOH DHIS2 team.
+- Infrastructure (networking, TLS, storage) -> facility IT lead.
 
 Keep a copy of `/etc/der/pilot.env`'s session secret + admin
 password in the facility's break-glass vault. Rotate quarterly.

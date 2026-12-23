@@ -1,4 +1,4 @@
-# DER 2.0.1-alpha.2 — close 21 FR gaps to verified DONE
+# DER 2.0.1-alpha.2 -- close 21 FR gaps to verified DONE
 
 > **Scope:** Implements the 13 PENDING FRs (deployment lifecycle, ops
 > admin, testability) + the 5 verification-failed items from alpha.1
@@ -14,9 +14,9 @@
 
 ### Server
 
-- `V024__phase15_completeness_and_depchain.sql` — dataset_completion
+- `V024__phase15_completeness_and_depchain.sql` -- dataset_completion
   table (FR-06-06).
-- `V025__phase15_tracked_entities.sql` — tracked_entity table with
+- `V025__phase15_tracked_entities.sql` -- tracked_entity table with
   GIN on attributes (FR-08-02).
 - `DatasetCompletionRepository` + `DatasetCompletionController`
   (`POST/GET /edge-api/v1/aggregate/completion`, FR-06-06).
@@ -38,26 +38,26 @@
 
 ### Operator-facing
 
-- `scripts/deploy/install.sh` — reproducible, versioned install
+- `scripts/deploy/install.sh` -- reproducible, versioned install
   (FR-01-08).
-- `scripts/deploy/upgrade.sh` + `rollback.sh` — compatibility-checked
+- `scripts/deploy/upgrade.sh` + `rollback.sh` -- compatibility-checked
   upgrade with rollback (FR-01-09).
-- `scripts/deploy/connectivity-policy.yml` — connectivity-policy
+- `scripts/deploy/connectivity-policy.yml` -- connectivity-policy
   template (FR-01-07).
-- `scripts/evaluation/regression_suite.sh` — drives through the FR
+- `scripts/evaluation/regression_suite.sh` -- drives through the FR
   coverage set; writes evidence bundle under
   `docs/evaluation/evidence/phase-15/<run-id>/regression.json`
   (FR-17-10).
 
 ### Docs
 
-- `docs/operations/component-and-portability.md` — component map,
+- `docs/operations/component-and-portability.md` -- component map,
   reference environment, time correctness, local-vs-central status
   distinction, a11y notes (NFR-23/24/25/28).
 
 ## CSV status refresh
 
-21 items flipped `in-progress` / `pending` → `done` after per-item
+21 items flipped `in-progress` / `pending` -> `done` after per-item
 verification (code + repository + controller + test + statement
 coverage).
 

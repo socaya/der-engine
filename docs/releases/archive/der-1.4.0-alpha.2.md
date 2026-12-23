@@ -1,4 +1,4 @@
-# DER 1.4.0-alpha.2 — Initiative 3: referral write-time capture
+# DER 1.4.0-alpha.2 -- Initiative 3: referral write-time capture
 
 > **Scope:** Picks up the referral intent at write time so a journal
 > entry is tagged with its `next_hop` destination **during** the POST
@@ -16,7 +16,7 @@
 - `OperationJournalRepository.insert` now writes
   `next_hop_org_unit_uid` from the record. Existing callers continue
   to use the 10-arg convenience constructor, which puts `null` into
-  the column — identical to pre-slice-B behaviour.
+  the column -- identical to pre-slice-B behaviour.
 - `AggregateDataValueService.submit` gains a 5-arg overload that
   threads `nextHopOrgUnitUid` onto every journal entry produced by
   the call. Legacy 4-arg callers unchanged.
@@ -52,7 +52,7 @@ POST /api/events
 | blank / whitespace | `null` |
 | `ou-dest` | `"ou-dest"` (trimmed) |
 
-The journal **still drains to central as a normal POST** — alpha.2
+The journal **still drains to central as a normal POST** -- alpha.2
 does not yet encode the next-hop into the outbound DHIS2 payload.
 That (comment attachment for aggregate; event note for events) ships
 in alpha.3. The inbound poll follows in alpha.4+.
@@ -72,13 +72,13 @@ in alpha.3. The inbound poll follows in alpha.4+.
   `notes` for events, TEI attribute for tracker). Alpha.3.
 - Inbound poll job. Alpha.4+.
 - Tracker enrollment / TEI header threading (the current wiring
-  reuses the events pipeline — enrollment-specific paths land with
+  reuses the events pipeline -- enrollment-specific paths land with
   the inbound poll).
 - Multi-hop referrals in a single tag.
 - Signed / notarised referral chains.
 
 ## Promotion path
 
-`der-1.4.0-alpha.2` → alpha.3 (outbound encoding) → alpha.4+
-(inbound poll + admin inbox) → alpha.5+ (Initiative 2 / 8) → stable
+`der-1.4.0-alpha.2` -> alpha.3 (outbound encoding) -> alpha.4+
+(inbound poll + admin inbox) -> alpha.5+ (Initiative 2 / 8) -> stable
 `der-1.4.0`.

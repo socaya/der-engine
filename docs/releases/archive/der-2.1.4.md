@@ -23,14 +23,14 @@ Topbar OU: `A&A Medcare Medical Centre/Clinic`.
 | Toggle button                      | `Pause sync` (worker currently running)                  |
 | Stat labels                        | worker · backlog · last sync · last duration · reliability (24h) · last tick |
 | Tile grid                          | Jobs · History · Queues · Conflicts · Worker health · Metadata sync · Data exchange · Schedule · Metadata drift |
-| Directions panel                   | Metadata `Central → DER` + `one-way`, Data `Central ↔ DER` + `two-way` |
+| Directions panel                   | Metadata `Central -> DER` + `one-way`, Data `Central ↔ DER` + `two-way` |
 
 ### Jobs pager + Explore payload
 
 | Check                              | Observed                                                 |
 |------------------------------------|----------------------------------------------------------|
-| Page 1                             | `1–50 of 200` · Page 1 of 4, 50 rows                     |
-| After Next                         | `51–100 of 200` · Page 2 of 4                            |
+| Page 1                             | `1-50 of 200` · Page 1 of 4, 50 rows                     |
+| After Next                         | `51-100 of 200` · Page 2 of 4                            |
 | Drawer `EXPLORE PAYLOAD` section   | present                                                  |
 | `JOURNAL_WORKER_DRAIN` links       | Queues · Conflicts                                       |
 
@@ -39,12 +39,12 @@ Topbar OU: `A&A Medcare Medical Centre/Clinic`.
 | Check                              | Observed                                                   |
 |------------------------------------|------------------------------------------------------------|
 | OU breadcrumb                      | `Mauritius › Plaines Wilhems › Town of Quatre Bornes - Ward 4 › A&A Medcare Medical Centre/Clinic` (no raw UID) |
-| `/dhis2/metadata` pager            | ✓                                                          |
-| `/provisioning/users` pager        | ✓                                                          |
-| `/sync/history` pager              | ✓                                                          |
-| `/audit/events` pager              | ✓                                                          |
-| `/compat/history` pager            | ✓                                                          |
-| `/dhis2/program-rules` pager       | ✓                                                          |
+| `/dhis2/metadata` pager            | [x]                                                          |
+| `/provisioning/users` pager        | [x]                                                          |
+| `/sync/history` pager              | [x]                                                          |
+| `/audit/events` pager              | [x]                                                          |
+| `/compat/history` pager            | [x]                                                          |
+| `/dhis2/program-rules` pager       | [x]                                                          |
 | Compat matrix                      | 4 rows, no `[object Object]`                               |
 | DHIS2 hub                          | `DHIS2` · Overview · Organisation unit · Compatibility · Metadata |
 

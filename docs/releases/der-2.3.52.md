@@ -5,7 +5,7 @@
 
 ## Headline
 
-**Workflow steps — Kind icons inline + vertical sidebar actually
+**Workflow steps -- Kind icons inline + vertical sidebar actually
 renders.** Replaces the Kind column with dedicated DER UiIcons in
 the Service Point cell, and fixes a CSS specificity bug that was
 preventing the inner-sidebar layout from taking effect.
@@ -18,7 +18,7 @@ UiIcon is rendered inline before the service-point name:
 | Kind | Icon |
 |---|---|
 | Program stage | `tracker-event` |
-| Stage section | `program-stage-section` (new DER icon — stage card with highlighted inner section) |
+| Stage section | `program-stage-section` (new DER icon -- stage card with highlighted inner section) |
 | Dataset section | `aggregate` |
 | Event | `event` |
 
@@ -30,13 +30,13 @@ point cell for program-stage rows.
 HandoverFlowPreview chain picks up the same badge next to each step
 title.
 
-## 2. Program stage sections — load fix
+## 2. Program stage sections -- load fix
 
 `listSectionsForStages` previously relied on
 `/api/programStageSections?paging=false&fields=id,displayName,programStage`.
 The DER mirror ignores DHIS2's `fields=` and `paging=` parameters;
 the sections fetch now uses `pageSize=500` and filters client-side
-by `payload.programStage.id` — same pattern already applied to
+by `payload.programStage.id` -- same pattern already applied to
 `/api/programs` and `/api/programStages`.
 
 If sections still don't appear under a program stage, it's because
@@ -44,7 +44,7 @@ the upstream DHIS2 instance has no program stage sections configured
 (an optional DHIS2 feature). The DER sync will surface them
 automatically once an admin defines them upstream.
 
-## 3. Inner-sidebar layout — specificity bug fixed
+## 3. Inner-sidebar layout -- specificity bug fixed
 
 The split layout shipped in 2.3.51 silently reverted to the old
 stacked-section grid because two higher-specificity base rules were
@@ -68,26 +68,26 @@ the right-hand column instead of per-section side-headers.
 ## 4. Files changed
 
 ```
-admin-ui/src/components/UiIcon.tsx                     — new program-stage-section glyph
-admin-ui/src/screens/workflow/WorkflowForm.tsx         — Kind column removed,
+admin-ui/src/components/UiIcon.tsx                     -- new program-stage-section glyph
+admin-ui/src/screens/workflow/WorkflowForm.tsx         -- Kind column removed,
                                                           kindIcon helper, inline badge
                                                           in Steps + HandoverFlowPreview
-admin-ui/src/screens/workflow/wizardMetadata.ts        — listSectionsForStages uses
+admin-ui/src/screens/workflow/wizardMetadata.ts        -- listSectionsForStages uses
                                                           pageSize=500 (ignores DHIS2
                                                           fields=/paging= like the mirror)
-admin-ui/src/styles.css                                — .ea-wf-steps-sp-cell,
+admin-ui/src/styles.css                                -- .ea-wf-steps-sp-cell,
                                                           .ea-wf-steps-kind-icon*,
                                                           split-layout specificity fix
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.52
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.52
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit         ✓ clean
-cd admin-ui && npm run build            ✓ 2.3.52 bundle
+cd admin-ui && npx tsc --noEmit         [x] clean
+cd admin-ui && npm run build            [x] 2.3.52 bundle
 cd admin-ui && npm test -- --run        241 passed, 4 pre-existing CWF-01 fails
-cd server && mvn -q -DskipTests package ✓ der-server-2.3.52.jar
+cd server && mvn -q -DskipTests package [x] der-server-2.3.52.jar
 ```
 
 ## 6. Follow-ups

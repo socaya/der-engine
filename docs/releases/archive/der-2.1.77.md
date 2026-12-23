@@ -16,7 +16,7 @@ Two compactness wins:
    a navy `OU` badge is replaced with quiet tone-coloured text
    matching every other DER status marker.
 
-## 1. Metadata page — health panel out, inline facts in
+## 1. Metadata page -- health panel out, inline facts in
 
 ### Before
 
@@ -40,15 +40,15 @@ Read-only mirror of every DHIS2 metadata resource on this edge.
 ```
 Metadata                                [↓ Metadata sync] [⇋ Drift]
 Read-only mirror · 2,541 items across 45 resources ·
-   Never synced · Snapshot 30→29 · Unknown
+   Never synced · Snapshot 30->29 · Unknown
 [7 domain tabs]
 ```
 
 - Four facts (last sync, central snapshot, edge snapshot, drift
   status) now sit on the subtitle line next to the hero copy.
-- Tone-coloured text preserves the signal — the "Never synced"
+- Tone-coloured text preserves the signal -- the "Never synced"
   phrase renders in warning-ink, "Unknown" in muted ink, etc.
-- The soft-outlined `.ea-panel` card is gone — ~140 px of
+- The soft-outlined `.ea-panel` card is gone -- ~140 px of
   vertical space returned to the metadata table.
 
 `.ea-panel[data-test="metadata-health"]` is now **absent** on
@@ -59,33 +59,33 @@ previously targeted the panel can still find the summary values.
 Unused `HealthField` component + `HealthTone` type removed from
 `Metadata.tsx`.
 
-## 2. Topbar OU chip — quiet marker
+## 2. Topbar OU chip -- quiet marker
 
 ### Before
 
 ```
 ┌──────────────┐
-│ OU  Clinic X │   ← navy "OU" badge, pill border, raised background
+│ OU  Clinic X │   <- navy "OU" badge, pill border, raised background
 └──────────────┘
 
 ┌─────────────┐
-│ OU  Unbound │   ← warning-soft background + warning-ink text
+│ OU  Unbound │   <- warning-soft background + warning-ink text
 └─────────────┘
 ```
 
 ### After
 
 ```
-OU  Clinic X                        ← tone-ink text only
-OU  Unbound                         ← warning-ink text only
+OU  Clinic X                        <- tone-ink text only
+OU  Unbound                         <- warning-ink text only
 ```
 
 CSS collapsed:
 
-- `background: var(--der-raised)` → `transparent`
-- `border: 1px solid var(--der-border-subtle)` → `0`
-- `border-radius: var(--r-pill)` → `0`
-- `OU` badge: navy background + white text → muted uppercase label
+- `background: var(--der-raised)` -> `transparent`
+- `border: 1px solid var(--der-border-subtle)` -> `0`
+- `border-radius: var(--r-pill)` -> `0`
+- `OU` badge: navy background + white text -> muted uppercase label
 
 Matches the 2.1.65 "no chip pills on module pages" direction and
 the 2.1.67 quiet topbar operating-mode marker.
@@ -93,11 +93,11 @@ the 2.1.67 quiet topbar operating-mode marker.
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.77 JAR built
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.77 JAR built
 Playwright metadata page
   health panel present        : false (removed)
   header carries facts        : "Read-only mirror · 2,541 items across
                                  45 resources · Never synced ·
-                                 Snapshot 30→29 · Unknown"
+                                 Snapshot 30->29 · Unknown"
 ```

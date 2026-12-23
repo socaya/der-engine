@@ -1,11 +1,11 @@
-# ADR-0003: Architecture — Option A, full local DHIS2 instance
+# ADR-0003: Architecture -- Option A, full local DHIS2 instance
 
 - Status: **SUPERSEDED by [ADR-0004](0004-hybrid-dhis2-edge-emulation.md) on 2026-10-22**
 - Date (original): 2026-10-21
 - Deciders: socaya
 - Related requirements: FR-04-01, FR-04-02, FR-04-03, FR-05-01, FR-08-07, NFR-01, NFR-07, NFR-32
 - Related ADRs: ADR-0002 (DHIS2 version pin). ADR-0003 was accepted without the
-  A/B/C comparison the project proposal §3.3 mandates. ADR-0004 completes that
+  A/B/C comparison the project proposal section 3.3 mandates. ADR-0004 completes that
   comparison and selects the hybrid architecture instead.
 
 **Why superseded:** The user clarified on 2026-10-22 that the project intent is
@@ -22,29 +22,29 @@ The historical text below is preserved for audit.
 `docs/architecture/01-system-architecture.md` lists three candidate
 architectures:
 
-- **A** — Run a full version-pinned DHIS2 instance locally on the edge host,
+- **A** -- Run a full version-pinned DHIS2 instance locally on the edge host,
   with a separately deployed DER coordination service.
-- **B** — Selective compatibility re-implementation: DER speaks a reduced
+- **B** -- Selective compatibility re-implementation: DER speaks a reduced
   DHIS2 Web API surface itself; no DHIS2 Core on the edge.
-- **C** — Hybrid: reuse selected DHIS2 Core modules (e.g. embed program-rule
+- **C** -- Hybrid: reuse selected DHIS2 Core modules (e.g. embed program-rule
   engine) alongside a DER-owned API gateway.
 
 Phase 01 must pick one, with the rejection reasons for the other two recorded.
 
 ## Decision
 
-**Option A — Full local DHIS2 instance.** The edge host runs a complete,
+**Option A -- Full local DHIS2 instance.** The edge host runs a complete,
 version-pinned DHIS2 2.44-SNAPSHOT (ADR-0002), served over NGINX, backed by
 PostgreSQL 17, with a separately deployed DER coordination service bound to a
 dedicated `der` database on the same PostgreSQL instance.
 
 Request routing:
 
-- LAN clients → NGINX → DHIS2 Core (`/dhis/api/...`) for all supported
+- LAN clients -> NGINX -> DHIS2 Core (`/dhis/api/...`) for all supported
   aggregate / event / Tracker workflows.
-- LAN clients → NGINX → DER admin + status APIs (`/edge-api/v1/...`) for
+- LAN clients -> NGINX -> DER admin + status APIs (`/edge-api/v1/...`) for
   provisioning, journal inspection, conflict review.
-- DER sync workers → central DHIS2 Web API over HTTPS for outbound
+- DER sync workers -> central DHIS2 Web API over HTTPS for outbound
   reconciliation; DER never bypasses the local DHIS2 for user-facing
   operations.
 - DER never writes to the DHIS2 database schema; coordination state lives
@@ -52,7 +52,7 @@ Request routing:
 
 ## Rejected alternatives
 
-### B — Selective compatibility re-implementation
+### B -- Selective compatibility re-implementation
 
 - Rejected because the project goal (`docs/project/01-project-charter.md`
   OBJ-3) is "implement selected aggregate, event and Tracker workflows over
@@ -62,13 +62,13 @@ Request routing:
   and would be a research project in its own right.
 - Compatibility risk is maximal: any 2.44 behavioural change breaks DER.
 
-### C — Hybrid (embed selected DHIS2 Core modules)
+### C -- Hybrid (embed selected DHIS2 Core modules)
 
 - Rejected because DHIS2 Core is not published as a modular library suitable
   for embedding at compile time; its Spring context assumes a full Tomcat
   deployment and PostgreSQL-schema ownership.
 - Mixing DHIS2 code into the DER server also blurs the "DER-owned persistent
-  entities" boundary (DER-ENG-001 §8.1) and would require schema negotiation
+  entities" boundary (DER-ENG-001 section 8.1) and would require schema negotiation
   that the current project does not support.
 - Could be revisited if DHIS2 ever ships embeddable sub-modules; outside
   Phase 01 scope.

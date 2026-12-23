@@ -7,7 +7,7 @@
 
 Merge `/sync/jobs` into `/sync/history`. The two pages were
 fetching the same `edgeApi.listJobs()` endpoint and showing the
-same rows — just with different packaging — so operators had
+same rows -- just with different packaging -- so operators had
 two sidebars for one thing. History now carries the best bits
 of Jobs (4-stat strip + Explore-payload tiles in the drawer),
 Jobs is redirected, and the Sync sub-nav + hub tile grid lose
@@ -31,14 +31,14 @@ on History; Jobs goes away.
 
 ### `admin-ui/src/screens/mockups/shared.tsx`
 
-- New `relatedLinksForJob(jobName)` export — lifted from
+- New `relatedLinksForJob(jobName)` export -- lifted from
   `MoreScreens.tsx`. Maps a Quartz job name to the sub-screens
-  where its payload lives (Metadata → metadata browser /
-  drift; Journal / Drain / Push → Queues / Conflicts; Referral
-  → Referral inbox). Returns an empty array when there's no
+  where its payload lives (Metadata -> metadata browser /
+  drift; Journal / Drain / Push -> Queues / Conflicts; Referral
+  -> Referral inbox). Returns an empty array when there's no
   natural drill-in.
 
-### `admin-ui/src/screens/mockups/SyncHistory.tsx` — enhanced
+### `admin-ui/src/screens/mockups/SyncHistory.tsx` -- enhanced
 
 - New 4-tile stat strip above the main panel: **Total runs ·
   Succeeded · Failed · Other** sourced from the full 200-run
@@ -70,7 +70,7 @@ on History; Jobs goes away.
 ### `admin-ui/src/screens/mockups/SyncOverview.tsx`
 
 - Sub-modules tile grid loses its Jobs tile. The History tile's
-  caption becomes `${runs} recent runs — every sync operation.`
+  caption becomes `${runs} recent runs -- every sync operation.`
   so it carries the Jobs tile's at-a-glance count.
 
 ### `admin-ui/src/screens/mockups/MoreScreens.tsx`
@@ -88,7 +88,7 @@ on History; Jobs goes away.
 | History stat-strip labels               | Total runs · Succeeded · Failed · Other                            |
 | History drawer                          | shows `EXPLORE PAYLOAD` with drill-in tiles for the clicked row    |
 | Sync hub tile grid                      | starts with `History`, no `Jobs` tile                              |
-| Sync hub sub-nav tabs                   | Overview · History · Queues · Conflicts · Worker health · Metadata sync · Data exchange · Schedule — no `Jobs` tab |
+| Sync hub sub-nav tabs                   | Overview · History · Queues · Conflicts · Worker health · Metadata sync · Data exchange · Schedule -- no `Jobs` tab |
 | Legacy deep link                        | `/sync/jobs` still routes successfully (via Navigate)              |
 
 Evidence: `docs/evaluation/evidence/alpha.35-der-2.1.36/V2136-history.png`.

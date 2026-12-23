@@ -14,7 +14,7 @@ arrays as a run-on string and objects as `[object Object]`.
 
 ### `admin-ui/src/screens/mockups/CompatMatrix.tsx`
 
-**Supported DHIS2 version matrix → compact table**
+**Supported DHIS2 version matrix -> compact table**
 
 Replaced the `.ea-matrix` / `.ea-matrix-card` card layout with
 a dense table carrying the dimensions operators actually
@@ -25,14 +25,14 @@ compare across versions:
 | 2.41  | V2_41   | Minimum supported | Legacy primary · modern secondary  | /api/audits              | DHIS2_2_41    | Supported                          |
 | 2.42  | V2_42   | Supported         | Legacy + modern (both active)      | /api/audits              | DHIS2_2_41    | Bulk endpoint stabilised           |
 | 2.43  | V2_43   | Supported         | Modern primary · legacy deprecating| /api/audits + changeLogs | DHIS2_2_43    | Supported                          |
-| 2.44  | V2_44   | Maximum tested    | Modern only — legacy REMOVED       | changeLog API only       | DHIS2_2_44    | Full endpoint + categoryOptionCombos |
+| 2.44  | V2_44   | Maximum tested    | Modern only -- legacy REMOVED       | changeLog API only       | DHIS2_2_44    | Full endpoint + categoryOptionCombos |
 
 The row matching the probe's resolved profile is highlighted
 (`ea-row--active`) and tagged with a `live` chip in the version
 column, so operators see the current environment at a glance
 without hunting through long bullet lists.
 
-**Live profile capabilities → sensible renderers**
+**Live profile capabilities -> sensible renderers**
 
 The capabilities-table body swapped the always-call-`String(v)`
 rendering for a `renderCapability` helper plus humanized key
@@ -40,17 +40,17 @@ labels:
 
 - Array values (`supportedPeriodTypes`, `supportedProgramTypes`)
   now render as a wrap-flow of individual `.ea-chip` elements
-  with proper spacing — previously they came out as a run-on
-  string (`YEARLYQUARTERLYMONTHLY…`) because the chips had no
+  with proper spacing -- previously they came out as a run-on
+  string (`YEARLYQUARTERLYMONTHLY...`) because the chips had no
   flex wrapper.
 - Object values (`endpointPolicies`) now render as a formatted
-  JSON `<pre>` block — previously they stringified to
+  JSON `<pre>` block -- previously they stringified to
   `[object Object]`.
 - Booleans still show as `yes` / `no` chips with success / muted
   tones.
-- Null / undefined render as a muted `—` instead of the string
+- Null / undefined render as a muted `--` instead of the string
   `"undefined"`.
-- Keys are humanized: `supportsCategoryOptionCombosEndpoint` →
+- Keys are humanized: `supportsCategoryOptionCombosEndpoint` ->
   `Supports Category Option Combos Endpoint`, with the raw
   camelCase key kept in a small muted mono line below as the
   source-of-truth identifier.

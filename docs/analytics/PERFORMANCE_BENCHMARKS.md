@@ -1,4 +1,4 @@
-# DER Analytics — performance and compression evidence
+# DER Analytics -- performance and compression evidence
 
 **Document ID:** DER-AN-PERF-001
 
@@ -24,8 +24,8 @@ isolated in-memory benchmark.
 
 | Evidence | Samples / rows | Result | Target | Outcome |
 |---|---:|---:|---:|---|
-| Warm query latency | 500 iterations | p50 0 ms, p95 0 ms, p99 0 ms, max 0 ms | p95 ≤ 500 ms | Pass (smoke scale) |
-| Ingest-to-visible freshness | 200 samples | p50 0 ms, p95 0 ms, p99 0 ms, max 1 ms | p95 ≤ 5,000 ms | Pass (smoke scale) |
+| Warm query latency | 500 iterations | p50 0 ms, p95 0 ms, p99 0 ms, max 0 ms | p95 <= 500 ms | Pass (smoke scale) |
+| Ingest-to-visible freshness | 200 samples | p50 0 ms, p95 0 ms, p99 0 ms, max 1 ms | p95 <= 5,000 ms | Pass (smoke scale) |
 | Live parity, generation 5 | 13 cells | 13 verified, 0 drift | zero drift | Pass |
 | Live generation encoding | 13 cells | 3,205 bytes, ratio 0.9988 | informational | Recorded |
 | Repetitive codec fixture | 500 rows | encoded/plain ratio 0.0535 | below 0.10 | Pass |

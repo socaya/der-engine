@@ -5,7 +5,7 @@
 
 ## Headline
 
-**Progressive validation (spec §36).** Every contribution to a
+**Progressive validation (spec section 36).** Every contribution to a
 workflow run now runs through a validator that persists its findings
 alongside the canonical state. ERROR-severity issues block completion
 and surface as a red issue count on the operator queue; a per-run
@@ -14,7 +14,7 @@ fixing.
 
 ## 1. Schema
 
-### V058 — `workflow_validation_issue`
+### V058 -- `workflow_validation_issue`
 
 ```sql
 CREATE TABLE der.workflow_validation_issue (
@@ -48,12 +48,12 @@ section-kind shapes without extra parsers per domain.
 ## 3. Wiring
 
 ```
-WorkflowRunCoordinator.contribute() → …
+WorkflowRunCoordinator.contribute() -> ...
     conflicts.detect(...)
     issues = validator.validateRun(w, runId, all)
     hasErrors = any issue severity == ERROR
-    if allComplete && !pendingConflicts && !hasErrors → completeRun()
-    else → run.state = AWAITING
+    if allComplete && !pendingConflicts && !hasErrors -> completeRun()
+    else -> run.state = AWAITING
 ```
 
 ERROR-severity issues now gate completion alongside pending
@@ -64,7 +64,7 @@ conflict re-checks fields before letting the run finalise.
 
 ```
 GET /edge-api/v1/workflows/runs/{runId}/validation
-→ 200
+-> 200
 {
   "runId": "<uuid>",
   "errorCount": 1,
@@ -72,16 +72,16 @@ GET /edge-api/v1/workflows/runs/{runId}/validation
     { "issueId": "<uuid>", "runId": "<uuid>",
       "stepId": "<uuid>", "code": "REQUIRED_FIELD_MISSING",
       "severity": "ERROR",
-      "message": "Required field 'DE_PATIENT_ID' is missing …",
+      "message": "Required field 'DE_PATIENT_ID' is missing ...",
       "fieldRef": "DE_PATIENT_ID" }
   ]
 }
 
 GET /edge-api/v1/workflows/queue
-→ 200
+-> 200
 {
   "rows": [
-    { …, "validationErrorCount": 1 }
+    { ..., "validationErrorCount": 1 }
   ]
 }
 ```
@@ -92,9 +92,9 @@ without a second round-trip.
 
 ## 5. UI
 
-- **Queue** — new "Issues" column. When `validationErrorCount > 0`,
+- **Queue** -- new "Issues" column. When `validationErrorCount > 0`,
   renders a red pill linking to the run's validation page.
-- **Run validation page** — `/admin/workflows/runs/:runId/validation`.
+- **Run validation page** -- `/admin/workflows/runs/:runId/validation`.
   Shows the back link, run short-id, blocking-issues count, then
   three severity sections (Errors / Warnings / Info) each listing
   code, human message, and field reference where relevant.
@@ -102,15 +102,15 @@ without a second round-trip.
 ## 6. Verified live
 
 ```
-Phase A  workflow with REQUIRED field + run         ✓ opened
-Phase B  contribute missing DE_PATIENT_ID           ✓ errorCount=1
+Phase A  workflow with REQUIRED field + run         [x] opened
+Phase B  contribute missing DE_PATIENT_ID           [x] errorCount=1
                                                       REQUIRED_FIELD_MISSING
-Phase C  GET /validation                            ✓ 1 ERROR issue
-Phase D  /admin/workflows/runs/:id/validation       ✓ error section rendered
+Phase C  GET /validation                            [x] 1 ERROR issue
+Phase D  /admin/workflows/runs/:id/validation       [x] error section rendered
                                                       REQUIRED-missing <li> shown
-Phase E  re-contribute with DE_PATIENT_ID present   ✓ errorCount=0
+Phase E  re-contribute with DE_PATIENT_ID present   [x] errorCount=0
                                                       issues cleared
-pageerrors                                          ✓ 0
+pageerrors                                          [x] 0
 ```
 
 ## 7. Files changed
@@ -118,24 +118,24 @@ pageerrors                                          ✓ 0
 ```
 database/migrations/V058__workflow_validation_issues.sql    (new)
 server/.../workflow/ProgressiveValidator.java               (new)
-server/.../workflow/WorkflowRunCoordinator.java             — validate on contribute + tryComplete
-server/.../web/CaptureWorkflowController.java               — queue carries validationErrorCount
-server/.../web/WorkflowRunController.java                   — GET /runs/{runId}/validation
-server/.../web/CaptureWorkflowControllerTest.java           — new MockBeans for coordinator + validator
-admin-ui/src/api/edgeApi.ts                                 — runValidation(), ValidationIssue
-admin-ui/src/screens/workflow/WorkflowQueue.tsx             — Issues column + red pill
+server/.../workflow/WorkflowRunCoordinator.java             -- validate on contribute + tryComplete
+server/.../web/CaptureWorkflowController.java               -- queue carries validationErrorCount
+server/.../web/WorkflowRunController.java                   -- GET /runs/{runId}/validation
+server/.../web/CaptureWorkflowControllerTest.java           -- new MockBeans for coordinator + validator
+admin-ui/src/api/edgeApi.ts                                 -- runValidation(), ValidationIssue
+admin-ui/src/screens/workflow/WorkflowQueue.tsx             -- Issues column + red pill
 admin-ui/src/screens/workflow/RunValidation.tsx             (new)
-admin-ui/src/App.tsx                                        — /runs/:runId/validation route
-admin-ui/src/styles.css                                     — ea-validation-* + ea-pill--error
-VERSION / server/pom.xml / admin-ui/package.json / sw.js    — 2.3.17
+admin-ui/src/App.tsx                                        -- /runs/:runId/validation route
+admin-ui/src/styles.css                                     -- ea-validation-* + ea-pill--error
+VERSION / server/pom.xml / admin-ui/package.json / sw.js    -- 2.3.17
 ```
 
 ## 8. Build + test
 
 ```
-mvn test -Dtest=CaptureWorkflowControllerTest     ✓ 20/20
-tsc -b && vite build                              ✓
-End-to-end validation sweep                       ✓ create → contribute → inspect → fix → re-contribute
+mvn test -Dtest=CaptureWorkflowControllerTest     [x] 20/20
+tsc -b && vite build                              [x]
+End-to-end validation sweep                       [x] create -> contribute -> inspect -> fix -> re-contribute
 admin-ui unit tests                               241/245 (4 pre-existing baseline failures)
 ```
 
@@ -147,7 +147,7 @@ admin-ui unit tests                               241/245 (4 pre-existing baseli
   the wizard, those requirements flow into REQUIRED_FIELD_MISSING.
 - DHIS2 value-type validation (e.g. "age must be an integer in
   range"). Lands with program-rule execution in 2.3.18.
-- UI inline on the capture screens — right now the operator sees
+- UI inline on the capture screens -- right now the operator sees
   issues only on the admin queue + run page. The client capture
   screens will surface them inline when the field-level selector in
   the wizard is wired through.

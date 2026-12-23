@@ -7,7 +7,7 @@
 
 Version-stamp cut bundling a fresh browser-verification run of the
 OU filter cascade against the stable `der-2.0.7` build. No code
-changes — this is a post-tag sanity check that the fix stuck and the
+changes -- this is a post-tag sanity check that the fix stuck and the
 live server reports its new version to clients.
 
 ## Evidence (Playwright, live DER 2.0.7 + DHIS2 2.44-SNAPSHOT)
@@ -30,7 +30,7 @@ Cascade match counts observed in the live UI label:
 
 | Step | Filters                             | OU count |
 |------|-------------------------------------|---------:|
-| 1    | — initial —                         |      484 |
+| 1    | -- initial --                         |      484 |
 | 2    | Level 4                             |      278 |
 | 3    | Level 4 + "medcare"                 |        1 |
 | 4    | Level 1                             |        1 |

@@ -6,10 +6,10 @@
 ## Headline
 
 Icons across sub-navigation + page actions, plus the metadata
-incremental-sync roadmap (see §4 — implementation lands in
+incremental-sync roadmap (see section 4 -- implementation lands in
 `der-2.2.0`).
 
-## 1. Section Tabs — now carry icons
+## 1. Section Tabs -- now carry icons
 
 Every sub-nav tab inside a Section Tabs strip renders a 14 px
 line-SVG icon alongside its label. This gives operators a
@@ -46,18 +46,18 @@ Icons registered (via `UiIcon` component):
 CSS: `.ea-section-tab { gap: 8px }`; icons at 85 % opacity when
 inactive, 100 % on the active tab.
 
-## 2. Primary action buttons — now show the action icon
+## 2. Primary action buttons -- now show the action icon
 
 The "Pull metadata" button now carries a down-arrow glyph; "Push
 data" carries an up-arrow. Both are already the first thing an
-operator reads on `/sync` — the icon makes direction explicit at
+operator reads on `/sync` -- the icon makes direction explicit at
 a glance (even on small screens where the label truncates).
 
 Also iconed:
 
-- `+ Add user` → plus
-- `/dhis2/metadata` → Metadata sync (pull) + Metadata drift (drift)
-- Capability pages' "Pull metadata" → pull
+- `+ Add user` -> plus
+- `/dhis2/metadata` -> Metadata sync (pull) + Metadata drift (drift)
+- Capability pages' "Pull metadata" -> pull
 
 Global `.ea-btn` rule now sets `gap: 6px` so every button with an
 icon-text pair spaces consistently.
@@ -74,10 +74,10 @@ bundle: /admin/assets/index-CSHAx5is.js (2.1.62 build)
 ```
 
 If any browser still shows "Run not found" after 2.1.62, it is
-loading a cached pre-2.1.62 bundle — hard-reload (`Ctrl/Cmd +
+loading a cached pre-2.1.62 bundle -- hard-reload (`Ctrl/Cmd +
 Shift + R`) or clear the admin asset cache.
 
-## 4. Metadata incremental sync — roadmap
+## 4. Metadata incremental sync -- roadmap
 
 The question *"How do we only pull new metadata changes and track
 deletions?"* calls out a real gap in the current implementation.
@@ -85,17 +85,17 @@ Documenting the plan here so the change lands with context.
 
 ### Current behaviour (`MetadataSyncService.syncAll`)
 
-- **Pull is full every time** — each resource is fetched with
+- **Pull is full every time** -- each resource is fetched with
   `?fields=:all&paging=false`, no `lastUpdated` filter. On a
-  874-item snapshot, that's ~2–6 s per pull.
-- **Mirror is upsert** — rows that still exist upstream get their
+  874-item snapshot, that's ~2-6 s per pull.
+- **Mirror is upsert** -- rows that still exist upstream get their
   values refreshed; new rows get inserted. Updates work.
 - **Deletions upstream are *not* propagated.** The code comment
   states: *"mirror tables are an append-plus-upsert; nothing is
   deleted even if the central no longer has a row, so Phase 05
   can quarantine affected operations without losing provenance."*
   This means orphans accumulate.
-- **Snapshot stamping** — every row carries a `snapshot_id` so
+- **Snapshot stamping** -- every row carries a `snapshot_id` so
   drift detection *can* identify which rows weren't touched by
   the latest sync. We don't yet act on that information.
 
@@ -111,7 +111,7 @@ Documenting the plan here so the change lands with context.
    metadata API. The request shrinks from ~5 KB per resource to
    just the delta (usually 0 KB after the first full pull).
 3. **Pull `/api/deletedObjects?lastUpdated=<timestamp>` once per
-   sync** — DHIS2 returns `{klass, uid}` pairs for every object
+   sync** -- DHIS2 returns `{klass, uid}` pairs for every object
    deleted since the given timestamp. Delete the corresponding
    rows from the DER mirror after they're confirmed gone.
 4. **Keep the snapshot stamp.** The orphans query
@@ -126,7 +126,7 @@ Documenting the plan here so the change lands with context.
 
 ### What "100% match" means
 
-With steps 1–5 in place:
+With steps 1-5 in place:
 
 | Change upstream | DER's response |
 |---|---|
@@ -135,7 +135,7 @@ With steps 1–5 in place:
 | Resource deleted | Mirror row removed via `/deletedObjects` sweep. |
 | Soft-delete / tombstone | DHIS2 reports via `/deletedObjects` just like a hard delete. |
 | DHIS2 API error | Full-pull fallback at 03:00 reconciles any missed delta. |
-| Operator forces full pull | Current behaviour — one-shot reconciliation. |
+| Operator forces full pull | Current behaviour -- one-shot reconciliation. |
 
 ### Scope / plan
 
@@ -143,7 +143,7 @@ The incremental pull is a server-side change
 (`MetadataSyncService`, `MetadataMirrorRepository`,
 `ExtendedMirrorRepository`) + a V-migration adding
 `last_pulled_at` to `der.metadata_snapshot`. It will ship as
-**`der-2.2.0`** (minor version — new behaviour, not a UI tweak)
+**`der-2.2.0`** (minor version -- new behaviour, not a UI tweak)
 with full test coverage of the delta + deletion paths against the
 local 2.44 instance.
 

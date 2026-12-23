@@ -1,8 +1,8 @@
 # ADR-0019: Edge device-client management
 
 - Status: **ACCEPTED**
-  - Slice A (enrol / approve / monitor) — shipped 2026-10-22
-  - Slice B (approval-gated client-app access) — shipped 2026-11-14
+  - Slice A (enrol / approve / monitor) -- shipped 2026-10-22
+  - Slice B (approval-gated client-app access) -- shipped 2026-11-14
 - Deciders: socaya
 - Related: ADR-0002 (DHIS2 pin), ADR-0015 (orgUnit binding),
   ADR-0017 (TLS + PII), ADR-0018 (capture workflows), post-1.0
@@ -93,7 +93,7 @@ The `enrolment_token_hash` carries the Argon2id hash of a
 short-lived enrolment token the client receives in the `/enroll`
 response; the server never stores the raw token (same pattern as
 sessions). Slice A does not actually enforce the token on
-heartbeat — the cookie-session auth is sufficient — but the hash is
+heartbeat -- the cookie-session auth is sufficient -- but the hash is
 captured so Initiative 3 (peer-to-peer) can use it as a pairing
 secret without a schema change.
 
@@ -120,12 +120,12 @@ HTTP 403 (revoked):
 
 New screen bundled into `EACoreScreens.tsx`:
 
-- `EADeviceFleet` (EA-DVC-01) at `/devices` — list every enrolled
+- `EADeviceFleet` (EA-DVC-01) at `/devices` -- list every enrolled
   device with status, user agent, last-seen, assigned user,
   Approve/Suspend/Revoke buttons depending on current state. Delete
   for `REVOKED` rows.
 
-The dependency editor (EA-DVC-02) is **slice B** — the schema is
+The dependency editor (EA-DVC-02) is **slice B** -- the schema is
 in place now so Initiative 3 (peer-to-peer) and Initiative 10
 slice B (device-level owners) can start reading from it.
 
@@ -143,12 +143,12 @@ install:
 4. The client periodically calls `/heartbeat`.
 
 The client does **not** block the UI while awaiting approval in
-slice A — writes still work (ADR-0016 approval handles that layer
+slice A -- writes still work (ADR-0016 approval handles that layer
 when a workflow is active). Slice B below adds a server-side
 enforcement layer that can block an unapproved device at the
 app-bundle and write boundaries.
 
-## Slice B — approval-gated client-app access (shipped 2026-11-14)
+## Slice B -- approval-gated client-app access (shipped 2026-11-14)
 
 Slice A left `status` advisory: the admin saw PENDING devices but
 the server didn't act on their trust. Slice B moves that decision
@@ -157,8 +157,8 @@ to the server:
 - **`DeviceApprovalInterceptor`** reads `X-DER-Device-Id` from the
   request. When the policy is strict, non-APPROVED devices get
   `403 { code: "DEVICE_NOT_APPROVED" }` on:
-  - `GET /edge-api/v1/apps/*/*/bundle.js` — the executable surface
-  - `POST /api/dataValueSets|events|tracker/**` — writes
+  - `GET /edge-api/v1/apps/*/*/bundle.js` -- the executable surface
+  - `POST /api/dataValueSets|events|tracker/**` -- writes
 - Metadata surfaces stay open so an unapproved device can still
   enrol: `/edge-api/v1/apps` (catalogue), `/edge-api/v1/apps/*/*/icon`,
   `/edge-api/v1/apps/signing-key`, `/edge-api/v1/devices/enrol`, and

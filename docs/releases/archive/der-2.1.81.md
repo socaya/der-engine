@@ -13,14 +13,14 @@ Two cleanups:
    dead weight. 13 top-level dependencies removed; `npm install`
    is faster, lockfile is smaller, security surface shrinks.
 2. **React hooks error #310 fixed.** Three pages added `usePaged`
-   *after* an `if (!rows) return <LoadingBlock>` early return —
+   *after* an `if (!rows) return <LoadingBlock>` early return --
    the hook count changed between the first render (loading) and
    the second (loaded), triggering React's hook-order safety
    trap. Lifted the hook calls above the early returns.
 
 ## 1. Dependency sweep
 
-Removed from `admin-ui/package.json → dependencies`:
+Removed from `admin-ui/package.json -> dependencies`:
 
 ```
 @atlaskit/button, @atlaskit/css-reset, @atlaskit/form,
@@ -31,9 +31,9 @@ Removed from `admin-ui/package.json → dependencies`:
 @dhis2/ui
 ```
 
-All 13 were already orphaned —
-`grep -rn "from '@dhis2/ui'" admin-ui/src → 0 hits`,
-`grep -rn "from '@atlaskit" admin-ui/src → 0 hits`.
+All 13 were already orphaned --
+`grep -rn "from '@dhis2/ui'" admin-ui/src -> 0 hits`,
+`grep -rn "from '@atlaskit" admin-ui/src -> 0 hits`.
 
 Admin UI dependencies now:
 
@@ -45,7 +45,7 @@ Admin UI dependencies now:
 }
 ```
 
-Three production dependencies — React core + the router.
+Three production dependencies -- React core + the router.
 
 Verified:
 - `npm install` succeeds, lockfile regenerated.
@@ -53,16 +53,16 @@ Verified:
 - JAR packaged and relaunched; UI serves normally.
 - Login + sweep of 11 pages: 0 page errors.
 
-## 2. React error #310 — hook-order violation
+## 2. React error #310 -- hook-order violation
 
 ### Root cause
 
 Three screens looked like this:
 
 ```tsx
-if (err) return <ErrorBlock>…</ErrorBlock>;
+if (err) return <ErrorBlock>...</ErrorBlock>;
 if (!rows) return <LoadingBlock />;
-const paged = usePaged(rows, 25);  // ← conditional!
+const paged = usePaged(rows, 25);  // <- conditional!
 ```
 
 On the first render `rows == null` so `<LoadingBlock>` returned
@@ -76,7 +76,7 @@ Moved every `usePaged` call above the early returns:
 
 ```tsx
 const paged = usePaged(rows ?? [], 25);  // always runs
-if (err) return <ErrorBlock>…</ErrorBlock>;
+if (err) return <ErrorBlock>...</ErrorBlock>;
 if (!rows) return <LoadingBlock />;
 ```
 
@@ -93,14 +93,14 @@ Sweep 11 screens post-fix:
   /sync/attention, /sync/metadata, /sync/data, /sync/history,
   /sync/schedule, /devices, /approvals, /referral/inbox,
   /workflows, /dhis2/metadata, /dhis2/compat
-  → page errors: 0 (was 3 × Minified React error #310 in 2.1.80)
+  -> page errors: 0 (was 3 x Minified React error #310 in 2.1.80)
 ```
 
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.81 JAR built
-Server serves 2.1.81           ✓
-Playwright 11-page sweep       ✓ 0 pageerror events
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.81 JAR built
+Server serves 2.1.81           [x]
+Playwright 11-page sweep       [x] 0 pageerror events
 ```

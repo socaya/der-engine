@@ -24,17 +24,17 @@ stripes, no shimmer bars.
 
 - `SyncStatusBar` repurposed as a thin wrapper over the existing
   `.ea-screen-header` layout. Signature changed from `tone + title +
-  details + actions` → `tone + title + statusLabel + subtitle +
+  details + actions` -> `tone + title + statusLabel + subtitle +
   actions`.
-  - **title** → the plain nav-level label (`Synchronisation`,
+  - **title** -> the plain nav-level label (`Synchronisation`,
     `Metadata`, `Data`, `Worker`, `Needs your attention`)
-  - **statusLabel** → rendered as a `.ea-chip` next to the H1 (`Up to
+  - **statusLabel** -> rendered as a `.ea-chip` next to the H1 (`Up to
     date`, `Paused`, `Running`, `All sent`, `All clear`, `N waiting`,
     `Needs attention`)
-  - **subtitle** → inline detail chips in the `.ea-screen-header-sub`
+  - **subtitle** -> inline detail chips in the `.ea-screen-header-sub`
     slot, bulleted by `·` separators (standard typographic bullet
     rather than hairline rules)
-  - **actions** → right-aligned button cluster in
+  - **actions** -> right-aligned button cluster in
     `.ea-screen-header-right`
 - The previous `details` prop is kept as an alias of `subtitle` so no
   caller breaks mid-migration.
@@ -55,12 +55,12 @@ stripes, no shimmer bars.
 | `/sync/worker` | `Worker` + chip (`Running` / `Paused`) |
 
 - Overview buttons stay on the header's right slot. Both actions use
-  `.ea-btn--sm` sizing — Pull as ghost, Push as primary.
+  `.ea-btn--sm` sizing -- Pull as ghost, Push as primary.
 - All subtitle metadata now reads as prose with `·` separators:
   *"Last successful sync 24s ago · Central DHIS2 reachable · 3 need
   attention"*. No large labels in bold followed by colons.
 - Metadata page header no longer repeats itself (`Metadata is up to
-  date` → chip said `Up to date` → read as *Metadata is up to date Up
+  date` -> chip said `Up to date` -> read as *Metadata is up to date Up
   to date*). Title is just `Metadata`; status lives on the chip.
 
 ### Progress feedback
@@ -68,7 +68,7 @@ stripes, no shimmer bars.
 Clicking Pull / Push on either Overview, Metadata or Data now shows:
 
 ```
-[◐ spinner] [chip: Running] Pull metadata     Running…
+[◐ spinner] [chip: Running] Pull metadata     Running...
 ```
 
 and resolves to:
@@ -86,11 +86,11 @@ Playwright swept all 5 Sync screens with the new structure checks:
 
 | Route | H1 reads | Status chip | Standard header |
 |-------|----------|-------------|-----------------|
-| `/sync` | `Synchronisation Up to date` | ✓ | `.ea-screen-header` present |
-| `/sync/metadata` | `Metadata Up to date` | ✓ | ✓ |
-| `/sync/data` | `Data All sent` | ✓ | ✓ |
-| `/sync/attention` | `Needs your attention All clear` | ✓ | ✓ |
-| `/sync/worker` | `Worker Running` | ✓ | ✓ |
+| `/sync` | `Synchronisation Up to date` | [x] | `.ea-screen-header` present |
+| `/sync/metadata` | `Metadata Up to date` | [x] | [x] |
+| `/sync/data` | `Data All sent` | [x] | [x] |
+| `/sync/attention` | `Needs your attention All clear` | [x] | [x] |
+| `/sync/worker` | `Worker Running` | [x] | [x] |
 
 Every screen: no `.ea-dash-hero`, no `borderLeft: 4px solid`, no
 inline colored strips. Everything renders through

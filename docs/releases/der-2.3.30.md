@@ -7,8 +7,8 @@
 
 **Client capture surface for program-rule actions.** The device-side
 client now has a reusable `useRunValidation(runId)` hook + a drop-in
-`RunValidationBanner` that react to the issue codes the §35 evaluator
-emits — `PROGRAM_RULE_HIDEFIELD` hides inputs, `PROGRAM_RULE_ASSIGN`
+`RunValidationBanner` that react to the issue codes the section 35 evaluator
+emits -- `PROGRAM_RULE_HIDEFIELD` hides inputs, `PROGRAM_RULE_ASSIGN`
 pre-fills them, `PROGRAM_RULE_CREATEEVENT` shows a cue banner.
 
 ## 1. New client API + hook
@@ -40,7 +40,7 @@ interface RunValidationState {
   `value = assignedValues.get(uid) ?? localValue` without extra
   computation per render.
 - `assignedValues` extracts the suggested value from the server's
-  message text (`value '<v>'` / `assigns '<v>'`) — lightweight
+  message text (`value '<v>'` / `assigns '<v>'`) -- lightweight
   contract until the server starts shipping the computed value as a
   structured field on the issue.
 
@@ -56,7 +56,7 @@ Renders:
 - "N follow-up event(s) suggested" (blue) with the first 3 cue
   messages inline.
 
-Returns `null` when there's nothing to flag → zero visual noise for
+Returns `null` when there's nothing to flag -> zero visual noise for
 clean runs.
 
 Styles live under `.run-validation-banner.is-{error|warning|info}` in
@@ -66,26 +66,26 @@ pattern the admin UI uses for the per-run validation page.
 ## 3. Verified
 
 ```
-useRunValidation unit tests          ✓ 2/2
-client full test suite               ✓ 155/155
-tsc -b && vite build                 ✓ (10 KB larger — one hook, one component)
+useRunValidation unit tests          [x] 2/2
+client full test suite               [x] 155/155
+tsc -b && vite build                 [x] (10 KB larger -- one hook, one component)
 ```
 
 Capture screens haven't been wired yet in this release (DC-07
 AggregateEntry, DC-09 EventNew, DC-13 EnrollmentCreate, DC-14 tracker
-events) — the hook + banner are the primitives those screens will
+events) -- the hook + banner are the primitives those screens will
 import once the design decisions for inline hidden-field + pre-filled-
 value rendering settle.
 
 ## 4. Files changed
 
 ```
-client/src/api/edgeApi.ts                  — runValidation() + ValidationIssue
+client/src/api/edgeApi.ts                  -- runValidation() + ValidationIssue
 client/src/hooks/useRunValidation.ts       (new)
 client/src/hooks/useRunValidation.test.tsx (new)
 client/src/components/RunValidationBanner.tsx (new)
-client/src/styles.css                      — .run-validation-banner tiers
-VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json — 2.3.30
+client/src/styles.css                      -- .run-validation-banner tiers
+VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json -- 2.3.30
 ```
 
 ## 5. Follow-up

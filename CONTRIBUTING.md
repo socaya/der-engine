@@ -54,7 +54,7 @@ merge unfinished P0 work behind a misleading default or feature flag.
 Open a GitHub issue for every blocker surfaced by the gate (`BLOCKED` decision
 in `gate-report.md`). Reference the issue number in follow-up PRs.
 
-## Version governance (summary of DER-ENG-001 §4.1 and docs/delivery/02-release-and-versioning.md)
+## Version governance (summary of DER-ENG-001 section 4.1 and docs/delivery/02-release-and-versioning.md)
 
 - `VERSION` at the repository root is the single source of truth.
 - `scripts/release.sh X.Y.Z` updates `VERSION`, `server/pom.xml`,
@@ -76,7 +76,7 @@ Running `scripts/run_all_checks.sh` executes, in order:
 3. `python3 scripts/test_check_version_consistency.py`
 4. `python3 scripts/test_check_registers.py`
 5. `python3 scripts/check_structure.py`
-6. `server/ ./mvnw -Dder.dependency-check.skip=true verify` — unit tests,
+6. `server/ ./mvnw -Dder.dependency-check.skip=true verify` -- unit tests,
    JaCoCo check (100% line+branch on included packages), SpotBugs, Checkstyle.
    OWASP dependency-check runs when network access is available; otherwise it
    is reported as `NOT RUN` in the evidence bundle.

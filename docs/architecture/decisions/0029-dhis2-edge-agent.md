@@ -1,13 +1,13 @@
-# ADR-0029 — DHIS2 Edge Agent (upstream broadcast)
+# ADR-0029 -- DHIS2 Edge Agent (upstream broadcast)
 
 - **Status:** Accepted (Phase 13 / der-1.4.0-alpha.9)
 - **Related:** ADR-0008 (metadata sync cron)
-- **Roadmap:** Initiative 2 (central → edge broadcast)
+- **Roadmap:** Initiative 2 (central -> edge broadcast)
 
 ## Decisions
 
 - **D-EA-1:** The Agent lives in-repo under `agents/dhis2-edge-agent/`
-  — separate Maven artifact, independent lifecycle, same Git. It is
+  -- separate Maven artifact, independent lifecycle, same Git. It is
   **not** a DHIS2 Core server plugin JAR in alpha.9; the plugin
   packaging + DHIS2 build-chain integration ships in a later alpha.
   Alpha.9 is the scaffold.
@@ -16,7 +16,7 @@
   fans out webhook notifications to a registered edge list. Edge
   registration + webhook retry are post-scaffold concerns.
 - **D-EA-3:** Edge-side receiver: `POST /edge-api/v1/sync/notify`
-  takes `{ "objects": [ "<uid>", … ], "kinds": [...] }` and
+  takes `{ "objects": [ "<uid>", ... ], "kinds": [...] }` and
   schedules an immediate `MetadataSyncJob` fire. Idempotent.
   Authenticated any-user; signing / mTLS pairing comes with
   Initiative 3 option B / C spike.
@@ -31,6 +31,6 @@
 
 - DHIS2 app-platform JS alternative (option B in the roadmap).
 - NATS / Kafka event bus (option C).
-- Webhook signing / HMAC — ships with the pairing ceremony.
-- Edge registration UI inside DER — admins paste the registration
+- Webhook signing / HMAC -- ships with the pairing ceremony.
+- Edge registration UI inside DER -- admins paste the registration
   URL into the Agent config.

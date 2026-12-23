@@ -6,12 +6,12 @@
 ## Headline
 
 The last two `@dhis2/ui` consumers are gone. The admin UI is
-now **zero `@dhis2/ui` imports** — fully native DER vocabulary
+now **zero `@dhis2/ui` imports** -- fully native DER vocabulary
 from sign-in through every module page.
 
 ## Changes
 
-### 1. SignIn — native inputs + button
+### 1. SignIn -- native inputs + button
 
 ```tsx
 // was
@@ -33,16 +33,16 @@ import { Button, InputField } from '@dhis2/ui';
 <button type="submit" className="ea-btn ea-btn--primary"
         disabled={submitting || !username || !password}>
   {submitting && <span className="ea-btn-spinner" />}
-  <span>{submitting ? 'Signing in…' : 'Sign in'}</span>
+  <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
 </button>
 ```
 
-- `.ea-field-required` → tiny red `*` after the label.
-- `.ea-btn-spinner` → inline CSS spinner using tone-coloured
+- `.ea-field-required` -> tiny red `*` after the label.
+- `.ea-btn-spinner` -> inline CSS spinner using tone-coloured
   `currentColor` border, so it inherits the button's text tone
   (white on primary, dark on ghost, etc.).
 
-### 2. LoadingBlock — native spinner
+### 2. LoadingBlock -- native spinner
 
 ```tsx
 // was
@@ -53,14 +53,14 @@ import { CircularLoader } from '@dhis2/ui';
 <span className="ea-loading-spinner" />
 ```
 
-`.ea-loading-spinner` is 18 × 18 px, borrows the DER border
+`.ea-loading-spinner` is 18 x 18 px, borrows the DER border
 colour for the dim ring and `--der-primary` for the moving arc.
 Matches the button spinner but at reading-text size.
 
 ## Live assertion
 
 ```
-grep -rn "from '@dhis2/ui'" admin-ui/src → 0 hits
+grep -rn "from '@dhis2/ui'" admin-ui/src -> 0 hits
 ```
 
 Playwright sign-in sweep:
@@ -88,7 +88,7 @@ from the main bundle:
 ```
 
 The `@dhis2/ui` dependency itself still sits in
-`admin-ui/package.json` for now — can be removed in a future
+`admin-ui/package.json` for now -- can be removed in a future
 release once the e2e test harness is confirmed independent of
 it. All references in source code are gone, so dropping the
 dependency is a one-line package.json change.
@@ -111,5 +111,5 @@ Every DER screen now renders through one vocabulary:
 - `.ea-panel` panels
 
 No external component library needed for anything an operator
-can see — the admin UI is self-contained inside DER's own
+can see -- the admin UI is self-contained inside DER's own
 primitives.

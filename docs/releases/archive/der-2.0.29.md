@@ -23,13 +23,13 @@ changes.
 | Active-tab per DHIS2 route                     | one tab active per route (5/5)           |
 | Metadata hero title                            | "Metadata"                               |
 | Metadata resource picker                       | 45 options                               |
-| Tracked entity attributes                      | `— 54 items`                             |
-| Program stages                                 | `— 76 items`                             |
+| Tracked entity attributes                      | `-- 54 items`                             |
+| Program stages                                 | `-- 76 items`                             |
 | `resource dataElements` developer label        | 0                                        |
 | Metadata hero actions                          | `Metadata sync`, `Metadata drift`        |
 | TEA drawer autofocus                           | `ART number`                             |
 | Table cell padding (compact default)           | `6px 10px`                               |
-| OU cascade                                     | 484 → 278                                |
+| OU cascade                                     | 484 -> 278                                |
 
 Pages verified: `/admin/`, `/dhis2`, `/dhis2/connection`,
 `/dhis2/organisation-unit`, `/dhis2/metadata`, `/sync`,

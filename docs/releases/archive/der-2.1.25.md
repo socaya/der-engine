@@ -22,7 +22,7 @@ Server identity: v2.1.24 · commit `6166f35` · status
 | Status chip                              | `In sync`                                                       |
 | Primary action                           | `Recompute drift`                                               |
 | Stat labels                              | status · added · removed · modified · entities · snapshot to    |
-| Directional lane text                    | contains `Central → DER`, `one-way`                             |
+| Directional lane text                    | contains `Central -> DER`, `one-way`                             |
 | Related tiles                            | Metadata browser · Metadata sync · Sync history                 |
 
 ### Workspace health
@@ -43,7 +43,7 @@ Server identity: v2.1.24 · commit `6166f35` · status
 | Lane gaps                          | both positive (no overlap)                               |
 | `/sync/metadata` related tiles     | Metadata browser · Metadata drift                        |
 | `/sync/data` related tiles         | Queues · Conflicts · Sync history                        |
-| Jobs pager                         | `1–50 of 200` · Page 1 of 4                              |
+| Jobs pager                         | `1-50 of 200` · Page 1 of 4                              |
 | Jobs drawer `EXPLORE PAYLOAD`      | present                                                  |
 
 ### Other regressions
@@ -51,12 +51,12 @@ Server identity: v2.1.24 · commit `6166f35` · status
 | Check                              | Observed                                                   |
 |------------------------------------|------------------------------------------------------------|
 | OU breadcrumb                      | `Mauritius › Plaines Wilhems › Town of Quatre Bornes - Ward 4 › A&A Medcare Medical Centre/Clinic` (no raw UID) |
-| `/dhis2/metadata` pager            | ✓                                                          |
-| `/provisioning/users` pager        | ✓                                                          |
-| `/sync/history` pager              | ✓                                                          |
-| `/audit/events` pager              | ✓                                                          |
-| `/compat/history` pager            | ✓                                                          |
-| `/dhis2/program-rules` pager       | ✓                                                          |
+| `/dhis2/metadata` pager            | [x]                                                          |
+| `/provisioning/users` pager        | [x]                                                          |
+| `/sync/history` pager              | [x]                                                          |
+| `/audit/events` pager              | [x]                                                          |
+| `/compat/history` pager            | [x]                                                          |
+| `/dhis2/program-rules` pager       | [x]                                                          |
 | Compat matrix                      | 4 rows, no `[object Object]`                               |
 | DHIS2 hub                          | `DHIS2` · Overview · Organisation unit · Compatibility · Metadata |
 

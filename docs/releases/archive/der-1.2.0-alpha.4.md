@@ -1,4 +1,4 @@
-# DER 1.2.0-alpha.4 — Initiative 7 slice A: site-level analytics
+# DER 1.2.0-alpha.4 -- Initiative 7 slice A: site-level analytics
 
 > **Scope:** First slice of ADR-0020. DER now has a facility-level
 > analytics materialised view, a Quartz-driven 5-minute refresh job,
@@ -13,28 +13,28 @@
 
 ## New
 
-- Database migration **V016** — `analytics_facility_summary`
-  materialised view (`org_unit`, `period`, `kind` → `n`,
-  `refreshed_at`), unique index for `REFRESH … CONCURRENTLY`.
+- Database migration **V016** -- `analytics_facility_summary`
+  materialised view (`org_unit`, `period`, `kind` -> `n`,
+  `refreshed_at`), unique index for `REFRESH ... CONCURRENTLY`.
 - `ug.ac.mak.der.analytics` package:
-    - `FacilitySummaryRow` — record with `(orgUnitId, period, kind, n,
+    - `FacilitySummaryRow` -- record with `(orgUnitId, period, kind, n,
       refreshedAt)`; rejects `n < 0`.
-    - `AnalyticsRepository` — `@ConditionalOnBean(JdbcTemplate.class)`.
+    - `AnalyticsRepository` -- `@ConditionalOnBean(JdbcTemplate.class)`.
       `summary(orgUnit, kind)` with dynamic filtering,
       `recentRejections(limit)` capped at 5 000,
       `lastRefreshedAt()` scalar, `refresh()` wraps
       `REFRESH MATERIALIZED VIEW CONCURRENTLY`.
-    - `AnalyticsService` — thin delegate; `refreshNow()` logs failures
+    - `AnalyticsService` -- thin delegate; `refreshNow()` logs failures
       and re-throws so the controller can map them to a 500.
-- `ug.ac.mak.der.scheduler.AnalyticsRefreshJob` — Quartz job with
+- `ug.ac.mak.der.scheduler.AnalyticsRefreshJob` -- Quartz job with
   `@DisallowConcurrentExecution`; writes outcome rows into
   `scheduled_job_run`. Cron is configurable via
   `der.analytics.refresh.cron` (default `0 */5 * * * ?`).
 - `AnalyticsController` at `/edge-api/v1/analytics/**`:
-    - `GET /summary?orgUnit=&kind=` → `{ rows, lastRefreshedAt }` —
+    - `GET /summary?orgUnit=&kind=` -> `{ rows, lastRefreshedAt }` --
       any authenticated user.
-    - `GET /rejections?limit=` → `{ count }` — any authenticated user.
-    - `POST /refresh` — **ADMIN only**; 500 with
+    - `GET /rejections?limit=` -> `{ count }` -- any authenticated user.
+    - `POST /refresh` -- **ADMIN only**; 500 with
       `code=ANALYTICS_REFRESH_FAILED` on JDBC failure.
 - Admin UI `EAFacilityAnalytics` (EA-ANA-01) at `/analytics`:
     - 3 cards (aggregate total, event total, recent rejections).
@@ -73,7 +73,7 @@ the existing audit indices keep the lookup bounded.
 - **1098 server tests** pass (was 1074 + 24 new). `mvn verify` green.
 - Admin-ui: **201 tests** pass (was 195 + 6 new). Vitest at
   **100 / 90.71 / 97.64 / 100**. Thresholds unchanged.
-- Client: unchanged — no DC-side work in this alpha.
+- Client: unchanged -- no DC-side work in this alpha.
 - SpotBugs + Checkstyle clean.
 
 ## Deliberate non-goals (deferred to slice B / ADR-0020 part 2)
@@ -82,10 +82,10 @@ the existing audit indices keep the lookup bounded.
 - Program-level breakdowns (DER-level program-wise rollups).
 - User-pivoted analytics ("who captured the most this week").
 - Multi-facility aggregation (DER-aggregator deployments).
-- Export (CSV / Excel) — slice B.
+- Export (CSV / Excel) -- slice B.
 - Scheduled email / nightly summary.
 
 ## Promotion path
 
-`der-1.2.0-alpha.4` → `der-1.2.0-alpha.5` (Initiative 8 part 2:
-hash-chain audit, GPG-wrapped S3 backups) → stable `der-1.2.0`.
+`der-1.2.0-alpha.4` -> `der-1.2.0-alpha.5` (Initiative 8 part 2:
+hash-chain audit, GPG-wrapped S3 backups) -> stable `der-1.2.0`.

@@ -12,7 +12,7 @@ assigned to a specific user+device for capture, compiled back into a
 single submission, optionally gated by approval.
 
 This is the domain refactor; the visual designer + row-menu polish are
-2.3.1–2.3.3.
+2.3.1-2.3.3.
 
 ## 1. Schema (V045)
 
@@ -61,10 +61,10 @@ offending step.
 New `WorkflowCompiler` merges all step contributions back into one
 DHIS2-ready payload:
 
-- **DATA_SET** — merges `dataValues[]` by
+- **DATA_SET** -- merges `dataValues[]` by
   `(dataElement, categoryOptionCombo)`; later steps overwrite earlier
   values when the same cell is submitted twice.
-- **PROGRAM / PROGRAM_STAGE / PROGRAM_STAGE_SECTION** — unions
+- **PROGRAM / PROGRAM_STAGE / PROGRAM_STAGE_SECTION** -- unions
   `attributes[]` keyed by attribute UID; unions `events[]` keyed by
   `(programStage, occurredAt)`.
 
@@ -112,18 +112,18 @@ scaffolding until then.
 
 ```
 Create workflow with requiresApproval + defaultDeviceId + 2 DATASET_SECTION steps
-  → 200, id=3312dec8… requiresApproval=true steps=2 sectionKind=DATASET_SECTION ✓
+  -> 200, id=3312dec8... requiresApproval=true steps=2 sectionKind=DATASET_SECTION [x]
 
 Invalid section_kind for binding
-  → 400 SECTION_KIND_INVALID
-  "step 'wrong section' sectionKind=TEI_ATTRIBUTE_GROUP is not valid for a DATA_SET workflow" ✓
+  -> 400 SECTION_KIND_INVALID
+  "step 'wrong section' sectionKind=TEI_ATTRIBUTE_GROUP is not valid for a DATA_SET workflow" [x]
 
 Reject with no body
-  → 400 REJECTION_REASON_REQUIRED ✓
+  -> 400 REJECTION_REASON_REQUIRED [x]
 Reject with empty / whitespace reason
-  → 400 ✓
+  -> 400 [x]
 Reject with valid reason on nonexistent op
-  → 404 (correct — reached service) ✓
+  -> 404 (correct -- reached service) [x]
 
 pageerrors: 0
 ```
@@ -132,36 +132,36 @@ pageerrors: 0
 
 ```
 database/migrations/V045__workflow_breakable_sections.sql                  (new)
-server/.../workflow/CaptureWorkflow.java                                    — + requiresApproval, defaultDeviceId; BindingKind + PROGRAM_STAGE_SECTION
-server/.../workflow/CaptureWorkflowStep.java                                — + sectionKind, sectionRef; new SectionKind enum
-server/.../workflow/CaptureWorkflowRepository.java                          — SELECT/INSERT + two new columns
-server/.../workflow/CaptureWorkflowService.java                             — pass requiresApproval + defaultDeviceId through save()
-server/.../workflow/CaptureWorkflowImportService.java                       — AD_HOC default when importing legacy canonicals
+server/.../workflow/CaptureWorkflow.java                                    -- + requiresApproval, defaultDeviceId; BindingKind + PROGRAM_STAGE_SECTION
+server/.../workflow/CaptureWorkflowStep.java                                -- + sectionKind, sectionRef; new SectionKind enum
+server/.../workflow/CaptureWorkflowRepository.java                          -- SELECT/INSERT + two new columns
+server/.../workflow/CaptureWorkflowService.java                             -- pass requiresApproval + defaultDeviceId through save()
+server/.../workflow/CaptureWorkflowImportService.java                       -- AD_HOC default when importing legacy canonicals
 server/.../workflow/WorkflowCompiler.java                                   (new)
-server/.../web/CaptureWorkflowController.java                               — WorkflowRequest + StepRequest + sectionKindCompatible validator
-server/.../web/ApprovalController.java                                      — mandatory reject reason
-server/.../web/ReferralInboxController.java                                 — 503/502 instead of silent no-op
-server/src/test/java/.../workflow/*.java                                    — fixtures updated for new ctor args
-admin-ui/src/api/edgeApi.ts                                                 — SectionKind type + new workflow + step fields
-admin-ui/src/screens/EACoreScreens.tsx                                      — requires-approval checkbox + default-device select + section-kind JSON hint + PROGRAM_STAGE_SECTION option
-admin-ui/src/screens/MoreScreens.tsx                                        — reject requires reason; row-menu Reject navigates to detail; referral errors surfaced
-VERSION / server/pom.xml / admin-ui/package.json / sw.js                    — bumped to 2.3.0
+server/.../web/CaptureWorkflowController.java                               -- WorkflowRequest + StepRequest + sectionKindCompatible validator
+server/.../web/ApprovalController.java                                      -- mandatory reject reason
+server/.../web/ReferralInboxController.java                                 -- 503/502 instead of silent no-op
+server/src/test/java/.../workflow/*.java                                    -- fixtures updated for new ctor args
+admin-ui/src/api/edgeApi.ts                                                 -- SectionKind type + new workflow + step fields
+admin-ui/src/screens/EACoreScreens.tsx                                      -- requires-approval checkbox + default-device select + section-kind JSON hint + PROGRAM_STAGE_SECTION option
+admin-ui/src/screens/MoreScreens.tsx                                        -- reject requires reason; row-menu Reject navigates to detail; referral errors surfaced
+VERSION / server/pom.xml / admin-ui/package.json / sw.js                    -- bumped to 2.3.0
 ```
 
 ## 9. Next in the Workflows march
 
-- **2.3.1** — row-menu polish (Enable/Disable, Duplicate, Export JSON,
+- **2.3.1** -- row-menu polish (Enable/Disable, Duplicate, Export JSON,
   View runs) + run drilldown page `/workflows/runs/:runId`
-- **2.3.2** — designer validation (JSON parse pre-submit, step-ordinal
+- **2.3.2** -- designer validation (JSON parse pre-submit, step-ordinal
   checks, DAG acyclicity)
-- **2.3.3** — form-based designer replacing raw JSON (section picker +
+- **2.3.3** -- form-based designer replacing raw JSON (section picker +
   device picker per step)
 
 ## Build + test
 
 ```
-tsc -b && vite build                      ✓ 90 modules
-./mvnw -q -DskipTests clean package       ✓ 2.3.0 JAR + V045 applied
-E2E Playwright sweep                      ✓ workflow create, validation,
-                                             reject-reason, inbox — 0 pageerrors
+tsc -b && vite build                      [x] 90 modules
+./mvnw -q -DskipTests clean package       [x] 2.3.0 JAR + V045 applied
+E2E Playwright sweep                      [x] workflow create, validation,
+                                             reject-reason, inbox -- 0 pageerrors
 ```

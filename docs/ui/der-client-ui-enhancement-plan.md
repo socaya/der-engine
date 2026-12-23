@@ -11,7 +11,7 @@
 > that was deliberately stripped of DHIS2's `HeaderBar` (commit
 > `c9505bb`) because `HeaderBar` fetches app-shell endpoints DER
 > does not serve. The surface we build next keeps that constraint
-> — **no runtime dependency on DHIS2 app-shell endpoints** — while
+> -- **no runtime dependency on DHIS2 app-shell endpoints** -- while
 > mirroring the DHIS2 look-and-feel operators expect.
 
 ## Why
@@ -31,7 +31,7 @@
 
 1. **No direct DHIS2 dependency.** All reads + writes go through
    DER at `/api/*` + `/edge-api/v1/*`. We do not call the live
-   DHIS2 instance at `localhost:8080/dhis` — that is DER's job.
+   DHIS2 instance at `localhost:8080/dhis` -- that is DER's job.
 2. **DHIS2-alike, not DHIS2-clone.** Match the DHIS2 Pro UI's
    information density, colour vocabulary, typography and
    topbar + app-launcher pattern. Inputs stay `@dhis2/ui` where
@@ -39,78 +39,78 @@
    DataTable, NoticeBox, CircularLoader); shell chrome is
    hand-rolled so it can talk to DER-native endpoints.
 3. **Bound to one OU.** The current org-unit tree is deliberately
-   absent — the edge is scoped to one OU (ADR-0015). The topbar
+   absent -- the edge is scoped to one OU (ADR-0015). The topbar
    shows the bound OU as a locked badge, not a picker.
 4. **Offline-first.** Every screen must render from the IndexedDB
    cache + PWA shell when the edge is unreachable (sign-in reads
    `navigator.credentials` from a locally cached session; recent
    captures render from `aggregate_data_value` + capture-run
    state the client already prefetches).
-5. **One source of truth per state.** Server modules → nav
-   groups → tiles (per `docs/ui/EA-01-18-alignment.md`). No new
+5. **One source of truth per state.** Server modules -> nav
+   groups -> tiles (per `docs/ui/EA-01-18-alignment.md`). No new
    nav axis is introduced.
 
 ## Reference: VitalWorks DHIS2 codebase
 
 `/Users/stephocay/projects/vitalworks/dhis2` is the authoritative
 visual + component reference. The patterns we borrow (aligned +
-optimised for DER's constraints — single OU, no multi-tenancy, no
+optimised for DER's constraints -- single OU, no multi-tenancy, no
 third-party apps):
 
-- **Login layout** — `repos/login-app/src/templates/standard.js`
+- **Login layout** -- `repos/login-app/src/templates/standard.js`
   gives us the body-blue (`#2a5298`) + heading-strip + centered
   card structure. C-UI-3 already adopts this.
-- **Topbar + App Launcher pattern** — `repos/header-bar` +
+- **Topbar + App Launcher pattern** -- `repos/header-bar` +
   `repos/apps-overview`. We don't use the component directly
   (it fetches DHIS2 app-shell endpoints DER doesn't serve), but
   the layout vocabulary matches: dark navy or brand-blue bar,
-  3×2 grid of app tiles with icon + title.
-- **Profile menu** — `repos/header-bar/src/profile-menu/*` covers
+  3x2 grid of app tiles with icon + title.
+- **Profile menu** -- `repos/header-bar/src/profile-menu/*` covers
   display-name header + role + Session + Sign out. Our
   `UserMenu.tsx` (C-UI-2) mirrors it minus DHIS2's profile-edit
   deep link (DER profiles live in admin-ui).
-- **Design tokens** — the `@dhis2/ui` grey ramp (grey050..grey900)
+- **Design tokens** -- the `@dhis2/ui` grey ramp (grey050..grey900)
   maps to our `--der-ink-*` + `--der-canvas`. Spacers (`dp4`,
   `dp8`, `dp16`, `dp24`) inform our paddings.
 
 What we optimise for DER:
 
-- No shadows — DHIS2's `--elevations-e400` is replaced with
+- No shadows -- DHIS2's `--elevations-e400` is replaced with
   `1px solid var(--der-border)` so the whole surface stays flat.
-- No installable-app admin — apps ship from DER via C-UI-5's
+- No installable-app admin -- apps ship from DER via C-UI-5's
   dispatch (ESM bundles), not the DHIS2 "Apps" install screen.
 - Single-OU badge replaces DHIS2's org-unit tree picker.
-- No notifications bell — DER surfaces attention via DerHome.
+- No notifications bell -- DER surfaces attention via DerHome.
 
 ## What we adopt from DHIS2 Pro UI
 
 Audited against the live `localhost:8080/dhis` instance + the
 VitalWorks source at `/Users/stephocay/projects/vitalworks/dhis2`:
 
-- **Topbar** — ~48 px tall, dark navy (`#1C2838` family), left
+- **Topbar** -- ~48 px tall, dark navy (`#1C2838` family), left
   brand lockup, centre app title, right-hand icon strip for app
   launcher / notifications / profile menu.
-- **App launcher overlay** — 4- or 5-col grid of tiles with an
+- **App launcher overlay** -- 4- or 5-col grid of tiles with an
   icon + title under the launcher icon. Dismisses on outside
   click + Esc.
-- **Breadcrumb strip** under the topbar — tiny, muted, clickable
+- **Breadcrumb strip** under the topbar -- tiny, muted, clickable
   up-the-hierarchy navigation.
-- **Content card** — white rectangle with 1 px grey border + no
+- **Content card** -- white rectangle with 1 px grey border + no
   shadow (flat), 24 px padding.
-- **Typography** — system font stack, 14 px base, 12 px for muted
+- **Typography** -- system font stack, 14 px base, 12 px for muted
   meta.
-- **Input density** — `@dhis2/ui`'s compact `dataTest` variants.
-- **Colour vocabulary** — `#2c6693` DER header blue, `#1C2838` topbar
+- **Input density** -- `@dhis2/ui`'s compact `dataTest` variants.
+- **Colour vocabulary** -- `#2c6693` DER header blue, `#1C2838` topbar
   dark, `#F3F5F7` canvas, `#E0E4EB` border grey, status pills in
   green / amber / red / grey.
 
 ## What we don't adopt
 
-- **OU tree + search dialog** — DER is single-OU per edge.
-- **Super-user "Apps" management** — apps on DER are a fixed set,
+- **OU tree + search dialog** -- DER is single-OU per edge.
+- **Super-user "Apps" management** -- apps on DER are a fixed set,
   not installable at runtime (ADR-0005 installed-app list is in
   admin-ui, not the device client).
-- **DHIS2 top-right notifications bell** — DER surfaces drafts +
+- **DHIS2 top-right notifications bell** -- DER surfaces drafts +
   queued-offline + sync-attention via module-status screens.
   No separate inbox needed on the device client.
 
@@ -124,9 +124,9 @@ overlay.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ ▣  DER Edge Runtime     [bound: Facility A OU-A]   🔲 👤 │ ← topbar
+│ ▣  DER Edge Runtime     [bound: Facility A OU-A]   🔲 👤 │ <- topbar
 ├──────────────────────────────────────────────────────────┤
-│ Home / Workflows / Capture runs                          │ ← breadcrumb
+│ Home / Workflows / Capture runs                          │ <- breadcrumb
 ├──────────────────────────────────────────────────────────┤
 │                                                          │
 │   <active screen content card>                           │
@@ -179,7 +179,7 @@ summary, recent activity, quick links).
   canonical route.
 - Keyboard-navigable (arrow keys + Enter).
 - Dismisses on outside click + Esc.
-- Driven by a declarative `MODULES` registry — one source of
+- Driven by a declarative `MODULES` registry -- one source of
   truth, shared with the Home screen.
 
 ### 4. `DerBreadcrumb.tsx` (new)
@@ -189,7 +189,7 @@ summary, recent activity, quick links).
 - Tiny, muted, clickable up-the-hierarchy.
 
 ### 5. `DerHome.tsx` (replaces current `Launcher.tsx`)
-- At `/` — opens by default after sign-in.
+- At `/` -- opens by default after sign-in.
 - Three sections:
   - **Bound to** card: OU name + id + path + last-refreshed
     timestamp from `useOrgUnitBinding`.
@@ -210,7 +210,7 @@ summary, recent activity, quick links).
 - Items: display name header, Session details (`/session`),
   Recent work (`/recent`), Sign out (via `useAuth().signOut`).
 
-### 8. CSS tokens — new `src/styles/tokens.css`
+### 8. CSS tokens -- new `src/styles/tokens.css`
 - `--der-brand-500: #2c6693;` (header blue)
 - `--der-ink-900: #1C2838;` (topbar dark)
 - `--der-canvas: #F3F5F7;`
@@ -225,18 +225,18 @@ summary, recent activity, quick links).
 - `--der-radius-md: 8px;`
 - `--der-shadow-pop: 0 4px 16px rgba(0,0,0,0.12);`
 
-## Modules → App-launcher cards
+## Modules -> App-launcher cards
 
 Pulled verbatim from the current `Launcher.tsx` MODULES array so
-no server-module drift creeps in. Each card is a `<Link to="…" />`
+no server-module drift creeps in. Each card is a `<Link to="..." />`
 rendered inside the overlay grid.
 
 | Module | Icon | Primary route | Cards (secondary) |
 |---|---|---|---|
-| DHIS2 | 🔌 | `/dhis2/status` | — |
-| Synchronisation | ↻ | `/sync/status` | — |
-| Network | 📡 | `/network/status` | — |
-| Workflows | ⟳ | `/capture/runs` | — |
+| DHIS2 | 🔌 | `/dhis2/status` | -- |
+| Synchronisation | ↻ | `/sync/status` | -- |
+| Network | 📡 | `/network/status` | -- |
+| Workflows | ⟳ | `/capture/runs` | -- |
 | Data | 📋 | `/aggregate/datasets` | Programs · Scheduled · Review · Drafts (listed below the primary tile in a hover-reveal) |
 | Administration | 👤 | `/session` | Recent work |
 
@@ -244,36 +244,36 @@ rendered inside the overlay grid.
 
 Four small slices, each one gate-passable on its own.
 
-### Phase C-UI-1 — Shell scaffold
+### Phase C-UI-1 -- Shell scaffold
 - Add `DerShell.tsx`, `DerTopbar.tsx`, `DerBreadcrumb.tsx`,
   `tokens.css`.
 - Replace `App.tsx`'s inline header with the shell.
 - Keep the existing Launcher as `/` for one release.
 - New tests: topbar renders bound OU + user, breadcrumb reads
   active route, focus management.
-- **Gate target:** 360 client tests, lines ≥ 98, branches ≥ 94.
+- **Gate target:** 360 client tests, lines >= 98, branches >= 94.
 
-### Phase C-UI-2 — App-launcher overlay + user menu
+### Phase C-UI-2 -- App-launcher overlay + user menu
 - `DerAppLauncher.tsx` with overlay + keyboard nav.
 - `UserMenu.tsx` dropdown from topbar.
 - Launcher icon replaces the Home-nav tile in the current layout.
 - Tests: open/close on Esc + outside click, keyboard nav, module
-  tile → route navigation, user menu → signOut flow.
+  tile -> route navigation, user menu -> signOut flow.
 
-### Phase C-UI-3 — Home screen + sign-in redesign
+### Phase C-UI-3 -- Home screen + sign-in redesign
 - `DerHome.tsx` mounted at `/`, old flat Launcher deleted.
 - `SignIn.tsx` redesigned to the split-screen brand layout.
 - Tests: Home renders OU card + pending cards + recent list;
   SignIn responsive layout breakpoints.
 
-### Phase C-UI-4 — Screen chrome polish
+### Phase C-UI-4 -- Screen chrome polish
 - Content cards: every screen's root div wraps in a `<ScreenCard>`
   with 24 px padding, 1 px border, white background, `der-radius-md`.
 - Section headings: 14 px uppercase muted + 1 px underline rule.
 - Status pills: unified colour set (success / warning / danger /
   neutral / info).
 - Dark-mode scaffold (CSS vars swap under `prefers-color-scheme: dark`)
-  — deferred unless the pilot needs it.
+  -- deferred unless the pilot needs it.
 
 ## Scope boundaries (non-goals)
 
@@ -287,7 +287,7 @@ Four small slices, each one gate-passable on its own.
   hard-coded to the six Server Modules.
 - **No theme editor.** The operator cannot swap brand colours at
   runtime; branding lives in `tokens.css`.
-- **No RTL support** — add when a pilot requires it.
+- **No RTL support** -- add when a pilot requires it.
 
 ## Acceptance criteria per slice
 
@@ -322,12 +322,12 @@ Every phase's PR must:
 
 Same approach as every prior commit this session:
 
-1. `cd client && npx tsc --noEmit` — type clean.
-2. `cd client && npm run lint` — ESLint clean.
-3. `cd client && npm test -- --coverage --run` — above thresholds.
-4. `cd client && npm run build` — production bundle under 650 KB
+1. `cd client && npx tsc --noEmit` -- type clean.
+2. `cd client && npm run lint` -- ESLint clean.
+3. `cd client && npm test -- --coverage --run` -- above thresholds.
+4. `cd client && npm run build` -- production bundle under 650 KB
    gzipped (current: 173 KB; headroom is wide).
-5. `bash scripts/run_all_checks.sh` — gate PASS.
+5. `bash scripts/run_all_checks.sh` -- gate PASS.
 6. Live walk-through at `http://localhost:5174/` after `npm run
    preview` (the SW + install prompt are only live on prod builds).
 
@@ -354,7 +354,7 @@ client/src/
 │   └── <existing screens unchanged apart from a ScreenCard wrap>
 ```
 
-## Phase C-UI-5 — Apps run **in** the client, dispatched **from** DER
+## Phase C-UI-5 -- Apps run **in** the client, dispatched **from** DER
 
 **Revised 2026-11-06 per maintainer direction.** Apps like Data
 Entry (Aggregate), Capture (Events), Capture (Tracker Programs),
@@ -364,7 +364,7 @@ and future operator-specific apps:
 - are **not** executed on the DER server (no iframe host),
 - **run inside the client** as real React components sharing the
   shell's context (auth, bound OU, offline queue, PWA cache),
-- are **installed, versioned and broadcast from DER** — operator
+- are **installed, versioned and broadcast from DER** -- operator
   devices fetch a signed bundle, cache it in IndexedDB + the PWA
   cache, ESM-import it, and mount it into the shell's main slot.
 
@@ -380,8 +380,8 @@ No postMessage bridge.
    {"apps":[{"appId":"data-entry","displayName":"Data Entry",
              "module":"Data","version":"1.4.0",
              "bundleUrl":"/edge-api/v1/apps/data-entry/1.4.0/bundle.js",
-             "bundleSha256":"…","signature":"…",
-             "requiresDerApi":"1.0.0","active":true}, …]}
+             "bundleSha256":"...","signature":"...",
+             "requiresDerApi":"1.0.0","active":true}, ...]}
    ```
 2. **Fetch + verify.** For each active app the client checks its
    IndexedDB `installed_apps` store for a cached bundle at the
@@ -398,7 +398,7 @@ No postMessage bridge.
    ```
    The component renders inside the shell's content card. It
    calls DER edgeApi directly via a `useDerApi()` hook the SDK
-   exposes — no RPC bridge, no sandbox marshaling.
+   exposes -- no RPC bridge, no sandbox marshaling.
 4. **Version refresh.** On every launcher open + on reconnect,
    the catalogue is re-fetched. A newer `version` triggers a
    download + cache-swap on next navigation into the app.
@@ -412,12 +412,12 @@ No postMessage bridge.
 
 | Property | ESM dynamic import | iframe |
 |---|---|---|
-| Shares `AuthContext`, `useOrgUnitBinding`, offline queue | ✅ direct hook access | ❌ via postMessage RPC |
-| Runs in client's React tree | ✅ real components | ❌ separate document |
-| Debug + stack traces | ✅ one tree | ❌ cross-boundary |
+| Shares `AuthContext`, `useOrgUnitBinding`, offline queue | ✅ direct hook access | [REMOVED] via postMessage RPC |
+| Runs in client's React tree | ✅ real components | [REMOVED] separate document |
+| Debug + stack traces | ✅ one tree | [REMOVED] cross-boundary |
 | Offline cache | ✅ IDB bundle + PWA | ⚠ needs a bespoke SW path |
 | Android (Capacitor) | ✅ same code | ⚠ WebView iframe quirks |
-| Isolation of untrusted code | ❌ (we don't need it — first party) | ✅ (but we don't need this) |
+| Isolation of untrusted code | [REMOVED] (we don't need it -- first party) | ✅ (but we don't need this) |
 
 ### Scope
 
@@ -435,39 +435,39 @@ No postMessage bridge.
   Admin's upload tool signs the bundle before upload; the server
   re-verifies the signature on write + rejects on mismatch.
 - **Endpoints.** Read:
-  - `GET /edge-api/v1/apps` — catalogue (op).
-  - `GET /edge-api/v1/apps/:id/:version/bundle.js` — the bundle (op).
-  - `GET /edge-api/v1/apps/signing-key` — Ed25519 public key (op).
+  - `GET /edge-api/v1/apps` -- catalogue (op).
+  - `GET /edge-api/v1/apps/:id/:version/bundle.js` -- the bundle (op).
+  - `GET /edge-api/v1/apps/signing-key` -- Ed25519 public key (op).
   Admin:
-  - `POST /edge-api/v1/admin/apps/install` — upload new app (admin).
-  - `POST /edge-api/v1/admin/apps/:id/upgrade` — new version (admin).
+  - `POST /edge-api/v1/admin/apps/install` -- upload new app (admin).
+  - `POST /edge-api/v1/admin/apps/:id/upgrade` -- new version (admin).
   - `POST /edge-api/v1/admin/apps/:id/enable|disable` (admin).
   - `DELETE /edge-api/v1/admin/apps/:id` (admin).
 - **Client runtime.**
-  - `src/apps/catalogue.ts` — `useAppCatalogue()` hook; polls
+  - `src/apps/catalogue.ts` -- `useAppCatalogue()` hook; polls
     `/edge-api/v1/apps` with cache-first semantics.
-  - `src/apps/installer.ts` — `ensureInstalled(app)`: idempotent
+  - `src/apps/installer.ts` -- `ensureInstalled(app)`: idempotent
     fetch + verify + IDB store + optional PWA precache.
-  - `src/apps/signatures.ts` — Web Crypto subtle verify against
+  - `src/apps/signatures.ts` -- Web Crypto subtle verify against
     the server's Ed25519 public key.
-  - `src/apps/AppHost.tsx` — routed at `/apps/:appId`. Resolves
+  - `src/apps/AppHost.tsx` -- routed at `/apps/:appId`. Resolves
     the cached bundle, `import()`s it, mounts `mod.default`.
-  - `src/apps/sdk.ts` — the **DER App SDK**. Exposes:
+  - `src/apps/sdk.ts` -- the **DER App SDK**. Exposes:
     - `useAuth`, `useOrgUnitBinding`, `useOnlineStatus`
-    - `useDerApi()` returning `{ submitAggregate, listRuns, … }`
-    - `<ScreenCard>`, `<ErrorBlock>`, `<LoadingBlock>` — same
+    - `useDerApi()` returning `{ submitAggregate, listRuns, ... }`
+    - `<ScreenCard>`, `<ErrorBlock>`, `<LoadingBlock>` -- same
       styling as the shell so apps feel native.
     Published as a published-locally package so app devs
     `import { useDerApi, ScreenCard } from '@der/app-sdk'`.
 - **App bundles are ESM.** Rollup / Vite-library builds. One
   entry. `externals`: `react`, `react-dom`, `@der/app-sdk`
   (resolved to the shell's own copies at runtime via an
-  import-map on the client — Vite's `importmap` emit on build).
+  import-map on the client -- Vite's `importmap` emit on build).
 
 ### First-party apps to migrate
 
 The MVP apps already live as screens in `src/screens/`.
-Migration is additive — the shell keeps the screens for a
+Migration is additive -- the shell keeps the screens for a
 release, then thins them to a `<Navigate to="/apps/data-entry">`
 as the app bundle takes over:
 
@@ -512,24 +512,24 @@ build + sign them into DER server fixtures at release time.
 - No third-party / untrusted app hosting. Apps are first-party
   signed by DER.
 - No multi-version A/B. One active version per app.
-- No app-level org-unit override — every app inherits the edge's
+- No app-level org-unit override -- every app inherits the edge's
   bound OU.
 - No DHIS2 Core app loading. The DHIS2 origin is never fetched
   from the client.
-- No live code reload during development — dev-mode apps are
+- No live code reload during development -- dev-mode apps are
   normal Vite dev-server entries; the dispatch pipeline only
   kicks in on production builds.
 
 ### Phased delivery
 
-- **C-UI-5a** — server catalogue + signing-key endpoint; admin-ui
+- **C-UI-5a** -- server catalogue + signing-key endpoint; admin-ui
   "Apps" screen for upload/enable/disable; empty client runtime
   that lists the catalogue in the App Launcher (no bundles yet).
-- **C-UI-5b** — client runtime: installer, signatures, AppHost.
+- **C-UI-5b** -- client runtime: installer, signatures, AppHost.
   Ship one dev app (an "Hello DER" smoke app) end-to-end.
-- **C-UI-5c** — migrate the four first-party apps. Each migration
+- **C-UI-5c** -- migrate the four first-party apps. Each migration
   is its own ADR + commit cycle.
-- **C-UI-5d** — Android (Capacitor) wrap. Separate release.
+- **C-UI-5d** -- Android (Capacitor) wrap. Separate release.
 
 ### Risks
 
@@ -544,6 +544,6 @@ build + sign them into DER server fixtures at release time.
 
 ## Next action
 
-Maintainer approval of this plan → open Phase C-UI-1 as an ADR
+Maintainer approval of this plan -> open Phase C-UI-1 as an ADR
 (ADR-0037 Device-client UI shell) and ship the shell scaffold on
 a feature branch.

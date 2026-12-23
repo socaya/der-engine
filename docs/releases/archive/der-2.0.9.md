@@ -24,9 +24,9 @@ duplication that lived under the Workspace sidebar group.
 
 1. Welcome hero with 'DER Server' identity, status chip, build + date,
    and a mini topology sketch.
-2. 5 KPI tiles — DER status, DHIS2, Local database, Synchronisation,
+2. 5 KPI tiles -- DER status, DHIS2, Local database, Synchronisation,
    Client devices.
-3. 2-col: System topology (DHIS2 → DER → Clients) · Resource rings
+3. 2-col: System topology (DHIS2 -> DER -> Clients) · Resource rings
    (Scheduler / Memory / Storage).
 4. 2-col: Sync activity 24h chart + 4 stats · Conflict review by
    priority.
@@ -38,6 +38,6 @@ Every stat is read from live `/edge-api/v1/*` endpoints.
 ## Verification
 
 - 244 / 244 admin-ui tests passing.
-- Live build, package, launch — server reports v2.0.9.
+- Live build, package, launch -- server reports v2.0.9.
 - Fresh desktop + mobile snapshots at
   `docs/evaluation/evidence/alpha.18-workspace/`.

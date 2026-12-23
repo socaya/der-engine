@@ -11,7 +11,7 @@
 `der-1.0.0-rc.2` ships with no orgUnit binding on the edge. The
 `edge_node` singleton in `V001` records `display_name` and `site_name`
 only; any aggregate / event / tracker write is accepted regardless of
-its `orgUnit` payload. For a pilot clinic, this is wrong — one edge
+its `orgUnit` payload. For a pilot clinic, this is wrong -- one edge
 should serve exactly one site (or one site plus its outreach posts),
 and writes targeting a different site should be rejected before they
 hit the journal.
@@ -47,7 +47,7 @@ interceptor is the single choke-point.
 An admin can rebind to a different orgUnit via `POST
 /edge-api/v1/system/org-unit` with `{confirm: true}`. The server
 writes a `security_audit` entry and does **not** purge pre-rebind
-data — operators triage pre-rebind rows manually from an admin
+data -- operators triage pre-rebind rows manually from an admin
 screen before enabling writes under the new OU. (Automatic data
 purge is out of scope for the first slice; add in `der-1.2.0` if
 pilots request it.)
@@ -57,14 +57,14 @@ pilots request it.)
 The guard allows writes to the bound OU and up to **3 levels of
 descendants** by default (overridable via
 `der.security.org-unit.max-depth`). This matches most African MoH
-hierarchies (country → region → district → facility → outreach post);
+hierarchies (country -> region -> district -> facility -> outreach post);
 a facility-level binding covers its outreach posts without opening up
 the whole district.
 
 ## REST surface
 
-- `GET /edge-api/v1/system/org-unit` — current binding.
-- `POST /edge-api/v1/system/org-unit` — initial bind (first-boot) or
+- `GET /edge-api/v1/system/org-unit` -- current binding.
+- `POST /edge-api/v1/system/org-unit` -- initial bind (first-boot) or
   rebind (`confirm=true` required). ADMIN role.
 - The DHIS2-shaped read `/api/organisationUnits?paging=false&fields=id,displayName,path,level`
   (already served) powers the OU picker in EA-01.
@@ -84,11 +84,11 @@ Guard rejects return HTTP 403 with:
 
 ## Not in scope
 
-- Multi-OU edges (second parallel binding) — a device/user can only
+- Multi-OU edges (second parallel binding) -- a device/user can only
   belong to one site per the project proposal.
-- Automatic data purge on rebind — manual triage via admin UI.
+- Automatic data purge on rebind -- manual triage via admin UI.
 - Metadata-level restriction (e.g. "this dataset is not assigned to
-  this OU") — that's DHIS2's own authorisation layer and the mirror
+  this OU") -- that's DHIS2's own authorisation layer and the mirror
   reflects it.
 - Enforcement on `/dhis-web-<key>/**` static assets (ADR-0005 apps
   don't make writes to `/api/*` through DER's interceptor; they POST
@@ -101,7 +101,7 @@ Guard rejects return HTTP 403 with:
   412 PRECONDITION_FAILED until the binding is set.
 - The guard adds a sub-tree-path prefix check to every writeable
   request. The check is a `String.startsWith()` on `edge_node.org_unit_path`
-  — O(1) overhead per request.
+  -- O(1) overhead per request.
 - `V012__phase10_orgunit_binding.sql` ALTERs `edge_node` with
   nullable columns so existing deployments can upgrade; the server
   rejects writes until a binding is set. Phase 09 pilot operators

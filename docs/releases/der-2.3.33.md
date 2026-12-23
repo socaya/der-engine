@@ -14,16 +14,16 @@ state into an archivable tarball.
 
 Six operational sections:
 
-1. **Prerequisites** — Ubuntu 22.04, Postgres 17, OpenJDK 21, Nginx, DHIS2 2.44+.
-2. **One-time install** — Postgres init + `.deb` install + `/etc/der/pilot.env`.
-3. **First login + workflow authoring** — sign-in → sync → wizard →
+1. **Prerequisites** -- Ubuntu 22.04, Postgres 17, OpenJDK 21, Nginx, DHIS2 2.44+.
+2. **One-time install** -- Postgres init + `.deb` install + `/etc/der/pilot.env`.
+3. **First login + workflow authoring** -- sign-in -> sync -> wizard ->
    pin to snapshot.
-4. **Operating a workflow** — queue, device auto-scope, program-rule
+4. **Operating a workflow** -- queue, device auto-scope, program-rule
    validation.
-5. **Metadata hygiene** — snapshots, pins, diffs, drift warnings.
-6. **Peer-to-peer sharing** — register peers, push workflows.
-7. **Evidence bundle** — weekly archive via the new script.
-8. **What's NOT in this runbook** — central DHIS2 install, NFR
+5. **Metadata hygiene** -- snapshots, pins, diffs, drift warnings.
+6. **Peer-to-peer sharing** -- register peers, push workflows.
+7. **Evidence bundle** -- weekly archive via the new script.
+8. **What's NOT in this runbook** -- central DHIS2 install, NFR
    evaluation, compliance paperwork (pointers to other docs).
 
 ## 2. `scripts/evaluation/evidence_bundle.sh`
@@ -69,12 +69,12 @@ workflow canonical JSONs + manifest hashes.
 ## 3. Verified
 
 ```
-bash scripts/evaluation/evidence_bundle.sh …   ✓ wrote evidence-<ts>.tar.gz
-tar -tzf …                                      ✓ 20+ canonical workflow files
+bash scripts/evaluation/evidence_bundle.sh ...   [x] wrote evidence-<ts>.tar.gz
+tar -tzf ...                                      [x] 20+ canonical workflow files
                                                    + system-health, workflows,
                                                    snapshots, queue, devices,
                                                    peers, manifest.json
-Runbook has 8 operational sections                     ✓
+Runbook has 8 operational sections                     [x]
 ```
 
 ## 4. Files changed
@@ -82,15 +82,15 @@ Runbook has 8 operational sections                     ✓
 ```
 docs/pilot/README.md                             (new)
 scripts/evaluation/evidence_bundle.sh            (new, executable)
-VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json — 2.3.33
+VERSION / server/pom.xml / admin-ui/package.json / sw.js / client/package.json -- 2.3.33
 ```
 
 ## 5. Follow-ups
 
 - Scheduler-triggered weekly cron that runs the bundle script and
   rsyncs the archive off-host.
-- Signed bundles — add GPG signature over `manifest.json` so the
+- Signed bundles -- add GPG signature over `manifest.json` so the
   archive is provably untampered.
-- Phase-08 integration — fold the bundle format into
+- Phase-08 integration -- fold the bundle format into
   `docs/evaluation/phase-08-methodology.md` so NFR runs capture the
   same snapshot.

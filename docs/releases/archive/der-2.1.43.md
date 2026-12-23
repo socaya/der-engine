@@ -5,8 +5,8 @@
 
 ## Headline
 
-Finish the Sync module `/sync/data` rebuild — the biggest item deferred
-from 2.1.42. The page now follows DER Sync requirements §7 end-to-end:
+Finish the Sync module `/sync/data` rebuild -- the biggest item deferred
+from 2.1.42. The page now follows DER Sync requirements section 7 end-to-end:
 hero status, big "Push data now" action, six-state summary strip,
 spec-matching table columns, type + status filters, and a tabbed
 drawer carrying the full payload JSON.
@@ -15,7 +15,7 @@ drawer carrying the full payload JSON.
 
 ### Server
 
-- `OperationJournalRepository.findRecent(limit)` — new query that
+- `OperationJournalRepository.findRecent(limit)` -- new query that
   returns the most-recent `operation_journal` rows across any state,
   ordered by `updated_at DESC`. Capped at 500.
 - `JournalOperationLookupController` gains a list endpoint:
@@ -26,7 +26,7 @@ drawer carrying the full payload JSON.
 ### Admin UI
 
 - `edgeApi.listJournalOperations(limit)` wraps the new endpoint.
-- `MockupDataQueues` rewritten per spec §7:
+- `MockupDataQueues` rewritten per spec section 7:
   - **Hero status** mirrors the Overview/Metadata/Worker pattern:
     `"All local data has been sent"` / `"N records waiting to be sent"`
     / `"N records need attention"` / `"Data push is paused"` /
@@ -47,11 +47,11 @@ drawer carrying the full payload JSON.
     Enrollment); status picker uses the six operator-facing states.
     Plus the existing search box over record ref + operation ID.
   - **Drawer** keeps the two-tab layout from 2.1.41 (Overview +
-    Payload) but drops the previous separate fetch — the full
+    Payload) but drops the previous separate fetch -- the full
     operation (incl. payload JSON) is already in state. The Action
     section now shows the right verb per status: `Retry push`
     (Retrying / Rejected), `Open attention item` (Needs attention),
-    `Push now` (Waiting), and nothing (Sent / Sending — nothing left
+    `Push now` (Waiting), and nothing (Sent / Sending -- nothing left
     to do).
   - Legacy outgoing/incoming tabs removed. Incoming referrals have
     their own home at `/referral/inbox`; mixing them into Data was
@@ -80,10 +80,10 @@ Screenshots: `/tmp/der-sync-shots-v2/data.png` and
 
 Still to do in a later release (not blockers for the module baseline):
 
-- `/sync/metadata` — per-type update breakdown. Needs a server endpoint
+- `/sync/metadata` -- per-type update breakdown. Needs a server endpoint
   that reports what the last mirror sync actually changed (programs,
-  data elements, OUs, …).
-- `/sync/settings` — editable retry/batch/back-off/warning-threshold
+  data elements, OUs, ...).
+- `/sync/settings` -- editable retry/batch/back-off/warning-threshold
   fields. Backend surface already exists under `/settings`; this is
   a UX promotion into Sync-scope.
 - Audit log emission for manual actions (`sync.manage` events). Audit

@@ -22,18 +22,18 @@ Topbar OU: `A&A Medcare Medical Centre/Clinic`.
 | Breadcrumb contains raw UID           | no                                                                                              |
 | First crumb hover-tooltip (UID)       | `ZEzf44yY3Kd`                                                                                   |
 | Copy UID clipboard                    | `HL2zXaIULBe`                                                                                   |
-| Rebind reveal / cancel                | open 1 → close 0                                                                                |
+| Rebind reveal / cancel                | open 1 -> close 0                                                                                |
 
 ### Regressions
 
 | Check                                 | Observed                                                   |
 |---------------------------------------|------------------------------------------------------------|
-| `/dhis2/metadata` pager               | ✓ 50 of 358                                                |
-| `/provisioning/users` pager           | ✓ 4 of 4                                                   |
-| `/sync/history` pager                 | ✓ 50 of 200                                                |
-| `/audit/events` pager                 | ✓ 50 of 100                                                |
-| `/compat/history` pager               | ✓ 50 of 50                                                 |
-| `/dhis2/program-rules` pager          | ✓ 50 of 388                                                |
+| `/dhis2/metadata` pager               | [x] 50 of 358                                                |
+| `/provisioning/users` pager           | [x] 4 of 4                                                   |
+| `/sync/history` pager                 | [x] 50 of 200                                                |
+| `/audit/events` pager                 | [x] 50 of 100                                                |
+| `/compat/history` pager               | [x] 50 of 50                                                 |
+| `/dhis2/program-rules` pager          | [x] 50 of 388                                                |
 | Compat matrix rows                    | 4 (no `[object Object]`)                                   |
 | DHIS2 hub title                       | `DHIS2`                                                    |
 | DHIS2 sub-nav tabs                    | Overview · Organisation unit · Compatibility · Metadata    |

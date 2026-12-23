@@ -9,15 +9,15 @@ import { useAuth, useOrgUnitBinding, useDerApi,
 
 ## How a DER-dispatched app gets built
 
-1. `apps/<your-app>/` is a stand-alone Vite project — copy
+1. `apps/<your-app>/` is a stand-alone Vite project -- copy
    `apps/app-sdk/vite.config.template.ts` into it. Its `entry`
    points at the app's root component.
 2. `react`, `react-dom`, `react-router-dom` and `@der/app-sdk`
-   are declared as externals — the shell resolves them at runtime
+   are declared as externals -- the shell resolves them at runtime
    via a `<script type="importmap">` block in `client/index.html`.
-3. `npm run build` produces `dist/bundle.js` — a single ESM
+3. `npm run build` produces `dist/bundle.js` -- a single ESM
    module with a `default` export (a React component).
-4. An admin uploads the bundle through **Admin UI → Settings →
+4. An admin uploads the bundle through **Admin UI -> Settings ->
    App catalogue** (C-UI-5a); the DER server signs it with
    Ed25519 before storing.
 5. Operator devices open the launcher (C-UI-5a), the catalogue
@@ -28,13 +28,13 @@ import { useAuth, useOrgUnitBinding, useDerApi,
 
 ## What the SDK exposes
 
-- `useAuth()` — signed-in user, roles, display name.
-- `useOrgUnitBinding()` — the single OU this edge is bound to
+- `useAuth()` -- signed-in user, roles, display name.
+- `useOrgUnitBinding()` -- the single OU this edge is bound to
   (locked per ADR-0015).
-- `useOnlineStatus()` — `{ isOnline, queuedCount }`.
-- `useDerApi()` — `{ submitAggregate, listDrafts, listEvents, … }`,
+- `useOnlineStatus()` -- `{ isOnline, queuedCount }`.
+- `useDerApi()` -- `{ submitAggregate, listDrafts, listEvents, ... }`,
   offline-safe, cookie-authenticated.
-- `ScreenCard`, `StatusPill` — shell-styled primitives so apps
+- `ScreenCard`, `StatusPill` -- shell-styled primitives so apps
   feel native.
 
 The SDK ships only type declarations here; the runtime lives in
@@ -53,13 +53,13 @@ app shares the same React instance and context providers.
 - Shell Vite config emits `react`, `react-dom`, `react-router-dom`
   and `@der/app-sdk` as `/vendor/*.js` chunks with stable names
   so the import map's hrefs resolve.
-- First real migration — `apps/data-entry/` replaces
+- First real migration -- `apps/data-entry/` replaces
   `client/src/screens/AggregateEntry.tsx`.
 
 **Open (C-UI-5c slice 3+):**
-- `apps/capture/` — unified Tracker + Event capture app (replaces
+- `apps/capture/` -- unified Tracker + Event capture app (replaces
   the separate `apps/capture-event/` and `apps/capture-tracker/`
-  slice-4/5 scaffolds, per the requirements doc §1 "one Capture
+  slice-4/5 scaffolds, per the requirements doc section 1 "one Capture
   app"). Rolled out gate by gate (G1 shared shell shipped; G2
   metadata parser, G3 form engine, G4 Tracker list/register, G5
   Tracker timeline, G6 Event flows, G7 Relationships, G8 Edge

@@ -2,7 +2,7 @@
 
 > **Project baseline:** Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. **DER target:** DHIS2 2.43+, initially pin one tested 2.43.x patch. **Status:** Design specification; neither DHIS2 integration nor passing tests is asserted. **Audience:** Student developer, supervisor, reviewers and future maintainers.
 
-## In scope — academic prototype
+## In scope -- academic prototype
 Selected DHIS2 2.43+ aggregate, event and Tracker use cases; version-pinned DHIS2 backend or justified compatibility alternative; edge-local metadata and supported validation; existing authorised identities under a documented offline policy; persistent shared LAN data; concurrency management; durable operation tracking; bidirectional data/metadata exchange where supported; conflict classification, audited manual review, restart recovery; an admin console; experimental evidence.
 
 ## Explicitly out of scope

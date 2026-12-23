@@ -32,8 +32,8 @@ Topbar OU: `A&A Medcare Medical Centre/Clinic`.
 
 | Flow                                             | Observed                       |
 |--------------------------------------------------|--------------------------------|
-| Metadata — click `Next ›` from page 1            | `1–50 of 358` → `51–100 of 358` |
-| Program rules — rows-per-page selector = `100`   | `1–100 of 388`, 100 rows rendered |
+| Metadata -- click `Next ›` from page 1            | `1-50 of 358` -> `51-100 of 358` |
+| Program rules -- rows-per-page selector = `100`   | `1-100 of 388`, 100 rows rendered |
 
 Evidence: `docs/evaluation/evidence/alpha.35-der-2.0.31/V231-metadata-p2.png`
 + `V231-program-rules.png`.

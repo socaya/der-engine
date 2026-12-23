@@ -1,4 +1,4 @@
-# DER Administration Console — UI Visibility 10/10 Standard
+# DER Administration Console -- UI Visibility 10/10 Standard
 
 **Project:** DHIS2 Edge Runtime (DER)  
 **Repository reviewed:** `socaya/der-engine`  
@@ -26,7 +26,7 @@
 | Forms and actions | 7.0/10 | 10/10 |
 | Responsive visibility | 7.0/10 | 10/10 |
 | Accessibility and visual consistency | 6.0/10 | 10/10 |
-| **Overall current UI visibility** | **≈ 6.1/10** | **10/10** |
+| **Overall current UI visibility** | **~ 6.1/10** | **10/10** |
 
 The current DER admin UI has a strong technical foundation, reusable components, live operational screens, and a clear domain model. The main gap is not lack of screens. The main gap is that **too much operational and technical information is shown with insufficient visual hierarchy, text is frequently too small, some critical DER states are not globally visible, and several important workflows still feel like engineering views rather than a calm operator console.**
 
@@ -107,7 +107,7 @@ However, DER should be **calmer than Jira**. Avoid excessive badges, noisy side 
 
 ---
 
-# 4. Typography Standard — Mandatory for 10/10
+# 4. Typography Standard -- Mandatory for 10/10
 
 Typography is the most important immediate visibility improvement.
 
@@ -115,26 +115,26 @@ Typography is the most important immediate visibility improvement.
 
 | Element | Target |
 |---|---:|
-| Main page title | 28–30 px |
-| Major section heading | 20–22 px |
-| Panel/section title | 17–18 px |
-| Standard body | **15–16 px** |
+| Main page title | 28-30 px |
+| Major section heading | 20-22 px |
+| Panel/section title | 17-18 px |
+| Standard body | **15-16 px** |
 | Primary navigation | **15 px** |
 | Secondary navigation/tabs | **14 px minimum** |
-| Table body | **14–15 px** |
-| Table headers | **12.5–13 px** |
-| Form labels | 14–15 px |
+| Table body | **14-15 px** |
+| Table headers | **12.5-13 px** |
+| Form labels | 14-15 px |
 | Secondary/supporting text | **13 px minimum** |
-| Technical IDs / monospace values | 12–13 px |
-| Badges/chips | 12–13 px |
+| Technical IDs / monospace values | 12-13 px |
+| Badges/chips | 12-13 px |
 | Tooltips | 13 px |
-| Raw JSON/code viewer | 12–13 px |
+| Raw JSON/code viewer | 12-13 px |
 
 ### Non-negotiable rule
 
-**No important operational information may rely on 10–11 px text.**
+**No important operational information may rely on 10-11 px text.**
 
-10–11 px may only be used for exceptional decorative or non-essential micro-labels where accessibility remains acceptable.
+10-11 px may only be used for exceptional decorative or non-essential micro-labels where accessibility remains acceptable.
 
 ## 4.2 Font weight
 
@@ -142,11 +142,11 @@ Recommended:
 
 - page title: 700;
 - section title: 600;
-- body: 400–450;
-- table body: 400–500;
+- body: 400-450;
+- table body: 400-500;
 - navigation: 500;
 - active navigation: 600;
-- numerical KPI: 600–700;
+- numerical KPI: 600-700;
 - muted supporting text: 400.
 
 Avoid excessive bold text.
@@ -205,13 +205,13 @@ Critical status must never be communicated using colour alone. Every status requ
 
 ---
 
-# 6. Global Shell — 10/10 Target
+# 6. Global Shell -- 10/10 Target
 
 The shell should establish DER context on every screen.
 
 ## 6.1 Left navigation
 
-Target width: **240–260 px**
+Target width: **240-260 px**
 
 Required:
 
@@ -232,7 +232,7 @@ Required:
 5. **Data**
 6. **Administration**
 7. **System**
-8. **Security & Audit** — if security scope remains large enough
+8. **Security & Audit** -- if security scope remains large enough
 9. **Settings**
 
 Devices and users should normally live under **Administration** unless operational use justifies keeping Devices top-level.
@@ -281,7 +281,7 @@ or
 
 ---
 
-# 7. DER Operating Mode — Core Visibility Requirement
+# 7. DER Operating Mode -- Core Visibility Requirement
 
 DER's operating mode is one of the most important concepts in the entire project.
 
@@ -341,7 +341,7 @@ Do not show unreliable time estimates.
 
 ---
 
-# 8. Overview / Workspace — 10/10 Target
+# 8. Overview / Workspace -- 10/10 Target
 
 The current Workspace contains too many operational and technical panels.
 
@@ -384,7 +384,7 @@ Avoid unnecessary circular gauges, mini charts, card grids, and decorative topol
 
 ---
 
-# 9. Navigation Visibility — 10/10 Target
+# 9. Navigation Visibility -- 10/10 Target
 
 ## 9.1 Secondary navigation
 
@@ -393,10 +393,10 @@ Current secondary tabs are too small.
 Target:
 
 - 14 px minimum;
-- minimum 36–40 px touch/click height;
+- minimum 36-40 px touch/click height;
 - horizontally scrollable on small displays;
 - active state with strong contrast;
-- no more than approximately 6–7 visible choices before regrouping is considered.
+- no more than approximately 6-7 visible choices before regrouping is considered.
 
 ## 9.2 Route terminology
 
@@ -416,7 +416,7 @@ Technical terms can remain in detail views.
 
 ---
 
-# 10. Tables — 10/10 Standard
+# 10. Tables -- 10/10 Standard
 
 DER contains many data-heavy views, so tables must be first-class components.
 
@@ -424,9 +424,9 @@ DER contains many data-heavy views, so tables must be first-class components.
 
 Required:
 
-- 14–15 px body text;
-- 12.5–13 px headers;
-- 44–52 px row height;
+- 14-15 px body text;
+- 12.5-13 px headers;
+- 44-52 px row height;
 - sticky headers where appropriate;
 - subtle horizontal separators;
 - minimal vertical borders;
@@ -467,7 +467,7 @@ Do not force users to infer whether a search applies to the current page or the 
 
 ---
 
-# 11. Status Chips — 10/10 Standard
+# 11. Status Chips -- 10/10 Standard
 
 Status chips should use plain language.
 
@@ -489,7 +489,7 @@ Avoid exposing raw enum values unless inside diagnostic/detail views.
 
 ---
 
-# 12. Synchronisation — 10/10 Visibility
+# 12. Synchronisation -- 10/10 Visibility
 
 The current Synchronisation area is one of DER's strongest UI areas and should be retained, simplified, and visually enlarged.
 
@@ -543,7 +543,7 @@ Operator labels should be human-readable while raw states remain available in de
 
 ---
 
-# 13. Conflict and Reconciliation UI — Mandatory 10/10 Area
+# 13. Conflict and Reconciliation UI -- Mandatory 10/10 Area
 
 This is the most important UI enhancement required by the DER research contribution.
 
@@ -575,7 +575,7 @@ The current conflict screen should evolve beyond simple Accept/Reject.
 
 | Field | Edge | Central | Assessment |
 |---|---|---|---|
-| Phone | 0772… | 0782… | Conflict |
+| Phone | 0772... | 0782... | Conflict |
 | Status | Active | Active | Same |
 | Stage | Consultation | Laboratory | Conflict |
 
@@ -614,7 +614,7 @@ Destructive or potentially data-losing actions require confirmation that explain
 
 ---
 
-# 14. Metadata — 10/10 Visibility
+# 14. Metadata -- 10/10 Visibility
 
 The current metadata browser is technically comprehensive but visually overwhelming.
 
@@ -688,12 +688,12 @@ Raw JSON is a diagnostic feature, not the primary operator view.
 
 ---
 
-# 15. Forms — 10/10 Standard
+# 15. Forms -- 10/10 Standard
 
 Required:
 
 - 15 px input text;
-- 14–15 px labels;
+- 14-15 px labels;
 - clear descriptions;
 - explicit required fields;
 - readable validation messages;
@@ -703,7 +703,7 @@ Required:
 - confirmation for dangerous changes;
 - save feedback.
 
-Maximum normal field width: **480–640 px**, depending on content.
+Maximum normal field width: **480-640 px**, depending on content.
 
 Long descriptions/text areas may use wider layouts.
 
@@ -783,7 +783,7 @@ Keyboard shortcut: **/** or **Ctrl/Cmd + K** is recommended.
 
 ---
 
-# 19. Monitoring — 10/10 Visibility
+# 19. Monitoring -- 10/10 Visibility
 
 System internals should be moved away from the main Workspace.
 
@@ -842,15 +842,15 @@ If authorization becomes stale beyond policy, show a warning.
 
 ---
 
-# 21. Responsive Design — 10/10 Standard
+# 21. Responsive Design -- 10/10 Standard
 
 ## Desktop
 
 Optimized for:
 
-- 1366×768;
-- 1440×900;
-- 1920×1080;
+- 1366x768;
+- 1440x900;
+- 1920x1080;
 - higher-resolution displays.
 
 No critical content should require excessive horizontal travel.
@@ -880,7 +880,7 @@ Administrative mobile support need not expose every advanced diagnostic feature,
 
 ---
 
-# 22. Accessibility — Mandatory for 10/10
+# 22. Accessibility -- Mandatory for 10/10
 
 Required:
 
@@ -894,7 +894,7 @@ Required:
 - correct aria states for expandable regions;
 - modal focus trapping;
 - screen-reader-friendly error messages;
-- minimum practical target size near 40–44 px;
+- minimum practical target size near 40-44 px;
 - reduced motion support where relevant.
 
 ---
@@ -1057,7 +1057,7 @@ Recommended spacing:
 | 8 px | related inline items |
 | 12 px | compact controls |
 | 16 px | normal control spacing |
-| 20–24 px | section content |
+| 20-24 px | section content |
 | 32 px | major section separation |
 | 48 px | major page separation where appropriate |
 
@@ -1085,7 +1085,7 @@ Recommended:
 
 - subtle borders;
 - near-zero or very soft shadows;
-- 6–10 px radius;
+- 6-10 px radius;
 - white/light neutral surface.
 
 ---
@@ -1166,7 +1166,7 @@ Settings
 
 The UI reaches **10/10 Visibility** only when all P0 requirements and nearly all P1 requirements below are satisfied.
 
-## P0 — Must Have
+## P0 -- Must Have
 
 - [ ] Body text baseline is at least 15 px.
 - [ ] Secondary tabs are at least 14 px.
@@ -1181,16 +1181,16 @@ The UI reaches **10/10 Visibility** only when all P0 requirements and nearly all
 - [ ] Conflict detail shows meaningful Edge vs Central comparison.
 - [ ] Conflict decisions explain consequences.
 - [ ] Navigation hierarchy is visually clear.
-- [ ] No important feature depends on 10–11 px labels.
+- [ ] No important feature depends on 10-11 px labels.
 - [ ] Error/empty/loading/offline states are deliberately designed.
 - [ ] Status colour is never the only status indicator.
 - [ ] Primary actions are clearly distinguished.
 - [ ] Tables are legible without zoom.
 - [ ] Accessibility contrast and keyboard focus are acceptable.
 
-## P1 — Strongly Required
+## P1 -- Strongly Required
 
-- [ ] Primary navigation consolidated to approximately 8–9 logical domains.
+- [ ] Primary navigation consolidated to approximately 8-9 logical domains.
 - [ ] Metadata resources grouped by domain.
 - [ ] Metadata health summary added.
 - [ ] Raw JSON moved to a secondary diagnostic tab.
@@ -1205,7 +1205,7 @@ The UI reaches **10/10 Visibility** only when all P0 requirements and nearly all
 - [ ] Responsive navigation remains readable.
 - [ ] Tablet/mobile state visibility is retained.
 
-## P2 — Refinement
+## P2 -- Refinement
 
 - [ ] Reduce decorative dashboard charts.
 - [ ] Reduce unnecessary panel/card chrome.
@@ -1241,12 +1241,12 @@ A repeatable score can be calculated across ten categories.
 
 | Score | Rating |
 |---:|---|
-| 95–100 | 10/10 — Production-grade visibility |
-| 90–94 | 9/10 — Excellent |
-| 80–89 | 8/10 — Strong |
-| 70–79 | 7/10 — Good |
-| 60–69 | 6/10 — Functional but visibly immature |
-| 50–59 | 5/10 — Significant readability/hierarchy issues |
+| 95-100 | 10/10 -- Production-grade visibility |
+| 90-94 | 9/10 -- Excellent |
+| 80-89 | 8/10 -- Strong |
+| 70-79 | 7/10 -- Good |
+| 60-69 | 6/10 -- Functional but visibly immature |
+| 50-59 | 5/10 -- Significant readability/hierarchy issues |
 | <50 | Major redesign required |
 
 The current repository review places DER at approximately **61/100 for UI visibility**, mainly because the application already has strong coverage and operational semantics, but typography, dashboard density, global DER-state visibility, navigation density, and conflict-reconciliation presentation prevent it from reaching a production-grade 10/10.
@@ -1257,14 +1257,14 @@ The current repository review places DER at approximately **61/100 for UI visibi
 
 The final interface should feel:
 
-**Professional** — Not experimental.  
-**Operational** — Focused on what administrators need to know and do.  
-**Calm** — No unnecessary colour, borders, badges, cards, or visual noise.  
-**Readable** — No important 10–11 px UI text.  
-**DHIS2-aware** — Uses familiar DHIS2 concepts while clearly introducing DER-specific concepts.  
-**Conflict-aware** — Makes reconciliation, provenance and conflicting changes understandable.  
-**Offline-first** — Treats loss of Central connectivity as an operating condition, not automatically as an application failure.  
-**Enterprise-ready** — Consistent enough to support national-scale operational use and formal MSc evaluation.
+**Professional** -- Not experimental.  
+**Operational** -- Focused on what administrators need to know and do.  
+**Calm** -- No unnecessary colour, borders, badges, cards, or visual noise.  
+**Readable** -- No important 10-11 px UI text.  
+**DHIS2-aware** -- Uses familiar DHIS2 concepts while clearly introducing DER-specific concepts.  
+**Conflict-aware** -- Makes reconciliation, provenance and conflicting changes understandable.  
+**Offline-first** -- Treats loss of Central connectivity as an operating condition, not automatically as an application failure.  
+**Enterprise-ready** -- Consistent enough to support national-scale operational use and formal MSc evaluation.
 
 ---
 

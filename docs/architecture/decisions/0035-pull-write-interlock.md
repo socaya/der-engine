@@ -1,4 +1,4 @@
-# ADR-0035 — Pull/write interlock
+# ADR-0035 -- Pull/write interlock
 
 Status: **Accepted** (Phase 13.1)
 Supersedes: n/a (extends ADR-0034)
@@ -13,12 +13,12 @@ arrives for row X at the same moment the drain worker is pushing
 row X to central?
 
 Scenario:
-1. Operator captures a row at T0 — journal row X in state PENDING.
+1. Operator captures a row at T0 -- journal row X in state PENDING.
 2. Drain worker starts a tick at T1, picks X, flips to IN_FLIGHT.
 3. Central pull starts a tick at T1+ε, fetches the central-side
    version of X.
 4. Drain worker's POST to central at T2 is still in flight.
-5. Pull applies the central value → the aggregate_data_value row is
+5. Pull applies the central value -> the aggregate_data_value row is
    overwritten before the drain's own POST completes.
 6. Drain's POST eventually succeeds; drain flips journal row X to
    `CENTRAL_ACCEPTED`.
@@ -27,8 +27,8 @@ Scenario:
    (which central actually received). The journal and the mirror
    have drifted.
 
-The real-world incidence of this race is small — pull runs every 5
-min; drain every 1 min; the overlap window per tick is seconds —
+The real-world incidence of this race is small -- pull runs every 5
+min; drain every 1 min; the overlap window per tick is seconds --
 but it's non-zero, and the failure mode is silent data drift which
 operators won't catch without a reconciliation check.
 
@@ -64,7 +64,7 @@ work-queue scanning.
 
 ### Why not advisory locks (`pg_advisory_xact_lock`)
 
-Advisory locks are simpler but detached from the row — if the
+Advisory locks are simpler but detached from the row -- if the
 puller code path forgets to acquire the lock for a specific
 row, it will silently proceed. Attaching the lock to the actual
 `operation_journal` row via `FOR UPDATE` means the lock exists
@@ -74,8 +74,8 @@ exactly where the row's state transitions.
 
 A new `locked_at` column would double the schema's bookkeeping
 and require a reaper to free the lock on crash. Postgres row locks
-are released automatically on tx commit / rollback — including
-after SIGKILL — so leveraging them avoids a whole category of
+are released automatically on tx commit / rollback -- including
+after SIGKILL -- so leveraging them avoids a whole category of
 "stuck lock" bugs.
 
 ### Rejected alternatives

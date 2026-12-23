@@ -11,7 +11,7 @@ Each page now answers one clear operator question, with plain-English
 status copy and progressive-disclosure for technical detail.
 
 The audience is DER administrators, facility supervisors / IT focal
-points and visiting district admins — people troubleshooting a running
+points and visiting district admins -- people troubleshooting a running
 edge, not Quartz engineers.
 
 ## New navigation
@@ -33,13 +33,13 @@ Synchronisation
 
 Legacy routes redirect:
 
-- `/journal/conflicts → /sync/attention`
-- `/journal/worker → /sync/worker`
-- `/sync/queues → /sync/data`
+- `/journal/conflicts -> /sync/attention`
+- `/journal/worker -> /sync/worker`
+- `/sync/queues -> /sync/data`
 
 ## Per-screen changes
 
-### `/sync` Overview (§5)
+### `/sync` Overview (section 5)
 
 Replaces the dense 6-stat strip + sync-direction panel + 24h chart +
 queue-by-type table + submodule tile grid with:
@@ -57,10 +57,10 @@ queue-by-type table + submodule tile grid with:
   category + plain-English sentence + operator-friendly status chip,
   plus a "View all history" link.
 
-Charts, raw queue tables and state breakdowns are gone from this page —
+Charts, raw queue tables and state breakdowns are gone from this page --
 they live on dedicated sub-pages per the spec.
 
-### `/sync/metadata` (§6)
+### `/sync/metadata` (section 6)
 
 Rewritten as a focused status screen:
 
@@ -74,14 +74,14 @@ Rewritten as a focused status screen:
 - **Recent pulls** table showing when / result / duration / triggered
   by for the most recent 8 metadata-sync runs.
 
-### `/sync/data` (§7)
+### `/sync/data` (section 7)
 
-Thin alias of `/sync/queues` while the Data page is being migrated —
+Thin alias of `/sync/queues` while the Data page is being migrated --
 the existing MockupDataQueues already carries the activity-feed table
 and tabbed payload drawer landed in 2.1.41. Legacy `/sync/queues`
 redirects here.
 
-### `/sync/attention` (§9) — was Conflicts
+### `/sync/attention` (section 9) -- was Conflicts
 
 Rename + rewrite into "Needs your attention":
 
@@ -99,18 +99,18 @@ Rename + rewrite into "Needs your attention":
   ID), then a **Recommended action** header before the resolve buttons
   (now worded as *"Accept local version"* / *"Reject local version"*).
 
-### `/sync/worker` (§10) — was Worker health
+### `/sync/worker` (section 10) -- was Worker health
 
 Collapsed into a single status card:
 
-- Hero: *"The synchronisation worker is running"* or *"…is paused"*
+- Hero: *"The synchronisation worker is running"* or *"...is paused"*
   with the Pause/Resume button beside it. Inline summary shows waiting
   / retrying / needs-attention / last-batch counts, with the
   attention count linking to `/sync/attention`.
 - Backlog table is hidden by default behind a **Show breakdown**
   toggle, matching the spec's progressive-disclosure requirement.
 
-### `/sync/schedule` (§8)
+### `/sync/schedule` (section 8)
 
 Each flow renders as a card:
 
@@ -121,7 +121,7 @@ Each flow renders as a card:
 Cron syntax is no longer visible by default. The screen keeps a single
 "Save schedule" action pinned top-right.
 
-### `/sync/settings` (§12) — new
+### `/sync/settings` (section 12) -- new
 
 Settings scoped to synchronisation behaviour only; the Central DHIS2
 connection fields are read-only here with a link to the DHIS2 Module.
@@ -133,14 +133,14 @@ connection fields are read-only here with a link to the DHIS2 Module.
   screen for batch / retry config and to `/settings` for low-level
   overrides. (Fine-grained batch/retry/back-off tuning lives behind
   the general Settings screen; this page refuses to duplicate the DHIS2
-  Module's connection config, per §12.)
+  Module's connection config, per section 12.)
 
 ### `/sync/history`
 
-Unchanged — the activity-feed + tabbed payload drawer landed in 2.1.41
+Unchanged -- the activity-feed + tabbed payload drawer landed in 2.1.41
 already matches the spec.
 
-## State language (§20)
+## State language (section 20)
 
 Added `operatorState()` and `operatorStateTone()` helpers in
 `shared.tsx`:

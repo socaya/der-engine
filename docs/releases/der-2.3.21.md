@@ -30,21 +30,21 @@ merged payload like their SHOWERROR siblings already did.
 | `d2:left(s, n)` / `d2:right(s, n)` | leading / trailing `n` chars |
 | `d2:floor(x)` / `d2:ceil(x)` / `d2:round(x)` | numeric rounding |
 | `d2:modulus(a, b)` | `a % b` |
-| `d2:zing(x)` | `max(0, x)` — zero if negative |
+| `d2:zing(x)` | `max(0, x)` -- zero if negative |
 | `d2:oizp(x)` | `1` if `x > 0` else `0` |
 | `d2:count(#{var})` | `1` if payload has the var, else `0` (flat-merge equivalent of repeated-event count) |
-| `d2:zpvc(a, b, …)` | count of non-blank values |
-| `d2:concatenate(a, b, …)` | string join |
+| `d2:zpvc(a, b, ...)` | count of non-blank values |
+| `d2:concatenate(a, b, ...)` | string join |
 | other `d2:*` | returns `null`, rule falls back to the same safe `null`-handling the pre-existing path already had |
 
 `null` returns from the function layer flow through `compare()` which
 already treats either side being `null` as `false`, so unparseable or
-unsupported sub-expressions never crash — the rule just goes dormant.
+unsupported sub-expressions never crash -- the rule just goes dormant.
 
 ### Argument splitter
 
 `splitArgs(s)` splits function arguments at top-level commas and
-respects `(…)` nesting + quoted strings so
+respects `(...)` nesting + quoted strings so
 `d2:concatenate(#{a}, d2:left(#{b},3))` parses cleanly.
 
 ## 2. Verified live
@@ -54,8 +54,8 @@ Picked a real Hepatitis rule from the mirror:
 ```
 rule   RmJGs3AibzL / IrJeSjCJnH1
        Hep: Treatment start date cannot be in the future
-cond   d2:hasValue(#{v4…treatment_start_d})
-       && d2:daysBetween(V{current_date}, #{v4…treatment_start_d}) > 0
+cond   d2:hasValue(#{v4...treatment_start_d})
+       && d2:daysBetween(V{current_date}, #{v4...treatment_start_d}) > 0
 action SHOWERROR · content: "Hepatitis treatment start date cannot
                               be in the future."
 ```
@@ -63,42 +63,42 @@ action SHOWERROR · content: "Hepatitis treatment start date cannot
 Scenarios:
 
 ```
-Case A  treatment_start = today + 30d  → d2:daysBetween > 0
-        → PROGRAM_RULE_SHOWERROR fires ✓  "cannot be in the future"
-Case B  treatment_start = today − 30d  → d2:daysBetween < 0
-        → rule dormant                 ✓  no "future" error
+Case A  treatment_start = today + 30d  -> d2:daysBetween > 0
+        -> PROGRAM_RULE_SHOWERROR fires [x]  "cannot be in the future"
+Case B  treatment_start = today − 30d  -> d2:daysBetween < 0
+        -> rule dormant                 [x]  no "future" error
 ```
 
 Case A also surfaces an unrelated `PROGRAM_RULE_SETMANDATORYFIELD`
-for the SVR12 result — the correct behaviour: once treatment started
+for the SVR12 result -- the correct behaviour: once treatment started
 on any date, the SVR12 result is mandatory under a sibling rule.
 
 ## 3. Files changed
 
 ```
-server/.../workflow/ProgramRuleEvaluator.java   — + CONTEXT_VAR + D2_FN patterns,
+server/.../workflow/ProgramRuleEvaluator.java   -- + CONTEXT_VAR + D2_FN patterns,
                                                   resolveContext(), callD2(),
                                                   splitArgs(), date / string / math
                                                   helpers
-VERSION / server/pom.xml / admin-ui/package.json / sw.js   — 2.3.21
+VERSION / server/pom.xml / admin-ui/package.json / sw.js   -- 2.3.21
 ```
 
 ## 4. What this still doesn't do
 
-- Nested conditional functions (`d2:condition(expr, trueV, falseV)`) —
+- Nested conditional functions (`d2:condition(expr, trueV, falseV)`) --
   needs ternary evaluation path.
 - `d2:lastEventDate` / `d2:minutesBetween` / variable scope helpers
-  (`CALCULATED_VALUE`, `TEI_ATTRIBUTE_PREVIOUS_EVENT` …) — depend on
+  (`CALCULATED_VALUE`, `TEI_ATTRIBUTE_PREVIOUS_EVENT` ...) -- depend on
   event-history semantics outside the current DER merge model.
 - Pilots stress-testing the function library may surface rules whose
-  parsing drops silently — the `LOG.debug` line already logs those
+  parsing drops silently -- the `LOG.debug` line already logs those
   cases to tracing, so operators can request a fix with the exact
   condition text.
 
 ## 5. Build + test
 
 ```
-mvn test -Dtest='MetadataSyncService*,CaptureWorkflowControllerTest'   ✓ 42/42
-mvn -q -DskipTests package                                             ✓ 2.3.21 JAR
-Live d2:daysBetween E2E (future + past)                                ✓
+mvn test -Dtest='MetadataSyncService*,CaptureWorkflowControllerTest'   [x] 42/42
+mvn -q -DskipTests package                                             [x] 2.3.21 JAR
+Live d2:daysBetween E2E (future + past)                                [x]
 ```

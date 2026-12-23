@@ -19,4 +19,4 @@ Browser clients use the **edge** hostname regardless of WAN state. Supported DHI
 A save with stale expected version receives explicit conflict response and fresh record revision if authorised; UI offers reload/compare/retain draft, never silently replaces another user's changes.
 
 ## Responsive implementation
-Desktop data tables; tablet two-column forms where usable; mobile single-column tasks. Keyboard and assistive technology supported; saving is disabled only when edge unavailable, invalid input or permission denied—not merely when WAN is down. Browser drafts, if provided, are clearly labelled uncommitted.
+Desktop data tables; tablet two-column forms where usable; mobile single-column tasks. Keyboard and assistive technology supported; saving is disabled only when edge unavailable, invalid input or permission denied--not merely when WAN is down. Browser drafts, if provided, are clearly labelled uncommitted.

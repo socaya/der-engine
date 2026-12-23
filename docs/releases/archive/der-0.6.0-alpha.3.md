@@ -1,4 +1,4 @@
-# DER 0.6.0-alpha.3 — Phase 06 Release 3: EA remainder (19-36)
+# DER 0.6.0-alpha.3 -- Phase 06 Release 3: EA remainder (19-36)
 
 > **Scope:** 18 remaining admin screens. ADR-0011 ACCEPTED (admin-ui/client separation + backup-stub scope). V010 schema for `backup_run` + `restore_run` audit tables.
 
@@ -7,13 +7,13 @@
 
 ## New
 
-- **ADR-0011** — admin-ui vs device-client separation; backup/restore
+- **ADR-0011** -- admin-ui vs device-client separation; backup/restore
   scope boundary (Phase 06 ships UI + persistence; Phase 07 ships the
   pg_dump orchestration worker).
-- **V010 migration** — `backup_run` + `restore_run` stub tables.
+- **V010 migration** -- `backup_run` + `restore_run` stub tables.
 - **`admin-ui/src/api/edgeApi.ts`** gains helpers for installed apps,
   backups, restores, diagnostics, and settings.
-- **`admin-ui/src/screens/EARemainderScreens.tsx`** — 7 exported
+- **`admin-ui/src/screens/EARemainderScreens.tsx`** -- 7 exported
   components covering 18 EA-* screens:
   - EA-19/20/21/22 EARecoveryTools
   - EA-23/24 EABackupList
@@ -36,6 +36,6 @@
 - Server endpoints for `/edge-api/v1/backup`, `/restore`, `/admin/diagnostics`
   and `/admin/settings` ship in Phase 07 (currently return 404 against the
   live DER; the admin-ui error state handles that gracefully).
-- Playwright E2E + axe-core — Phase 06.5.
-- Shared-helpers contract test — Phase 06.5.
-- Server coverage lift back to 100% branch — Phase 07.
+- Playwright E2E + axe-core -- Phase 06.5.
+- Shared-helpers contract test -- Phase 06.5.
+- Server coverage lift back to 100% branch -- Phase 07.

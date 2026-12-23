@@ -15,19 +15,19 @@ Three mesh-topology fixes bundled into one release:
    guaranteed to not overlap any device slot.
 3. **Devices page** surfaces `displayName` + `formFactor` columns so
    the fleet list matches what the topology shows (same devices, same
-   names — one source of truth).
+   names -- one source of truth).
 
 ## 1. DER↔device solid
 
 `NetworkTopologyService.topology()` previously set
 `type = formFactor == MOBILE ? "p2p" : "wifi"`. The reference image
-shows every DER→device line solid (dashed only for genuine
+shows every DER->device line solid (dashed only for genuine
 device↔device P2P adjacencies). Fix: always set `type: "wifi"` for
 DER↔device. Form factor still drives the device icon + sync label,
 not the connection class.
 
 Dashed promotion for offline / degraded endpoints still fires per
-spec §14 — a Wi-Fi link to an offline device is correctly rendered as
+spec section 14 -- a Wi-Fi link to an offline device is correctly rendered as
 a red dashed line.
 
 ## 2. WAN visual + routing
@@ -35,7 +35,7 @@ a red dashed line.
 ### `topologyLayout.ts`
 
 ```ts
-// Was: top-centre, straight above DER — crossed the top-centre device
+// Was: top-centre, straight above DER -- crossed the top-centre device
 export function wanPosition(): Point {
   return { x: CENTRE.x + 300, y: CENTRE.y - 320 };  // top-right
 }
@@ -78,16 +78,16 @@ same six devices with the exact same names, from the exact same
 ## 4. Verified live
 
 ```
-Mesh topology — DER↔device link types:
-  6 DER↔device links, all type=wifi            ✓
-  0 non-wifi DER↔device links                   ✓
+Mesh topology -- DER↔device link types:
+  6 DER↔device links, all type=wifi            [x]
+  0 non-wifi DER↔device links                   [x]
 
 WAN line:
-  stroke  = var(--der-primary-ink, #2563eb)     ✓ blue
-  width   = 2.5 px                              ✓ distinct weight
-  dashed  = false                               ✓ solid when online
-  endpoints (500,390) → (800,70)                ✓ top-right routing
-  crosses 0 device bounding boxes               ✓
+  stroke  = var(--der-primary-ink, #2563eb)     [x] blue
+  width   = 2.5 px                              [x] distinct weight
+  dashed  = false                               [x] solid when online
+  endpoints (500,390) -> (800,70)                [x] top-right routing
+  crosses 0 device bounding boxes               [x]
 
 Devices page:
   6 rows rendered with displayName + formFactor
@@ -97,10 +97,10 @@ Devices page:
     "Laboratory"         Workstation  APPROVED
     "Triage Tablet"      Tablet       APPROVED
     "Registration"       Workstation  APPROVED
-  rows with proper displayName: 6               ✓
+  rows with proper displayName: 6               [x]
 
 Topology edges after heartbeat:
-  13 total — 7 solid (6 DER↔device Wi-Fi + 1 WAN) + 6 dashed
+  13 total -- 7 solid (6 DER↔device Wi-Fi + 1 WAN) + 6 dashed
   (2 DER↔peer + 4 device↔device P2P)
 
 pageerrors: 0
@@ -109,18 +109,18 @@ pageerrors: 0
 ## 5. Files changed
 
 ```
-server/src/main/java/ug/ac/mak/der/network/NetworkTopologyService.java   — type: 'wifi' for all DER↔device
-admin-ui/src/components/network/topologyLayout.ts                        — wanPosition top-right
-admin-ui/src/components/network/NetworkConnection.tsx                    — isWan accent blue + 2.5 px
-admin-ui/src/screens/MoreScreens.tsx                                     — Devices table shows name + form factor
-VERSION / server/pom.xml / admin-ui/package.json                         — bumped
-admin-ui/public/sw.js                                                     — SW_VERSION → 2.2.10
+server/src/main/java/ug/ac/mak/der/network/NetworkTopologyService.java   -- type: 'wifi' for all DER↔device
+admin-ui/src/components/network/topologyLayout.ts                        -- wanPosition top-right
+admin-ui/src/components/network/NetworkConnection.tsx                    -- isWan accent blue + 2.5 px
+admin-ui/src/screens/MoreScreens.tsx                                     -- Devices table shows name + form factor
+VERSION / server/pom.xml / admin-ui/package.json                         -- bumped
+admin-ui/public/sw.js                                                     -- SW_VERSION -> 2.2.10
 ```
 
 ## Build + test
 
 ```
-tsc -b && vite build                        ✓ 90 modules
-./mvnw -q -DskipTests clean package         ✓ 2.2.10 JAR
-Playwright sweep                            ✓ 7 solid + 6 dashed, 0 WAN crossings, 0 pageerrors
+tsc -b && vite build                        [x] 90 modules
+./mvnw -q -DskipTests clean package         [x] 2.2.10 JAR
+Playwright sweep                            [x] 7 solid + 6 dashed, 0 WAN crossings, 0 pageerrors
 ```

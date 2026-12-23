@@ -14,8 +14,8 @@ button vocabulary is uniform across every screen.
 
 ### 1. SyncHistory + DataQueues Refresh buttons
 
-- `/sync/history` filter-row Refresh button → `UiIcon icon="refresh"` + span.
-- `/sync/data` filter-row Refresh button → same treatment.
+- `/sync/history` filter-row Refresh button -> `UiIcon icon="refresh"` + span.
+- `/sync/data` filter-row Refresh button -> same treatment.
 
 Both buttons live inside a 6+ field filter strip and were
 previously text-only. The icon doubles as a visual rotation
@@ -25,19 +25,19 @@ affordance.
 
 Both action buttons on `CapCentralConnection` (`/dhis2/connection`):
 
-- **Probe now** → `UiIcon icon="refresh"` + `.ea-btn--sm` sizing
+- **Probe now** -> `UiIcon icon="refresh"` + `.ea-btn--sm` sizing
   (was default size, text only).
-- **Save connection** → `UiIcon icon="refresh"` in the idle
+- **Save connection** -> `UiIcon icon="refresh"` in the idle
   state, `.ea-btn-spinner` while saving. `.ea-btn--sm` sizing.
 
 ### 3. Workflow designer Save button
 
 `EACaptureWorkflowDesigner` save button was a bare `<button>`
-with no DER class — now `.ea-btn.ea-btn--primary` with a
+with no DER class -- now `.ea-btn.ea-btn--primary` with a
 `refresh` icon in the idle state and the inline spinner while
 saving. Matches every other primary save surface.
 
-## Button pattern — now fully uniform
+## Button pattern -- now fully uniform
 
 Every destructive / mutating action in the admin UI follows the
 same shape:
@@ -46,8 +46,8 @@ same shape:
 <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
         disabled={busy}
         onClick={handler}>
-  {busy ? <span className="ea-btn-spinner" /> : <UiIcon icon="…" size={14} />}
-  <span>{busy ? 'Doing…' : 'Do thing'}</span>
+  {busy ? <span className="ea-btn-spinner" /> : <UiIcon icon="..." size={14} />}
+  <span>{busy ? 'Doing...' : 'Do thing'}</span>
 </button>
 ```
 
@@ -61,7 +61,7 @@ same shape:
 ## Build + test
 
 ```
-tsc -b && vite build          ✓ 1733 modules
-./mvnw -q -DskipTests package ✓ 2.1.82 JAR built
-Server serves 2.1.82           ✓
+tsc -b && vite build          [x] 1733 modules
+./mvnw -q -DskipTests package [x] 2.1.82 JAR built
+Server serves 2.1.82           [x]
 ```

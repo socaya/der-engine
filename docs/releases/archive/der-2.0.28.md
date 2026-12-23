@@ -26,7 +26,7 @@ live stack. No code changes.
 | Metadata hero actions                          | `Metadata sync`, `Metadata drift`        |
 | TEA drawer autofocus                           | `ART number`                             |
 | Table cell padding (compact default)           | `6px 10px`                               |
-| OU cascade                                     | 484 → 278                                |
+| OU cascade                                     | 484 -> 278                                |
 
 Pages verified: `/admin/`, `/dhis2`, `/dhis2/connection`,
 `/dhis2/organisation-unit`, `/dhis2/metadata`, `/sync`,

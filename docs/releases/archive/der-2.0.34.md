@@ -31,8 +31,8 @@ Topbar OU: `A&A Medcare Medical Centre/Clinic`.
 
 | Flow                                             | Observed                       |
 |--------------------------------------------------|--------------------------------|
-| Metadata — `Next ›` from page 1                  | `1–50 of 358` → `51–100 of 358` |
-| Program rules — rows-per-page = `100`            | `1–100 of 388`, 100 rows       |
+| Metadata -- `Next ›` from page 1                  | `1-50 of 358` -> `51-100 of 358` |
+| Program rules -- rows-per-page = `100`            | `1-100 of 388`, 100 rows       |
 
 ### DHIS2 hub + regression
 
@@ -40,6 +40,6 @@ Topbar OU: `A&A Medcare Medical Centre/Clinic`.
 |-------------------------------------|------------------------------------------------------------|
 | DHIS2 hub title                     | `DHIS2`                                                    |
 | DHIS2 sub-nav tabs                  | Overview · Organisation unit · Compatibility · Metadata    |
-| OU cascade (regression)             | 484 → 278                                                  |
+| OU cascade (regression)             | 484 -> 278                                                  |
 
 Evidence: `docs/evaluation/evidence/alpha.35-der-2.0.33/V233-metadata-p2.png`.

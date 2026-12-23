@@ -1,4 +1,4 @@
-# DER 1.4.0-alpha.1 — Initiative 3 option A kickoff: chain-via-hub referral (schema)
+# DER 1.4.0-alpha.1 -- Initiative 3 option A kickoff: chain-via-hub referral (schema)
 
 > **Scope:** Opens Initiative 3 with the smallest meaningful slice.
 > Journal entries can now carry a `next_hop_org_unit_uid` so a
@@ -13,15 +13,15 @@
 
 ## New
 
-- Database migration **V021** — nullable `next_hop_org_unit_uid TEXT`
+- Database migration **V021** -- nullable `next_hop_org_unit_uid TEXT`
   on `operation_journal`, partial index on non-null values. No FK to
   `org_unit_mirror` (ADR-0027 D-RHO-3: validation is advisory).
 - `OperationJournalEntry` record gains `nextHopOrgUnitUid` as an 11th
-  field with a 10-arg convenience constructor that passes `null` —
+  field with a 10-arg convenience constructor that passes `null` --
   every existing call-site compiles unchanged.
 - `OperationJournalRepository.markNextHop(operationId, orgUnitUid)` +
   the `rowMapper` + all select statements read the new column.
-- `POST /edge-api/v1/journal/{operationId}/next-hop` — ADMIN only.
+- `POST /edge-api/v1/journal/{operationId}/next-hop` -- ADMIN only.
   Accepts `{ "orgUnitUid": "<uid>" }`, idempotent on retag. Emits a
   `JOURNAL_NEXT_HOP_SET` audit event through the ADR-0021 hash chain.
 - `edgeApi.setJournalNextHop(operationId, orgUnitUid)` admin-UI
@@ -48,7 +48,7 @@ POST /edge-api/v1/journal/<op-id>/next-hop
 | 401 | not authenticated |
 | 403 | authenticated non-admin |
 
-The tag is **capture-only** in this alpha — the drain path still
+The tag is **capture-only** in this alpha -- the drain path still
 POSTs to central as a normal entry; it does not yet attach the
 next-hop as a DHIS2 attribute. That ships in alpha.2.
 
@@ -57,17 +57,17 @@ next-hop as a DHIS2 attribute. That ships in alpha.2.
 - **1186 server tests** pass (was 1181 + 5 controller tests + 3 repo
   tests). `mvn verify` green.
 - **224 admin-ui tests** pass (was 223 + 1 edgeApi row). Vitest at
-  **100 / 90.69 / 97.83 / 100** — thresholds unchanged.
+  **100 / 90.69 / 97.83 / 100** -- thresholds unchanged.
 - Client: unchanged (153 tests).
 - SpotBugs + Checkstyle clean.
 
 ## Deliberate non-goals (deferred)
 
-- Write-time header capture (`X-DER-Referral-Next-Hop`) — alpha.2.
+- Write-time header capture (`X-DER-Referral-Next-Hop`) -- alpha.2.
 - Outbound encoding into DHIS2 (attribute / comment per entity
-  type) — alpha.2.
-- Inbound poll — a Quartz job that queries central for entries
-  tagged with the local bound OU and ingests them — alpha.3+.
+  type) -- alpha.2.
+- Inbound poll -- a Quartz job that queries central for entries
+  tagged with the local bound OU and ingests them -- alpha.3+.
 - Direct edge-to-edge communication (option B, Phase 15+ spike).
 - Multi-hop referrals in a single tag.
 - Signed / notarised referral chains.
@@ -75,6 +75,6 @@ next-hop as a DHIS2 attribute. That ships in alpha.2.
 
 ## Promotion path
 
-`der-1.4.0-alpha.1` → alpha.2 (write-time header + outbound
-encoding) → alpha.3+ (inbound poll + admin inbox UI) → alpha.4+
-(remaining Initiative 2 / 8 work) → stable `der-1.4.0`.
+`der-1.4.0-alpha.1` -> alpha.2 (write-time header + outbound
+encoding) -> alpha.3+ (inbound poll + admin inbox UI) -> alpha.4+
+(remaining Initiative 2 / 8 work) -> stable `der-1.4.0`.

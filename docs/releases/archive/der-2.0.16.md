@@ -15,7 +15,7 @@ code changes.
 |------------------------------|------------------------------------------|
 | Server identity              | v2.0.15 · commit `401b9de`               |
 | KPI icon backgrounds         | all `rgba(0, 0, 0, 0)` (transparent)     |
-| KPI SVG sizes                | all **24 × 24** (was 18 × 18, +33%)      |
+| KPI SVG sizes                | all **24 x 24** (was 18 x 18, +33%)      |
 | Topbar OU chip               | `A&A Medcare Medical Centre/Clinic`      |
 | Priority breakdown chart     | 3 segments                               |
 | System topology              | 3 nodes on Y 484 (single row)            |

@@ -1,4 +1,4 @@
-# NFR-14 — Offline privilege + credential freshness
+# NFR-14 -- Offline privilege + credential freshness
 
 **ID:** nfr-14-offline-credential-freshness
 **Status:** PINNED
@@ -13,7 +13,7 @@ freshness decisions follow documented deny/expiry policy."
 - A DHIS2-origin user with Argon2id verifier on disk
   (`edge_credential.algorithm='ARGON2ID'`).
 - Rate limiter doesn't trip (sign-in attempts spaced out).
-- No existing active session — the test starts from a cold cookie
+- No existing active session -- the test starts from a cold cookie
   state.
 
 ## Fixture
@@ -38,17 +38,17 @@ distinct moments without a scheduler:
 
 ## Invariants pinned
 
-1. **Within-window signs in** — exercising the policy's
+1. **Within-window signs in** -- exercising the policy's
    lower-boundary behavior against both age math and the OFFLINE
    gate branch simultaneously.
-2. **Beyond-window denies** — exact `OfflineCredentialExpired`
+2. **Beyond-window denies** -- exact `OfflineCredentialExpired`
    outcome; no session issued; witness unchanged. Pins the FR-02-06
    gate against silent downgrade.
-3. **Deny emits audit evidence** — `SIGN_IN_FAILURE` with
+3. **Deny emits audit evidence** -- `SIGN_IN_FAILURE` with
    `reason=OFFLINE_CREDENTIAL_EXPIRED` + `maxAgeDays` attributed
    to the correct `subjectUserId`. Operators correlate denials to
    policy without log-diving.
-4. **REACHABLE auto-refreshes** — the online path calls
+4. **REACHABLE auto-refreshes** -- the online path calls
    `markCentralSyncAt(now)` BEFORE the age check, so an operator
    whose witness is stale can refresh it by signing in while the
    WAN is up. Pins the "no permanent lockout" escape hatch.
@@ -62,7 +62,7 @@ every-release gate output as part of the server unit-test pass.
 
 ## Reset instructions
 
-None required — the scenario holds all state in-process. No DB
+None required -- the scenario holds all state in-process. No DB
 fixtures are inserted; the `EdgeUserRepository` is a Mockito stub
 backed by an `AtomicReference<Instant>` that captures witness
 writes.

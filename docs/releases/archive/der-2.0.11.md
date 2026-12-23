@@ -10,7 +10,7 @@ against the live stack:
 
 - `der-2.0.9` Workspace consolidation re-verified (9 panels, 5 KPIs,
   2-item nav)
-- `der-2.0.10` Admin lifecycle controls verified end-to-end — shutdown
+- `der-2.0.10` Admin lifecycle controls verified end-to-end -- shutdown
   confirm flow, reload DHIS2 config banner, 65-line log tail, OU
   cascade still intact
 
@@ -34,5 +34,5 @@ No code changes.
 - Shut down button opens a confirm dialog; Cancel path keeps the server up
 - Reload DHIS2 config returns OK banner on POST
 - Log tail returns 65 lines on default load
-- OU cascade: 484 → 278 → 1
+- OU cascade: 484 -> 278 -> 1
 - server still responding after the whole test

@@ -8,7 +8,7 @@
 New top-level **Network** module per the DER Network Module
 Design Specification (`docs/requirements/DER_Network_Module_Design_Specification.md`).
 Eight native sub-pages wired into the admin shell, matching
-the specification's §24 navigation shape.
+the specification's section 24 navigation shape.
 
 ```
 Sidebar
@@ -16,7 +16,7 @@ Sidebar
 Overview
 DHIS2
 Synchronisation
-Network        ← new (wifi glyph)
+Network        <- new (wifi glyph)
 Workflows
 Data
 Administration
@@ -45,7 +45,7 @@ Section tabs come from the `Network` NavGroup entry in
 ## 2. Overview page
 
 Six click-through facet cards laid out in a responsive
-`.ea-net-grid` (CSS grid, `minmax(220px, 1fr)` × 3):
+`.ea-net-grid` (CSS grid, `minmax(220px, 1fr)` x 3):
 
 ```
 ┌──────────────┐┌──────────────┐┌──────────────┐
@@ -109,7 +109,7 @@ the agent is deployed.
 
 `admin-ui/src/components/UiIcon.tsx` gains six network glyphs:
 `wifi`, `access-point`, `ethernet`, `firewall`, `peer`, `route`.
-All `stroke="currentColor"`, 16 × 16 default, so they pick up
+All `stroke="currentColor"`, 16 x 16 default, so they pick up
 `.ea-chip`, `.ea-status`, and button tones automatically.
 
 ### CSS
@@ -143,10 +143,10 @@ UI changes.
 
 ## 5. Diagnostics page
 
-Shows a Spec §28 probe-path visualiser:
+Shows a Spec section 28 probe-path visualiser:
 
 ```
-Client ──→ AP ──→ DER host ──→ Central DHIS2
+Client ──-> AP ──-> DER host ──-> Central DHIS2
    ●          ●         ●              ●
                                   ping: 54 ms
 ```
@@ -157,13 +157,13 @@ poll so it animates when connectivity changes.
 
 ## 6. Security page
 
-Renders `FIREWALL_RULES` (constant mirroring Spec §14 default
-policy — allow established-inbound, drop everything else) in a
+Renders `FIREWALL_RULES` (constant mirroring Spec section 14 default
+policy -- allow established-inbound, drop everything else) in a
 read-only rule table. Flip to editable is Phase N1.
 
 ## 7. Settings page
 
-Renders `DEFAULT_CONFIG` YAML (Spec §23) inside a monospace
+Renders `DEFAULT_CONFIG` YAML (Spec section 23) inside a monospace
 block, labelled **Read-only**. Live edits are Phase N1.
 
 ## Live assertions
@@ -185,14 +185,14 @@ sidebar items: ["Overview","DHIS2","Synchronisation",
 
 Screenshot `/tmp/der-2.1.85-net-fixed.png` shows the Network
 sidebar highlighted with the wifi glyph, eight section tabs
-across the top, six facet cards in a 3 × 2 grid, and the
+across the top, six facet cards in a 3 x 2 grid, and the
 "Network service pending" muted hint underneath.
 
 ## 8. Scope boundaries
 
 Phase N1 server endpoints (`/edge-api/v1/network/{status,interfaces,
 access-point,clients,routes,peers,events}`) are **not** in this
-release — only the native admin UI shell. The write helpers in
+release -- only the native admin UI shell. The write helpers in
 `edgeApi.ts` return typed promises so the backend can be wired
 with zero UI change.
 
@@ -207,8 +207,8 @@ Deferred to Phase N1+:
 ## Build + test
 
 ```
-tsc -b && vite build            ✓ 1759 modules
-./mvnw -q -DskipTests package   ✓ 2.1.85 JAR built
-Server serves 2.1.85             ✓
-Playwright network sweep         ✓
+tsc -b && vite build            [x] 1759 modules
+./mvnw -q -DskipTests package   [x] 2.1.85 JAR built
+Server serves 2.1.85             [x]
+Playwright network sweep         [x]
 ```

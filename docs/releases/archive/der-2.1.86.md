@@ -7,24 +7,24 @@
 
 Two concurrent threads of work on the Network module:
 
-**Part A — polish fixes** found by a full Playwright sweep of the
+**Part A -- polish fixes** found by a full Playwright sweep of the
 8 sub-pages (every interactive feature now behaves correctly
 whether the Network Agent is deployed or not).
 
-**Part B — complete management actions + per-row context menus**
-across every sub-page per spec §26-§29, so operators have a full
+**Part B -- complete management actions + per-row context menus**
+across every sub-page per spec section 26-section 29, so operators have a full
 operational surface from the UI even before the backend lands.
 
-## Part A — fixes
+## Part A -- fixes
 
 1. **AP page threw an uncaught promise rejection** when the operator
    clicked Start / Rotate while the backend was absent.
    `run()` passed an `async () => {}` into `confirmThenRun()` with
-   no `.catch`, so the EdgeApiError (401 → "invalid credentials")
+   no `.catch`, so the EdgeApiError (401 -> "invalid credentials")
    bubbled up as a `pageerror`.
 2. **AP action buttons stayed visible** in the service-pending
    state. Clicking them was pointless and (per #1) crashed.
-3. **Diagnostics probe steps were lying** — every mid-path step
+3. **Diagnostics probe steps were lying** -- every mid-path step
    rendered as green `OK` even with no data from the Network Agent.
    An operator looking at an all-green path would conclude DNS /
    LAN / WAN were all healthy when in fact nothing was reporting.
@@ -33,10 +33,10 @@ operational surface from the UI even before the backend lands.
    overview reload.
 5. **"Recent network events" panel** rendered an empty "No network
    events yet." block directly under the "Network service pending"
-   hint — redundant and visually noisy.
-6. **Connected Devices → "View certificate"** linked into
+   hint -- redundant and visually noisy.
+6. **Connected Devices -> "View certificate"** linked into
    `/devices/{deviceId}` using the network-client's own ID. Those
-   two ID spaces are distinct per spec §13 (the DER device record
+   two ID spaces are distinct per spec section 13 (the DER device record
    is cross-referenced, not identical). The item now only renders
    when `derDeviceId` is populated and the label reads "View DER
    device."
@@ -67,52 +67,52 @@ is honoured and no rejection escapes.
 ## 2. Hidden actions when service pending
 
 ```tsx
-actions={missing ? null : (<> …Start / Stop / Rotate… </>)}
+actions={missing ? null : (<> ...Start / Stop / Rotate... </>)}
 ```
 
 Operators now see **no clickable buttons** while the service is
 offline. The `EmptyBlock` ("Access Point service not available")
 is the only call-to-action and explains Phase N1 is required.
 
-## 3. Diagnostics — honest probe tones
+## 3. Diagnostics -- honest probe tones
 
 Was:
 
 ```tsx
-<ProbeStep label="DER runtime" tone="success" hint="…" />
-<ProbeStep label="DNS resolves Central" tone="success" hint="…" />
-<ProbeStep label="DER → Internet"
-           tone={status?.internetAvailable === false ? 'danger' : 'success'} … />
+<ProbeStep label="DER runtime" tone="success" hint="..." />
+<ProbeStep label="DNS resolves Central" tone="success" hint="..." />
+<ProbeStep label="DER -> Internet"
+           tone={status?.internetAvailable === false ? 'danger' : 'success'} ... />
 ```
 
 Is:
 
 ```tsx
-<ProbeStep label="Client → DER LAN"
+<ProbeStep label="Client -> DER LAN"
            tone={status?.localLanAvailable === true ? 'success'
                   : status?.localLanAvailable === false ? 'danger' : 'info'}
            hint={status ? 'Client can reach the DER subnet' : 'awaiting signal'} />
 <ProbeStep label="DER runtime" tone="success" hint="DER server responds locally" />
 <ProbeStep label="DNS resolves Central"
            tone={status?.dnsAvailable === true ? 'success'
-                  : status?.dnsAvailable === false ? 'danger' : 'info'} … />
-<ProbeStep label="DER → Internet"
+                  : status?.dnsAvailable === false ? 'danger' : 'info'} ... />
+<ProbeStep label="DER -> Internet"
            tone={status?.internetAvailable === true ? 'success'
-                  : status?.internetAvailable === false ? 'danger' : 'info'} … />
-<ProbeStep label="DER → Central DHIS2"
+                  : status?.internetAvailable === false ? 'danger' : 'info'} ... />
+<ProbeStep label="DER -> Central DHIS2"
            tone={ping.reachable === false ? 'danger'
                   : ping.reachable ? 'success' : 'info'}
-           hint={ping.latencyMs != null ? `probe ${ping.latencyMs} ms` : 'probing…'} />
+           hint={ping.latencyMs != null ? `probe ${ping.latencyMs} ms` : 'probing...'} />
 ```
 
 Visual outcome with no backend deployed (today):
 
 ```
-Client → DER LAN            ⓘ Checking   ← was ✓ OK
-DER runtime                 ✓ OK           (always true locally)
-DNS resolves Central        ⓘ Checking   ← was ✓ OK
-DER → Internet              ⓘ Checking   ← was ✓ OK
-DER → Central DHIS2         ✓ OK           (real signal from /dhis2/ping)
+Client -> DER LAN            ⓘ Checking   <- was [x] OK
+DER runtime                 [x] OK           (always true locally)
+DNS resolves Central        ⓘ Checking   <- was [x] OK
+DER -> Internet              ⓘ Checking   <- was [x] OK
+DER -> Central DHIS2         [x] OK           (real signal from /dhis2/ping)
 ```
 
 Only the two steps we can actually verify report success. The
@@ -122,28 +122,28 @@ publishes `localLanAvailable` / `dnsAvailable` / `internetAvailable`.
 A new optional `dnsAvailable` field was added to the
 `NetworkStatus` type to carry the DNS probe when the agent lands.
 
-## 4. Overview — real peer count
+## 4. Overview -- real peer count
 
 `networkPeers()` is now part of the Overview's
-`Promise.allSettled([…])`. The Peer-links facet uses
-`peerCount != null ? String(peerCount) : '—'` so it shows
-"—" (not reporting) today and the live number as soon as the
+`Promise.allSettled([...])`. The Peer-links facet uses
+`peerCount != null ? String(peerCount) : '--'` so it shows
+"--" (not reporting) today and the live number as soon as the
 agent lands.
 
-## 5. Overview — recent-events panel suppressed when pending
+## 5. Overview -- recent-events panel suppressed when pending
 
 ```tsx
 {!servicePending && (
-  <Panel title="Recent network events" …> … </Panel>
+  <Panel title="Recent network events" ...> ... </Panel>
 )}
 ```
 
 With the Network Agent absent the operator now sees:
-`SyncStatusBar` → `facet grid (6)` → `Network service pending`
+`SyncStatusBar` -> `facet grid (6)` -> `Network service pending`
 block, and nothing after. Clean, intentional, no "No events yet"
 dangling placeholder.
 
-## 6. Connected Devices — cross-reference row-menu
+## 6. Connected Devices -- cross-reference row-menu
 
 ```tsx
 <RowMenu items={[
@@ -154,7 +154,7 @@ dangling placeholder.
 ```
 
 `NetworkClient` gains an optional `derDeviceId?: string` to carry
-the cross-reference per spec §13 (network-client identity ≠ DER
+the cross-reference per spec section 13 (network-client identity ≠ DER
 device identity).
 
 ## Live assertions
@@ -163,7 +163,7 @@ Playwright sweep over all 8 Network sub-pages (service pending):
 
 ```
 Overview
-  peer facet value       : "—"            (was "0")
+  peer facet value       : "--"            (was "0")
   recent-events panel    : 0 (hidden)     (was 1)
 
 Access Point
@@ -178,18 +178,18 @@ Diagnostics
 ```
 
 Screenshot `/tmp/der-2.1.86-network-overview.png` shows the
-cleaned overview — six facet cards, a single "Network service
+cleaned overview -- six facet cards, a single "Network service
 pending" state block, no "Recent events" placeholder underneath.
 `/tmp/der-2.1.86-diagnostics.png` shows the honest probe path.
 
-## Part B — management actions on every sub-page
+## Part B -- management actions on every sub-page
 
 A single `runAction()` helper and a `downloadBlob()` helper live
 at the top of `Network.tsx`; they're the backbone of every new
 button. `runAction()` wraps the native confirm, swallows backend
 errors (so "service pending" never throws), and schedules an
 optional `after()` reload. `downloadBlob()` renders any string
-into a browser download — used for every "Export" / "Download"
+into a browser download -- used for every "Export" / "Download"
 action.
 
 ### Action bars per page
@@ -208,10 +208,10 @@ action.
 ### Row context menus (⋮)
 
 ```
-Connected Devices → [Approve|Revoke|Block|Unblock|View certificate|View audit|View DER device]
-Interfaces        → [Bring up / Take down | Rename / reconfigure | View in diagnostics]
-Peers             → [Connect / Disconnect | View audit | Remove peer]
-Diagnostics (events) → [Copy JSON | View correlation | View device]
+Connected Devices -> [Approve|Revoke|Block|Unblock|View certificate|View audit|View DER device]
+Interfaces        -> [Bring up / Take down | Rename / reconfigure | View in diagnostics]
+Peers             -> [Connect / Disconnect | View audit | Remove peer]
+Diagnostics (events) -> [Copy JSON | View correlation | View device]
 ```
 
 Trust-state-sensitive items (e.g. Approve only shows for PENDING
@@ -241,7 +241,7 @@ the button is `disabled` until data arrives. Operators can:
 
 - Try the full UI flow (confirm dialogs, modals, downloads).
 - Download **Export status**, **Export CSV**, **Download policy**,
-  **Download settings** (these work entirely client-side — the
+  **Download settings** (these work entirely client-side -- the
   JSON / CSV / YAML comes from whatever state the UI currently
   holds, so they're useful even with no backend).
 
@@ -265,30 +265,30 @@ Network Agent.
 Playwright sweep over all 8 Network sub-pages:
 
 ```
-/admin/network             → ["Refresh","Export status","Run diagnostics","Settings"]
-/admin/network/access-point → ["Refresh","Show QR"]            (service pending)
-/admin/network/clients      → ["Refresh","Export CSV","Enrol a device"]
-/admin/network/interfaces   → ["Refresh","Diagnose","Edit (host config)"]
-/admin/network/peers        → ["Add peer","Refresh","Peer settings"]
-/admin/network/security     → ["Edit policy","Download policy","View audit"]
-/admin/network/diagnostics  → ["Re-probe path","Export events","Clear events","Full audit"]
-/admin/network/settings     → ["Edit (host config)","Download","Copy"]
+/admin/network             -> ["Refresh","Export status","Run diagnostics","Settings"]
+/admin/network/access-point -> ["Refresh","Show QR"]            (service pending)
+/admin/network/clients      -> ["Refresh","Export CSV","Enrol a device"]
+/admin/network/interfaces   -> ["Refresh","Diagnose","Edit (host config)"]
+/admin/network/peers        -> ["Add peer","Refresh","Peer settings"]
+/admin/network/security     -> ["Edit policy","Download policy","View audit"]
+/admin/network/diagnostics  -> ["Re-probe path","Export events","Clear events","Full audit"]
+/admin/network/settings     -> ["Edit (host config)","Download","Copy"]
 
-QR modal visible = true  (Show QR → opens)
-QR modal closed  = true  (Close    → dismisses)
+QR modal visible = true  (Show QR -> opens)
+QR modal closed  = true  (Close    -> dismisses)
 TOTAL PAGE ERRORS = 0
 
 Downloads tested:
-  der-network-status-2026-10-28.json   ✓ 1.4 KB
-  der-network-policy-2026-10-28.json   ✓ 0.7 KB
-  network.yaml                          ✓ 0.4 KB
+  der-network-status-2026-10-28.json   [x] 1.4 KB
+  der-network-policy-2026-10-28.json   [x] 0.7 KB
+  network.yaml                          [x] 0.4 KB
 ```
 
 ## Build + test
 
 ```
-tsc -b && vite build            ✓ 1759 modules → 608.84 KB
-./mvnw -q -DskipTests package   ✓ 2.1.86 JAR built
-Server serves 2.1.86             ✓
-Playwright network sweep         ✓ 0 pageerrors, 0 unhandled rejections
+tsc -b && vite build            [x] 1759 modules -> 608.84 KB
+./mvnw -q -DskipTests package   [x] 2.1.86 JAR built
+Server serves 2.1.86             [x]
+Playwright network sweep         [x] 0 pageerrors, 0 unhandled rejections
 ```

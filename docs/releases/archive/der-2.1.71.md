@@ -9,7 +9,7 @@ Round-out release:
 
 1. **Confirmation prompts on every detail-page destructive
    action.** Attention/Approval/Referral detail buttons now
-   route through `confirmThenRun` with explicit effect text —
+   route through `confirmThenRun` with explicit effect text --
    matching the row-menu behaviour from 2.1.57.
 2. **Worker Pause / Resume gets an icon + confirmation.** Also
    switched to the `pause`/`play` UiIcon glyphs.
@@ -59,7 +59,7 @@ from 2.1.57; the detail-page variants now match.
 
 The `/sync/worker` toggle button:
 
-- **Icon** — `pause` (vertical bars) when running,
+- **Icon** -- `pause` (vertical bars) when running,
   `play` (triangle) when paused.
 - **Confirmation prompts**:
 
@@ -95,7 +95,7 @@ Playwright: `h1` reads `"Schedule 1 scheduled flow"`.
 ## Build + test
 
 ```
-tsc -b && vite build         ✓ 1733 modules
-./mvnw -q -DskipTests package  ✓ 2.1.71 JAR
-Playwright worker + schedule   ✓ icon + header checks pass
+tsc -b && vite build         [x] 1733 modules
+./mvnw -q -DskipTests package  [x] 2.1.71 JAR
+Playwright worker + schedule   [x] icon + header checks pass
 ```

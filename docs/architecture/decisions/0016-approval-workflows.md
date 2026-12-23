@@ -10,7 +10,7 @@
 
 `der-1.0.0-rc.2` drains every PENDING journal row toward central as
 soon as the worker picks it up. Some pilot workflows require a human
-reviewer to approve data **locally** before it reaches central — e.g.
+reviewer to approve data **locally** before it reaches central -- e.g.
 a nurse captures a dataset, the facility in-charge checks it, then
 sync proceeds. The post-1.0 roadmap scopes this as Initiative 4 for
 `der-1.1.0-alpha.2`.
@@ -27,7 +27,7 @@ rejected locally; no automatic undo of the business write.
 
 `EdgeRole` already declares `REVIEWER` (defined in `V001`, allowlisted
 by the provisioning controller, previously unused). Semantically it's
-exactly the right fit — "review the local work before it syncs."
+exactly the right fit -- "review the local work before it syncs."
 `ADMIN` can approve as a super-set.
 
 Not adding a new `APPROVER` role avoids expanding the role matrix.
@@ -53,7 +53,7 @@ in `state=PENDING` and the worker picks it up on the next tick.
 
 Reject: writes `rejected_by` + `rejected_at` + `rejection_reason`;
 the row stays `state=PENDING` but the worker filter excludes it. The
-local business write is **not** undone — the facility operator decides
+local business write is **not** undone -- the facility operator decides
 whether to re-enter corrected data in the client.
 
 Rationale: automatic undo opens a Pandora's box (what if subsequent
@@ -94,12 +94,12 @@ WHERE state = 'PENDING'
 
 ### REST surface
 
-- `GET /edge-api/v1/approvals/pending?limit=N` — REVIEWER/ADMIN. Lists
+- `GET /edge-api/v1/approvals/pending?limit=N` -- REVIEWER/ADMIN. Lists
   journal rows awaiting approval.
-- `POST /edge-api/v1/approvals/{opId}/approve` — REVIEWER/ADMIN.
+- `POST /edge-api/v1/approvals/{opId}/approve` -- REVIEWER/ADMIN.
 - `POST /edge-api/v1/approvals/{opId}/reject` with
-  `{reason: string}` — REVIEWER/ADMIN.
-- `GET /edge-api/v1/approvals/{opId}` — any authenticated role; shows
+  `{reason: string}` -- REVIEWER/ADMIN.
+- `GET /edge-api/v1/approvals/{opId}` -- any authenticated role; shows
   approval state for a single operation.
 
 ## Admin UI
@@ -112,7 +112,7 @@ submitted-at, with "Show payload" expander.
 ## Not in scope
 
 - Program-rule-driven conditional approval (requires Initiative 10).
-- Multi-stage approval (e.g. nurse → in-charge → district). Add in
+- Multi-stage approval (e.g. nurse -> in-charge -> district). Add in
   der-1.3.0 if pilot demand materialises.
 - Automatic undo on reject.
 - Approval of ADR-0005 custom-app traffic (those bypass DER's write

@@ -1,4 +1,4 @@
-# Phase 08 — NFR evaluation methodology
+# Phase 08 -- NFR evaluation methodology
 
 This document is the operator-facing runbook for the measurement NFRs
 in `docs/requirements/source-nonfunctional-register.csv`. The harness
@@ -19,7 +19,7 @@ evidence pointer for NFR-15..NFR-19, NFR-27, NFR-29, NFR-35.
 - A paired DHIS2 central reachable from the device, pinned to the
   version recorded in `README.md`.
 - An admin user has been signed in and the session cookie exported as
-  `DER_ADMIN_COOKIE` (e.g. `DER_ADMIN_COOKIE="SESSION=…"`).
+  `DER_ADMIN_COOKIE` (e.g. `DER_ADMIN_COOKIE="SESSION=..."`).
 - Optional: Postgres data directory exported as `DER_DATA_DIR` so the
   resource sampler captures disk growth.
 
@@ -84,7 +84,7 @@ re-sample the same configuration.
 ### NFR-29 Backup integrity (P1)
 
 `backup-integrity.json.match` is the health-counters-before == after
-check. A `false` here is a critical regression — restore produced a
+check. A `false` here is a critical regression -- restore produced a
 different state than snapshotted. Pair with Phase 07's unit tests for
 the subprocess paths.
 

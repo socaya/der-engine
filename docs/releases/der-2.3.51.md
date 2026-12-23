@@ -5,7 +5,7 @@
 
 ## Headline
 
-**WorkflowForm — vertical inner-sidebar layout + professional copy.**
+**WorkflowForm -- vertical inner-sidebar layout + professional copy.**
 The record-management form now puts section navigation in a left-side
 rail instead of stacking long sections vertically; descriptive sub-copy
 is rewritten short and scannable with no implementation-detail leakage
@@ -41,8 +41,8 @@ The form card is now a two-column grid:
   than 900 px.
 
 Default active section:
-- Create mode → *DHIS2 target* (nothing to configure before binding).
-- Edit mode → *Settings*.
+- Create mode -> *DHIS2 target* (nothing to configure before binding).
+- Edit mode -> *Settings*.
 
 ## 2. Professional sub-copy
 
@@ -50,27 +50,27 @@ Previous copy was long, had inline-code leakage (`CaptureWorkflowStep.OwnerRole`
 unspaced phrases (`itsMy queue`), and over-explained the obvious.
 Rewritten:
 
-**Settings** — "Name, status and the default role/device for steps you
+**Settings** -- "Name, status and the default role/device for steps you
 don't explicitly route elsewhere."
 
-**DHIS2 target** — "What this workflow captures. Pick a type, then the
+**DHIS2 target** -- "What this workflow captures. Pick a type, then the
 dataset or program to bind."
 
-**Service points** — "Tick each service point the workflow should
+**Service points** -- "Tick each service point the workflow should
 cover. Set the role expected to capture it and the device that should
 see it in *My queue*. Use ↑ / ↓ to put the steps in the order they
 happen."
 
-**Handover** — "Preview of how work flows between service points.
+**Handover** -- "Preview of how work flows between service points.
 Each step opens when the one before it completes. Add explicit rules
-only when the flow isn't linear — joins, parallel branches, or
+only when the flow isn't linear -- joins, parallel branches, or
 skipped predecessors."
 
-**Metadata pin** — "Freeze this workflow to a specific metadata
+**Metadata pin** -- "Freeze this workflow to a specific metadata
 snapshot so upstream DHIS2 changes can't break it in the field.
 Leave on *Follow live mirror* to track the current snapshot."
 
-## 3. Repeats/Once badge → icon
+## 3. Repeats/Once badge -> icon
 
 The textual `Repeats` / `Once` chip beside the Kind column is replaced
 by a single UiIcon:
@@ -84,27 +84,27 @@ Steps table and the Handover flow preview.
 ## 4. Files changed
 
 ```
-admin-ui/src/screens/workflow/WorkflowForm.tsx   — nav rail + hidden panels,
+admin-ui/src/screens/workflow/WorkflowForm.tsx   -- nav rail + hidden panels,
                                                     activeTab state, rewritten sub-copy
-admin-ui/src/styles.css                           — .ea-form-card--split,
+admin-ui/src/styles.css                           -- .ea-form-card--split,
                                                     .ea-form--split, .ea-form-nav*,
                                                     .ea-form-panel, .ea-form-footer--split,
                                                     responsive collapse @ 900 px
-VERSION / server/pom.xml / admin-ui/package.json / sw.js — 2.3.51
+VERSION / server/pom.xml / admin-ui/package.json / sw.js -- 2.3.51
 ```
 
 ## 5. Verified
 
 ```
-cd admin-ui && npx tsc --noEmit         ✓ clean
-cd admin-ui && npm run build            ✓ 2.3.51 bundle
+cd admin-ui && npx tsc --noEmit         [x] clean
+cd admin-ui && npm run build            [x] 2.3.51 bundle
 cd admin-ui && npm test -- --run        241 passed, 4 pre-existing CWF-01 fails
-cd server && mvn -q -DskipTests package ✓ der-server-2.3.51.jar
+cd server && mvn -q -DskipTests package [x] der-server-2.3.51.jar
 ```
 
 ## 6. Follow-ups
 
-- Validation on the left rail — show a dot/badge when a section has
+- Validation on the left rail -- show a dot/badge when a section has
   errors so operators know which section to revisit.
 - Keyboard navigation across the rail (Up/Down + Home/End).
 - "Previous / Next" buttons on the footer for linear create flow

@@ -5,19 +5,19 @@
 
 ## Headline
 
-**Workflow section kind 1/9 — `ENROLLMENT_FORM`.** First of the nine
+**Workflow section kind 1/9 -- `ENROLLMENT_FORM`.** First of the nine
 new DHIS2 v41+ distribution points the Workflows plan commits to. A
 step marked `ENROLLMENT_FORM` captures the tracker enrollment layer
 (enrollmentDate / incidentDate / orgUnit / status + the attributes
 recorded on the enrollment form) and the compiler folds it into a
 dedicated `enrollment` block on the compiled submission.
 
-### Field-level form splitting — confirmed covered already
+### Field-level form splitting -- confirmed covered already
 
 In parallel with the march, this release note confirms a related
 capability the product owner called out: splitting a single DHIS2
 dataset / program into field-level subsets that go to different
-devices. That's already how `fields[]` on each step works today —
+devices. That's already how `fields[]` on each step works today --
 set `sectionKind: AD_HOC` and list the fields a step owns; the
 compiler merges contributions by `(dataElement, categoryOptionCombo)`
 back into one DHIS2 `dataValues[]`. No new kind needed for that case.
@@ -45,7 +45,7 @@ binding only:
 | `PROGRAM_STAGE` | PROGRAM_STAGE_SECTION / DATA_ELEMENT_GROUP / AD_HOC |
 | `PROGRAM_STAGE_SECTION` | DATA_ELEMENT_GROUP / AD_HOC |
 
-## 3. Compiler — enrollment merge
+## 3. Compiler -- enrollment merge
 
 `WorkflowCompiler.compileProgram()` now carries an `enrollment` object:
 
@@ -72,14 +72,14 @@ field.
 
 ```
 POST /workflows with PROGRAM binding + ENROLLMENT_FORM step
-  → 200 OK; stored with sectionKind=ENROLLMENT_FORM ✓
+  -> 200 OK; stored with sectionKind=ENROLLMENT_FORM [x]
 
 POST /workflows with DATA_SET binding + ENROLLMENT_FORM step
-  → 400 SECTION_KIND_INVALID
-  "step 'bad' sectionKind=ENROLLMENT_FORM is not valid for a DATA_SET workflow" ✓
+  -> 400 SECTION_KIND_INVALID
+  "step 'bad' sectionKind=ENROLLMENT_FORM is not valid for a DATA_SET workflow" [x]
 
 POST /workflows with PROGRAM_STAGE binding + ENROLLMENT_FORM step
-  → 400 SECTION_KIND_INVALID ✓
+  -> 400 SECTION_KIND_INVALID [x]
 
 pageerrors: 0
 ```
@@ -88,19 +88,19 @@ pageerrors: 0
 
 ```
 database/migrations/V046__workflow_enrollment_section.sql     (new)
-server/.../workflow/CaptureWorkflowStep.java                   — + ENROLLMENT_FORM
-server/.../workflow/WorkflowCompiler.java                      — enrollment merge path
-server/.../web/CaptureWorkflowController.java                  — PROGRAM allows ENROLLMENT_FORM
-admin-ui/src/api/edgeApi.ts                                    — SectionKind + ENROLLMENT_FORM
-admin-ui/src/screens/EACoreScreens.tsx                         — designer hint
-VERSION / server/pom.xml / admin-ui/package.json / sw.js       — bumped to 2.3.1
+server/.../workflow/CaptureWorkflowStep.java                   -- + ENROLLMENT_FORM
+server/.../workflow/WorkflowCompiler.java                      -- enrollment merge path
+server/.../web/CaptureWorkflowController.java                  -- PROGRAM allows ENROLLMENT_FORM
+admin-ui/src/api/edgeApi.ts                                    -- SectionKind + ENROLLMENT_FORM
+admin-ui/src/screens/EACoreScreens.tsx                         -- designer hint
+VERSION / server/pom.xml / admin-ui/package.json / sw.js       -- bumped to 2.3.1
 ```
 
 ## 7. Progress on the 9-kind march
 
 | # | Release | Section kind | Status |
 |---|---|---|---|
-| 1 | **2.3.1** | **ENROLLMENT_FORM** | **✓ shipped** |
+| 1 | **2.3.1** | **ENROLLMENT_FORM** | **[x] shipped** |
 | 2 | 2.3.2 | PROGRAM_SECTION | queued |
 | 3 | 2.3.3 | TEI_TYPE_ATTRIBUTES | queued |
 | 4 | 2.3.4 | ATTRIBUTE_OPTION_COMBO | queued |
@@ -113,7 +113,7 @@ VERSION / server/pom.xml / admin-ui/package.json / sw.js       — bumped to 2.3
 ## Build + test
 
 ```
-tsc -b && vite build                      ✓ 90 modules
-./mvnw -q -DskipTests clean package       ✓ 2.3.1 JAR + V046 applied
-E2E Playwright sweep                      ✓ allowed-on-PROGRAM + 2× rejection, 0 pageerrors
+tsc -b && vite build                      [x] 90 modules
+./mvnw -q -DskipTests clean package       [x] 2.3.1 JAR + V046 applied
+E2E Playwright sweep                      [x] allowed-on-PROGRAM + 2x rejection, 0 pageerrors
 ```

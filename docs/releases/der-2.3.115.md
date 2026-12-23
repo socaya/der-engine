@@ -17,7 +17,7 @@ follow-ups all shipped:
   bound OU so sync can be exercised without triggering the
   "Out of bound OU" banners.
 
-## 1. R-AL — components
+## 1. R-AL -- components
 
 ### `GET /edge-api/v1/admin/ops/scope/audit`
 
@@ -53,23 +53,23 @@ authenticate; sampleLimit capped at 50 server-side.
 Factored the TEI detail's in-scope logic into two shared helpers
 in `screens/shared.tsx`:
 
-- `isInEdgeOrgUnitScope(rowOrgUnit, edgePath)` — reusable one-line
+- `isInEdgeOrgUnitScope(rowOrgUnit, edgePath)` -- reusable one-line
   check matching the server's path-prefix rule.
-- `<OutOfScopeBanner>` — the labelled warning element with the
+- `<OutOfScopeBanner>` -- the labelled warning element with the
   "possible causes" explanation and the labelled drill to
   `/integration/organisation-unit`.
 
 Applied to:
 - `DataTeiDetail` (now uses the shared helpers).
-- **`DataAggregateDetail`** — tone + status label flip to warning,
+- **`DataAggregateDetail`** -- tone + status label flip to warning,
   banner between header and panels.
-- **`DataEventDetail`** — same pattern. Also preserves the previous
+- **`DataEventDetail`** -- same pattern. Also preserves the previous
   `tone=success` for COMPLETED events, downgrading to `warning` only
   when the row is out of scope.
 
-### `scripts/smoke/tracker_e2e.sh` — auto-detect ORG_UNIT
+### `scripts/smoke/tracker_e2e.sh` -- auto-detect ORG_UNIT
 
-Previously hard-coded `ORG_UNIT=nKz5rXN02cd` (Albion VCA — not the
+Previously hard-coded `ORG_UNIT=nKz5rXN02cd` (Albion VCA -- not the
 edge's bound OU in this environment, which is why historical smoke
 TEIs appeared out-of-scope on the detail pages).
 
@@ -98,34 +98,34 @@ into Central immediately.
 ./scripts/seeds/seed_bound_ou_data.sh
 [15:59] bound OU: A&A Medcare Medical Centre/Clinic (HL2zXaIULBe)
 [15:59] aggregate seeded
-[15:59] event seeded → gNW9wNO019y
-[15:59] tracker chain seeded → TEI=MfETweFe4IF
+[15:59] event seeded -> gNW9wNO019y
+[15:59] tracker chain seeded -> TEI=MfETweFe4IF
                                 enrol=xleVVFm00NP
                                 stageEvt=pVdgjJ46qs0
 
 GET /admin/ops/scope/audit  (post-seed)
-  → total: 6  (all pre-existing stale rows; new seeds in-scope ✓)
+  -> total: 6  (all pre-existing stale rows; new seeds in-scope [x])
 GET /data/tracker/tei/MfETweFe4IF
-  → orgUnit=HL2zXaIULBe (matches bound ✓)
+  -> orgUnit=HL2zXaIULBe (matches bound [x])
 ```
 
 ## 2. Files changed
 
 ```
-server/.../orgunit/ScopeAuditService.java            — NEW
-server/.../web/OperationsAdminController.java        — GET /scope/audit
+server/.../orgunit/ScopeAuditService.java            -- NEW
+server/.../web/OperationsAdminController.java        -- GET /scope/audit
 
-admin-ui/src/screens/shared.tsx                      — isInEdgeOrgUnitScope
+admin-ui/src/screens/shared.tsx                      -- isInEdgeOrgUnitScope
                                                        + OutOfScopeBanner
-admin-ui/src/screens/DataTeiDetail.tsx               — use shared helpers
-admin-ui/src/screens/DataAggregateDetail.tsx         — + scope banner
-admin-ui/src/screens/DataEventDetail.tsx             — + scope banner
+admin-ui/src/screens/DataTeiDetail.tsx               -- use shared helpers
+admin-ui/src/screens/DataAggregateDetail.tsx         -- + scope banner
+admin-ui/src/screens/DataEventDetail.tsx             -- + scope banner
 
-scripts/smoke/tracker_e2e.sh                         — auto-detect ORG_UNIT
-scripts/seeds/seed_bound_ou_data.sh                  — NEW seed script
+scripts/smoke/tracker_e2e.sh                         -- auto-detect ORG_UNIT
+scripts/seeds/seed_bound_ou_data.sh                  -- NEW seed script
                                                        + dhis_uid helper
 
-VERSION / server/pom.xml / admin-ui/package.json / sw.js  — 2.3.115
+VERSION / server/pom.xml / admin-ui/package.json / sw.js  -- 2.3.115
 ```
 
 ## 3. Verified
@@ -137,13 +137,13 @@ cd server && ./mvnw test \
                ReferralInboxControllerTest,
                CaptureWorkflowControllerTest,
                JournalPublisherTest,
-               TrackerServiceTest'                   ✓ 76/76
-cd admin-ui && npx tsc --noEmit                      ✓ clean
-scripts/lint/check_cross_module.sh admin-ui/src      ✓ clean
-der-server-2.3.115.jar packaged + swapped            ✓ /system/health 200
+               TrackerServiceTest'                   [x] 76/76
+cd admin-ui && npx tsc --noEmit                      [x] clean
+scripts/lint/check_cross_module.sh admin-ui/src      [x] clean
+der-server-2.3.115.jar packaged + swapped            [x] /system/health 200
 
-./scripts/seeds/seed_bound_ou_data.sh                ✓ 3 rows under bound OU
-GET /admin/ops/scope/audit                           ✓ 6 stale rows,
+./scripts/seeds/seed_bound_ou_data.sh                [x] 3 rows under bound OU
+GET /admin/ops/scope/audit                           [x] 6 stale rows,
                                                        new seeds NOT in list
 ```
 
@@ -151,10 +151,10 @@ GET /admin/ops/scope/audit                           ✓ 6 stale rows,
 
 Soft:
 - Dashboard panel surfacing scope-audit counts (one tile, "N
-  out-of-scope rows · View audit →"). The data is ready; just a UI
+  out-of-scope rows · View audit ->"). The data is ready; just a UI
   tile.
 - Server-side periodic job to warn on scope drift via the activity
-  feed (if `total > 0` for ≥ 1 h, raise a system alert).
+  feed (if `total > 0` for >= 1 h, raise a system alert).
 - Seed script could run idempotently (skip if already seeded) and
   honour `--clean` to purge prior seeds first. Deferred until pilot
   prep.

@@ -5,23 +5,23 @@
 
 ## Headline
 
-Continued UI consistency pass — three themes:
+Continued UI consistency pass -- three themes:
 
-1. **Devices + Data drawers converted to details pages** —
-   `/devices/:deviceId` + `/sync/data?type=…` deep links replace
+1. **Devices + Data drawers converted to details pages** --
+   `/devices/:deviceId` + `/sync/data?type=...` deep links replace
    the former right-side drawers. All DER lists now open their own
    details screens; no more mixed drawer/details experience.
-2. **Single-line rows across every list** — Approvals, Attention,
+2. **Single-line rows across every list** -- Approvals, Attention,
    Referral inbox, Sync History all had cells that stacked two
    lines of text ("Record / entityRef", "Problem / Why"). Those
    are split into their own columns so every row occupies one line.
-3. **Status marker consistency** — Referral inbox status chip
-   migrated to `<Status tone="…">`, matching sync-history,
+3. **Status marker consistency** -- Referral inbox status chip
+   migrated to `<Status tone="...">`, matching sync-history,
    workflow-runs, data queues, and metadata history.
 
 ## 1. Drawers removed
 
-### `/devices` → `/devices/:deviceId`
+### `/devices` -> `/devices/:deviceId`
 
 - `MockupDeviceFleet` no longer carries a `sel` state or
   `SplitWithDrawer`. Row click + "Open details" both navigate to
@@ -31,7 +31,7 @@ Continued UI consistency pass — three themes:
   effect text explaining what each action does.
 - Device status column now uses `<Status>` (icon + text, no pill).
 
-### `/data` → `/sync/data?type=…`
+### `/data` -> `/sync/data?type=...`
 
 - `MockupDataManagement` no longer carries a `sel` state or
   `SplitWithDrawer`. Row click deep-links into the full records
@@ -42,7 +42,7 @@ Continued UI consistency pass — three themes:
 
 ## 2. Single-line rows
 
-### Before → after columns
+### Before -> after columns
 
 | Table | Was (stacked) | Now (one column per fact) |
 |---|---|---|
@@ -71,7 +71,7 @@ overrides from table cells.
 |---|---|
 | `/data` columns | `["", "Data type", "Backend key", "Records", "Waiting to send", "Last activity", ""]` |
 | `/sync/history` columns | `["", "What was synced", "Detail", "Direction", "When", "Duration", "Status", ""]` |
-| `/devices` drawer | removed — `MockupDeviceDetail` renders instead |
+| `/devices` drawer | removed -- `MockupDeviceDetail` renders instead |
 | `/sync/history` pagination | present (`.ea-table-footer`) |
 
 Playwright-swept on 2026-10-28 against the running local DER.

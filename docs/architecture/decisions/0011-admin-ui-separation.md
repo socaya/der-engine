@@ -51,7 +51,7 @@ upload/download ships in Phase 07.
 
 Backup stub endpoints return HTTP 202 + a `requested` row so operators
 can see their intent recorded. A later `pg_dump` worker (Phase 07)
-drains `REQUESTED → QUEUED → SUCCESS/FAILED` through the same journal
+drains `REQUESTED -> QUEUED -> SUCCESS/FAILED` through the same journal
 mechanics as ADR-0010.
 
 ## Consequences

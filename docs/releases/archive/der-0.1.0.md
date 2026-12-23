@@ -1,13 +1,13 @@
-# DER 0.1.0 — Phase 00 baseline release
+# DER 0.1.0 -- Phase 00 baseline release
 
-> **Project baseline:** Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. **DER target:** DHIS2 2.43+, initially pin one tested 2.43.x patch. **Status:** Phase 00 baseline tooling only — no DHIS2 integration, authentication, journal or synchronisation is implemented. **Audience:** Student developer, supervisor, reviewers and future maintainers.
+> **Project baseline:** Design and Implementation of a Conflict-Aware Edge Synchronisation Runtime for Offline-First Distributed DHIS2 Workflows. **DER target:** DHIS2 2.43+, initially pin one tested 2.43.x patch. **Status:** Phase 00 baseline tooling only -- no DHIS2 integration, authentication, journal or synchronisation is implemented. **Audience:** Student developer, supervisor, reviewers and future maintainers.
 
 **Release label:** `der-0.1.0`
 **Git tag:** `der-0.1.0` (annotated; sign with `git tag -s` where supervisor policy requires)
 **Maven artifact:** `ug.ac.mak.der:der-server:0.1.0`
 **Frontend package versions:** `der-admin-ui@0.1.0`, `der-client@0.1.0`
-**DHIS2 reference version:** `unknown` — pinned patch is a Phase 01 decision (ADR-0002, PROPOSED)
-**Scope:** Phase 00 only — repository baseline, version governance, FR/NFR/screen register validation, quality tooling, local-evidence runner.
+**DHIS2 reference version:** `unknown` -- pinned patch is a Phase 01 decision (ADR-0002, PROPOSED)
+**Scope:** Phase 00 only -- repository baseline, version governance, FR/NFR/screen register validation, quality tooling, local-evidence runner.
 
 ## Deliberate non-goals (do not claim completion)
 
