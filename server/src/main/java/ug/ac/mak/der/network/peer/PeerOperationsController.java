@@ -70,6 +70,12 @@ public class PeerOperationsController {
      *  present, a revoked carrier or originator deviceId fails the
      *  ingest with HTTP 403 before the journal is touched. */
     private final ObjectProvider<RevokedDeviceRepository> revocationProvider;
+    /** ADR-0042 Phase B -- optional merge dispatcher. When present +
+     *  the merge policy for the entity type is LWW + body carries a
+     *  mergeHint, the controller takes the LWW branch (either
+     *  displaces the current head or discards the incoming op).
+     *  Absent -> pre-ADR-0042 MANUAL fallback path (unchanged). */
+    private final ObjectProvider<ug.ac.mak.der.data.merge.MergeDispatcher> mergeProvider;
 
     public PeerOperationsController(
             final OperationJournalRepository journal,
@@ -78,7 +84,8 @@ public class PeerOperationsController {
             final ObjectMapper mapper,
             final Clock clock,
             @Value("${der.peer.secret-key:der-peer-attestation-ephemeral}") final String secretKey,
-            final ObjectProvider<RevokedDeviceRepository> revocationProvider) {
+            final ObjectProvider<RevokedDeviceRepository> revocationProvider,
+            final ObjectProvider<ug.ac.mak.der.data.merge.MergeDispatcher> mergeProvider) {
         this.journal = Objects.requireNonNull(journal, "journal");
         this.audit = Objects.requireNonNull(audit, "audit");
         this.bindingProvider = Objects.requireNonNull(bindingProvider, "bindingProvider");
@@ -86,6 +93,7 @@ public class PeerOperationsController {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.hmacKey = deriveKey(secretKey);
         this.revocationProvider = Objects.requireNonNull(revocationProvider, "revocationProvider");
+        this.mergeProvider = Objects.requireNonNull(mergeProvider, "mergeProvider");
     }
 
     @GetMapping("/edge-api/v1/auth/peer-attestation")
@@ -227,6 +235,37 @@ public class PeerOperationsController {
         final String carrierDeviceId = Optional.ofNullable(http.getHeader("X-DER-Device-Id"))
                 .orElse("carrier-" + carrier.userId().toString().substring(0, 8));
 
+        // ADR-0042 Phase B -- consult the merge dispatcher BEFORE inserting.
+        // When the policy for this entity type is LWW + the body carries a
+        // parseable mergeHint, the dispatcher may discard the operation
+        // (incoming older than head) or record a displacement.
+        final ug.ac.mak.der.data.merge.MergeDispatcher merge =
+                mergeProvider == null ? null : mergeProvider.getIfAvailable();
+        ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome mergeOutcome = null;
+        if (merge != null) {
+            final ug.ac.mak.der.data.merge.MergeDispatcher.MergeHint hint =
+                    (body.get("mergeHint") instanceof Map<?, ?> rawHint)
+                            ? ug.ac.mak.der.data.merge.MergeDispatcher.MergeHint.parse(rawHint)
+                            : null;
+            mergeOutcome = merge.classify(entityType.name(), hint, journalOpId);
+            if (mergeOutcome.kind()
+                    == ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.DISCARDED) {
+                audit.append(new AuditEvent(
+                        "PEER_OPERATION_LWW_DISCARDED",
+                        AuditEvent.Outcome.SUCCESS,
+                        originUserId, null, http.getRemoteAddr(), null,
+                        Map.of(
+                                "clientOperationId", clientOpId.toString(),
+                                "entityType", entityType.name(),
+                                "reason", mergeOutcome.reason() == null ? "" : mergeOutcome.reason())),
+                        now);
+                return ResponseEntity.ok(Map.of(
+                        "status", "LWW_DISCARDED",
+                        "clientOperationId", clientOpId.toString(),
+                        "reason", mergeOutcome.reason() == null ? "" : mergeOutcome.reason()));
+            }
+        }
+
         journal.insert(new OperationJournalEntry(
                 journalOpId, entityType, entityRef, payloadNode,
                 OperationJournalEntry.State.PENDING, 0, null,
@@ -238,6 +277,27 @@ public class PeerOperationsController {
                 body.get("baseRevision") instanceof Number n ? n.intValue() : null,
                 body.get("metadataSnapshotId") instanceof Number n ? n.longValue() : null,
                 carrierDeviceId);
+
+        // Audit LWW displacement AFTER the journal insert succeeds so the
+        // displaced + displacing operation ids are both referentially
+        // valid. INSERT_AND_SET_HEAD (first writer) needs no extra audit;
+        // the standard PEER_OPERATION_ACCEPTED event below covers it.
+        if (mergeOutcome != null
+                && mergeOutcome.kind()
+                == ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.INSERT_AND_DISPLACED) {
+            audit.append(new AuditEvent(
+                    "PEER_OPERATION_LWW_DISPLACED_HEAD",
+                    AuditEvent.Outcome.SUCCESS,
+                    originUserId, null, http.getRemoteAddr(), null,
+                    Map.of(
+                            "clientOperationId", clientOpId.toString(),
+                            "displacingOperationId", journalOpId.toString(),
+                            "displacedOperationId",
+                                    mergeOutcome.displacedOperationId() == null
+                                            ? "" : mergeOutcome.displacedOperationId().toString(),
+                            "entityType", entityType.name())),
+                    now);
+        }
 
         audit.append(new AuditEvent(
                 "PEER_OPERATION_ACCEPTED",

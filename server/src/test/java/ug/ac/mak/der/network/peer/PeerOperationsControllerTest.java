@@ -51,7 +51,8 @@ class PeerOperationsControllerTest {
 
         final PeerOperationsController ctrl = new PeerOperationsController(
                 journal, audit, bindingProvider, mapper, clock, "test-secret-key-32-chars-minimum!",
-                nullProvider());
+                nullProvider(),
+                nullMergeProvider());
 
         final EdgeUserPrincipal origin = principal("nurseA");
         final EdgeUserPrincipal carrier = principal("nurseB");
@@ -89,7 +90,8 @@ class PeerOperationsControllerTest {
 
         final PeerOperationsController ctrl = new PeerOperationsController(
                 journal, audit, bindingProvider, mapper, clock, "test-secret-key-32-chars-minimum!",
-                nullProvider());
+                nullProvider(),
+                nullMergeProvider());
 
         final EdgeUserPrincipal carrier = principal("nurseB");
         final HttpServletRequest req = mock(HttpServletRequest.class);
@@ -128,7 +130,8 @@ class PeerOperationsControllerTest {
 
         final PeerOperationsController ctrl = new PeerOperationsController(
                 journal, audit, bindingProvider, mapper, clock,
-                "test-secret-key-32-chars-minimum!", revProv);
+                "test-secret-key-32-chars-minimum!", revProv,
+                nullMergeProvider());
 
         final EdgeUserPrincipal carrier = principal("nurseB");
         final HttpServletRequest req = mock(HttpServletRequest.class);
@@ -163,7 +166,8 @@ class PeerOperationsControllerTest {
 
         final PeerOperationsController ctrl = new PeerOperationsController(
                 journal, audit, bindingProvider, mapper, clock,
-                "test-secret-key-32-chars-minimum!", revProv);
+                "test-secret-key-32-chars-minimum!", revProv,
+                nullMergeProvider());
 
         final EdgeUserPrincipal carrier = principal("nurseB");
         final HttpServletRequest req = mock(HttpServletRequest.class);
@@ -183,6 +187,98 @@ class PeerOperationsControllerTest {
         verify(journal, org.mockito.Mockito.never()).insert(any());
     }
 
+    /** ADR-0042 Phase B -- when the MergeDispatcher returns DISCARDED
+     *  (older incoming vs existing head) the controller MUST return
+     *  200 with status=LWW_DISCARDED and MUST NOT insert into the journal. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void returnsLwwDiscardedWhenDispatcherRejectsIncoming() {
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        final ObjectProvider<OrgUnitBindingService> bindingProvider = mock(ObjectProvider.class);
+        when(bindingProvider.getIfAvailable()).thenReturn(null);
+        when(journal.findByClientOperationId(any())).thenReturn(Optional.empty());
+
+        final ug.ac.mak.der.data.merge.MergeDispatcher merge =
+                mock(ug.ac.mak.der.data.merge.MergeDispatcher.class);
+        final ObjectProvider<ug.ac.mak.der.data.merge.MergeDispatcher> mergeProv =
+                mock(ObjectProvider.class);
+        when(mergeProv.getIfAvailable()).thenReturn(merge);
+        when(merge.classify(any(), any(), any())).thenReturn(
+                new ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome(
+                        ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.DISCARDED,
+                        "incoming older than head", null));
+
+        final PeerOperationsController ctrl = new PeerOperationsController(
+                journal, audit, bindingProvider, mapper, clock,
+                "test-secret-key-32-chars-minimum!",
+                nullProvider(), mergeProv);
+
+        final HttpServletRequest req = mock(HttpServletRequest.class);
+        when(req.getRemoteAddr()).thenReturn("10.0.0.5");
+
+        final ResponseEntity<Map<String, Object>> resp = ctrl.ingestPeerOperation(
+                principal("nurseC"), req,
+                Map.of(
+                        "operationId", UUID.randomUUID().toString(),
+                        "entityType", "EVENT",
+                        "entityRef", "event-1",
+                        "payload", Map.of("status", "completed"),
+                        "mergeHint", Map.of(
+                                "logicalKey", "EVENT:event-1",
+                                "clientTimestamp", "2026-12-25T09:00:00Z")));
+        assertEquals(200, resp.getStatusCode().value());
+        assertEquals("LWW_DISCARDED", resp.getBody().get("status"));
+        verify(journal, org.mockito.Mockito.never()).insert(any());
+    }
+
+    /** ADR-0042 Phase B -- when the MergeDispatcher returns
+     *  INSERT_AND_DISPLACED the controller inserts + emits a
+     *  PEER_OPERATION_LWW_DISPLACED_HEAD audit event with both opIds. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void insertsAndAuditsDisplacementOnLwwWinner() {
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        final ObjectProvider<OrgUnitBindingService> bindingProvider = mock(ObjectProvider.class);
+        when(bindingProvider.getIfAvailable()).thenReturn(null);
+        when(journal.findByClientOperationId(any())).thenReturn(Optional.empty());
+
+        final UUID displacedOp = UUID.randomUUID();
+        final ug.ac.mak.der.data.merge.MergeDispatcher merge =
+                mock(ug.ac.mak.der.data.merge.MergeDispatcher.class);
+        final ObjectProvider<ug.ac.mak.der.data.merge.MergeDispatcher> mergeProv =
+                mock(ObjectProvider.class);
+        when(mergeProv.getIfAvailable()).thenReturn(merge);
+        when(merge.classify(any(), any(), any())).thenReturn(
+                new ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome(
+                        ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.INSERT_AND_DISPLACED,
+                        null, displacedOp));
+
+        final PeerOperationsController ctrl = new PeerOperationsController(
+                journal, audit, bindingProvider, mapper, clock,
+                "test-secret-key-32-chars-minimum!",
+                nullProvider(), mergeProv);
+
+        final HttpServletRequest req = mock(HttpServletRequest.class);
+        when(req.getRemoteAddr()).thenReturn("10.0.0.6");
+
+        final ResponseEntity<Map<String, Object>> resp = ctrl.ingestPeerOperation(
+                principal("nurseD"), req,
+                Map.of(
+                        "operationId", UUID.randomUUID().toString(),
+                        "entityType", "EVENT",
+                        "entityRef", "event-1",
+                        "payload", Map.of("status", "completed"),
+                        "mergeHint", Map.of(
+                                "logicalKey", "EVENT:event-1",
+                                "clientTimestamp", "2026-12-25T13:00:00Z")));
+        assertEquals(202, resp.getStatusCode().value());
+        verify(journal).insert(any());
+        // Expect two audit events: LWW_DISPLACED_HEAD + the standard ACCEPTED.
+        org.mockito.Mockito.verify(audit, org.mockito.Mockito.times(2)).append(any(), any());
+    }
+
     private static EdgeUserPrincipal principal(final String username) {
         final UUID uid = UUID.randomUUID();
         final EdgeUser user = new EdgeUser(
@@ -198,6 +294,13 @@ class PeerOperationsControllerTest {
     @SuppressWarnings("unchecked")
     private static ObjectProvider<RevokedDeviceRepository> nullProvider() {
         final ObjectProvider<RevokedDeviceRepository> op = mock(ObjectProvider.class);
+        when(op.getIfAvailable()).thenReturn(null);
+        return op;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<ug.ac.mak.der.data.merge.MergeDispatcher> nullMergeProvider() {
+        final ObjectProvider<ug.ac.mak.der.data.merge.MergeDispatcher> op = mock(ObjectProvider.class);
         when(op.getIfAvailable()).thenReturn(null);
         return op;
     }
