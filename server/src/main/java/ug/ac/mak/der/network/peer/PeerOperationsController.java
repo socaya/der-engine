@@ -66,6 +66,10 @@ public class PeerOperationsController {
     private final ObjectMapper mapper;
     private final Clock clock;
     private final byte[] hmacKey;
+    /** Post-Phase-6 P2P hardening -- optional revocation list. When
+     *  present, a revoked carrier or originator deviceId fails the
+     *  ingest with HTTP 403 before the journal is touched. */
+    private final ObjectProvider<RevokedDeviceRepository> revocationProvider;
 
     public PeerOperationsController(
             final OperationJournalRepository journal,
@@ -73,13 +77,15 @@ public class PeerOperationsController {
             final ObjectProvider<OrgUnitBindingService> bindingProvider,
             final ObjectMapper mapper,
             final Clock clock,
-            @Value("${der.peer.secret-key:der-peer-attestation-ephemeral}") final String secretKey) {
+            @Value("${der.peer.secret-key:der-peer-attestation-ephemeral}") final String secretKey,
+            final ObjectProvider<RevokedDeviceRepository> revocationProvider) {
         this.journal = Objects.requireNonNull(journal, "journal");
         this.audit = Objects.requireNonNull(audit, "audit");
         this.bindingProvider = Objects.requireNonNull(bindingProvider, "bindingProvider");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.hmacKey = deriveKey(secretKey);
+        this.revocationProvider = Objects.requireNonNull(revocationProvider, "revocationProvider");
     }
 
     @GetMapping("/edge-api/v1/auth/peer-attestation")
@@ -140,9 +146,42 @@ public class PeerOperationsController {
                     "message", "operationId must be a valid UUID"));
         }
 
+        // Revocation check -- consult the optional device-revocation
+        // list. The carrier's deviceId comes from the HTTP header; the
+        // originator's comes from either the attestation payload or
+        // the flat body.originDeviceId. Either one being revoked fails
+        // the ingest with 403 before touching the journal.
+        final String carrierDeviceIdHeader = Optional.ofNullable(http.getHeader("X-DER-Device-Id"))
+                .filter(s -> !s.isBlank()).orElse(null);
+        final String originDeviceIdHeader = stringOrNull(body.get("originDeviceId"));
+        final String preCheckOrigin = body.get("attestation") instanceof Map<?, ?> att
+                ? stringOrNull(att.get("deviceId")) : originDeviceIdHeader;
+        final RevokedDeviceRepository revocations = revocationProvider.getIfAvailable();
+        if (revocations != null) {
+            final String revoked =
+                    revocations.isRevoked(carrierDeviceIdHeader) ? carrierDeviceIdHeader
+                    : revocations.isRevoked(preCheckOrigin)       ? preCheckOrigin
+                    : null;
+            if (revoked != null) {
+                audit.append(new AuditEvent(
+                        "PEER_OPERATION_REJECTED",
+                        AuditEvent.Outcome.DENIED,
+                        carrier.userId(), null, http.getRemoteAddr(), null,
+                        Map.of(
+                                "operationId", clientOpId.toString(),
+                                "reason", "device revoked",
+                                "revokedDeviceId", revoked)),
+                        Instant.now(clock));
+                return ResponseEntity.status(403).body(Map.of(
+                        "code", "PEER_DEVICE_REVOKED",
+                        "message", "device is revoked",
+                        "deviceId", revoked));
+            }
+        }
+
         // Verify optional signed peer attestation when supplied.
         UUID originUserId = carrier.userId();
-        String originDeviceId = stringOrNull(body.get("originDeviceId"));
+        String originDeviceId = originDeviceIdHeader;
         if (body.get("attestation") instanceof Map<?, ?> att) {
             final String verifiedErr = verifyAttestation(att);
             if (verifiedErr != null) {

@@ -85,6 +85,31 @@ public class SchedulerConfig {
                 .build();
     }
 
+    /* Post-Phase-6 P2P hardening -- stale-drain for the workflow-import
+     * inbox. Low cadence (hourly by default) because entries only age
+     * out if an originator device never comes back; checking more
+     * often wouldn't catch anything new. */
+    @Bean
+    public JobDetail workflowImportInboxReaperJobDetail() {
+        return JobBuilder.newJob(WorkflowImportInboxReaperJob.class)
+                .withIdentity(WorkflowImportInboxReaperJob.JOB_NAME)
+                .storeDurably()
+                .requestRecovery()
+                .build();
+    }
+
+    @Bean
+    public Trigger workflowImportInboxReaperTrigger(
+            final JobDetail workflowImportInboxReaperJobDetail,
+            @Value("${der.sync.inbox-reaper.cron:0 15 * * * ?}")
+            final String cron) {
+        return TriggerBuilder.newTrigger()
+                .forJob(workflowImportInboxReaperJobDetail)
+                .withIdentity(WorkflowImportInboxReaperJob.JOB_NAME + "_TRIGGER")
+                .withSchedule(CronScheduleBuilder.cronSchedule(cron))
+                .build();
+    }
+
     @Bean
     public JobDetail driftSnapshotJobDetail() {
         return JobBuilder.newJob(DriftSnapshotJob.class)

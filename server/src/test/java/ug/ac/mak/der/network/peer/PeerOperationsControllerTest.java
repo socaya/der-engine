@@ -50,7 +50,8 @@ class PeerOperationsControllerTest {
         when(journal.findByClientOperationId(any())).thenReturn(Optional.empty());
 
         final PeerOperationsController ctrl = new PeerOperationsController(
-                journal, audit, bindingProvider, mapper, clock, "test-secret-key-32-chars-minimum!");
+                journal, audit, bindingProvider, mapper, clock, "test-secret-key-32-chars-minimum!",
+                nullProvider());
 
         final EdgeUserPrincipal origin = principal("nurseA");
         final EdgeUserPrincipal carrier = principal("nurseB");
@@ -87,7 +88,8 @@ class PeerOperationsControllerTest {
         when(bindingProvider.getIfAvailable()).thenReturn(null);
 
         final PeerOperationsController ctrl = new PeerOperationsController(
-                journal, audit, bindingProvider, mapper, clock, "test-secret-key-32-chars-minimum!");
+                journal, audit, bindingProvider, mapper, clock, "test-secret-key-32-chars-minimum!",
+                nullProvider());
 
         final EdgeUserPrincipal carrier = principal("nurseB");
         final HttpServletRequest req = mock(HttpServletRequest.class);
@@ -109,6 +111,78 @@ class PeerOperationsControllerTest {
         assertEquals(403, resp.getStatusCode().value());
     }
 
+    /** Post-Phase-6 P2P hardening -- a revoked carrier deviceId fails
+     *  with HTTP 403 before the journal is touched. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void rejectsRevokedCarrierDevice() {
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        final ObjectProvider<OrgUnitBindingService> bindingProvider = mock(ObjectProvider.class);
+        when(bindingProvider.getIfAvailable()).thenReturn(null);
+
+        final RevokedDeviceRepository revoked = mock(RevokedDeviceRepository.class);
+        when(revoked.isRevoked("device-carrier-X")).thenReturn(true);
+        final ObjectProvider<RevokedDeviceRepository> revProv = mock(ObjectProvider.class);
+        when(revProv.getIfAvailable()).thenReturn(revoked);
+
+        final PeerOperationsController ctrl = new PeerOperationsController(
+                journal, audit, bindingProvider, mapper, clock,
+                "test-secret-key-32-chars-minimum!", revProv);
+
+        final EdgeUserPrincipal carrier = principal("nurseB");
+        final HttpServletRequest req = mock(HttpServletRequest.class);
+        when(req.getHeader("X-DER-Device-Id")).thenReturn("device-carrier-X");
+        when(req.getRemoteAddr()).thenReturn("10.0.0.1");
+
+        final ResponseEntity<Map<String, Object>> resp = ctrl.ingestPeerOperation(
+                carrier, req,
+                Map.of(
+                        "operationId", UUID.randomUUID().toString(),
+                        "entityType", "AGGREGATE_DATA_VALUE",
+                        "payload", Map.of("value", "1")));
+        assertEquals(403, resp.getStatusCode().value());
+        assertEquals("PEER_DEVICE_REVOKED", resp.getBody().get("code"));
+        verify(journal, org.mockito.Mockito.never()).insert(any());
+    }
+
+    /** Revoked originator also fails -- even if the carrier is OK and
+     *  the attestation signature is valid. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void rejectsRevokedOriginatorDevice() {
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        final ObjectProvider<OrgUnitBindingService> bindingProvider = mock(ObjectProvider.class);
+        when(bindingProvider.getIfAvailable()).thenReturn(null);
+
+        final RevokedDeviceRepository revoked = mock(RevokedDeviceRepository.class);
+        when(revoked.isRevoked("device-origin-Y")).thenReturn(true);
+        final ObjectProvider<RevokedDeviceRepository> revProv = mock(ObjectProvider.class);
+        when(revProv.getIfAvailable()).thenReturn(revoked);
+
+        final PeerOperationsController ctrl = new PeerOperationsController(
+                journal, audit, bindingProvider, mapper, clock,
+                "test-secret-key-32-chars-minimum!", revProv);
+
+        final EdgeUserPrincipal carrier = principal("nurseB");
+        final HttpServletRequest req = mock(HttpServletRequest.class);
+        when(req.getHeader("X-DER-Device-Id")).thenReturn("device-carrier-Z");
+        when(req.getRemoteAddr()).thenReturn("10.0.0.2");
+
+        final ResponseEntity<Map<String, Object>> resp = ctrl.ingestPeerOperation(
+                carrier, req,
+                Map.of(
+                        "operationId", UUID.randomUUID().toString(),
+                        "entityType", "EVENT",
+                        "payload", Map.of("event", "ev1"),
+                        "originDeviceId", "device-origin-Y"));
+        assertEquals(403, resp.getStatusCode().value());
+        assertEquals("PEER_DEVICE_REVOKED", resp.getBody().get("code"));
+        assertEquals("device-origin-Y", resp.getBody().get("deviceId"));
+        verify(journal, org.mockito.Mockito.never()).insert(any());
+    }
+
     private static EdgeUserPrincipal principal(final String username) {
         final UUID uid = UUID.randomUUID();
         final EdgeUser user = new EdgeUser(
@@ -119,5 +193,12 @@ class PeerOperationsControllerTest {
         when(p.user()).thenReturn(user);
         when(p.userId()).thenReturn(uid);
         return p;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<RevokedDeviceRepository> nullProvider() {
+        final ObjectProvider<RevokedDeviceRepository> op = mock(ObjectProvider.class);
+        when(op.getIfAvailable()).thenReturn(null);
+        return op;
     }
 }
