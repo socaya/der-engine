@@ -1,0 +1,41 @@
+# Example coturn config for DER WebRTC TURN relay.
+#
+# See deployment/coturn/README.md for the two supported credential
+# modes (long-term static vs TURN-REST short-lived).
+#
+# Replace every <...> placeholder before copying to /etc/turnserver.conf.
+
+# ---- TURN-REST mode (recommended) --------------------------------------
+# use-auth-secret
+# static-auth-secret=<48+ random bytes, base64>
+# realm=der.example.org
+
+# ---- Long-term credentials mode ----------------------------------------
+# user=der-pilot:<strong-password>
+# realm=der.example.org
+
+# ---- Listening -------------------------------------------------------
+listening-port=3478
+tls-listening-port=5349
+listening-ip=<der-host-ip>
+relay-ip=<der-host-ip>
+
+# ---- TLS (needed for turns: URLs) ------------------------------------
+# cert=/etc/letsencrypt/live/der.example.org/fullchain.pem
+# pkey=/etc/letsencrypt/live/der.example.org/privkey.pem
+
+# ---- Hardening -------------------------------------------------------
+fingerprint
+no-stdout-log
+log-file=/var/log/turnserver.log
+no-multicast-peers
+no-loopback-peers
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+# Then poke holes for your legitimate relay targets:
+# allowed-peer-ip=<der-pilot-cidr>
+
+# ---- Relay port range (open in firewall + NAT) -----------------------
+min-port=49152
+max-port=65535

@@ -64,15 +64,39 @@ class PeerConnectionFactoryProvider @Inject constructor(
     }
 
     /**
-     * The RTCConfiguration shared across every [PeerSession]. Clinic
-     * LAN typically has no STUN/TURN; we still allow a standard public
-     * STUN as a fallback for future multi-site scenarios.
+     * The RTCConfiguration shared across every [PeerSession]. Default
+     * is Google public STUN; a real deployment passes the ICE-server
+     * list fetched from `GET /edge-api/v1/webrtc/ice-servers` (see
+     * [IceServerFetcher]) via [rtcConfigWith].
      */
     fun rtcConfig(): PeerConnection.RTCConfiguration {
         val servers = listOf(
             PeerConnection.IceServer.builder("stun:stun.l.google.com:19302")
                 .createIceServer(),
         )
+        return buildRtcConfig(servers)
+    }
+
+    /**
+     * RTCConfiguration populated from the list returned by
+     * [IceServerFetcher]. Falls back to the default STUN-only config
+     * when [resolved] is empty so pure-LAN pairing still works.
+     */
+    fun rtcConfigWith(resolved: List<ResolvedIceServer>): PeerConnection.RTCConfiguration {
+        if (resolved.isEmpty()) return rtcConfig()
+        val servers = resolved.map { r ->
+            val builder = PeerConnection.IceServer.builder(r.urls)
+            if (!r.username.isNullOrBlank() && !r.credential.isNullOrBlank()) {
+                builder.setUsername(r.username).setPassword(r.credential)
+            }
+            builder.createIceServer()
+        }
+        return buildRtcConfig(servers)
+    }
+
+    private fun buildRtcConfig(
+        servers: List<PeerConnection.IceServer>,
+    ): PeerConnection.RTCConfiguration {
         return PeerConnection.RTCConfiguration(servers).apply {
             sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
