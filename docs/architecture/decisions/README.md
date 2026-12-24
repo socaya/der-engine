@@ -10,3 +10,8 @@ template and process are specified in [ADR-0001](0001-record-architecture-decisi
 | 0003 | Architecture -- Option A, full local DHIS2 instance | SUPERSEDED by ADR-0004 |
 | 0004 | Hybrid architecture -- DER emulates DHIS2 at the edge; client reuses the DHIS2 Application Platform | ACCEPTED |
 | 0005 | Hosting custom DHIS2 apps on the DER edge | PROPOSED (decision deferred to Phase 05) |
+| 0042 | P2P conflict merge protocol (edge-side LWW / COMMUTATIVE / MANUAL) | DRAFT |
+
+> The index above is partial; ADRs 0006..0041 exist as individual files
+> but have not been back-filled here. See the directory listing for the
+> full set. Backfilling the index is tracked as a follow-up task.
