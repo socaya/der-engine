@@ -1,4 +1,5 @@
 import { PeerConnectionManager, type P2POptions } from './peerConnection';
+import { fetchIceServers } from './iceServers';
 import { RelaySignalingBackend } from './relaySignalingBackend';
 import { ManualSignalingBackend, decodePairingToken } from './manualPairing';
 import type { DerPeerProtocol } from './derPeerProtocol';
@@ -39,7 +40,8 @@ export type MeshErrorListener =
 
 export class PeerMeshManager {
   private readonly localDevice: string;
-  private readonly opts: P2POptions;
+  private opts: P2POptions;
+  private icePrimed = false;
 
   private readonly byId = new Map<string, PeerConnectionManager>();
   /** Reverse index: remoteDevice → sessionId. Lets the UI decide
@@ -55,6 +57,28 @@ export class PeerMeshManager {
   constructor(localDevice: string, opts: P2POptions = {}) {
     this.localDevice = localDevice;
     this.opts = opts;
+  }
+
+  /**
+   * One-shot ICE-server fetch from the DER server. Call before the
+   * first {@link #connectTo} so TURN credentials land in every new
+   * PeerConnectionManager. Idempotent -- repeat calls short-circuit.
+   * Safe to skip entirely when {@code opts.iceServers} was passed in
+   * the constructor (e.g. test harnesses).
+   */
+  async primeIceServers(): Promise<void> {
+    if (this.icePrimed || this.opts.iceServers) {
+      this.icePrimed = true;
+      return;
+    }
+    try {
+      const cfg = await fetchIceServers({ deviceId: this.localDevice });
+      this.opts = { ...this.opts, iceServers: cfg.iceServers };
+    } catch {
+      // fetchIceServers already falls back internally.
+    } finally {
+      this.icePrimed = true;
+    }
   }
 
   /** Initiator: open a channel to {@code remoteDevice}. Returns the

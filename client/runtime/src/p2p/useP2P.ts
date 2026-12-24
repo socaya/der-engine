@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { PeerConnectionManager, type P2POptions } from './peerConnection';
+import { fetchIceServers } from './iceServers';
 import { SignalingClient } from './signaling';
 import type {
   P2PMessage,
@@ -40,19 +41,37 @@ export function useP2P(localDeviceId: string | null, opts?: P2POptions): UseP2PR
     if (!localDeviceId) {
       return undefined;
     }
-    const mgr = new PeerConnectionManager(localDeviceId, opts);
-    mgrRef.current = mgr;
-    const offStatus = mgr.onStatus((s) => setSession({ ...s }));
-    const offMessage = mgr.onMessage((m) => setLastMessage(m));
-    const offError = mgr.onError((error, phase) => setLastError({ error, phase }));
+    let disposed = false;
+    const offs: Array<() => void> = [];
+    // Resolve ICE servers from the DER server (STUN + optional TURN)
+    // UNLESS the caller already supplied an explicit list (tests,
+    // hard-coded dev setups). Fetch is best-effort; a server-side
+    // failure falls back to STUN-only so pure-LAN P2P still works.
+    const initMgr = async () => {
+      let resolved: P2POptions = { ...(opts ?? {}) };
+      if (!resolved.iceServers) {
+        try {
+          const cfg = await fetchIceServers({ deviceId: localDeviceId });
+          resolved = { ...resolved, iceServers: cfg.iceServers };
+        } catch {
+          // fetchIceServers already falls back internally; this is belt-and-braces.
+        }
+      }
+      if (disposed) return;
+      const mgr = new PeerConnectionManager(localDeviceId, resolved);
+      mgrRef.current = mgr;
+      offs.push(mgr.onStatus((s) => setSession({ ...s })));
+      offs.push(mgr.onMessage((m) => setLastMessage(m)));
+      offs.push(mgr.onError((error, phase) => setLastError({ error, phase })));
+    };
+    void initMgr();
     return () => {
-      offStatus();
-      offMessage();
-      offError();
-      mgr.close();
+      disposed = true;
+      offs.forEach((fn) => fn());
+      mgrRef.current?.close();
       mgrRef.current = null;
     };
-    // Deliberately exclude `opts` — options are reference-unstable from
+    // Deliberately exclude `opts` -- options are reference-unstable from
     // inline object literals and would re-create the manager every render.
     // Callers should memoise opts if they really need live changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
