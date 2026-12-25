@@ -1,5 +1,6 @@
 import type { PeerConnectionManager } from './peerConnection';
 import { DerPeerProtocol, type DppCapabilities, type DppRouteTable } from './derPeerProtocol';
+import type { MergeHint } from './mergeHint';
 
 /**
  * Workflow handoff over DPP/1 — the DER-native distributed-workflow
@@ -45,6 +46,11 @@ export interface RunAdvancePayload {
   /** Optional full run state — set when the receiver might be a
    *  cold catch-up (first time seeing this run). */
   readonly runSnapshot?: unknown;
+  /** ADR-0042 Phase D -- optional merge hint carried through DPP into
+   *  the receiver's inbox / contribute POST body so the server-side
+   *  {@code MergeDispatcher} can classify this contribution without
+   *  the client having to know which class applies. */
+  readonly mergeHint?: MergeHint;
 }
 
 export interface HandoffResult {
@@ -237,6 +243,9 @@ export class WorkflowHandoff {
       contribution: payload.contribution,
       businessKey: payload.businessKey,
       snapshot: payload.runSnapshot,
+      // ADR-0042 Phase D -- pass-through so the receiver's edge server
+      // can classify via MergeDispatcher without re-deriving the key.
+      mergeHint: payload.mergeHint,
     };
     try {
       const resp = await fetch(url, {

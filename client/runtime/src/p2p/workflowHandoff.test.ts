@@ -202,6 +202,32 @@ describe('WorkflowHandoff receiver (cold-receiver catch-up)', () => {
     expect(stripContrib).toHaveLength(0);
   });
 
+  it('Case 3 -- payload.mergeHint survives into the inbox body (ADR-0042 Phase D)', async () => {
+    await tickAFew();
+    const result = await handoffA.pushRunAdvance({
+      runId: 'r-hint', workflowId: 'wf-1',
+      completedStep: 's1', nextStep: 's2',
+      nextOwner: 'device-UNKNOWN',
+      contribution: { foo: 1 },
+      businessKey: 'bk',
+      mergeHint: {
+        logicalKey: 'EVENT:event-hint-1',
+        clientTimestamp: '2026-12-25T10:00:00Z',
+      },
+    });
+    await tickAFew();
+
+    expect(result.status).toBe('applied');
+    const inboxCall = fetchMock.mock.calls.find(
+      (c) => String(c[0]).includes('inbox=true'));
+    expect(inboxCall).toBeDefined();
+    const body = JSON.parse((inboxCall![1] as RequestInit).body as string);
+    expect(body.mergeHint).toEqual({
+      logicalKey: 'EVENT:event-hint-1',
+      clientTimestamp: '2026-12-25T10:00:00Z',
+    });
+  });
+
   // Silence the unused warning — handoffB is wired for its onMessage side-effect.
   it('receiver handoff is installed (sanity)', () => {
     expect(handoffB.protocol()).toBeDefined();
