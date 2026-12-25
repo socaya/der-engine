@@ -25,6 +25,12 @@ interface DerApi {
     @POST("edge-api/v1/auth/sign-out")
     suspend fun signOut(): Response<Unit>
 
+    @POST("api/account/password")
+    suspend fun changePassword(@Body request: ChangePasswordRequestDto): Response<Unit>
+
+    @GET("edge-api/v1/system/health")
+    suspend fun systemHealth(): Response<SystemHealthDto>
+
     @POST("edge-api/v1/devices/enroll")
     suspend fun enrolDevice(@Body request: EnrolDeviceRequestDto): Response<EnrolDeviceResponseDto>
 
@@ -335,6 +341,29 @@ data class DeviceDto(
 
 @Serializable
 data class DeviceListDto(val devices: List<DeviceDto> = emptyList())
+
+@Serializable
+data class ChangePasswordRequestDto(
+    val oldPassword: String,
+    val newPassword: String,
+)
+
+@Serializable
+data class SystemHealthDto(
+    val service: String? = null,
+    val status: String? = null,
+    val version: String? = null,
+    val commit: String? = null,
+    val branch: String? = null,
+    val dirty: Boolean = false,
+    val buildTime: String? = null,
+    val dhis2Integrated: Boolean = false,
+    val dhis2Reference: Dhis2ReferenceDto? = null,
+    val timestamp: String? = null,
+)
+
+@Serializable
+data class Dhis2ReferenceDto(val version: String? = null)
 
 /**
  * Catalogue entry for one installed app. Mirrors the TypeScript

@@ -64,6 +64,8 @@ fun DerShell(
     online: Boolean = true,
     onLauncherClick: () -> Unit = {},
     onSignOut: () -> Unit = {},
+    onOpenAccount: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
     bottomNav: BottomNavSpec? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -126,6 +128,20 @@ fun DerShell(
                             )
                         }
                         DropdownMenuItem(
+                            text = { Text("Account") },
+                            onClick = {
+                                userMenu = false
+                                onOpenAccount()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("About DER") },
+                            onClick = {
+                                userMenu = false
+                                onOpenAbout()
+                            },
+                        )
+                        DropdownMenuItem(
                             text = { Text("Sign out") },
                             onClick = {
                                 userMenu = false
@@ -185,6 +201,8 @@ fun DerAppShell(
     online: Boolean = true,
     onLauncherClick: () -> Unit = {},
     onSignOut: (() -> Unit)? = null,
+    onOpenAccount: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
     bottomNav: BottomNavSpec? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -196,6 +214,8 @@ fun DerAppShell(
         online = online,
         onLauncherClick = onLauncherClick,
         onSignOut = onSignOut ?: { vm.signOut() },
+        onOpenAccount = onOpenAccount,
+        onOpenAbout = onOpenAbout,
         bottomNav = bottomNav,
         content = content,
     )
