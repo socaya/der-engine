@@ -38,7 +38,7 @@ class WorkflowHandoffReceiverTest {
         val mesh: PeerMesh = mockk(relaxed = true)
         every { mesh.incoming } returns MutableSharedFlow()
         val identity: DeviceIdentity = mockk()
-        every { identity.deviceId() } returns localDeviceId
+        coEvery { identity.deviceId() } returns localDeviceId
         return WorkflowHandoffReceiver(mesh, api, identity, json) to api
     }
 
