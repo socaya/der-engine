@@ -23,6 +23,7 @@ import {
 } from './screens/analytics/DerAnalyticsEngine';
 import { ConflictHistory } from './screens/sync/ConflictHistory';
 import { ConflictPolicyScreen } from './screens/sync/ConflictPolicyScreen';
+import { MergePolicyScreen } from './screens/sync/MergePolicy';
 import { DevicesScreen } from './screens/DevicesScreen';
 import { WorkflowForm } from './screens/workflow/WorkflowForm';
 import { WorkflowQueue } from './screens/workflow/WorkflowQueue';
@@ -175,6 +176,8 @@ export default function App(): JSX.Element {
           <Route path="/journal/conflicts" element={<Navigate to="/conflicts" replace />} />
           <Route path="/sync/worker"
                  element={<RequireAuth><WorkerHealthScreen /></RequireAuth>} />
+          <Route path="/sync/merge-policy"
+                 element={<RequireAuth><MergePolicyScreen /></RequireAuth>} />
           <Route path="/journal/worker" element={<Navigate to="/sync/worker" replace />} />
           <Route path="/approvals"
                  element={<RequireAuth><ApprovalQueue /></RequireAuth>} />
