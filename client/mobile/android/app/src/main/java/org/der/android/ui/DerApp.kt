@@ -209,14 +209,22 @@ fun DerApp(
                     ),
                 ) { EventNewScreen(onSaved = { nav.popBackStack() }) }
                 composable(DerRoute.Workflow.path) {
-                    WorkflowScreen(
-                        onOpenStep = { runId, stepId ->
-                            nav.navigate(DerRoute.WorkflowRun.pathFor(runId, stepId))
-                        },
-                        onOpenHistory = { runId ->
-                            nav.navigate(DerRoute.WorkflowContributions.pathFor(runId))
-                        },
-                    )
+                    org.der.android.ui.shell.DerAppShell(
+                        onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                    ) { padding ->
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.padding(padding),
+                        ) {
+                            WorkflowScreen(
+                                onOpenStep = { runId, stepId ->
+                                    nav.navigate(DerRoute.WorkflowRun.pathFor(runId, stepId))
+                                },
+                                onOpenHistory = { runId ->
+                                    nav.navigate(DerRoute.WorkflowContributions.pathFor(runId))
+                                },
+                            )
+                        }
+                    }
                 }
                 composable(
                     route = DerRoute.WorkflowRun.pattern,
@@ -231,31 +239,47 @@ fun DerApp(
                         navArgument("runId") { type = NavType.StringType },
                     ),
                 ) { org.der.android.feature.workflow.WorkflowContributionsScreen() }
-                composable(DerRoute.Dashboard.path) { DashboardScreen() }
+                composable(DerRoute.Dashboard.path) {
+                    org.der.android.ui.shell.DerAppShell(
+                        onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                    ) { padding ->
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.padding(padding),
+                        ) { DashboardScreen() }
+                    }
+                }
                 composable(DerRoute.Approvals.path) { ApprovalsScreen() }
                 composable(DerRoute.Peers.path) { PeersScreen() }
                 composable(DerRoute.Sync.path) { SyncScreen() }
                 composable(DerRoute.Devices.path) { DevicesScreen() }
                 composable(DerRoute.Settings.path) {
                     val context = androidx.compose.ui.platform.LocalContext.current
-                    SettingsScreen(
-                        // LocalDataWiper clears every store, so the
-                        // gate auto-flips to NeedEnvironment and this
-                        // NavHost branch unmounts. No manual nav.
-                        onWiped = { },
-                        onFeedback = { payload ->
-                            org.der.android.ui.settings.FeedbackComposer.launch(
-                                context = context,
-                                appVersion = payload.appVersion,
-                                deviceId = payload.deviceId,
-                                userAgent = payload.userAgent,
-                                username = payload.username,
-                                pendingCaptures = payload.pendingCaptures,
-                                serverUrl = payload.serverUrl,
+                    org.der.android.ui.shell.DerAppShell(
+                        onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                    ) { padding ->
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.padding(padding),
+                        ) {
+                            SettingsScreen(
+                                // LocalDataWiper clears every store, so
+                                // the gate auto-flips to NeedEnvironment
+                                // and this NavHost branch unmounts.
+                                onWiped = { },
+                                onFeedback = { payload ->
+                                    org.der.android.ui.settings.FeedbackComposer.launch(
+                                        context = context,
+                                        appVersion = payload.appVersion,
+                                        deviceId = payload.deviceId,
+                                        userAgent = payload.userAgent,
+                                        username = payload.username,
+                                        pendingCaptures = payload.pendingCaptures,
+                                        serverUrl = payload.serverUrl,
+                                    )
+                                },
+                                onScanQr = { nav.navigate(DerRoute.QrScan.path) },
                             )
-                        },
-                        onScanQr = { nav.navigate(DerRoute.QrScan.path) },
-                    )
+                        }
+                    }
                 }
                 composable(DerRoute.QrScan.path) {
                     val vm: org.der.android.ui.qr.QrScanViewModel = hiltViewModel()
