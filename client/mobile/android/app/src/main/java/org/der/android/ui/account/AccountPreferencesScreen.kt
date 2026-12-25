@@ -12,9 +12,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +44,9 @@ fun AccountPreferencesScreen(
     onOpenAppearance: () -> Unit,
     onOpenSecurity: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenNetworkStatus: () -> Unit,
+    onOpenDhis2Status: () -> Unit,
+    onOpenStorage: () -> Unit,
     shellViewModel: DerShellViewModel = hiltViewModel(),
 ) {
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
@@ -98,6 +104,30 @@ fun AccountPreferencesScreen(
                 title = "About DER",
                 subtitle = "Version and build info.",
                 onClick = onOpenAbout,
+            )
+            Text(
+                text = "Diagnostics",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SettingsLinkRow(
+                icon = Icons.Outlined.Hub,
+                title = "Network status",
+                subtitle = "Local LAN, DNS, internet reachability.",
+                onClick = onOpenNetworkStatus,
+            )
+            SettingsLinkRow(
+                icon = Icons.Outlined.CloudDone,
+                title = "DHIS2 status",
+                subtitle = "Central DHIS2 reachability + version.",
+                onClick = onOpenDhis2Status,
+            )
+            SettingsLinkRow(
+                icon = Icons.Outlined.Storage,
+                title = "DER Storage",
+                subtitle = "Local capture journal + disk footprint.",
+                onClick = onOpenStorage,
             )
         }
     }

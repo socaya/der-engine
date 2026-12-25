@@ -36,6 +36,17 @@ interface DerApi {
         @Query("limit") limit: Int = 50,
     ): Response<ActivityResponseDto>
 
+    // ── Operations / diagnostics ──
+
+    @GET("edge-api/v1/network/status")
+    suspend fun getNetworkStatus(): Response<NetworkStatusDto>
+
+    @GET("edge-api/v1/dhis2/ping")
+    suspend fun getDhis2Ping(): Response<Dhis2PingDto>
+
+    @GET("edge-api/v1/dhis2/compatibility")
+    suspend fun getDhis2Compatibility(): Response<Dhis2CompatibilityDto>
+
     @POST("edge-api/v1/devices/enroll")
     suspend fun enrolDevice(@Body request: EnrolDeviceRequestDto): Response<EnrolDeviceResponseDto>
 
@@ -383,6 +394,40 @@ data class ActivityEntryDto(
 
 @Serializable
 data class ActivityResponseDto(val entries: List<ActivityEntryDto> = emptyList())
+
+@Serializable
+data class NetworkStatusDto(
+    val state: String? = null,
+    val localApAvailable: Boolean = false,
+    val localLanAvailable: Boolean = false,
+    val internetAvailable: Boolean = false,
+    val centralDhis2Available: Boolean = false,
+    val dnsAvailable: Boolean = false,
+    val gateway: String? = null,
+    val subnet: String? = null,
+    val hostname: String? = null,
+    val lastProbeAt: String? = null,
+    val warnings: List<String> = emptyList(),
+)
+
+@Serializable
+data class Dhis2PingDto(
+    val reachable: Boolean = false,
+    val observedVersion: String? = null,
+    val latencyMs: Long? = null,
+    val probedAt: String? = null,
+    val message: String? = null,
+)
+
+@Serializable
+data class Dhis2CompatibilityDto(
+    val status: String? = null,
+    val observedVersion: String? = null,
+    val pinnedVersion: String? = null,
+    val revision: String? = null,
+    val buildTime: String? = null,
+    val message: String? = null,
+)
 
 /**
  * Catalogue entry for one installed app. Mirrors the TypeScript
