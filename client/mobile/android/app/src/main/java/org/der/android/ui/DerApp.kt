@@ -100,6 +100,29 @@ fun DerApp(
                     nav.navigate(initialDeepLink)
                 }
             }
+            // Bottom-nav spec shared by every post-gate top-level
+            // screen. Tapping a tab replaces the current destination
+            // with popUpTo-based clearing so the back stack stays
+            // shallow.
+            fun bottomNavFor(current: org.der.android.ui.shell.BottomTab) =
+                org.der.android.ui.shell.BottomNavSpec(
+                    selected = current,
+                    onSelect = { tab ->
+                        val route = when (tab) {
+                            org.der.android.ui.shell.BottomTab.HOME -> DerRoute.Home.path
+                            org.der.android.ui.shell.BottomTab.APPS -> DerRoute.Apps.path
+                            org.der.android.ui.shell.BottomTab.WORKFLOW -> DerRoute.Workflow.path
+                            org.der.android.ui.shell.BottomTab.SETTINGS -> DerRoute.Settings.path
+                        }
+                        if (tab != current) {
+                            nav.navigate(route) {
+                                popUpTo(DerRoute.Home.path) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                )
+
             NavHost(navController = nav, startDestination = start) {
                 composable(DerRoute.SignIn.path) {
                     SignInScreen(
@@ -116,6 +139,39 @@ fun DerApp(
                         // signOut clears the session; stage flips back to
                         // NeedSignIn and the gate re-renders the SignIn root.
                         onSignedOut = { viewModel.signOut() },
+                        bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.HOME),
+                    )
+                }
+                composable(DerRoute.Apps.path) {
+                    org.der.android.ui.shell.DerAppShell(
+                        onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                        bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.APPS),
+                    ) { padding ->
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.padding(padding),
+                        ) {
+                            org.der.android.ui.apps.AppsScreen(
+                                onNavigateNative = { route -> nav.navigate(route) },
+                                onOpenWebApp = { url, label ->
+                                    nav.navigate(DerRoute.WebApp.pathFor(url, label))
+                                },
+                            )
+                        }
+                    }
+                }
+                composable(
+                    route = DerRoute.WebApp.pattern,
+                    arguments = listOf(
+                        navArgument("url") { type = NavType.StringType },
+                        navArgument("label") { type = NavType.StringType },
+                    ),
+                ) { backStackEntry ->
+                    val rawUrl = backStackEntry.arguments?.getString("url").orEmpty()
+                    val label = backStackEntry.arguments?.getString("label").orEmpty()
+                    org.der.android.ui.apps.WebAppViewerScreen(
+                        relativeUrl = java.net.URLDecoder.decode(rawUrl, "UTF-8"),
+                        label = java.net.URLDecoder.decode(label, "UTF-8"),
+                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(DerRoute.DataEntry.path) {
@@ -223,6 +279,7 @@ fun DerApp(
                 composable(DerRoute.Workflow.path) {
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                        bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.WORKFLOW),
                     ) { padding ->
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.padding(padding),
@@ -268,6 +325,7 @@ fun DerApp(
                     val context = androidx.compose.ui.platform.LocalContext.current
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                        bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.SETTINGS),
                     ) { padding ->
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.padding(padding),
@@ -338,6 +396,15 @@ private const val SCAN_RESULT_KEY = "scanResult"
 sealed class DerRoute(val path: String) {
     data object SignIn : DerRoute("sign-in")
     data object Home : DerRoute("home")
+    data object Apps : DerRoute("apps")
+    data object WebApp : DerRoute("apps/web/{url}/{label}") {
+        const val pattern = "apps/web/{url}/{label}"
+        fun pathFor(url: String, label: String): String {
+            val u = java.net.URLEncoder.encode(url, "UTF-8")
+            val l = java.net.URLEncoder.encode(label, "UTF-8")
+            return "apps/web/$u/$l"
+        }
+    }
 
     // Launcher tile destinations — paths match [LauncherTile.route].
     data object DataEntry : DerRoute("data-entry")

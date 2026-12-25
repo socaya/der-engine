@@ -12,12 +12,17 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Route
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +46,16 @@ import org.der.android.core.domain.Session
  * [DerAppShell] in app code -- this entry point exists so @Preview
  * contexts and tests can render the bar without a NavBackStackEntry.
  */
+/** Bottom-nav primary destinations. Rendered by DerShell when
+ *  [bottomNav] is non-null -- gate / sub-screens that shouldn't
+ *  show the bar pass null. */
+enum class BottomTab { HOME, APPS, WORKFLOW, SETTINGS }
+
+data class BottomNavSpec(
+    val selected: BottomTab,
+    val onSelect: (BottomTab) -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DerShell(
@@ -49,6 +64,7 @@ fun DerShell(
     online: Boolean = true,
     onLauncherClick: () -> Unit = {},
     onSignOut: () -> Unit = {},
+    bottomNav: BottomNavSpec? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var userMenu by remember { mutableStateOf(false) }
@@ -124,6 +140,36 @@ fun DerShell(
                 ),
             )
         },
+        bottomBar = {
+            bottomNav?.let { spec ->
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = spec.selected == BottomTab.HOME,
+                        onClick = { spec.onSelect(BottomTab.HOME) },
+                        icon = { Icon(Icons.Outlined.Home, contentDescription = "Home") },
+                        label = { Text("Home") },
+                    )
+                    NavigationBarItem(
+                        selected = spec.selected == BottomTab.APPS,
+                        onClick = { spec.onSelect(BottomTab.APPS) },
+                        icon = { Icon(Icons.Outlined.Apps, contentDescription = "Apps") },
+                        label = { Text("Apps") },
+                    )
+                    NavigationBarItem(
+                        selected = spec.selected == BottomTab.WORKFLOW,
+                        onClick = { spec.onSelect(BottomTab.WORKFLOW) },
+                        icon = { Icon(Icons.Outlined.Route, contentDescription = "Workflow") },
+                        label = { Text("Workflow") },
+                    )
+                    NavigationBarItem(
+                        selected = spec.selected == BottomTab.SETTINGS,
+                        onClick = { spec.onSelect(BottomTab.SETTINGS) },
+                        icon = { Icon(Icons.Outlined.Settings, contentDescription = "Settings") },
+                        label = { Text("Settings") },
+                    )
+                }
+            }
+        },
         content = content,
     )
 }
@@ -139,6 +185,7 @@ fun DerAppShell(
     online: Boolean = true,
     onLauncherClick: () -> Unit = {},
     onSignOut: (() -> Unit)? = null,
+    bottomNav: BottomNavSpec? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val vm: DerShellViewModel = hiltViewModel()
@@ -149,6 +196,7 @@ fun DerAppShell(
         online = online,
         onLauncherClick = onLauncherClick,
         onSignOut = onSignOut ?: { vm.signOut() },
+        bottomNav = bottomNav,
         content = content,
     )
 }

@@ -43,6 +43,11 @@ interface DerApi {
     @POST("edge-api/v1/devices/{id}/revoke")
     suspend fun revokeDevice(@Path("id") id: String): Response<DeviceDto>
 
+    // ── Apps catalogue (DER-ESM + DHIS2 iframe) ──
+
+    @GET("edge-api/v1/apps")
+    suspend fun listApps(): Response<AppCatalogueDto>
+
     // ── WebRTC signalling broker (ADR-0038 — DPP/1 rides the data channel) ──
 
     @POST("edge-api/v1/webrtc/offer")
@@ -330,6 +335,40 @@ data class DeviceDto(
 
 @Serializable
 data class DeviceListDto(val devices: List<DeviceDto> = emptyList())
+
+/**
+ * Catalogue entry for one installed app. Mirrors the TypeScript
+ * `CatalogueApp` in `client/runtime/src/apps/catalogue.ts`.
+ *
+ * Two kinds via [hostKind]:
+ *   - `DER_ESM`: DER-native ES-module app. Runs inside the DER web
+ *     shell's dispatcher -- Android can't execute the ESM bundle
+ *     directly, but the WebView viewer loads the DER web shell with
+ *     the app key, or (preferred) a native Compose screen handles
+ *     the shortname.
+ *   - `DHIS2_IFRAME`: DHIS2 custom app served by DER at
+ *     `/dhis-web-<key>/`. Loads cleanly in an Android WebView once
+ *     the DER_SESSION cookie is stamped.
+ */
+@Serializable
+data class AppCatalogueEntryDto(
+    val appId: String,
+    val appKey: String,
+    val displayName: String,
+    val module: String? = null,
+    val version: String,
+    val bundleUrl: String? = null,
+    val iconUrl: String? = null,
+    val hostKind: String = "DER_ESM",
+    val source: String = "MANUAL_UPLOAD",
+    val trustLevel: String = "UNSIGNED",
+    val launchUrl: String? = null,
+    val launchMode: String? = null,
+    val needsCrossOriginIsolation: Boolean = false,
+)
+
+@Serializable
+data class AppCatalogueDto(val apps: List<AppCatalogueEntryDto> = emptyList())
 
 // WebRTC signalling DTOs — match WebRtcController field-for-field.
 
