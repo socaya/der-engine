@@ -16,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import org.der.android.core.auth.BootstrapStateProvider.Stage
 import org.der.android.core.domain.ProgramType
 import org.der.android.feature.approvals.ApprovalsScreen
 import org.der.android.feature.capture.CaptureScreen
@@ -38,23 +39,38 @@ import org.der.android.ui.signin.SignInScreen
 import org.der.android.ui.sync.SyncScreen
 
 /**
- * Root nav graph. Picks the start destination off the session state
- * so a cold start with a cached session skips SignIn.
+ * Root nav graph. The [BootstrapStateProvider] drives a four-step
+ * gate -- environment -> enrolment -> session -> unlock -- before
+ * the operator lands on Home. The first three steps live outside
+ * the main NavHost so the back stack is well-defined (there is no
+ * "back from Home to SignIn"; the session invalidates and the gate
+ * recomputes).
  */
 @Composable
 fun DerApp(
     initialDeepLink: String? = null,
     viewModel: SessionGateViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    when (val s = state) {
-        SessionGateViewModel.State.Loading -> SplashBox()
-        is SessionGateViewModel.State.Ready -> {
+    val stage by viewModel.stage.collectAsStateWithLifecycle()
+    when (val s = stage) {
+        Stage.Loading -> SplashBox()
+        Stage.NeedEnvironment -> org.der.android.ui.environment.EnvironmentPickScreen(
+            onScanQr = { /* deferred -- QR override surface is reachable from Settings */ },
+            onBound = { viewModel.recheckEnrolment() },
+        )
+        is Stage.NeedEnrolment -> {
+            EnrolmentScreen(
+                onApproved = { viewModel.recheckEnrolment() },
+                onSignedOut = { viewModel.rebindEnvironment() },
+            )
+        }
+        Stage.NeedSignIn, is Stage.NeedUnlock, is Stage.Ready -> {
             val nav = rememberNavController()
-            val start = when (s.start) {
-                SessionGateViewModel.Start.SIGN_IN -> DerRoute.SignIn.path
-                SessionGateViewModel.Start.UNLOCK -> DerRoute.Unlock.path
-                SessionGateViewModel.Start.HOME -> DerRoute.Home.path
+            val start = when (s) {
+                Stage.NeedSignIn -> DerRoute.SignIn.path
+                is Stage.NeedUnlock -> DerRoute.Unlock.path
+                is Stage.Ready -> DerRoute.Home.path
+                else -> DerRoute.Home.path
             }
             // Honor cold-start deep-link once the nav graph is set
             // up. We pin the launcher at Home first so Back still
@@ -69,29 +85,25 @@ fun DerApp(
             NavHost(navController = nav, startDestination = start) {
                 composable(DerRoute.SignIn.path) {
                     SignInScreen(
-                        onSignedIn = { nav.replaceWith(DerRoute.Home) },
-                        onDeviceNotApproved = { nav.replaceWith(DerRoute.Enrolment) },
+                        // Session flow auto-flips the gate; no manual nav.
+                        onSignedIn = { },
+                        // Server said 403 device-not-approved -- the gate
+                        // re-renders the top-level Enrolment screen.
+                        onDeviceNotApproved = { viewModel.recheckEnrolment() },
                     )
                 }
                 composable(DerRoute.Unlock.path) {
                     org.der.android.ui.unlock.UnlockScreen(
-                        onUnlocked = {
-                            viewModel.markUnlocked()
-                            nav.replaceWith(DerRoute.Home)
-                        },
-                        onSignOut = { nav.replaceWith(DerRoute.SignIn) },
-                    )
-                }
-                composable(DerRoute.Enrolment.path) {
-                    EnrolmentScreen(
-                        onApproved = { nav.replaceWith(DerRoute.Home) },
-                        onSignedOut = { nav.replaceWith(DerRoute.SignIn) },
+                        onUnlocked = { viewModel.markUnlocked() },
+                        onSignOut = { viewModel.signOut() },
                     )
                 }
                 composable(DerRoute.Home.path) {
                     HomeScreen(
                         onNavigate = { route -> nav.navigate(route) },
-                        onSignedOut = { nav.replaceWith(DerRoute.SignIn) },
+                        // signOut clears the session; stage flips back to
+                        // NeedSignIn and the gate re-renders the SignIn root.
+                        onSignedOut = { viewModel.signOut() },
                     )
                 }
                 composable(DerRoute.DataEntry.path) {
@@ -227,7 +239,10 @@ fun DerApp(
                 composable(DerRoute.Settings.path) {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     SettingsScreen(
-                        onWiped = { nav.replaceWith(DerRoute.SignIn) },
+                        // LocalDataWiper clears every store, so the
+                        // gate auto-flips to NeedEnvironment and this
+                        // NavHost branch unmounts. No manual nav.
+                        onWiped = { },
                         onFeedback = { payload ->
                             org.der.android.ui.settings.FeedbackComposer.launch(
                                 context = context,
@@ -287,7 +302,6 @@ private const val SCAN_RESULT_KEY = "scanResult"
 sealed class DerRoute(val path: String) {
     data object SignIn : DerRoute("sign-in")
     data object Unlock : DerRoute("unlock")
-    data object Enrolment : DerRoute("enrolment")
     data object Home : DerRoute("home")
 
     // Launcher tile destinations — paths match [LauncherTile.route].

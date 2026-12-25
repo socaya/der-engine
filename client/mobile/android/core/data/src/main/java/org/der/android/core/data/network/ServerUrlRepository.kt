@@ -1,6 +1,7 @@
 package org.der.android.core.data.network
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -32,17 +33,38 @@ class ServerUrlRepository @Inject constructor(
     val url: Flow<String> =
         context.serverStore.data.map { it[URL_KEY] ?: BuildConfig.DER_SERVER_URL }
 
+    /**
+     * Whether the operator has explicitly bound this install to a
+     * DER server. Distinct from [url] because the latter has a
+     * BuildConfig default -- without this flag the bootstrap gate
+     * can't tell "fresh install" from "picked the default".
+     *
+     * Migration note: pre-flag installs that had already saved a
+     * URL via QR scan carry `URL_KEY` without `BOUND_KEY` -- we
+     * treat those as bound so the gate doesn't re-prompt them.
+     */
+    val bound: Flow<Boolean> =
+        context.serverStore.data.map { it[BOUND_KEY] ?: (it[URL_KEY] != null) }
+
     suspend fun current(): String = url.first()
+
+    suspend fun isBound(): Boolean = bound.first()
 
     suspend fun set(raw: String): SetResult {
         val normalised = normalise(raw)
-            ?: return SetResult.Invalid("Not a valid URL — include scheme (http:// or https://)")
-        context.serverStore.edit { it[URL_KEY] = normalised }
+            ?: return SetResult.Invalid("Not a valid URL -- include scheme (http:// or https://)")
+        context.serverStore.edit {
+            it[URL_KEY] = normalised
+            it[BOUND_KEY] = true
+        }
         return SetResult.Ok(normalised)
     }
 
     suspend fun reset() {
-        context.serverStore.edit { it.remove(URL_KEY) }
+        context.serverStore.edit {
+            it.remove(URL_KEY)
+            it.remove(BOUND_KEY)
+        }
     }
 
     sealed interface SetResult {
@@ -52,6 +74,7 @@ class ServerUrlRepository @Inject constructor(
 
     companion object {
         private val URL_KEY = stringPreferencesKey("url")
+        private val BOUND_KEY = booleanPreferencesKey("bound")
 
         internal fun normalise(raw: String): String? {
             val trimmed = raw.trim().removeSuffix("/")

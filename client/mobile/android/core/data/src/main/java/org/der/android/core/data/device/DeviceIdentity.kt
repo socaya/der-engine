@@ -53,6 +53,17 @@ class DeviceIdentity @Inject constructor(
         return fresh
     }
 
+    /**
+     * Wipe the stored device identity. Used when the operator
+     * re-binds the client to a different DER environment -- the
+     * new edge has no record of the previous UUID so we force a
+     * fresh enrolment round-trip. Idempotent; a subsequent
+     * [deviceId] call will mint a new UUID.
+     */
+    suspend fun wipe() {
+        context.deviceStore.edit { it.remove(DEVICE_ID_KEY) }
+    }
+
     companion object {
         private val DEVICE_ID_KEY = stringPreferencesKey("deviceId")
     }

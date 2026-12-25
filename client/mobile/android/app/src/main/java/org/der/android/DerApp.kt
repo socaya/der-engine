@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import org.der.android.bootstrap.RuntimeBootstrap
 import org.der.android.core.sync.IncomingFrameConsumer
 import org.der.android.notifications.DerNotifications
 import timber.log.Timber
@@ -14,6 +15,7 @@ class DerApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var incomingFrameConsumer: IncomingFrameConsumer
+    @Inject lateinit var runtimeBootstrap: RuntimeBootstrap
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -28,5 +30,10 @@ class DerApp : Application(), Configuration.Provider {
             Timber.plant(Timber.DebugTree())
         }
         incomingFrameConsumer.install()
+        // Bootstrap-aware runtime: starts the peer mesh + workflow-
+        // handoff receiver once the device is enrolled + env-bound,
+        // tears down on rebind. Replaces the previous per-screen
+        // lazy `mesh.start()` callsites.
+        runtimeBootstrap.install()
     }
 }
