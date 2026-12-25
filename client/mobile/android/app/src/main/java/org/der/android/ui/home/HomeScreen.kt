@@ -88,33 +88,65 @@ private fun HomeContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 20.dp),
         ) {
             SessionExpiryBanner(
                 state = expiry,
                 renewing = renewing,
                 onKeepSignedIn = onKeepSignedIn,
             )
-            Text(
-                text = "Welcome${session?.displayName?.let { ", $it" } ?: session?.username?.let { ", $it" } ?: ""}",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-            )
-            Text(
-                text = stringResource(org.der.android.design.R.string.home_pick_workspace),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
+            WelcomeHeader(session = session)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 items(items = tiles, key = { it.id }) { tile ->
                     TileCard(tile = tile, onClick = { onTile(tile.route) })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeHeader(session: Session?) {
+    val name = session?.displayName
+        ?.takeIf { it.isNotBlank() }
+        ?: session?.username?.takeIf { it.isNotBlank() }
+        ?: "operator"
+    val role = session?.roles?.firstOrNull()?.removePrefix("ROLE_")?.lowercase()
+        ?.replaceFirstChar { it.uppercase() }
+    Column(modifier = Modifier.padding(top = 20.dp, bottom = 20.dp)) {
+        Text(
+            text = "Welcome, $name",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (role != null) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        text = role,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(org.der.android.design.R.string.home_pick_workspace),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -181,34 +213,51 @@ private fun SessionExpiryBanner(
 private fun TileCard(tile: LauncherTile, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 2.dp,
         shadowElevation = 1.dp,
         color = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(1.3f),
+            .aspectRatio(1f),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.Start,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                imageVector = tile.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(56.dp),
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = tile.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
             Text(
                 text = tile.label,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
                 text = tile.subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
             )
         }
     }

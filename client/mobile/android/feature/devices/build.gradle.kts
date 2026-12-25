@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:domain"))
     implementation(project(":core:auth"))
+    implementation(project(":core:data"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
