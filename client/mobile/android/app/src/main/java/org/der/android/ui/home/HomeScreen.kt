@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.der.android.core.domain.Session
 import org.der.android.design.DerTheme
+import org.der.android.ui.shell.DerAppShell
 import org.der.android.ui.shell.DerShell
 import org.der.android.ui.shell.LauncherTile
 import org.der.android.ui.shell.LauncherTiles
@@ -74,11 +75,15 @@ private fun HomeContent(
     onKeepSignedIn: () -> Unit = {},
     onTile: (String) -> Unit,
     onSignOut: () -> Unit,
+    shell: @Composable (content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) -> Unit = { body ->
+        DerAppShell(onSignOut = onSignOut, content = body)
+    },
 ) {
-    DerShell(
-        session = session,
-        onSignOut = onSignOut,
-    ) { padding ->
+    // `shell` defaults to the runtime DerAppShell (Hilt-resolved).
+    // @Preview callers override with a pure DerShell + hardcoded
+    // server host + session so composition doesn't try to resolve
+    // hiltViewModel in a no-NavBackStackEntry context.
+    shell { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -224,6 +229,14 @@ private fun HomeChwPreview() {
             tiles = LauncherTiles.forSession(session),
             onTile = {},
             onSignOut = {},
+            shell = { body ->
+                DerShell(
+                    serverHost = "der.local",
+                    session = session,
+                    onSignOut = {},
+                    content = body,
+                )
+            },
         )
     }
 }
@@ -243,6 +256,14 @@ private fun HomeAdminPreview() {
             tiles = LauncherTiles.forSession(session),
             onTile = {},
             onSignOut = {},
+            shell = { body ->
+                DerShell(
+                    serverHost = "der.local",
+                    session = session,
+                    onSignOut = {},
+                    content = body,
+                )
+            },
         )
     }
 }
