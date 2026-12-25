@@ -3,14 +3,19 @@ package org.der.android.feature.devices
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material3.Button
@@ -58,11 +63,74 @@ fun EnrolmentScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            EnrolmentCard(
-                enrolment = state.enrolment,
-                checking = state.checking,
-                onRefresh = viewModel::refresh,
-                onSignOut = { viewModel.signOut(onSignedOut) },
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ConnectionStatusStrip(
+                    serverHost = state.serverHost,
+                    username = state.username,
+                )
+                EnrolmentCard(
+                    enrolment = state.enrolment,
+                    checking = state.checking,
+                    onRefresh = viewModel::refresh,
+                    onSignOut = { viewModel.signOut(onSignedOut) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Two-chip status strip rendered above the pending-approval card.
+ * Lets the operator confirm the server + auth pieces are fine and
+ * only the admin approval is missing.
+ */
+@Composable
+private fun ConnectionStatusStrip(serverHost: String, username: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatusChip(
+            icon = Icons.Outlined.CloudDone,
+            label = if (serverHost.isBlank()) "Connected" else "Connected · $serverHost",
+            modifier = Modifier.weight(1f),
+        )
+        StatusChip(
+            icon = Icons.Outlined.AccountCircle,
+            label = if (username.isBlank()) "Signed in" else "Signed in · $username",
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun StatusChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
             )
         }
     }
@@ -80,9 +148,7 @@ private fun EnrolmentCard(
         tonalElevation = 2.dp,
         shadowElevation = 2.dp,
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier
-            .widthIn(max = 420.dp)
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(28.dp),
