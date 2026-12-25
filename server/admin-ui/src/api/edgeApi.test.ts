@@ -136,6 +136,7 @@ describe('edgeApi route coverage', () => {
     ['approveDevice',     () => api.approveDevice('dvc'),        '/edge-api/v1/devices/dvc/approve',    'POST',   undefined],
     ['suspendDevice',     () => api.suspendDevice('dvc'),        '/edge-api/v1/devices/dvc/suspend',    'POST',   undefined],
     ['revokeDevice',      () => api.revokeDevice('dvc'),         '/edge-api/v1/devices/dvc/revoke',     'POST',   undefined],
+    ['resetDeviceUnlock', () => api.resetDeviceUnlock('dvc'),    '/edge-api/v1/devices/dvc/unlock-reset','POST',  undefined],
     ['deleteDevice',      () => api.deleteDevice('dvc'),         '/edge-api/v1/devices/dvc',            'DELETE', undefined],
     ['analyticsSummary no args', () => api.analyticsSummary(),   '/edge-api/v1/analytics/summary',      'GET',    undefined],
     ['analyticsSummary filtered', () => api.analyticsSummary('ou-1', 'AGGREGATE'), '/edge-api/v1/analytics/summary?orgUnit=ou-1&kind=AGGREGATE', 'GET', undefined],

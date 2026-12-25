@@ -3241,6 +3241,10 @@ export function revokeDevice(id: string): Promise<{ outcome: string }> {
   return request('POST', `/edge-api/v1/devices/${id}/revoke`);
 }
 
+export function resetDeviceUnlock(id: string): Promise<{ outcome: string }> {
+  return request('POST', `/edge-api/v1/devices/${id}/unlock-reset`);
+}
+
 export function deleteDevice(id: string): Promise<void> {
   return request<void>('DELETE', `/edge-api/v1/devices/${id}`);
 }

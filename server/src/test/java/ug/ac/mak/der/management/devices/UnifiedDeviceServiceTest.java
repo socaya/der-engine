@@ -29,7 +29,7 @@ class UnifiedDeviceServiceTest {
                                   final EdgeDevice.Status status) {
         return new EdgeDevice(id, UUID.randomUUID(), null,
                 NOW, null, null, NOW, "Mozilla/UA", "fw",
-                status, name, EdgeDevice.FormFactor.LAPTOP);
+                status, name, EdgeDevice.FormFactor.LAPTOP, null);
     }
 
     private NetworkEntities.NetworkClient lanRow(final String deviceId,
@@ -119,10 +119,10 @@ class UnifiedDeviceServiceTest {
         final EdgeDevice oldDev = new EdgeDevice(oldId, null, null,
                 NOW.minusSeconds(3600), null, null,
                 NOW.minusSeconds(3600), "UA", null,
-                EdgeDevice.Status.APPROVED, "Old", EdgeDevice.FormFactor.LAPTOP);
+                EdgeDevice.Status.APPROVED, "Old", EdgeDevice.FormFactor.LAPTOP, null);
         final EdgeDevice newDev = new EdgeDevice(newId, null, null,
                 NOW, null, null, NOW, "UA", null,
-                EdgeDevice.Status.APPROVED, "New", EdgeDevice.FormFactor.LAPTOP);
+                EdgeDevice.Status.APPROVED, "New", EdgeDevice.FormFactor.LAPTOP, null);
         when(fleetSvc.list()).thenReturn(List.of(oldDev, newDev));
         when(networkRepo.listClients()).thenReturn(List.of());
 

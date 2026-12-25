@@ -247,6 +247,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/edge-api/v1/devices/*/approve").hasAuthority("der.devices.approve")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/edge-api/v1/devices/*/suspend").hasAuthority("der.devices.suspend")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/edge-api/v1/devices/*/revoke").hasAuthority("der.devices.revoke")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/edge-api/v1/devices/*/unlock-reset").hasAuthority("der.devices.unlock-reset")
                         .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/edge-api/v1/devices/**").hasAuthority("der.devices.decommission")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/edge-api/v1/analytics/refresh").hasAuthority("der.system.analytics.refresh")
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/edge-api/v1/security/audit/verify").hasAuthority("der.audit.read")

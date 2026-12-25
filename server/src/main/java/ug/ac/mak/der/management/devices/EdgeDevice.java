@@ -17,7 +17,12 @@ public record EdgeDevice(
         String firmwareVersion,
         Status status,
         String displayName,
-        FormFactor formFactor
+        FormFactor formFactor,
+        /** PR-D2: timestamp of the most recent admin-initiated
+         *  unlock reset. Null until the first reset for this row.
+         *  Handheld clients poll this to clear their local PIN
+         *  lockout counter. */
+        Instant unlockResetAt
 ) {
 
     public EdgeDevice {

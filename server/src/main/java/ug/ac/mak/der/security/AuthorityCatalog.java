@@ -135,6 +135,9 @@ public enum AuthorityCatalog {
     DEVICES_DECOMMISSION ("der.devices.decommission", "Devices",
             "Delete a device + its history.",
             "Blocks DELETE /edge-api/v1/devices/**."),
+    DEVICES_UNLOCK_RESET ("der.devices.unlock-reset", "Devices",
+            "Clear a native client's local PIN lockout from the server.",
+            "Blocks POST /edge-api/v1/devices/*/unlock-reset."),
 
     // ---- Network ---------------------------------------------------------
     NETWORK_READ           ("der.network.read",           "Network",

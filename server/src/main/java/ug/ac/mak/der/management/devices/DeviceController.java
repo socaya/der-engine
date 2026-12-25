@@ -101,6 +101,28 @@ public class DeviceController {
         return decide(authentication, svc::revoke, id);
     }
 
+    /**
+     * PR-D2: clear a native-client device's local PIN lockout from
+     * the server. Intended for when a CHW gets locked out and the
+     * operator can reach the DER server. Timestamp is picked up by
+     * the handheld on its next poll + clears the local counter.
+     */
+    @PostMapping("/{id}/unlock-reset")
+    public ResponseEntity<Map<String, Object>> unlockReset(
+            final Authentication authentication,
+            @PathVariable("id") final UUID id) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        return switch (svc.resetUnlock(id, principal.userId())) {
+            case OK -> ResponseEntity.ok(Map.of("outcome", "OK"));
+            case NOT_FOUND -> ResponseEntity.notFound().build();
+            case REVOKED_IS_TERMINAL -> ResponseEntity.status(409).body(Map.of(
+                    "code", "DEVICE_REVOKED",
+                    "message", "revoked devices cannot be unlock-reset"));
+        };
+    }
+
     @PostMapping("/{id}/heartbeat")
     public ResponseEntity<Map<String, Object>> heartbeat(final Authentication authentication,
                                                            @PathVariable("id") final UUID id,
@@ -188,6 +210,7 @@ public class DeviceController {
         m.put("status", d.status().name());
         m.put("displayName", d.displayName());
         m.put("formFactor", d.formFactor().name());
+        m.put("unlockResetAt", d.unlockResetAt() == null ? null : d.unlockResetAt().toString());
         return m;
     }
 

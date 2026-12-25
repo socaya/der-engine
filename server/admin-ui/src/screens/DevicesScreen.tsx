@@ -24,6 +24,7 @@ export function DevicesScreen(
   { api = edgeApi }:
   { api?: Pick<typeof edgeApi, 'listUnifiedDevices'
             | 'approveDevice' | 'suspendDevice' | 'revokeDevice'
+            | 'resetDeviceUnlock'
             | 'getDeviceApprovalPolicy' | 'setDeviceApprovalPolicy'> } = {},
 ): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,7 +38,7 @@ export function DevicesScreen(
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
-    action: 'approve' | 'suspend' | 'revoke';
+    action: 'approve' | 'suspend' | 'revoke' | 'resetUnlock';
     id: string;
     name: string;
   } | null>(null);
@@ -95,13 +96,14 @@ export function DevicesScreen(
       r.sources.includes('LAN_CLIENT')).length ?? 0,
   }), [rows]);
 
-  async function run(action: 'approve' | 'suspend' | 'revoke',
+  async function run(action: 'approve' | 'suspend' | 'revoke' | 'resetUnlock',
       id: string): Promise<void> {
     setBusy(id);
     try {
       if (action === 'approve') await api.approveDevice(id);
       if (action === 'suspend') await api.suspendDevice(id);
       if (action === 'revoke') await api.revokeDevice(id);
+      if (action === 'resetUnlock') await api.resetDeviceUnlock(id);
       await refetch();
     } catch (e) {
       setErr((e as Error).message);
@@ -244,9 +246,7 @@ export function DevicesScreen(
       <Dialog
         open={confirmAction !== null}
         onClose={() => { if (!busy) setConfirmAction(null); }}
-        title={confirmAction
-          ? `${confirmAction.action[0].toUpperCase() + confirmAction.action.slice(1)} device?`
-          : 'Confirm action'}
+        title={confirmAction ? confirmTitle(confirmAction.action) : 'Confirm action'}
         testId="device-confirm-dialog"
         footer={confirmAction && (
           <>
@@ -260,19 +260,14 @@ export function DevicesScreen(
                     disabled={Boolean(busy)}
                     data-test="device-confirm-submit"
                     onClick={() => { void run(confirmAction.action, confirmAction.id); }}>
-              {busy ? 'Updating…'
-                : confirmAction.action[0].toUpperCase() + confirmAction.action.slice(1)}
+              {busy ? 'Updating…' : confirmCta(confirmAction.action)}
             </button>
           </>
         )}
       >
         {confirmAction && (
           <p style={{ margin: 0 }}>
-            {confirmAction.action === 'approve'
-              ? `Allow "${confirmAction.name}" to access DER and submit captured data.`
-              : confirmAction.action === 'suspend'
-                ? `Temporarily pause access for "${confirmAction.name}". You can re-approve it later.`
-                : `Permanently revoke access for "${confirmAction.name}". The device will need to re-enrol.`}
+            {confirmBody(confirmAction.action, confirmAction.name)}
           </p>
         )}
       </Dialog>
@@ -282,6 +277,31 @@ export function DevicesScreen(
 
 type FilterKey = 'PENDING' | 'APPROVED' | 'REVOKED' | 'ALL';
 type SourceFilter = 'ALL' | 'DHIS2_FLEET' | 'LAN_CLIENT';
+type DeviceAction = 'approve' | 'suspend' | 'revoke' | 'resetUnlock';
+
+function confirmTitle(action: DeviceAction): string {
+  if (action === 'resetUnlock') return 'Reset device unlock?';
+  return `${action[0].toUpperCase() + action.slice(1)} device?`;
+}
+
+function confirmCta(action: DeviceAction): string {
+  if (action === 'resetUnlock') return 'Reset unlock';
+  return action[0].toUpperCase() + action.slice(1);
+}
+
+function confirmBody(action: DeviceAction, name: string): string {
+  switch (action) {
+    case 'approve':
+      return `Allow "${name}" to access DER and submit captured data.`;
+    case 'suspend':
+      return `Temporarily pause access for "${name}". You can re-approve it later.`;
+    case 'revoke':
+      return `Permanently revoke access for "${name}". The device will need to re-enrol.`;
+    case 'resetUnlock':
+      return `Clear the on-device PIN lockout counter for "${name}". `
+           + `The handheld picks this up on its next poll and lets the operator try again.`;
+  }
+}
 
 function StatusChip({ status }:
   { status: edgeApi.UnifiedDevice['status'] }): JSX.Element {
@@ -306,7 +326,7 @@ function RowActions(
   { device, busy, onRun }: {
     device: edgeApi.UnifiedDevice;
     busy: boolean;
-    onRun: (a: 'approve' | 'suspend' | 'revoke') => void;
+    onRun: (a: DeviceAction) => void;
   },
 ): JSX.Element {
   /* Phase-4B: replaced the bespoke "Actions ▾" dropdown with the
@@ -339,6 +359,17 @@ function RowActions(
       label: 'Reapprove',
       onSelect: () => onRun('approve'),
       dataTest: `devices-reapprove-${device.id}`,
+      disabled: busy,
+    });
+  }
+  if (inFleet && device.status === 'APPROVED') {
+    // PR-D2: admin clears a native-client PIN lockout from the
+    // server so a locked-out CHW doesn't have to wait out the
+    // 10-minute cooldown. No-op for devices in other states.
+    items.push({
+      label: 'Reset device unlock',
+      onSelect: () => onRun('resetUnlock'),
+      dataTest: `devices-reset-unlock-${device.id}`,
       disabled: busy,
     });
   }
