@@ -278,8 +278,8 @@ public class PeerOperationsController {
                 body.get("metadataSnapshotId") instanceof Number n ? n.longValue() : null,
                 carrierDeviceId);
 
-        // Audit LWW displacement AFTER the journal insert succeeds so the
-        // displaced + displacing operation ids are both referentially
+        // Audit the LWW displacement AFTER the journal insert succeeds so
+        // the displaced + displacing operation ids are both referentially
         // valid. INSERT_AND_SET_HEAD (first writer) needs no extra audit;
         // the standard PEER_OPERATION_ACCEPTED event below covers it.
         if (mergeOutcome != null
@@ -295,6 +295,30 @@ public class PeerOperationsController {
                             "displacedOperationId",
                                     mergeOutcome.displacedOperationId() == null
                                             ? "" : mergeOutcome.displacedOperationId().toString(),
+                            "entityType", entityType.name())),
+                    now);
+        }
+        // ADR-0042 Phase C -- audit COMMUTATIVE folds. The dispatcher has
+        // already updated commutative_head + written a merge_provenance
+        // row keyed by this journalOpId; the audit event captures the
+        // running total so operators have a scroll-back of "what did this
+        // merge look like at the time".
+        if (mergeOutcome != null
+                && mergeOutcome.kind()
+                == ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.INSERT_AND_SUMMED) {
+            audit.append(new AuditEvent(
+                    "PEER_OPERATION_COMMUTATIVE_MERGED",
+                    AuditEvent.Outcome.SUCCESS,
+                    originUserId, null, http.getRemoteAddr(), null,
+                    Map.of(
+                            "clientOperationId", clientOpId.toString(),
+                            "mergedOperationId", journalOpId.toString(),
+                            "runningSum",
+                                    mergeOutcome.runningSum() == null
+                                            ? "" : mergeOutcome.runningSum().toPlainString(),
+                            "contributorCount",
+                                    mergeOutcome.contributorCount() == null
+                                            ? "" : mergeOutcome.contributorCount().toString(),
                             "entityType", entityType.name())),
                     now);
         }

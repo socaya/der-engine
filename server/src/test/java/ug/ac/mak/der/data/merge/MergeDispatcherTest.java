@@ -28,7 +28,7 @@ class MergeDispatcherTest {
         final LogicalHeadRepository heads = mock(LogicalHeadRepository.class);
         final HistoricDivergenceRepository history = mock(HistoricDivergenceRepository.class);
         when(policies.classFor("AGGREGATE_DATA_VALUE")).thenReturn(MergePolicyClass.MANUAL);
-        final MergeDispatcher d = new MergeDispatcher(policies, heads, history);
+        final MergeDispatcher d = new MergeDispatcher(policies, heads, history, mock(CommutativeHeadRepository.class), mock(MergeProvenanceRepository.class));
 
         final MergeDispatcher.LwwOutcome r = d.classify(
                 "AGGREGATE_DATA_VALUE",
@@ -44,7 +44,7 @@ class MergeDispatcherTest {
         final LogicalHeadRepository heads = mock(LogicalHeadRepository.class);
         final HistoricDivergenceRepository history = mock(HistoricDivergenceRepository.class);
         when(policies.classFor("EVENT")).thenReturn(MergePolicyClass.LWW);
-        final MergeDispatcher d = new MergeDispatcher(policies, heads, history);
+        final MergeDispatcher d = new MergeDispatcher(policies, heads, history, mock(CommutativeHeadRepository.class), mock(MergeProvenanceRepository.class));
 
         final MergeDispatcher.LwwOutcome r = d.classify("EVENT", null, UUID.randomUUID());
         assertThat(r.kind()).isEqualTo(MergeDispatcher.LwwOutcome.Kind.MANUAL_FALLBACK);
@@ -58,7 +58,7 @@ class MergeDispatcherTest {
         when(policies.classFor("EVENT")).thenReturn(MergePolicyClass.LWW);
         when(heads.find("EVENT:event-1")).thenReturn(Optional.empty());
 
-        final MergeDispatcher d = new MergeDispatcher(policies, heads, history);
+        final MergeDispatcher d = new MergeDispatcher(policies, heads, history, mock(CommutativeHeadRepository.class), mock(MergeProvenanceRepository.class));
         final UUID opId = UUID.randomUUID();
         final MergeDispatcher.LwwOutcome r = d.classify(
                 "EVENT",
@@ -84,7 +84,7 @@ class MergeDispatcherTest {
                         Instant.parse("2026-12-25T10:00:00Z"),
                         Instant.parse("2026-12-25T10:00:00Z"))));
 
-        final MergeDispatcher d = new MergeDispatcher(policies, heads, history);
+        final MergeDispatcher d = new MergeDispatcher(policies, heads, history, mock(CommutativeHeadRepository.class), mock(MergeProvenanceRepository.class));
         final UUID newOp = UUID.randomUUID();
         final MergeDispatcher.LwwOutcome r = d.classify(
                 "TRACKED_ENTITY",
@@ -110,7 +110,7 @@ class MergeDispatcherTest {
                         Instant.parse("2026-12-25T11:00:00Z"),
                         Instant.parse("2026-12-25T11:00:00Z"))));
 
-        final MergeDispatcher d = new MergeDispatcher(policies, heads, history);
+        final MergeDispatcher d = new MergeDispatcher(policies, heads, history, mock(CommutativeHeadRepository.class), mock(MergeProvenanceRepository.class));
         final MergeDispatcher.LwwOutcome r = d.classify(
                 "ENROLLMENT",
                 hint("ENROL:enrol-1", "2026-12-25T10:30:00Z"),
