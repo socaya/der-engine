@@ -45,12 +45,22 @@ class RuntimeBootstrap @Inject constructor(
     fun install() {
         scope.launch {
             bootstrap.stage.collect { stage ->
+                // Mesh runs from sign-in onwards, continuously. The
+                // earlier version excluded NeedEnrolment +
+                // NeedDeviceAuthSetup, which caused the mesh to
+                // start -> stop -> start as the gate transitioned
+                // through those stages on a fresh install. The
+                // broker polls 401 harmlessly when the session is
+                // mid-flow; keeping the mesh up the whole way
+                // avoids re-joining the LAN mDNS group twice.
                 val enrolled = when (stage) {
-                    is Stage.NeedSignIn, is Stage.NeedUnlock, is Stage.Ready -> true
-                    is Stage.Loading,
-                    is Stage.NeedEnvironment,
+                    is Stage.NeedSignIn,
                     is Stage.NeedEnrolment,
-                    is Stage.NeedDeviceAuthSetup -> false
+                    is Stage.NeedDeviceAuthSetup,
+                    is Stage.NeedUnlock,
+                    is Stage.Ready -> true
+                    is Stage.Loading,
+                    is Stage.NeedEnvironment -> false
                 }
                 if (enrolled) ensureStarted() else ensureStoppedForTeardown(stage)
             }
