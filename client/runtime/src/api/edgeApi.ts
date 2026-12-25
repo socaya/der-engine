@@ -172,20 +172,29 @@ export function listDataSets(orgUnit?: string): Promise<{
  * reshapes into the shape form.js + entry.js expect.
  */
 export function getDataSetFormMetadata(dataSetUid: string): Promise<unknown> {
+  // DHIS2's dhis-web-dataentry prefers displayFormName -> displayName
+  // -> formName -> name for every user-facing label. Every nested
+  // entity requests both `name` (fallback) + `displayName` (and
+  // `displayFormName` where applicable) so the renderer never has
+  // to fall back to a raw UID.
   const fields = [
     'id,name,displayName,periodType,formType,version',
-    'categoryCombo[id,name,categories[id,name,categoryOptions[id,name]]'
-      + ',categoryOptionCombos[id,name]]',
-    'dataSetElements[dataElement[id,name,formName,valueType,optionSet'
+    'categoryCombo[id,name,displayName,'
+      + 'categories[id,name,displayName,'
+      + 'categoryOptions[id,name,displayName]],'
+      + 'categoryOptionCombos[id,name,displayName]]',
+    'dataSetElements[dataElement[id,name,displayName,formName,'
+      + 'displayFormName,valueType,optionSet'
       + '[id,name,options[id,code,name,displayName]],categoryCombo'
-      + '[id,name,categoryOptionCombos[id,name]]]]',
-    'indicators[id,name,numerator,denominator,indicatorType[id,factor]]',
+      + '[id,name,displayName,categoryOptionCombos[id,name,displayName]]]]',
+    'indicators[id,name,displayName,numerator,denominator,'
+      + 'indicatorType[id,factor]]',
     'compulsoryDataElementOperands[dimensionItem]',
     'dataEntryForm[id,name]',
     // Section-form metadata (C-UI-5f slice 8). DHIS2 datasets with
     // formType=SECTION ship an ordered `sections` array; DER
     // renders them into a DHIS2-shaped table at client load time.
-    'sections[id,name,sortOrder,dataElements[id],'
+    'sections[id,name,displayName,sortOrder,dataElements[id],'
       + 'indicators[id],greyedFields[dataElement[id],categoryOptionCombo[id]]]',
   ].join(',');
   const q = new URLSearchParams({ fields }).toString();
@@ -203,6 +212,7 @@ export interface DataElementEntry {
   name?: string;
   displayName?: string;
   formName?: string;
+  displayFormName?: string;
   valueType?: string;
   categoryCombo?: { id: string };
   optionSet?: { id: string };
@@ -212,8 +222,11 @@ export interface CategoryComboEntry {
   id: string;
   name?: string;
   displayName?: string;
-  categories?: Array<{ id: string }>;
-  categoryOptionCombos?: Array<{ id: string; name?: string }>;
+  categories?: Array<{ id: string; name?: string; displayName?: string;
+    categoryOptions?: Array<{ id: string; name?: string;
+      displayName?: string }> }>;
+  categoryOptionCombos?: Array<{ id: string; name?: string;
+    displayName?: string }>;
 }
 
 /**
@@ -226,14 +239,16 @@ export interface CategoryComboEntry {
  */
 async function listAllPaged<T>(
   resource: string,
+  fields?: string,
 ): Promise<T[]> {
   const out: T[] = [];
   let page = 1;
   for (;;) {
+    const fieldsParam = fields ? `&fields=${encodeURIComponent(fields)}` : '';
     const body = await request<{
       pager?: { pageCount?: number };
       [k: string]: unknown;
-    }>('GET', `/api/${resource}?pageSize=500&page=${page}`);
+    }>('GET', `/api/${resource}?pageSize=500&page=${page}${fieldsParam}`);
     const chunk = body[resource] as T[] | undefined;
     if (!chunk || chunk.length === 0) break;
     out.push(...chunk);
@@ -245,11 +260,21 @@ async function listAllPaged<T>(
 }
 
 export function listAllDataElements(): Promise<DataElementEntry[]> {
-  return listAllPaged<DataElementEntry>('dataElements');
+  // Explicit fields — DER's MetadataListController returns only the
+  // raw .name column if no fields mask is provided, and translated
+  // labels (displayName/displayFormName) are lost. Enumerating keeps
+  // the aggregate-data-entry renderer locale-aware.
+  const fields = 'id,name,displayName,formName,displayFormName,valueType,'
+    + 'categoryCombo[id],optionSet[id]';
+  return listAllPaged<DataElementEntry>('dataElements', fields);
 }
 
 export function listAllCategoryCombos(): Promise<CategoryComboEntry[]> {
-  return listAllPaged<CategoryComboEntry>('categoryCombos');
+  const fields = 'id,name,displayName,'
+    + 'categories[id,name,displayName,'
+    + 'categoryOptions[id,name,displayName]],'
+    + 'categoryOptionCombos[id,name,displayName]';
+  return listAllPaged<CategoryComboEntry>('categoryCombos', fields);
 }
 
 export interface CategoryOptionComboEntry {
@@ -257,10 +282,14 @@ export interface CategoryOptionComboEntry {
   name?: string;
   displayName?: string;
   categoryCombo?: { id: string };
+  categoryOptions?: Array<{ id: string; name?: string;
+    displayName?: string }>;
 }
 
 export function listAllCategoryOptionCombos(): Promise<CategoryOptionComboEntry[]> {
-  return listAllPaged<CategoryOptionComboEntry>('categoryOptionCombos');
+  const fields = 'id,name,displayName,categoryCombo[id],'
+    + 'categoryOptions[id,name,displayName]';
+  return listAllPaged<CategoryOptionComboEntry>('categoryOptionCombos', fields);
 }
 
 /**

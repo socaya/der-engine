@@ -349,9 +349,9 @@ export default function DataEntryApp(): JSX.Element {
         const cats = (meta.categoryCombo?.categories ?? [])
           .filter((c) => (c.categoryOptions?.length ?? 0) > 1)
           .map((c) => ({
-            id: c.id, name: c.name ?? c.id,
+            id: c.id, name: c.displayName ?? c.name ?? c.id,
             options: (c.categoryOptions ?? [])
-              .map((o) => ({ id: o.id, name: o.name ?? o.id })),
+              .map((o) => ({ id: o.id, name: o.displayName ?? o.name ?? o.id })),
           }));
         setAocCategories(cats);
         // Seed selections with the first option so the form always
@@ -1484,24 +1484,30 @@ interface DataSetBundle {
   formType?: string;
   version?: number;
   categoryCombo?: {
-    id: string; name?: string;
-    categories?: Array<{ id: string; name?: string;
-      categoryOptions?: Array<{ id: string; name?: string }> }>;
+    id: string; name?: string; displayName?: string;
+    categories?: Array<{ id: string; name?: string; displayName?: string;
+      categoryOptions?: Array<{ id: string; name?: string;
+        displayName?: string }> }>;
     categoryOptionCombos?: Array<{ id: string; name?: string;
-      categoryOptions?: Array<{ id: string; name?: string }> }>;
+      displayName?: string;
+      categoryOptions?: Array<{ id: string; name?: string;
+        displayName?: string }> }>;
   };
   dataSetElements?: Array<{
     dataElement?: {
-      id: string; name?: string; formName?: string; valueType?: string;
+      id: string; name?: string; displayName?: string;
+      formName?: string; displayFormName?: string;
+      valueType?: string;
       optionSet?: { id: string; name?: string;
         options?: Array<{ id: string; code?: string; name?: string;
           displayName?: string }> };
-      categoryCombo?: { id: string; name?: string;
-        categoryOptionCombos?: Array<{ id: string; name?: string }> };
+      categoryCombo?: { id: string; name?: string; displayName?: string;
+        categoryOptionCombos?: Array<{ id: string; name?: string;
+          displayName?: string }> };
     };
   }>;
   indicators?: Array<{
-    id: string; name?: string;
+    id: string; name?: string; displayName?: string;
     numerator?: string; denominator?: string;
     indicatorType?: { id: string; factor?: number };
   }>;
@@ -1518,7 +1524,8 @@ interface DataSetBundle {
     // `dataSetElements[]` lookup. Pre-enrichment, only `{id}` is
     // guaranteed.
     dataElements?: Array<{
-      id: string; name?: string; formName?: string;
+      id: string; name?: string; displayName?: string;
+      formName?: string; displayFormName?: string;
       valueType?: string;
       categoryCombo?: DataSetBundle['categoryCombo'];
     }>;
@@ -1546,6 +1553,7 @@ interface EnrichRegistryEntry {
   name?: string;
   displayName?: string;
   formName?: string;
+  displayFormName?: string;
   valueType?: string;
   categoryCombo?: { id: string };
 }
@@ -1627,12 +1635,13 @@ async function enrichDataSetBundle(
     if (!reg) return cc as DataSetBundle['categoryCombo'];
     return {
       id: reg.id,
-      name: reg.name ?? reg.displayName,
+      name: reg.name,
+      displayName: reg.displayName,
       // Category-option combos come from a different mirror table
       // than categoryCombos (dedicated metadata_category_option_
       // combo). Group them by cc.id on the client.
       categoryOptionCombos: cocs.map((c) => ({
-        id: c.id, name: c.name ?? c.displayName,
+        id: c.id, name: c.name, displayName: c.displayName,
         categoryOptions: c.categoryOptions ?? [],
       })),
       // Pass through the full category tree — the deepened
@@ -1643,27 +1652,28 @@ async function enrichDataSetBundle(
       // flat COC-name row.
       categories: (reg.categories ?? []).map((c) => ({
         id: c.id,
-        name: (c as { name?: string; displayName?: string }).name
-          ?? (c as { displayName?: string }).displayName,
-        categoryOptions: ((c as {
-          categoryOptions?: Array<{ id: string; name?: string;
-            displayName?: string }>;
-        }).categoryOptions ?? []).map((o) => ({
-          id: o.id, name: o.name ?? o.displayName,
+        name: c.name,
+        displayName: c.displayName,
+        categoryOptions: (c.categoryOptions ?? []).map((o) => ({
+          id: o.id, name: o.name, displayName: o.displayName,
         })),
       })),
     };
   };
 
   const expandDe = (ref: { id: string }): { id: string;
-    name?: string; formName?: string; valueType?: string;
+    name?: string; displayName?: string;
+    formName?: string; displayFormName?: string;
+    valueType?: string;
     categoryCombo?: DataSetBundle['categoryCombo'] } => {
     const reg = des.get(ref.id);
     if (!reg) return ref;
     return {
       id: reg.id,
-      name: reg.name ?? reg.displayName,
+      name: reg.name,
+      displayName: reg.displayName,
       formName: reg.formName,
+      displayFormName: reg.displayFormName,
       valueType: reg.valueType,
       categoryCombo: expandCc(reg.categoryCombo),
     };
@@ -1685,19 +1695,22 @@ async function enrichDataSetBundle(
 
 function renderSectionForm(meta: DataSetBundle): string {
   const dataElementsById: Record<string, {
-    id: string; name?: string; formName?: string;
+    id: string; name?: string; displayName?: string;
+    formName?: string; displayFormName?: string;
     categoryCombo?: {
-      id: string; name?: string;
-      categories?: Array<{ id: string; name?: string;
-        categoryOptions?: Array<{ id: string; name?: string }> }>;
-      categoryOptionCombos?: Array<{ id: string; name?: string }>;
+      id: string; name?: string; displayName?: string;
+      categories?: Array<{ id: string; name?: string; displayName?: string;
+        categoryOptions?: Array<{ id: string; name?: string;
+          displayName?: string }> }>;
+      categoryOptionCombos?: Array<{ id: string; name?: string;
+        displayName?: string }>;
     };
   }> = {};
   for (const dse of meta.dataSetElements ?? []) {
     if (dse.dataElement) dataElementsById[dse.dataElement.id] = dse.dataElement;
   }
   const indicatorsById: Record<string, {
-    id: string; name?: string;
+    id: string; name?: string; displayName?: string;
   }> = {};
   for (const i of meta.indicators ?? []) indicatorsById[i.id] = i;
 
@@ -1734,15 +1747,18 @@ function renderSectionForm(meta: DataSetBundle): string {
         greyed.add(`${g.dataElement.id}:${g.categoryOptionCombo.id}`);
       }
     }
-    parts.push(`<h3 class="formSection">${esc(section.name ?? '')}</h3>`);
+    parts.push(`<h3 class="formSection">${esc(section.displayName ?? section.name ?? '')}</h3>`);
     // Group DEs by categoryCombo id so a section with mixed combos
     // renders one subtable per combo (DHIS2 behaviour).
     const groups = new Map<string, {
-      cc: { id: string; name?: string;
-        categories?: Array<{ id: string; name?: string;
-          categoryOptions?: Array<{ id: string; name?: string }> }>;
-        categoryOptionCombos?: Array<{ id: string; name?: string }> };
-      des: Array<{ id: string; name?: string; formName?: string }>;
+      cc: { id: string; name?: string; displayName?: string;
+        categories?: Array<{ id: string; name?: string; displayName?: string;
+          categoryOptions?: Array<{ id: string; name?: string;
+            displayName?: string }> }>;
+        categoryOptionCombos?: Array<{ id: string; name?: string;
+          displayName?: string }> };
+      des: Array<{ id: string; name?: string; displayName?: string;
+        formName?: string; displayFormName?: string }>;
     }>();
     for (const deRef of section.dataElements ?? []) {
       const de = dataElementsById[deRef.id];
@@ -1797,7 +1813,7 @@ function renderSectionForm(meta: DataSetBundle): string {
       } else {
         parts.push('<tr>');
         parts.push(`<th class="dataElementCell">${'Data elements'}</th>`);
-        for (const c of cocs) parts.push(`<th>${esc(c.name ?? '')}</th>`);
+        for (const c of cocs) parts.push(`<th>${esc(c.displayName ?? c.name ?? '')}</th>`);
         if (withRowTotal) {
           parts.push('<th class="der-de-row-total-cell">Total</th>');
         }
@@ -1807,7 +1823,8 @@ function renderSectionForm(meta: DataSetBundle): string {
       for (const de of group.des) {
         parts.push('<tr>');
         parts.push(`<td class="dataElementCell" id="${esc(de.id)}-cell">`
-          + esc(de.formName ?? de.name ?? de.id) + '</td>');
+          + esc(de.displayFormName ?? de.displayName ?? de.formName
+                ?? de.name ?? de.id) + '</td>');
         for (const c of cocs) {
           const name = `${de.id}-${c.id}-val`;
           if (greyed.has(`${de.id}:${c.id}`)) {
@@ -1834,7 +1851,7 @@ function renderSectionForm(meta: DataSetBundle): string {
         if (!ind) continue;
         const span = withRowTotal ? cocs.length + 1 : cocs.length;
         parts.push('<tr class="indicatorRow">');
-        parts.push(`<td class="dataElementCell">${esc(ind.name ?? ind.id)}</td>`);
+        parts.push(`<td class="dataElementCell">${esc(ind.displayName ?? ind.name ?? ind.id)}</td>`);
         parts.push(`<td colspan="${span}">`
           + `<input type="text" name="indicator" indicatorid="${esc(ind.id)}"`
           + ' readonly></td>');
@@ -1856,10 +1873,12 @@ function renderSectionForm(meta: DataSetBundle): string {
  * or options missing) so the renderer falls back to flat headers.
  */
 function buildNestedHeaders(
-  cats: Array<{ id: string; name?: string;
-    categoryOptions?: Array<{ id: string; name?: string }> }>,
-  cocs: Array<{ id: string; name?: string;
-    categoryOptions?: Array<{ id: string; name?: string }> }>,
+  cats: Array<{ id: string; name?: string; displayName?: string;
+    categoryOptions?: Array<{ id: string; name?: string;
+      displayName?: string }> }>,
+  cocs: Array<{ id: string; name?: string; displayName?: string;
+    categoryOptions?: Array<{ id: string; name?: string;
+      displayName?: string }> }>,
 ): Array<Array<{ label: string; span: number }>> {
   if (cats.length === 0 || cocs.length === 0) return [];
   // Resolve each option-id to (category.id, option.name) so we
@@ -1869,7 +1888,7 @@ function buildNestedHeaders(
     for (const opt of cat.categoryOptions ?? []) {
       optionCat.set(opt.id, {
         catId: cat.id,
-        name: opt.name ?? opt.id,
+        name: opt.displayName ?? opt.name ?? opt.id,
       });
     }
   }
