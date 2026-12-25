@@ -40,8 +40,32 @@ class NsdServerDiscovery @Inject constructor(
     ) {
         /** Best-guess URL. Both `_der._tcp.` and `_derapi._tcp.`
          *  publish the HTTPS port, so we assume HTTPS unless the
-         *  port matches a well-known HTTP fallback. */
+         *  port matches a well-known HTTP fallback.
+         *
+         *  Prefers the mDNS hostname (`<serviceName>.local`) over
+         *  the resolved numeric IP. Rationale:
+         *
+         *  - On a dev host where the APK runs alongside the server,
+         *    NsdManager often returns `127.0.0.1` as the resolved
+         *    host -- useless to the client because loopback on the
+         *    client's own device isn't the server. Using
+         *    `der.local` instead lets the OS mDNS resolver (or a
+         *    router with DNS-SD) find the real LAN interface.
+         *  - On a clinic LAN the hostname is stable across server
+         *    reboots that renumber the IP; the IP would not be.
+         *  - Loopback is still exposed via [toIpUrl] so the
+         *    operator can swap to raw-IP if their handheld's DNS
+         *    resolver doesn't speak mDNS.
+         */
         fun toUrl(): String {
+            val scheme = if (port in HTTP_PORTS) "http" else "https"
+            return "$scheme://$name.local:$port"
+        }
+
+        /** Raw-IP fallback, surfaced to the UI as a secondary URL
+         *  the operator can pick if the handheld's resolver can't
+         *  reach `.local` names. */
+        fun toIpUrl(): String {
             val scheme = if (port in HTTP_PORTS) "http" else "https"
             return "$scheme://$host:$port"
         }
@@ -78,10 +102,15 @@ class NsdServerDiscovery @Inject constructor(
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) { }
             override fun onServiceFound(info: NsdServiceInfo) {
-                // Filter: the server's service name is exactly "der".
-                // Peers register as "der-<shortId>" and are handled
-                // by NsdPeerDiscovery.
-                if (info.serviceName != SERVER_NAME) return
+                // Filter OUT peer devices: peers register under
+                // `der-<shortId>`. Anything else on `_der._tcp.` is
+                // a DER server -- the service name is whatever the
+                // admin configured as `der.mdns.hostname` (default
+                // "der", but may be "clinic-north" / "edge-02" in
+                // multi-site LANs). Picking it up verbatim lets
+                // the environment picker render each server with
+                // its administrator-chosen label.
+                if (info.serviceName.startsWith(PEER_NAME_PREFIX)) return
                 @Suppress("DEPRECATION")
                 m.resolveService(info, object : NsdManager.ResolveListener {
                     override fun onServiceResolved(resolved: NsdServiceInfo) {
@@ -126,8 +155,11 @@ class NsdServerDiscovery @Inject constructor(
     }
 
     companion object {
-        /** JmDNS registers the server under this exact name. */
-        const val SERVER_NAME = "der"
+        /** Peer advertisements use this prefix; server discovery
+         *  rejects anything matching it so a handheld peer doesn't
+         *  land in the server picker. Must match the format in
+         *  [NsdPeerDiscovery.register]. */
+        const val PEER_NAME_PREFIX = "der-"
 
         /** Ports we treat as HTTP rather than HTTPS when building
          *  a URL from a discovered advertisement. */

@@ -16,6 +16,7 @@ class DerApp : Application(), Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var incomingFrameConsumer: IncomingFrameConsumer
     @Inject lateinit var runtimeBootstrap: RuntimeBootstrap
+    @Inject lateinit var idleTimeoutObserver: org.der.android.bootstrap.IdleTimeoutObserver
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -35,5 +36,9 @@ class DerApp : Application(), Configuration.Provider {
         // tears down on rebind. Replaces the previous per-screen
         // lazy `mesh.start()` callsites.
         runtimeBootstrap.install()
+        // Idle-timeout re-lock: on every app foreground event we
+        // ask the bootstrap gate whether the 5-minute unlock window
+        // still stands; if not the gate recomputes to NeedUnlock.
+        idleTimeoutObserver.install()
     }
 }

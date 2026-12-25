@@ -65,11 +65,28 @@ fun DerApp(
                 onSignedOut = { viewModel.rebindEnvironment() },
             )
         }
-        Stage.NeedSignIn, is Stage.NeedUnlock, is Stage.Ready -> {
+        Stage.NeedDeviceAuthSetup -> {
+            // Mandatory post-enrolment unlock-method setup. The
+            // screen flips viewModel.state.done once biometric or
+            // PIN is persisted; the gate flow then re-renders
+            // automatically via DeviceAuthRepository.config.
+            org.der.android.ui.deviceauth.DeviceAuthSetupScreen(
+                onDone = { /* gate auto-recomputes to NeedSignIn */ },
+            )
+        }
+        is Stage.NeedUnlock -> {
+            // Gated outside the NavHost so a deep-link cannot land
+            // the operator on a feature screen before unlock.
+            org.der.android.ui.unlock.UnlockScreen(
+                factor = s.factor,
+                onUnlocked = { /* gate auto-recomputes via markUnlocked */ },
+                onSignOut = { viewModel.signOut() },
+            )
+        }
+        Stage.NeedSignIn, is Stage.Ready -> {
             val nav = rememberNavController()
             val start = when (s) {
                 Stage.NeedSignIn -> DerRoute.SignIn.path
-                is Stage.NeedUnlock -> DerRoute.Unlock.path
                 is Stage.Ready -> DerRoute.Home.path
                 else -> DerRoute.Home.path
             }
@@ -91,12 +108,6 @@ fun DerApp(
                         // Server said 403 device-not-approved -- the gate
                         // re-renders the top-level Enrolment screen.
                         onDeviceNotApproved = { viewModel.recheckEnrolment() },
-                    )
-                }
-                composable(DerRoute.Unlock.path) {
-                    org.der.android.ui.unlock.UnlockScreen(
-                        onUnlocked = { viewModel.markUnlocked() },
-                        onSignOut = { viewModel.signOut() },
                     )
                 }
                 composable(DerRoute.Home.path) {
@@ -326,7 +337,6 @@ private const val SCAN_RESULT_KEY = "scanResult"
 
 sealed class DerRoute(val path: String) {
     data object SignIn : DerRoute("sign-in")
-    data object Unlock : DerRoute("unlock")
     data object Home : DerRoute("home")
 
     // Launcher tile destinations — paths match [LauncherTile.route].

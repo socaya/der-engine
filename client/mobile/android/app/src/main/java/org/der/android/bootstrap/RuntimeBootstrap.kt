@@ -47,7 +47,10 @@ class RuntimeBootstrap @Inject constructor(
             bootstrap.stage.collect { stage ->
                 val enrolled = when (stage) {
                     is Stage.NeedSignIn, is Stage.NeedUnlock, is Stage.Ready -> true
-                    is Stage.Loading, is Stage.NeedEnvironment, is Stage.NeedEnrolment -> false
+                    is Stage.Loading,
+                    is Stage.NeedEnvironment,
+                    is Stage.NeedEnrolment,
+                    is Stage.NeedDeviceAuthSetup -> false
                 }
                 if (enrolled) ensureStarted() else ensureStoppedForTeardown(stage)
             }

@@ -57,6 +57,10 @@ class EnvironmentPickViewModel @Inject constructor(
         _state.update { it.copy(urlInput = server.toUrl(), error = null) }
     }
 
+    fun useDiscoveredIp(server: NsdServerDiscovery.DiscoveredServer) {
+        _state.update { it.copy(urlInput = server.toIpUrl(), error = null) }
+    }
+
     fun submit() {
         val raw = _state.value.urlInput.trim()
         if (raw.isEmpty()) {

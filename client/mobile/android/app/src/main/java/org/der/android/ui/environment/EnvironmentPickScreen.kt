@@ -55,6 +55,7 @@ fun EnvironmentPickScreen(
                 state = state,
                 onUrlInput = viewModel::onUrlInput,
                 onUseDiscovered = viewModel::useDiscovered,
+                onUseDiscoveredIp = viewModel::useDiscoveredIp,
                 onSubmit = viewModel::submit,
                 onScanQr = onScanQr,
             )
@@ -67,6 +68,7 @@ private fun Content(
     state: EnvironmentPickViewModel.UiState,
     onUrlInput: (String) -> Unit,
     onUseDiscovered: (NsdServerDiscovery.DiscoveredServer) -> Unit,
+    onUseDiscoveredIp: (NsdServerDiscovery.DiscoveredServer) -> Unit,
     onSubmit: () -> Unit,
     onScanQr: () -> Unit,
 ) {
@@ -108,7 +110,11 @@ private fun Content(
             }
         } else {
             items(state.discovered, key = { it.host + ":" + it.port }) { server ->
-                DiscoveredServerCard(server = server, onUse = { onUseDiscovered(server) })
+                DiscoveredServerCard(
+                    server = server,
+                    onUse = { onUseDiscovered(server) },
+                    onUseIp = { onUseDiscoveredIp(server) },
+                )
             }
         }
 
@@ -168,6 +174,7 @@ private fun Content(
 private fun DiscoveredServerCard(
     server: NsdServerDiscovery.DiscoveredServer,
     onUse: () -> Unit,
+    onUseIp: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -177,12 +184,17 @@ private fun DiscoveredServerCard(
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                text = "mDNS: ${server.name}  ·  ${server.host}:${server.port}",
+                text = "mDNS: ${server.name}  ·  resolves to ${server.host}:${server.port}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onUse) { Text("Use this server") }
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(onClick = onUse) { Text("Use ${server.name}.local") }
+                TextButton(onClick = onUseIp) { Text("Use ${server.host}") }
+            }
         }
     }
 }
