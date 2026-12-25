@@ -78,13 +78,24 @@ private fun SignInContent(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                SignInCard(
-                    state = state,
-                    onUsername = onUsername,
-                    onPassword = onPassword,
-                    onToggleReveal = onToggleReveal,
-                    onSubmit = onSubmit,
-                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    SignInCard(
+                        state = state,
+                        onUsername = onUsername,
+                        onPassword = onPassword,
+                        onToggleReveal = onToggleReveal,
+                        onSubmit = onSubmit,
+                    )
+                    DevCredentialsCard(
+                        onAutofill = {
+                            onUsername(DEV_USERNAME)
+                            onPassword(DEV_PASSWORD)
+                        },
+                    )
+                }
             }
         }
     }
@@ -178,14 +189,87 @@ private fun SignInCard(
                     Text("Sign in")
                 }
             }
+        }
+    }
+}
+
+/**
+ * Mirror of the admin-ui dev-credentials hint on `SignIn.tsx`.
+ * Alpha operators get a one-tap autofill for the seeded `der-admin`
+ * user; copy explicitly flags it as a development build so the
+ * creds get rotated before any shared or prod use.
+ */
+@Composable
+private fun DevCredentialsCard(onAutofill: () -> Unit) {
+    Surface(
+        tonalElevation = 1.dp,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .widthIn(max = 420.dp)
+            .padding(horizontal = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                text = "Device enrolment and biometric unlock arrive in the next phase.",
+                text = "Development build -- test credentials",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Username",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = DEV_USERNAME,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.TextButton(onClick = onAutofill) {
+                    Text("Autofill")
+                }
+            }
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Password",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = DEV_PASSWORD,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = "Rotate before any shared or production use. " +
+                    "See docs/evaluation/TEST_CREDENTIALS.md.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
+
+/** Seeded admin user on fresh DER installs. Matches the admin-ui's
+ *  `SignIn.tsx` autofill verbatim so a tester sees the same creds
+ *  on both surfaces. Rotate via `docs/evaluation/TEST_CREDENTIALS.md`. */
+private const val DEV_USERNAME = "der-admin"
+private const val DEV_PASSWORD = "OY2/uIass26KcwqwMIc+UjqlBDNDU4ER"
 
 @Preview(showBackground = true)
 @Composable
