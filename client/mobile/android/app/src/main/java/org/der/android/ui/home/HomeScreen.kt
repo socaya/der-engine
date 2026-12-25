@@ -37,6 +37,7 @@ import org.der.android.ui.shell.LauncherTiles
 fun HomeScreen(
     onNavigate: (route: String) -> Unit,
     onSignedOut: () -> Unit = {},
+    bottomNav: org.der.android.ui.shell.BottomNavSpec? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
@@ -62,6 +63,13 @@ fun HomeScreen(
         onKeepSignedIn = viewModel::keepSignedIn,
         onTile = onNavigate,
         onSignOut = { viewModel.signOut(onSignedOut) },
+        shell = { body ->
+            DerAppShell(
+                onSignOut = { viewModel.signOut(onSignedOut) },
+                bottomNav = bottomNav,
+                content = body,
+            )
+        },
     )
 }
 
