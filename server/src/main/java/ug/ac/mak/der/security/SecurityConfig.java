@@ -175,6 +175,13 @@ public class SecurityConfig {
                         // calls remain session-gated by the matchers below.
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/admin", "/admin/", "/admin/**").permitAll()
+                        // DER brand assets: SignIn screens on both the
+                        // admin UI and the client runtime reference
+                        // root-relative `/brand/*.svg`. Without this
+                        // permitAll the pre-auth login page renders
+                        // broken-image icons.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/brand/**").permitAll()
                         // Lightweight reachability probe used by the runtime
                         // indicator in every authenticated UI session — admin
                         // + operator both need to see "central is down" when
