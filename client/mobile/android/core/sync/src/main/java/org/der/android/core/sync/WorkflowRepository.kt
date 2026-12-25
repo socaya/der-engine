@@ -190,13 +190,14 @@ class WorkflowRepository @Inject constructor(
     ) {
         runCatching {
             val frame = DppFrame(
-                type = DppFrameType.FRAME,
+                type = DppFrameType.DATA,
                 resource = "workflow",
                 action = "run-advance",
                 id = "$runId:$stepId",
                 from = identity.deviceId().toString(),
                 to = nextOwnerDeviceId,
-                payload = payloadJson,
+                route = nextOwnerDeviceId, // PWA-compat alias.
+                payload = DppFrame.payloadFromString(payloadJson, json),
             )
             mesh.send(frame)
         }.onFailure { Timber.w(it, "workflow-advance broadcast failed") }

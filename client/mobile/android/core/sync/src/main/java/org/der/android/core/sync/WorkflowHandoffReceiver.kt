@@ -69,13 +69,24 @@ class WorkflowHandoffReceiver @Inject constructor(
     internal suspend fun handleFrameForTest(frame: DppFrame) = onFrame(frame)
 
     private suspend fun onFrame(frame: DppFrame) {
-        val payloadJson = frame.payload
-        if (payloadJson.isNullOrBlank()) {
+        val element = frame.payload
+        if (element == null) {
             Timber.w("run-advance frame %s missing payload; dropping", frame.id)
             return
         }
         val payload = runCatching {
-            json.decodeFromString(RunAdvancePayload.serializer(), payloadJson)
+            // Browser peers send payload as a native JSON object;
+            // Kotlin peers may send a JSON-string via payloadFromString.
+            // Try object-first, then string-fallback so we handle both.
+            when (element) {
+                is kotlinx.serialization.json.JsonPrimitive ->
+                    if (element.isString) {
+                        json.decodeFromString(RunAdvancePayload.serializer(), element.content)
+                    } else {
+                        json.decodeFromJsonElement(RunAdvancePayload.serializer(), element)
+                    }
+                else -> json.decodeFromJsonElement(RunAdvancePayload.serializer(), element)
+            }
         }.getOrElse {
             Timber.w(it, "run-advance payload malformed; dropping frame %s", frame.id)
             return

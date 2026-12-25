@@ -53,6 +53,13 @@ class WebRtcPeerMesh @Inject constructor(
     private val _peers = MutableStateFlow<List<PeerMesh.Peer>>(emptyList())
     override val peers: Flow<List<PeerMesh.Peer>> = _peers.asStateFlow()
 
+    // PWA-compat outgoing sequence counter. Every DATA frame we put
+    // on the wire has to carry a monotonically-increasing `seq` so
+    // the receiving browser peer's dedup keyed on
+    // (sourceDevice, resource, seq) doesn't collapse everything
+    // into "seen it, dropping".
+    private val outSeq = java.util.concurrent.atomic.AtomicInteger(0)
+
     private val _incoming = MutableSharedFlow<DppFrame>(replay = 0, extraBufferCapacity = 64)
     /** Frames received from any remote peer. */
     override val incoming: Flow<DppFrame> = _incoming.asSharedFlow()
@@ -112,13 +119,19 @@ class WebRtcPeerMesh @Inject constructor(
     }
 
     override suspend fun send(frame: DppFrame) {
-        val target = frame.to ?: return  // Phase 3.5 — no broadcast until TTL relay lands.
+        // `to` is the DER extension field; `route` is the PWA-compat
+        // next-hop field. Either addresses a single peer; without
+        // one we have no route (broadcast lands in Phase B).
+        val target = frame.to ?: frame.route ?: return
         val entry = ensureSession(target)
         if (entry != null) {
-            val bytes = json.encodeToString(DppFrame.serializer(), frame).toByteArray()
+            // Stamp PWA-compat seq if the caller didn't (relayed
+            // frames preserve the originator's seq).
+            val stamped = if (frame.seq == 0) frame.copy(seq = outSeq.incrementAndGet()) else frame
+            val bytes = json.encodeToString(DppFrame.serializer(), stamped).toByteArray()
             entry.session.send(bytes)
         } else {
-            Timber.w("send() to %s failed — could not establish session", target)
+            Timber.w("send() to %s failed -- could not establish session", target)
         }
     }
 
@@ -280,27 +293,40 @@ class WebRtcPeerMesh @Inject constructor(
      * dedupe by frame id before forwarding.
      */
     private suspend fun onFrameReceived(frame: DppFrame) {
-        if (!markSeen(frame.id)) return
+        if (!markSeen(dedupKeyFor(frame))) return
         _incoming.emit(frame)
         val selfId = identity.deviceId().toString()
-        val targeted = frame.to
+        val targeted = frame.to ?: frame.route
         if (targeted != null && targeted != selfId && frame.ttl > 0) {
             val forwarded = frame.copy(ttl = frame.ttl - 1)
             runCatching { send(forwarded) }
-                .onFailure { Timber.w(it, "TTL relay forward failed for %s", frame.id) }
+                .onFailure { Timber.w(it, "TTL relay forward failed for %s", dedupKeyFor(frame)) }
         }
     }
 
     /**
-     * Bounded, thread-safe dedupe set. Returns `true` when the id is
-     * newly seen (first time through). Caller treats a return of
-     * `false` as "already observed — drop".
+     * Dedup key. Prefers the DER `id` extension when present; falls
+     * back to the PWA-compatible `(from | route):resource:seq`
+     * composite so browser-origin frames (which don't stamp `id`)
+     * still dedupe correctly.
+     */
+    private fun dedupKeyFor(frame: DppFrame): String {
+        frame.id?.let { return "id:$it" }
+        val src = frame.from ?: frame.route ?: "anon"
+        val res = frame.resource ?: "control"
+        return "$src:$res:${frame.seq}"
+    }
+
+    /**
+     * Bounded, thread-safe dedupe set. Returns `true` when the key
+     * is newly seen (first time through). Caller treats a return of
+     * `false` as "already observed -- drop".
      */
     private val seenFrameIds = linkedSetOf<String>()
     private val seenLock = Any()
-    private fun markSeen(id: String): Boolean = synchronized(seenLock) {
-        if (id in seenFrameIds) return@synchronized false
-        seenFrameIds.add(id)
+    private fun markSeen(key: String): Boolean = synchronized(seenLock) {
+        if (key in seenFrameIds) return@synchronized false
+        seenFrameIds.add(key)
         if (seenFrameIds.size > MAX_SEEN_FRAMES) {
             val oldest = seenFrameIds.iterator().next()
             seenFrameIds.remove(oldest)
