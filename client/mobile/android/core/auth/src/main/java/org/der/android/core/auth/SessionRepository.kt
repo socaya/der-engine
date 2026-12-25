@@ -41,6 +41,7 @@ class SessionRepository @Inject constructor(
     private val api: DerApi,
     private val cookieJar: DerCookieJar,
     private val enrolment: EnrolmentRepository,
+    private val operatorScope: OperatorScopeRepository,
     private val json: Json,
 ) {
     val session: Flow<Session?> =
@@ -54,6 +55,11 @@ class SessionRepository @Inject constructor(
             response.isSuccessful && response.body() != null -> {
                 val session = response.body()!!.toDomain()
                 persist(session)
+                // Pull operator scope (/api/me) so capture/data-entry
+                // screens default their orgUnit to the operator's
+                // bound/scoped OU. Best-effort — a 401 or network
+                // blip must not block sign-in.
+                operatorScope.refresh()
                 val enrol = enrolment.enrolIfNeeded()
                 if (enrol.status == EnrolmentStatus.APPROVED) {
                     SignInResult.Success(session, enrol)
@@ -75,6 +81,7 @@ class SessionRepository @Inject constructor(
         runCatching { api.signOut() }
         cookieJar.clear()
         context.dataStore.edit { it.clear() }
+        operatorScope.clear()
     }
 
     /**
@@ -92,6 +99,10 @@ class SessionRepository @Inject constructor(
         if (response.isSuccessful && response.body() != null) {
             val session = response.body()!!.toDomain()
             persist(session)
+            // Opportunistic scope refresh on session bump — keeps the
+            // operator's OU current if an admin reassigns scope while
+            // the handheld is signed in. Non-fatal on failure.
+            operatorScope.refresh()
             session
         } else null
     } catch (_: IOException) {

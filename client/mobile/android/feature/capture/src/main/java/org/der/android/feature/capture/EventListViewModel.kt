@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.der.android.core.auth.OperatorScopeRepository
 import org.der.android.core.domain.EventRow
+import org.der.android.core.domain.OperatorOrgUnit
 import org.der.android.core.domain.Program
 import org.der.android.core.sync.CaptureRepository
 import javax.inject.Inject
@@ -23,6 +25,7 @@ import javax.inject.Inject
 @HiltViewModel
 class EventListViewModel @Inject constructor(
     private val repository: CaptureRepository,
+    private val operatorScope: OperatorScopeRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -35,6 +38,7 @@ class EventListViewModel @Inject constructor(
         val loading: Boolean = true,
         val program: Program? = null,
         val orgUnit: String = "",
+        val availableOrgUnits: List<OperatorOrgUnit> = emptyList(),
         val events: List<EventRow> = emptyList(),
         val filter: StatusFilter = StatusFilter.ALL,
         val completing: String? = null,
@@ -58,7 +62,22 @@ class EventListViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val program = runCatching { repository.getProgram(programId) }.getOrNull()
-            _state.update { it.copy(loading = false, program = program) }
+            val captureOus = operatorScope.current()?.capture.orEmpty()
+            val primary = captureOus.firstOrNull()?.id.orEmpty()
+            _state.update {
+                it.copy(
+                    loading = false,
+                    program = program,
+                    availableOrgUnits = captureOus,
+                    orgUnit = if (it.orgUnit.isBlank()) primary else it.orgUnit,
+                )
+            }
+            // Seed-triggered list fetch: if we picked an OU
+            // automatically, immediately load the events — the
+            // operator shouldn't have to tap a reload.
+            if (_state.value.orgUnit.isNotBlank() && _state.value.events.isEmpty()) {
+                refresh()
+            }
         }
     }
 

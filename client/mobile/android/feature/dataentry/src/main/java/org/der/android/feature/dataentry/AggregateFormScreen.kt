@@ -23,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.core.domain.OperatorOrgUnit
+import org.der.android.design.DerOrgUnitField
+import org.der.android.design.DerOrgUnitOption
 import org.der.android.design.DerPeriodPicker
 
 /**
@@ -70,12 +73,10 @@ fun AggregateFormScreen(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            OutlinedTextField(
-                value = state.orgUnit,
-                onValueChange = viewModel::onOrgUnit,
-                label = { Text("Organisation unit (UID)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+            OrgUnitField(
+                selectedId = state.orgUnit,
+                available = state.availableOrgUnits,
+                onSelect = viewModel::onOrgUnit,
             )
             DerPeriodPicker(
                 periodType = state.dataSet?.periodType,
@@ -146,4 +147,17 @@ fun AggregateFormScreen(
             )
         }
     }
+}
+
+@Composable
+private fun OrgUnitField(
+    selectedId: String,
+    available: List<OperatorOrgUnit>,
+    onSelect: (String) -> Unit,
+) {
+    DerOrgUnitField(
+        selectedId = selectedId,
+        available = available.map { DerOrgUnitOption(it.id, it.displayName) },
+        onSelect = onSelect,
+    )
 }

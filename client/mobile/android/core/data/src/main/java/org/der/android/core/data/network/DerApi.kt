@@ -305,6 +305,14 @@ interface DerApi {
 
     @POST("edge-api/v1/referral/inbox/{inboxId}/dismiss")
     suspend fun dismissReferral(@Path("inboxId") inboxId: String): Response<ReferralOutcomeDto>
+
+    /** Operator profile + assigned org-units. Called after a successful
+     *  sign-in so capture, data-entry and tracker screens can default
+     *  their orgUnit field to the operator's bound/scoped OU without
+     *  requiring manual UID entry. MeController's OU list honours
+     *  per-user scope narrowing — one entry per accessible OU. */
+    @GET("api/me")
+    suspend fun getMe(): Response<MeResponseDto>
 }
 
 @Serializable
@@ -1052,5 +1060,28 @@ data class EnrollmentRowDto(
     val status: String? = null,
     val enrollmentDate: String? = null,
     val incidentDate: String? = null,
+)
+
+/** Projection of DER's /api/me response — keeps only the operator-
+ *  scope fields the Android client needs. MeController also returns
+ *  `authorities`, `userRoles`, `settings` etc. but the Android shell
+ *  gets identity from `SignInResponseDto`; this DTO is purely for
+ *  org-unit auto-bind. */
+@Serializable
+data class MeResponseDto(
+    val id: String? = null,
+    val username: String? = null,
+    val displayName: String? = null,
+    val organisationUnits: List<MeOrgUnitDto> = emptyList(),
+    val dataViewOrganisationUnits: List<MeOrgUnitDto> = emptyList(),
+    val teiSearchOrganisationUnits: List<MeOrgUnitDto> = emptyList(),
+    val warnings: List<String> = emptyList(),
+)
+
+@Serializable
+data class MeOrgUnitDto(
+    val id: String,
+    val displayName: String? = null,
+    val path: String? = null,
 )
 

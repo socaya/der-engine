@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.der.android.core.auth.OperatorScopeRepository
 import org.der.android.core.domain.EnrolResult
+import org.der.android.core.domain.OperatorOrgUnit
 import org.der.android.core.domain.Program
 import org.der.android.core.rules.RuleEngine
 import org.der.android.core.rules.RuleEvaluation
@@ -27,6 +29,7 @@ import javax.inject.Inject
 class TrackerEnrolViewModel @Inject constructor(
     private val repository: CaptureRepository,
     private val rulesRepository: RulesRepository,
+    private val operatorScope: OperatorScopeRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -37,6 +40,7 @@ class TrackerEnrolViewModel @Inject constructor(
         val loading: Boolean = true,
         val program: Program? = null,
         val orgUnit: String = "",
+        val availableOrgUnits: List<OperatorOrgUnit> = emptyList(),
         val attributes: Map<String, String> = emptyMap(),
         val submitting: Boolean = false,
         val error: String? = null,
@@ -70,7 +74,16 @@ class TrackerEnrolViewModel @Inject constructor(
         viewModelScope.launch {
             val program = runCatching { repository.getProgram(programId) }.getOrNull()
             engine = runCatching { rulesRepository.programEngine(programId) }.getOrNull()
-            _state.update { it.copy(loading = false, program = program) }
+            val captureOus = operatorScope.current()?.capture.orEmpty()
+            val primary = captureOus.firstOrNull()?.id.orEmpty()
+            _state.update {
+                it.copy(
+                    loading = false,
+                    program = program,
+                    availableOrgUnits = captureOus,
+                    orgUnit = if (it.orgUnit.isBlank()) primary else it.orgUnit,
+                )
+            }
             reevaluate()
         }
     }
