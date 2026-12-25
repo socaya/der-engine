@@ -95,12 +95,21 @@ class BootstrapStateProvider @Inject constructor(
             val unlocked = unlockedUntil > now
             when {
                 !bound -> Stage.NeedEnvironment
+                // Sign-in has to come BEFORE enrolment -- the DER
+                // server's /devices/enrol + /devices/{id} endpoints
+                // require an authenticated EdgeUserPrincipal, so
+                // without a session any enrolment check returns 401
+                // and the gate would dead-lock on an infinite
+                // "waiting for approval" loop. SessionRepository
+                // .signIn calls enrolIfNeeded internally on success,
+                // which seeds _lastEnrolment via the init collector.
+                sess == null -> Stage.NeedSignIn
                 enrolStatus == null -> Stage.Loading
-                // Offline returning user: cached session exists but
-                // the enrolment GET failed (UNKNOWN). Trust the
-                // cached auth -- a later real API call will 403 if
-                // the server has actually revoked us.
-                enrolStatus == EnrolmentStatus.UNKNOWN && sess != null -> {
+                // Returning user whose cached session + enrolment
+                // check went UNKNOWN (offline). Trust the cached
+                // auth; a later real API call will 403 if the
+                // server has actually revoked us.
+                enrolStatus == EnrolmentStatus.UNKNOWN -> {
                     if (authConfig.factor == DeviceAuthRepository.Factor.NONE) {
                         Stage.NeedDeviceAuthSetup
                     } else if (!unlocked) {
@@ -111,28 +120,31 @@ class BootstrapStateProvider @Inject constructor(
                 }
                 enrolStatus != EnrolmentStatus.APPROVED -> Stage.NeedEnrolment(enrolStatus)
                 authConfig.factor == DeviceAuthRepository.Factor.NONE -> Stage.NeedDeviceAuthSetup
-                sess == null -> Stage.NeedSignIn
                 !unlocked -> Stage.NeedUnlock(sess, authConfig.factor, authConfig.lockedUntilEpochMs)
                 else -> Stage.Ready(sess)
             }
         }.stateIn(scope, SharingStarted.Eagerly, Stage.Loading)
 
     init {
-        // On every (re)bind, (re)fetch enrolment status. On unbind,
-        // clear it so the gate falls back to Loading / NeedEnvironment.
+        // Enrolment status is only meaningful once we hold a
+        // session. Observe both (bound, session) and re-fetch
+        // whenever either changes; drop the stored status when
+        // either goes away so the gate reverts to Loading /
+        // NeedEnvironment / NeedSignIn cleanly.
         scope.launch {
-            serverUrl.bound.collectLatest { bound ->
-                if (bound) {
-                    _lastEnrolment.value = runCatching {
-                        enrolment.enrolIfNeeded().status
-                    }.getOrElse {
-                        Timber.w(it, "bootstrap enrolment check threw")
-                        EnrolmentStatus.UNKNOWN
+            combine(serverUrl.bound, session.session) { b, s -> b to s }
+                .collectLatest { (bound, sess) ->
+                    if (bound && sess != null) {
+                        _lastEnrolment.value = runCatching {
+                            enrolment.refreshStatus().status
+                        }.getOrElse {
+                            Timber.w(it, "bootstrap enrolment check threw")
+                            EnrolmentStatus.UNKNOWN
+                        }
+                    } else {
+                        _lastEnrolment.value = null
                     }
-                } else {
-                    _lastEnrolment.value = null
                 }
-            }
         }
     }
 
