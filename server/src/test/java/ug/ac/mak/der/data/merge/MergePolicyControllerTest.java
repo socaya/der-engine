@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 
 class MergePolicyControllerTest {
@@ -27,7 +28,7 @@ class MergePolicyControllerTest {
                         UUID.fromString("00000000-0000-0000-0000-000000000001"))));
 
         final ResponseEntity<List<Map<String, Object>>> resp =
-                new MergePolicyController(repo).list();
+                new MergePolicyController(repo, nullAuditProvider(), nullClockProvider()).list();
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
         final List<Map<String, Object>> body = resp.getBody();
         assertThat(body).hasSize(2);
@@ -47,7 +48,7 @@ class MergePolicyControllerTest {
                 new MergePolicy("EVENT", MergePolicyClass.LWW, Map.of(),
                         Instant.parse("2026-12-25T10:05:00Z"), null)));
         final ResponseEntity<Map<String, Object>> resp =
-                new MergePolicyController(repo).get("EVENT");
+                new MergePolicyController(repo, nullAuditProvider(), nullClockProvider()).get("EVENT");
         assertThat(resp.getStatusCode().value()).isEqualTo(200);
         assertThat(resp.getBody()).containsEntry("mergeClass", "LWW");
     }
@@ -57,7 +58,20 @@ class MergePolicyControllerTest {
         final MergePolicyRepository repo = mock(MergePolicyRepository.class);
         when(repo.find("NOT_REAL")).thenReturn(Optional.empty());
         final ResponseEntity<Map<String, Object>> resp =
-                new MergePolicyController(repo).get("NOT_REAL");
+                new MergePolicyController(repo, nullAuditProvider(), nullClockProvider()).get("NOT_REAL");
         assertThat(resp.getStatusCode().value()).isEqualTo(404);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<ug.ac.mak.der.security.SecurityAuditRepository> nullAuditProvider() {
+        final ObjectProvider<ug.ac.mak.der.security.SecurityAuditRepository> op = mock(ObjectProvider.class);
+        when(op.getIfAvailable()).thenReturn(null);
+        return op;
+    }
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<java.time.Clock> nullClockProvider() {
+        final ObjectProvider<java.time.Clock> op = mock(ObjectProvider.class);
+        when(op.getIfAvailable()).thenReturn(null);
+        return op;
     }
 }
