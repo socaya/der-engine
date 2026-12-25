@@ -190,19 +190,19 @@ class CaptureWorkflowControllerTest {
                         "ua", "fw",
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.APPROVED,
                         "Kiosk A",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET),
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET, null),
                 new ug.ac.mak.der.management.devices.EdgeDevice(
                         UUID.randomUUID(), null, "h", NOW, null, null, null,
                         "ua", null,
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.PENDING,
                         "Kiosk P",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE),
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE, null),
                 new ug.ac.mak.der.management.devices.EdgeDevice(
                         UUID.randomUUID(), null, "h", NOW, null, null, null,
                         "ua", null,
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.REVOKED,
                         "Kiosk R",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE, null)));
         mockMvc.perform(get("/edge-api/v1/workflows/" + workflowId + "/eligible-devices")
                         .with(as(EdgeRole.ADMIN)))
                 .andExpect(status().isOk())

@@ -322,6 +322,10 @@ data class DeviceDto(
     val lastSeenAt: String? = null,
     val userAgent: String? = null,
     val firmwareVersion: String? = null,
+    /** PR-D2: timestamp of the last admin-initiated unlock reset.
+     *  The handheld compares this to its stored "last-seen reset"
+     *  value and clears its PIN lockout counter when it advances. */
+    val unlockResetAt: String? = null,
 )
 
 @Serializable

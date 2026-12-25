@@ -17,6 +17,7 @@ class DerApp : Application(), Configuration.Provider {
     @Inject lateinit var incomingFrameConsumer: IncomingFrameConsumer
     @Inject lateinit var runtimeBootstrap: RuntimeBootstrap
     @Inject lateinit var idleTimeoutObserver: org.der.android.bootstrap.IdleTimeoutObserver
+    @Inject lateinit var deviceUnlockResetWatcher: org.der.android.bootstrap.DeviceUnlockResetWatcher
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -40,5 +41,10 @@ class DerApp : Application(), Configuration.Provider {
         // ask the bootstrap gate whether the 5-minute unlock window
         // still stands; if not the gate recomputes to NeedUnlock.
         idleTimeoutObserver.install()
+        // Admin-initiated unlock reset: when the handheld is in a
+        // PIN lockout cooldown, poll the DER device endpoint for a
+        // fresh unlock_reset_at timestamp that the admin may have
+        // stamped from the server UI.
+        deviceUnlockResetWatcher.install()
     }
 }

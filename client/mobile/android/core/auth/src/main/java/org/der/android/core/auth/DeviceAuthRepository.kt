@@ -165,6 +165,29 @@ class DeviceAuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * PR-D2: apply a server-reported unlock reset if the timestamp
+     * has advanced past the last one we've already acted on. Called
+     * by [org.der.android.bootstrap.DeviceUnlockResetWatcher] after
+     * polling `/edge-api/v1/devices/{id}`.
+     *
+     * Returns `true` when the reset actually cleared a lockout (so
+     * the caller can log / notify).
+     */
+    suspend fun applyServerResetIfNewer(serverTimestampIso: String?): Boolean {
+        if (serverTimestampIso.isNullOrBlank()) return false
+        val prefs = context.deviceAuthStore.data.first()
+        val lastSeen = prefs[KEY_LAST_SEEN_RESET]
+        if (lastSeen == serverTimestampIso) return false
+        val wasLocked = (prefs[KEY_LOCKED_UNTIL] ?: 0L) > System.currentTimeMillis()
+        context.deviceAuthStore.edit {
+            it[KEY_LAST_SEEN_RESET] = serverTimestampIso
+            it[KEY_FAILED_ATTEMPTS] = 0
+            it[KEY_LOCKED_UNTIL] = 0L
+        }
+        return wasLocked
+    }
+
     private fun String.toFactorOrNull(): Factor? =
         runCatching { Factor.valueOf(this) }.getOrNull()
 
@@ -179,5 +202,9 @@ class DeviceAuthRepository @Inject constructor(
         private val KEY_PIN_HASH = stringPreferencesKey("pin-hash")
         private val KEY_FAILED_ATTEMPTS = intPreferencesKey("failed-attempts")
         private val KEY_LOCKED_UNTIL = longPreferencesKey("locked-until-ms")
+        /** Most recent server-reported unlock_reset_at we've already
+         *  applied. Prevents a stale reset from clearing a fresh
+         *  lockout that the operator just triggered. */
+        private val KEY_LAST_SEEN_RESET = stringPreferencesKey("last-seen-reset")
     }
 }

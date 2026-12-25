@@ -268,7 +268,7 @@ class CaptureWorkflowServiceTest {
                         "ua", null,
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.PENDING,
                         "Kiosk P",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE, null)));
         final UUID wfId = UUID.randomUUID();
         final CaptureWorkflow incoming = new CaptureWorkflow(wfId, "wf",
                 CaptureWorkflow.BindingKind.DATA_SET, "ds1", true, 1, NOW, NOW, null,
@@ -298,7 +298,7 @@ class CaptureWorkflowServiceTest {
                         "ua", null,
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.APPROVED,
                         "Kiosk A",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET, null)));
         when(repo.findById(any())).thenReturn(Optional.empty());
         when(repo.upsert(any())).thenAnswer(inv -> inv.getArgument(0));
         final UUID wfId = UUID.randomUUID();
@@ -325,7 +325,7 @@ class CaptureWorkflowServiceTest {
                         "ua", null,
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.REVOKED,
                         "Kiosk R",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE, null)));
         final UUID wfId = UUID.randomUUID();
         final UUID stepId = UUID.randomUUID();
         final CaptureWorkflow incoming = new CaptureWorkflow(wfId, "wf",
@@ -367,7 +367,7 @@ class CaptureWorkflowServiceTest {
                         "ua", null,
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.APPROVED,
                         "Backup kiosk",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.TABLET, null)));
         final UUID runId = UUID.randomUUID();
         final UUID stepId = UUID.randomUUID();
         final CaptureWorkflowRun run = new CaptureWorkflowRun(runId, UUID.randomUUID(),
@@ -391,7 +391,7 @@ class CaptureWorkflowServiceTest {
                         "ua", null,
                         ug.ac.mak.der.management.devices.EdgeDevice.Status.PENDING,
                         "Kiosk P",
-                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE)));
+                        ug.ac.mak.der.management.devices.EdgeDevice.FormFactor.MOBILE, null)));
         final UUID runId = UUID.randomUUID();
         final CaptureWorkflowRun run = new CaptureWorkflowRun(runId, UUID.randomUUID(),
                 1, "bk", UUID.randomUUID(), CaptureWorkflowRun.State.AWAITING,

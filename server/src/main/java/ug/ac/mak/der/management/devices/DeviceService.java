@@ -99,6 +99,18 @@ public class DeviceService {
         return repo.delete(deviceId);
     }
 
+    /** PR-D2: admin-initiated unlock reset. Stamps
+     *  {@code unlock_reset_at = now()} so the handheld's next poll
+     *  picks up the fresh timestamp and clears its local PIN
+     *  lockout. Does not change device status. */
+    public Outcome resetUnlock(final UUID deviceId, final UUID actor) {
+        if (repo.findById(deviceId).isEmpty()) {
+            return Outcome.NOT_FOUND;
+        }
+        repo.resetUnlock(deviceId);
+        return Outcome.OK;
+    }
+
     /** V043 — operator renames the device + updates its form factor. */
     public Outcome renameProfile(final UUID deviceId, final String displayName,
                                   final EdgeDevice.FormFactor formFactor) {

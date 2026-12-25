@@ -180,7 +180,21 @@ public class EdgeDeviceRepository {
         return "SELECT device_id, assigned_user_id, enrolment_token_hash, "
                 + "enrolled_at, approved_by, approved_at, last_seen_at, "
                 + "user_agent, firmware_version, status, "
-                + "display_name, form_factor FROM der.edge_device";
+                + "display_name, form_factor, unlock_reset_at "
+                + "FROM der.edge_device";
+    }
+
+    /** PR-D2: stamp the admin-initiated unlock reset. Idempotent --
+     *  rows that were already reset advance to a later timestamp so
+     *  the handheld's "last seen reset" comparison still trips. */
+    public int resetUnlock(final UUID deviceId) {
+        if (deviceId == null) {
+            return 0;
+        }
+        return jdbc.update(
+                "UPDATE der.edge_device SET unlock_reset_at = now() "
+              + " WHERE device_id = ?",
+                deviceId);
     }
 
     /** V120 — the DHIS2 fleet view limits itself to rows with a
@@ -202,7 +216,8 @@ public class EdgeDeviceRepository {
                 rs.getString("firmware_version"),
                 EdgeDevice.Status.valueOf(rs.getString("status")),
                 rs.getString("display_name"),
-                EdgeDevice.FormFactor.valueOf(rs.getString("form_factor")));
+                EdgeDevice.FormFactor.valueOf(rs.getString("form_factor")),
+                optInstant(rs.getTimestamp("unlock_reset_at")));
     }
 
     private static Instant optInstant(final Timestamp ts) {
