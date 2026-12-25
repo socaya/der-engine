@@ -54,8 +54,9 @@ fun EnvironmentPickScreen(
             Content(
                 state = state,
                 onUrlInput = viewModel::onUrlInput,
-                onUseDiscovered = viewModel::useDiscovered,
-                onUseDiscoveredIp = viewModel::useDiscoveredIp,
+                onUseHttpIp = viewModel::useDiscoveredHttpIp,
+                onUseHttpHost = viewModel::useDiscoveredHttpHost,
+                onUseHttps = viewModel::useDiscoveredHttps,
                 onSubmit = viewModel::submit,
                 onScanQr = onScanQr,
             )
@@ -67,8 +68,9 @@ fun EnvironmentPickScreen(
 private fun Content(
     state: EnvironmentPickViewModel.UiState,
     onUrlInput: (String) -> Unit,
-    onUseDiscovered: (NsdServerDiscovery.DiscoveredServer) -> Unit,
-    onUseDiscoveredIp: (NsdServerDiscovery.DiscoveredServer) -> Unit,
+    onUseHttpIp: (NsdServerDiscovery.DiscoveredServer) -> Unit,
+    onUseHttpHost: (NsdServerDiscovery.DiscoveredServer) -> Unit,
+    onUseHttps: (NsdServerDiscovery.DiscoveredServer) -> Unit,
     onSubmit: () -> Unit,
     onScanQr: () -> Unit,
 ) {
@@ -109,11 +111,12 @@ private fun Content(
                 )
             }
         } else {
-            items(state.discovered, key = { it.host + ":" + it.port }) { server ->
+            items(state.discovered, key = { it.name + "@" + it.host }) { server ->
                 DiscoveredServerCard(
                     server = server,
-                    onUse = { onUseDiscovered(server) },
-                    onUseIp = { onUseDiscoveredIp(server) },
+                    onUseHttpIp = { onUseHttpIp(server) },
+                    onUseHttpHost = { onUseHttpHost(server) },
+                    onUseHttps = { onUseHttps(server) },
                 )
             }
         }
@@ -173,27 +176,46 @@ private fun Content(
 @Composable
 private fun DiscoveredServerCard(
     server: NsdServerDiscovery.DiscoveredServer,
-    onUse: () -> Unit,
-    onUseIp: () -> Unit,
+    onUseHttpIp: () -> Unit,
+    onUseHttpHost: () -> Unit,
+    onUseHttps: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
+            val primary = server.primaryUrl() ?: "${server.name} (no reachable port)"
             Text(
-                text = server.toUrl(),
+                text = primary,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                text = "mDNS: ${server.name}  ·  resolves to ${server.host}:${server.port}",
+                text = "mDNS: ${server.name}  ·  resolves to ${server.host}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
             androidx.compose.foundation.layout.Row(
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                TextButton(onClick = onUse) { Text("Use ${server.name}.local") }
-                TextButton(onClick = onUseIp) { Text("Use ${server.host}") }
+                // Primary: HTTP over IP -- works everywhere.
+                if (server.httpIpUrl() != null) {
+                    TextButton(onClick = onUseHttpIp) {
+                        Text("Use HTTP (${server.host})")
+                    }
+                }
+                // Secondary: HTTP over hostname -- needs .local DNS.
+                if (server.httpHostUrl() != null) {
+                    TextButton(onClick = onUseHttpHost) {
+                        Text("Use hostname")
+                    }
+                }
+                // Tertiary: HTTPS -- needs a trusted cert on the device.
+                if (server.httpsIpUrl() != null || server.httpsHostUrl() != null) {
+                    TextButton(onClick = onUseHttps) {
+                        Text("Use HTTPS")
+                    }
+                }
             }
         }
     }

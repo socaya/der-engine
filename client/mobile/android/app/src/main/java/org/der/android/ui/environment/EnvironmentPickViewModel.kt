@@ -53,12 +53,28 @@ class EnvironmentPickViewModel @Inject constructor(
         _state.update { it.copy(urlInput = value, error = null) }
     }
 
-    fun useDiscovered(server: NsdServerDiscovery.DiscoveredServer) {
-        _state.update { it.copy(urlInput = server.toUrl(), error = null) }
+    /** Fill the input with an HTTP-over-IP URL -- the "just works"
+     *  default. Works on every Android regardless of mDNS support
+     *  or TLS trust. */
+    fun useDiscoveredHttpIp(server: NsdServerDiscovery.DiscoveredServer) {
+        server.httpIpUrl()?.let { url ->
+            _state.update { it.copy(urlInput = url, error = null) }
+        }
     }
 
-    fun useDiscoveredIp(server: NsdServerDiscovery.DiscoveredServer) {
-        _state.update { it.copy(urlInput = server.toIpUrl(), error = null) }
+    /** Fill the input with HTTP-over-hostname. Needs `.local` DNS
+     *  resolution on the handheld (Android 12+ + NSD integration). */
+    fun useDiscoveredHttpHost(server: NsdServerDiscovery.DiscoveredServer) {
+        server.httpHostUrl()?.let { url ->
+            _state.update { it.copy(urlInput = url, error = null) }
+        }
+    }
+
+    /** Fill the input with the HTTPS variant. Needs the operator
+     *  to have installed the edge's TLS cert on the handheld. */
+    fun useDiscoveredHttps(server: NsdServerDiscovery.DiscoveredServer) {
+        val url = server.httpsIpUrl() ?: server.httpsHostUrl()
+        url?.let { _state.update { it.copy(urlInput = url, error = null) } }
     }
 
     fun submit() {
