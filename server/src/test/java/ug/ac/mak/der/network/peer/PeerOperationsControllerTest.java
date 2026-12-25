@@ -207,7 +207,7 @@ class PeerOperationsControllerTest {
         when(merge.classify(any(), any(), any())).thenReturn(
                 new ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome(
                         ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.DISCARDED,
-                        "incoming older than head", null));
+                        "incoming older than head", null, null, null));
 
         final PeerOperationsController ctrl = new PeerOperationsController(
                 journal, audit, bindingProvider, mapper, clock,
@@ -253,7 +253,7 @@ class PeerOperationsControllerTest {
         when(merge.classify(any(), any(), any())).thenReturn(
                 new ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome(
                         ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.INSERT_AND_DISPLACED,
-                        null, displacedOp));
+                        null, displacedOp, null, null));
 
         final PeerOperationsController ctrl = new PeerOperationsController(
                 journal, audit, bindingProvider, mapper, clock,
@@ -276,6 +276,53 @@ class PeerOperationsControllerTest {
         assertEquals(202, resp.getStatusCode().value());
         verify(journal).insert(any());
         // Expect two audit events: LWW_DISPLACED_HEAD + the standard ACCEPTED.
+        org.mockito.Mockito.verify(audit, org.mockito.Mockito.times(2)).append(any(), any());
+    }
+
+    /** ADR-0042 Phase C -- when the MergeDispatcher returns INSERT_AND_SUMMED
+     *  the controller MUST journal-insert + emit PEER_OPERATION_COMMUTATIVE_MERGED
+     *  audit event with runningSum + contributorCount. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void insertsAndAuditsCommutativeFold() {
+        final OperationJournalRepository journal = mock(OperationJournalRepository.class);
+        final SecurityAuditRepository audit = mock(SecurityAuditRepository.class);
+        final ObjectProvider<OrgUnitBindingService> bindingProvider = mock(ObjectProvider.class);
+        when(bindingProvider.getIfAvailable()).thenReturn(null);
+        when(journal.findByClientOperationId(any())).thenReturn(Optional.empty());
+
+        final ug.ac.mak.der.data.merge.MergeDispatcher merge =
+                mock(ug.ac.mak.der.data.merge.MergeDispatcher.class);
+        final ObjectProvider<ug.ac.mak.der.data.merge.MergeDispatcher> mergeProv =
+                mock(ObjectProvider.class);
+        when(mergeProv.getIfAvailable()).thenReturn(merge);
+        when(merge.classify(any(), any(), any())).thenReturn(
+                new ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome(
+                        ug.ac.mak.der.data.merge.MergeDispatcher.LwwOutcome.Kind.INSERT_AND_SUMMED,
+                        null, null, new java.math.BigDecimal("28"), 3));
+
+        final PeerOperationsController ctrl = new PeerOperationsController(
+                journal, audit, bindingProvider, mapper, clock,
+                "test-secret-key-32-chars-minimum!",
+                nullProvider(), mergeProv);
+
+        final HttpServletRequest req = mock(HttpServletRequest.class);
+        when(req.getRemoteAddr()).thenReturn("10.0.0.7");
+
+        final ResponseEntity<Map<String, Object>> resp = ctrl.ingestPeerOperation(
+                principal("nurseE"), req,
+                Map.of(
+                        "operationId", UUID.randomUUID().toString(),
+                        "entityType", "AGGREGATE_DATA_VALUE",
+                        "entityRef", "ds1:ouFac1:202612:dePatients:default",
+                        "payload", Map.of("value", "14"),
+                        "mergeHint", Map.of(
+                                "logicalKey", "AGG:ds1:ouFac1:202612:dePatients:cocDefault",
+                                "clientTimestamp", "2026-12-25T13:00:00Z",
+                                "numericValue", 14)));
+        assertEquals(202, resp.getStatusCode().value());
+        verify(journal).insert(any());
+        // Expect two audit events: COMMUTATIVE_MERGED + the standard ACCEPTED.
         org.mockito.Mockito.verify(audit, org.mockito.Mockito.times(2)).append(any(), any());
     }
 
