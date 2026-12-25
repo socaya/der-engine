@@ -140,12 +140,16 @@ fun DerApp(
                         // NeedSignIn and the gate re-renders the SignIn root.
                         onSignedOut = { viewModel.signOut() },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.HOME),
+                        onOpenAccount = { nav.navigate(DerRoute.Account.path) },
+                        onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
                     )
                 }
                 composable(DerRoute.Apps.path) {
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.APPS),
+                        onOpenAccount = { nav.navigate(DerRoute.Account.path) },
+                        onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
                     ) { padding ->
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.padding(padding),
@@ -280,6 +284,8 @@ fun DerApp(
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.WORKFLOW),
+                        onOpenAccount = { nav.navigate(DerRoute.Account.path) },
+                        onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
                     ) { padding ->
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.padding(padding),
@@ -326,6 +332,8 @@ fun DerApp(
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.SETTINGS),
+                        onOpenAccount = { nav.navigate(DerRoute.Account.path) },
+                        onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
                     ) { padding ->
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.padding(padding),
@@ -359,6 +367,26 @@ fun DerApp(
                             nav.popBackStack()
                         },
                         onCancel = { nav.popBackStack() },
+                    )
+                }
+                composable(DerRoute.Account.path) {
+                    org.der.android.ui.account.AccountPreferencesScreen(
+                        onBack = { nav.popBackStack() },
+                        onChangePassword = { nav.navigate(DerRoute.ChangePassword.path) },
+                        onOpenAppearance = { nav.navigate(DerRoute.Settings.path) },
+                        onOpenSecurity = { nav.navigate(DerRoute.Settings.path) },
+                        onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
+                    )
+                }
+                composable(DerRoute.ChangePassword.path) {
+                    org.der.android.ui.account.ChangePasswordScreen(
+                        onBack = { nav.popBackStack() },
+                        onDone = { nav.popBackStack() },
+                    )
+                }
+                composable(DerRoute.AboutDer.path) {
+                    org.der.android.ui.account.AboutDerScreen(
+                        onBack = { nav.popBackStack() },
                     )
                 }
             }
@@ -397,6 +425,9 @@ sealed class DerRoute(val path: String) {
     data object SignIn : DerRoute("sign-in")
     data object Home : DerRoute("home")
     data object Apps : DerRoute("apps")
+    data object Account : DerRoute("account")
+    data object ChangePassword : DerRoute("account/change-password")
+    data object AboutDer : DerRoute("account/about")
     data object WebApp : DerRoute("apps/web/{url}/{label}") {
         const val pattern = "apps/web/{url}/{label}"
         fun pathFor(url: String, label: String): String {
