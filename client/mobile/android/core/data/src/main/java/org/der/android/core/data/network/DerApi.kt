@@ -31,6 +31,11 @@ interface DerApi {
     @GET("edge-api/v1/system/health")
     suspend fun systemHealth(): Response<SystemHealthDto>
 
+    @GET("edge-api/v1/activity/recent")
+    suspend fun getRecentActivity(
+        @Query("limit") limit: Int = 50,
+    ): Response<ActivityResponseDto>
+
     @POST("edge-api/v1/devices/enroll")
     suspend fun enrolDevice(@Body request: EnrolDeviceRequestDto): Response<EnrolDeviceResponseDto>
 
@@ -364,6 +369,20 @@ data class SystemHealthDto(
 
 @Serializable
 data class Dhis2ReferenceDto(val version: String? = null)
+
+@Serializable
+data class ActivityEntryDto(
+    val auditId: Long,
+    val eventType: String,
+    val outcome: String? = null,
+    val observedAt: String? = null,
+    val actor: String? = null,
+    val target: String? = null,
+    val summary: String? = null,
+)
+
+@Serializable
+data class ActivityResponseDto(val entries: List<ActivityEntryDto> = emptyList())
 
 /**
  * Catalogue entry for one installed app. Mirrors the TypeScript
