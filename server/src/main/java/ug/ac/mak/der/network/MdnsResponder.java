@@ -83,14 +83,20 @@ public class MdnsResponder {
     }
 
     private void registerAll(final JmDNS mdns) throws Exception {
+        // The service *name* carries the configured hostname so
+        // multiple DER edges on the same LAN surface with distinct
+        // identities ("clinic-north", "clinic-south", ...). Android
+        // + web clients scanning `_der._tcp.` pick the service
+        // names up verbatim and render them as the server's label
+        // in the environment picker.
         mdns.registerService(ServiceInfo.create(
-            "_der._tcp.local.", "der", httpsPort,
+            "_der._tcp.local.", hostname, httpsPort,
             "DER HTTPS admin + capture"));
         mdns.registerService(ServiceInfo.create(
-            "_derapi._tcp.local.", "der", httpsPort,
+            "_derapi._tcp.local.", hostname, httpsPort,
             "DER edge-api"));
         mdns.registerService(ServiceInfo.create(
-            "_http._tcp.local.", "der", httpPort,
+            "_http._tcp.local.", hostname, httpPort,
             "HTTP redirect to HTTPS"));
     }
 

@@ -21,8 +21,6 @@ class SessionGateViewModel @Inject constructor(
 
     val stage: StateFlow<BootstrapStateProvider.Stage> = bootstrap.stage
 
-    fun markUnlocked() = bootstrap.markUnlocked()
-
     fun recheckEnrolment() = bootstrap.recheckEnrolment()
 
     fun signOut() {

@@ -21,32 +21,27 @@ import javax.inject.Singleton
 
 /**
  * Central decision maker for "what nav root should the app show
- * right now?". The gate traverses four persistent signals in a
+ * right now?". The gate traverses five persistent signals in a
  * strict order:
  *
- *   1. **Environment**  -- has the operator picked a DER server?
- *                          (ServerUrlRepository.bound)
- *   2. **Enrolment**    -- is this device APPROVED against the
- *                          currently bound server?
- *                          (EnrolmentRepository.refreshStatus)
- *   3. **Session**      -- is there a cached signed-in session?
- *                          (SessionRepository.session)
- *   4. **Unlock**       -- does the operator want biometric gate
- *                          on each cold start, and have they
- *                          cleared it this session?
- *                          (BiometricPreference + in-memory flag)
+ *   1. **Environment**       -- has the operator picked a DER server?
+ *   2. **Enrolment**         -- is this device APPROVED against it?
+ *   3. **Device auth setup** -- has the operator picked biometric/PIN?
+ *   4. **Session**           -- is there a cached signed-in session?
+ *   5. **Unlock**            -- biometric/PIN re-prompt on cold start
+ *                               or after an idle timeout.
  *
- * The first "no" determines the stage. The old
- * [SessionGateViewModel] only looked at steps 3+4, which is why
- * the app showed the sign-in screen before the operator had any
- * opportunity to tell it which DER to talk to.
+ * The first "no" determines the stage. Device auth setup is
+ * mandatory and lives between enrolment and sign-in so a CHW
+ * cannot sign a stolen handheld into DER without going through a
+ * local gate.
  */
 @Singleton
 class BootstrapStateProvider @Inject constructor(
     private val serverUrl: ServerUrlRepository,
     private val enrolment: EnrolmentRepository,
     private val session: SessionRepository,
-    private val biometric: BiometricPreference,
+    private val deviceAuth: DeviceAuthRepository,
     private val identity: DeviceIdentity,
 ) {
     sealed interface Stage {
@@ -56,16 +51,22 @@ class BootstrapStateProvider @Inject constructor(
         /** No bound server. Operator must pick / scan / type a URL. */
         data object NeedEnvironment : Stage
 
-        /** Bound but device is not APPROVED on the current server.
-         *  Covers PENDING, BLOCKED, UNENROLLED, UNKNOWN uniformly;
-         *  the enrolment screen dispatches on the inner status. */
+        /** Bound but device is not APPROVED on the current server. */
         data class NeedEnrolment(val status: EnrolmentStatus) : Stage
 
-        /** Env + enrolment OK; need credentials. */
+        /** Enrolment is APPROVED but the operator hasn't picked a
+         *  device-level unlock factor yet. Mandatory one-shot setup. */
+        data object NeedDeviceAuthSetup : Stage
+
+        /** Env + enrolment + device-auth configured; need credentials. */
         data object NeedSignIn : Stage
 
-        /** Env + enrolment + session OK; biometric gate pending. */
-        data class NeedUnlock(val session: Session) : Stage
+        /** Session cached; waiting for biometric/PIN unlock. */
+        data class NeedUnlock(
+            val session: Session,
+            val factor: DeviceAuthRepository.Factor,
+            val lockedUntilEpochMs: Long,
+        ) : Stage
 
         /** Fully bootstrapped. Home + feature screens are reachable. */
         data class Ready(val session: Session) : Stage
@@ -73,37 +74,45 @@ class BootstrapStateProvider @Inject constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Transient per-process flag -- reset on every cold start. */
-    private val _unlocked = MutableStateFlow(false)
+    /** Epoch-ms until which the app considers the device "unlocked"
+     *  without re-prompting. 0 means "not unlocked right now". Set
+     *  to `now + IDLE_WINDOW_MS` on every successful unlock. */
+    private val _unlockedUntilMs = MutableStateFlow(0L)
 
     /** Latest enrolment status against the currently bound server.
-     *  `null` until the first [refreshEnrolment] completes.
-     *  Re-fetched whenever [serverUrl.bound] flips. */
+     *  `null` until the first fetch completes. */
     private val _lastEnrolment = MutableStateFlow<EnrolmentStatus?>(null)
 
     val stage: StateFlow<Stage> =
         combine(
             serverUrl.bound,
             session.session,
-            biometric.required,
-            _unlocked,
+            deviceAuth.config,
+            _unlockedUntilMs,
             _lastEnrolment,
-        ) { bound, sess, requireBiom, unlocked, enrolStatus ->
+        ) { bound, sess, authConfig, unlockedUntil, enrolStatus ->
+            val now = System.currentTimeMillis()
+            val unlocked = unlockedUntil > now
             when {
                 !bound -> Stage.NeedEnvironment
                 enrolStatus == null -> Stage.Loading
                 // Offline returning user: cached session exists but
                 // the enrolment GET failed (UNKNOWN). Trust the
                 // cached auth -- a later real API call will 403 if
-                // the server has actually revoked us, and the gate
-                // recomputes on the next recheckEnrolment() call.
+                // the server has actually revoked us.
                 enrolStatus == EnrolmentStatus.UNKNOWN && sess != null -> {
-                    if (requireBiom && !unlocked) Stage.NeedUnlock(sess)
-                    else Stage.Ready(sess)
+                    if (authConfig.factor == DeviceAuthRepository.Factor.NONE) {
+                        Stage.NeedDeviceAuthSetup
+                    } else if (!unlocked) {
+                        Stage.NeedUnlock(sess, authConfig.factor, authConfig.lockedUntilEpochMs)
+                    } else {
+                        Stage.Ready(sess)
+                    }
                 }
                 enrolStatus != EnrolmentStatus.APPROVED -> Stage.NeedEnrolment(enrolStatus)
+                authConfig.factor == DeviceAuthRepository.Factor.NONE -> Stage.NeedDeviceAuthSetup
                 sess == null -> Stage.NeedSignIn
-                requireBiom && !unlocked -> Stage.NeedUnlock(sess)
+                !unlocked -> Stage.NeedUnlock(sess, authConfig.factor, authConfig.lockedUntilEpochMs)
                 else -> Stage.Ready(sess)
             }
         }.stateIn(scope, SharingStarted.Eagerly, Stage.Loading)
@@ -127,22 +136,34 @@ class BootstrapStateProvider @Inject constructor(
         }
     }
 
-    /** Called by the Unlock screen on biometric success. */
-    fun markUnlocked() { _unlocked.value = true }
+    /** Called by the Unlock screen on a successful unlock
+     *  (biometric success OR correct PIN). Extends the idle window
+     *  by [IDLE_WINDOW_MS]; the gate stays [Stage.Ready] until that
+     *  window elapses without a fresh touch. */
+    fun markUnlocked() {
+        _unlockedUntilMs.value = System.currentTimeMillis() + IDLE_WINDOW_MS
+    }
 
-    /**
-     * Sign out while keeping the env + enrolment binding. The gate
-     * recomputes to [Stage.NeedSignIn] as soon as
-     * [SessionRepository.session] emits null.
-     */
+    /** Called when the app returns to the foreground. If the idle
+     *  window has lapsed the user is pushed back through the unlock
+     *  gate; otherwise this is a no-op. */
+    fun checkIdleTimeout() {
+        if (_unlockedUntilMs.value <= System.currentTimeMillis()) {
+            _unlockedUntilMs.value = 0L
+        }
+    }
+
+    /** Force a re-lock, e.g. when the operator has explicitly
+     *  backgrounded via a "lock now" action. */
+    fun forceLock() {
+        _unlockedUntilMs.value = 0L
+    }
+
     suspend fun signOut() {
-        _unlocked.value = false
+        _unlockedUntilMs.value = 0L
         session.signOut()
     }
 
-    /** Called by the Enrolment screen (and the sign-in screen when
-     *  the server replies 403 "device not approved") to force a
-     *  fresh status fetch. */
     fun recheckEnrolment() {
         scope.launch {
             _lastEnrolment.value = runCatching { enrolment.refreshStatus().status }
@@ -151,24 +172,27 @@ class BootstrapStateProvider @Inject constructor(
     }
 
     /**
-     * Rebind to a different DER environment. Wipes the device
-     * identity (so the new edge sees a fresh UUID to enrol), clears
-     * the session (cookies + persisted auth), and resets the
-     * server-url binding so the gate falls back to NeedEnvironment.
-     *
-     * Call this when the operator picks "Change environment" from
-     * Settings or scans a different QR.
+     * Rebind to a different DER environment. Wipes device identity,
+     * session, bound URL, AND device-auth factor -- the new edge
+     * will enrol a fresh UUID and the operator will re-pick a lock.
      */
     suspend fun rebindEnvironment() {
         session.signOut()
         identity.wipe()
         serverUrl.reset()
+        deviceAuth.wipe()
         _lastEnrolment.value = null
-        _unlocked.value = false
+        _unlockedUntilMs.value = 0L
     }
 
     @Suppress("unused")
     protected fun finalize() {
         scope.cancel()
+    }
+
+    companion object {
+        /** How long a successful unlock keeps the session open
+         *  before a backgrounding resume triggers a re-prompt. */
+        val IDLE_WINDOW_MS: Long = 5 * 60 * 1_000  // 5 minutes
     }
 }
