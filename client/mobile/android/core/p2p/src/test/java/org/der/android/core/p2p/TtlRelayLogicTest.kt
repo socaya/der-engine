@@ -16,7 +16,8 @@ import org.junit.Test
 class TtlRelayLogicTest {
 
     private fun shouldForward(selfId: String, frame: DppFrame, seen: Set<String>): Boolean {
-        if (frame.id in seen) return false
+        val id = frame.id
+        if (id != null && id in seen) return false
         val to = frame.to ?: return false
         if (to == selfId) return false
         return frame.ttl > 0
@@ -24,7 +25,7 @@ class TtlRelayLogicTest {
 
     @Test fun forwardsWhenTargetNotUsAndTtlLeft() {
         val f = DppFrame(
-            type = DppFrameType.FRAME, resource = "workflow",
+            type = DppFrameType.DATA, resource = "workflow",
             action = "run-advance", id = "f1",
             from = "A", to = "C", ttl = 2,
         )
@@ -33,7 +34,7 @@ class TtlRelayLogicTest {
 
     @Test fun doesNotForwardWhenTargetedAtUs() {
         val f = DppFrame(
-            type = DppFrameType.FRAME, resource = "workflow",
+            type = DppFrameType.DATA, resource = "workflow",
             action = "run-advance", id = "f1",
             from = "A", to = "B", ttl = 2,
         )
@@ -42,7 +43,7 @@ class TtlRelayLogicTest {
 
     @Test fun doesNotForwardWhenTtlZero() {
         val f = DppFrame(
-            type = DppFrameType.FRAME, resource = "workflow",
+            type = DppFrameType.DATA, resource = "workflow",
             action = "run-advance", id = "f1",
             from = "A", to = "C", ttl = 0,
         )
@@ -51,7 +52,7 @@ class TtlRelayLogicTest {
 
     @Test fun deduplicatesSameId() {
         val f = DppFrame(
-            type = DppFrameType.FRAME, resource = "workflow",
+            type = DppFrameType.DATA, resource = "workflow",
             action = "run-advance", id = "f1",
             from = "A", to = "C", ttl = 2,
         )
@@ -60,7 +61,7 @@ class TtlRelayLogicTest {
 
     @Test fun ttlDecrementsOnForward() {
         val f = DppFrame(
-            type = DppFrameType.FRAME, resource = "workflow",
+            type = DppFrameType.DATA, resource = "workflow",
             action = "run-advance", id = "f1",
             from = "A", to = "C", ttl = 2,
         )

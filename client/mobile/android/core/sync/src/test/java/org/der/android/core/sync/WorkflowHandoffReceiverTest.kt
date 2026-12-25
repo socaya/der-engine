@@ -44,13 +44,13 @@ class WorkflowHandoffReceiverTest {
 
     private fun frame(payload: RunAdvancePayload): DppFrame =
         DppFrame(
-            type = DppFrameType.FRAME,
+            type = DppFrameType.DATA,
             resource = "workflow",
             action = "run-advance",
             id = "op-${payload.runId}",
             from = "device-sender",
             to = payload.nextOwner,
-            payload = json.encodeToString(RunAdvancePayload.serializer(), payload),
+            payload = json.encodeToJsonElement(RunAdvancePayload.serializer(), payload),
         )
 
     @Test fun appliesViaDerApiWhenNextOwnerIsLocal() = runTest {
@@ -113,13 +113,15 @@ class WorkflowHandoffReceiverTest {
         val (rx, _) = receiver(api = api)
 
         rx.handleFrameForTest(DppFrame(
-            type = DppFrameType.FRAME,
+            type = DppFrameType.DATA,
             resource = "workflow",
             action = "run-advance",
             id = "op-bad",
             from = "device-sender",
             to = "00000000-0000-0000-0000-00000000aaaa",
-            payload = "{not valid json",
+            // A JSON string whose content isn't a valid payload
+            // object -- forces the receiver's parse to fail.
+            payload = kotlinx.serialization.json.JsonPrimitive("{not valid json"),
         ))
 
         coVerify(exactly = 0) { api.contributeStep(any(), any(), any()) }
@@ -130,7 +132,7 @@ class WorkflowHandoffReceiverTest {
         val (rx, _) = receiver(api = api)
 
         rx.handleFrameForTest(DppFrame(
-            type = DppFrameType.FRAME,
+            type = DppFrameType.DATA,
             resource = "workflow",
             action = "run-advance",
             id = "op-nopayload",

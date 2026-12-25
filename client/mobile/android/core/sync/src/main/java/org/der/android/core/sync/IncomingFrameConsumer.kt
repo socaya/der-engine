@@ -80,35 +80,39 @@ class IncomingFrameConsumer @Inject constructor(
     }
 
     private fun addressedToUs(frame: DppFrame, selfId: String): Boolean {
-        val target = frame.to ?: return true   // broadcast
+        val target = frame.to ?: frame.route ?: return true   // broadcast
         return target == selfId
     }
 
     private suspend fun handle(frame: DppFrame) {
-        val resource = frame.resource
-        val action = frame.action
+        val resource = frame.resource ?: "control"
+        val action = frame.action ?: ""
+        // DER frames stamp `id = runId:stepId`; PWA frames don't, so
+        // this is best-effort -- when absent we fall back to no
+        // auto-apply (the nudge still fires).
         val (runId, stepId) = runCatching {
-            val parts = frame.id.split(":", limit = 2)
+            val parts = frame.id?.split(":", limit = 2).orEmpty()
             parts.getOrNull(0) to parts.getOrNull(1)
         }.getOrElse { null to null }
+        val sender = frame.from ?: "unknown"
 
         Timber.i(
             "DPP/1 inbound: %s:%s from=%s run=%s step=%s",
-            resource, action, frame.from, runId, stepId,
+            resource, action, sender, runId, stepId,
         )
 
         var autoApplied = false
-        val payload = frame.payload
+        val payloadStr = frame.payloadAsString()
         if (resource == "workflow" && action == "run-advance"
-            && runId != null && stepId != null && payload != null) {
-            autoApplied = autoApply(runId, stepId, payload, frame.to)
+            && runId != null && stepId != null && payloadStr != null) {
+            autoApplied = autoApply(runId, stepId, payloadStr, frame.to ?: frame.route)
         }
 
         _nudges.emit(
             Nudge(
                 resource = resource,
                 action = action,
-                fromDevice = frame.from,
+                fromDevice = sender,
                 runId = runId,
                 stepId = stepId,
                 autoApplied = autoApplied,
@@ -121,7 +125,7 @@ class IncomingFrameConsumer @Inject constructor(
         // the operator knows the baton landed.
         if (resource == "workflow" && action == "run-advance") {
             nudgePresenter.presentHandoff(
-                fromDevice = frame.from,
+                fromDevice = sender,
                 runId = runId,
                 stepId = stepId,
             )
