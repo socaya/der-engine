@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.der.android.core.auth.OperatorScopeRepository
 import org.der.android.core.domain.DataSet
+import org.der.android.core.domain.OperatorOrgUnit
 import org.der.android.core.domain.OptionSet
 import org.der.android.core.rules.ValidationEngine
 import org.der.android.core.rules.ValidationResult
@@ -29,6 +31,7 @@ import javax.inject.Inject
 class AggregateFormViewModel @Inject constructor(
     private val repository: AggregateRepository,
     private val rulesRepository: RulesRepository,
+    private val operatorScope: OperatorScopeRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -42,6 +45,11 @@ class AggregateFormViewModel @Inject constructor(
         val dataSet: DataSet? = null,
         val error: String? = null,
         val orgUnit: String = "",
+        /** The operator's assigned OUs (DER /api/me). When this has
+         *  exactly one entry the screen renders a locked label; when
+         *  it has more than one, it renders a picker. Empty = admin
+         *  override — falls back to the free-text input. */
+        val availableOrgUnits: List<OperatorOrgUnit> = emptyList(),
         val period: String = "",
         /** Keyed either `deId` (single-COC dataset) or `deId|cocId`
          *  (multi-COC cell). The repository understands both. */
@@ -77,7 +85,21 @@ class AggregateFormViewModel @Inject constructor(
             validator = runCatching { rulesRepository.validationEngine(dataSetId) }
                 .getOrElse { ValidationEngine(emptyList()) }
             val sets = ds?.let { repository.loadOptionSetsFor(it) }.orEmpty()
-            _state.update { it.copy(loading = false, dataSet = ds, optionSets = sets) }
+            // Seed orgUnit from the operator's capture scope. Only
+            // overwrite if the state field is still blank — a saved
+            // SavedStateHandle restore (or future deep-link) must win.
+            val scope = operatorScope.current()
+            val captureOus = scope?.capture.orEmpty()
+            val primary = captureOus.firstOrNull()?.id.orEmpty()
+            _state.update {
+                it.copy(
+                    loading = false,
+                    dataSet = ds,
+                    optionSets = sets,
+                    availableOrgUnits = captureOus,
+                    orgUnit = if (it.orgUnit.isBlank()) primary else it.orgUnit,
+                )
+            }
         }
     }
 

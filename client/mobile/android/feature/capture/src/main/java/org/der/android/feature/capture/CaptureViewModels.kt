@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.der.android.core.auth.OperatorScopeRepository
+import org.der.android.core.domain.OperatorOrgUnit
 import org.der.android.core.domain.Program
 import org.der.android.core.domain.ProgramSummary
 import org.der.android.core.domain.TrackedEntity
@@ -66,6 +68,7 @@ class ProgramPickerViewModel @Inject constructor(
 @HiltViewModel
 class TrackerSearchViewModel @Inject constructor(
     private val repository: CaptureRepository,
+    private val operatorScope: OperatorScopeRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -76,6 +79,7 @@ class TrackerSearchViewModel @Inject constructor(
         val loading: Boolean = false,
         val program: Program? = null,
         val orgUnit: String = "",
+        val availableOrgUnits: List<OperatorOrgUnit> = emptyList(),
         val entities: List<TrackedEntity> = emptyList(),
         val error: String? = null,
     )
@@ -85,8 +89,20 @@ class TrackerSearchViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            val scope = operatorScope.current()
+            val captureOus = scope?.capture.orEmpty()
+            val primary = captureOus.firstOrNull()?.id.orEmpty()
             runCatching { repository.getProgram(programId) }
-                .onSuccess { p -> _state.update { it.copy(loading = false, program = p) } }
+                .onSuccess { p ->
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            program = p,
+                            availableOrgUnits = captureOus,
+                            orgUnit = if (it.orgUnit.isBlank()) primary else it.orgUnit,
+                        )
+                    }
+                }
                 .onFailure { t -> _state.update { it.copy(loading = false, error = t.message) } }
         }
     }
@@ -121,6 +137,7 @@ class EventNewViewModel @Inject constructor(
     private val repository: CaptureRepository,
     private val rulesRepository: RulesRepository,
     private val drafts: FormDraftRepository,
+    private val operatorScope: OperatorScopeRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -143,6 +160,7 @@ class EventNewViewModel @Inject constructor(
         val program: Program? = null,
         val stageId: String? = null,
         val orgUnit: String = "",
+        val availableOrgUnits: List<OperatorOrgUnit> = emptyList(),
         val occurredDate: String = "",
         val values: Map<String, String> = emptyMap(),
         val submitting: Boolean = false,
@@ -205,13 +223,24 @@ class EventNewViewModel @Inject constructor(
                 runCatching { json.decodeFromString(DraftSnapshot.serializer(), body) }
                     .getOrNull()
             }
+            // Operator scope — seed orgUnit when neither the draft
+            // nor the server event carry one. Drafts/edits win, so
+            // an operator who manually picked a different OU before
+            // the app restarted keeps that choice.
+            val scope = operatorScope.current()
+            val captureOus = scope?.capture.orEmpty()
+            val primaryOu = captureOus.firstOrNull()?.id.orEmpty()
+            val seededOrgUnit = draft?.orgUnit?.takeIf { it.isNotBlank() }
+                ?: existing?.orgUnitUid.orEmpty().takeIf { it.isNotBlank() }
+                ?: primaryOu
 
             _state.update {
                 it.copy(
                     loading = false,
                     program = program,
                     stageId = draft?.stageId ?: initialStageId,
-                    orgUnit = draft?.orgUnit ?: existing?.orgUnitUid.orEmpty(),
+                    orgUnit = seededOrgUnit,
+                    availableOrgUnits = captureOus,
                     occurredDate = draft?.occurredDate
                         ?: existing?.occurredDate?.take(10).orEmpty(),
                     values = draft?.values ?: initialValues,

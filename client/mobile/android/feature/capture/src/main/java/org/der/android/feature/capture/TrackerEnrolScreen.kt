@@ -22,6 +22,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.design.DerOrgUnitField
+import org.der.android.design.DerOrgUnitOption
 
 /**
  * Enrol a brand-new tracked entity into the picked tracker programme.
@@ -67,12 +69,12 @@ fun TrackerEnrolScreen(
                 )
             }
 
-            OutlinedTextField(
-                value = state.orgUnit,
-                onValueChange = viewModel::onOrgUnit,
-                label = { Text("Organisation unit (UID)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+            DerOrgUnitField(
+                selectedId = state.orgUnit,
+                available = state.availableOrgUnits.map {
+                    DerOrgUnitOption(it.id, it.displayName)
+                },
+                onSelect = viewModel::onOrgUnit,
             )
 
             state.visibleAttributes.forEach { attr ->
