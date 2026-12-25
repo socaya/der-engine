@@ -11,12 +11,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Help
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -47,6 +50,9 @@ fun AccountPreferencesScreen(
     onOpenNetworkStatus: () -> Unit,
     onOpenDhis2Status: () -> Unit,
     onOpenStorage: () -> Unit,
+    onOpenScheduledEvents: () -> Unit,
+    onOpenSessionDetails: () -> Unit,
+    onOpenHelp: () -> Unit,
     shellViewModel: DerShellViewModel = hiltViewModel(),
 ) {
     val shell by shellViewModel.state.collectAsStateWithLifecycle()
@@ -128,6 +134,24 @@ fun AccountPreferencesScreen(
                 title = "DER Storage",
                 subtitle = "Local capture journal + disk footprint.",
                 onClick = onOpenStorage,
+            )
+            SettingsLinkRow(
+                icon = Icons.Outlined.Schedule,
+                title = "Session details",
+                subtitle = "Current + other active sign-ins.",
+                onClick = onOpenSessionDetails,
+            )
+            SettingsLinkRow(
+                icon = Icons.Outlined.CalendarMonth,
+                title = "Scheduled events",
+                subtitle = "Upcoming DHIS2 event-stage visits.",
+                onClick = onOpenScheduledEvents,
+            )
+            SettingsLinkRow(
+                icon = Icons.Outlined.Help,
+                title = "Help",
+                subtitle = "In-app guide to DER on this handheld.",
+                onClick = onOpenHelp,
             )
         }
     }
