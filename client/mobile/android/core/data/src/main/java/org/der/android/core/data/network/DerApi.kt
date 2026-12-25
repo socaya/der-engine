@@ -28,6 +28,9 @@ interface DerApi {
     @POST("api/account/password")
     suspend fun changePassword(@Body request: ChangePasswordRequestDto): Response<Unit>
 
+    @GET("api/account/listSessions")
+    suspend fun listSessions(): Response<List<ActiveSessionDto>>
+
     @GET("edge-api/v1/system/health")
     suspend fun systemHealth(): Response<SystemHealthDto>
 
@@ -362,6 +365,16 @@ data class DeviceListDto(val devices: List<DeviceDto> = emptyList())
 data class ChangePasswordRequestDto(
     val oldPassword: String,
     val newPassword: String,
+)
+
+@Serializable
+data class ActiveSessionDto(
+    val id: String,
+    val created: String? = null,
+    val lastAccessed: String? = null,
+    val expires: String? = null,
+    val ip: String? = null,
+    val userAgent: String? = null,
 )
 
 @Serializable

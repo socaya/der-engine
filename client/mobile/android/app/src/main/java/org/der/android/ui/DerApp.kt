@@ -379,6 +379,9 @@ fun DerApp(
                         onOpenNetworkStatus = { nav.navigate(DerRoute.NetworkStatus.path) },
                         onOpenDhis2Status = { nav.navigate(DerRoute.Dhis2Status.path) },
                         onOpenStorage = { nav.navigate(DerRoute.DerStorage.path) },
+                        onOpenScheduledEvents = { nav.navigate(DerRoute.ScheduledEvents.path) },
+                        onOpenSessionDetails = { nav.navigate(DerRoute.SessionDetails.path) },
+                        onOpenHelp = { nav.navigate(DerRoute.Help.path) },
                     )
                 }
                 composable(DerRoute.ChangePassword.path) {
@@ -404,6 +407,21 @@ fun DerApp(
                 }
                 composable(DerRoute.DerStorage.path) {
                     org.der.android.ui.ops.DerStorageScreen(
+                        onBack = { nav.popBackStack() },
+                    )
+                }
+                composable(DerRoute.ScheduledEvents.path) {
+                    org.der.android.ui.ops.ScheduledEventsScreen(
+                        onBack = { nav.popBackStack() },
+                    )
+                }
+                composable(DerRoute.SessionDetails.path) {
+                    org.der.android.ui.ops.SessionDetailsScreen(
+                        onBack = { nav.popBackStack() },
+                    )
+                }
+                composable(DerRoute.Help.path) {
+                    org.der.android.ui.ops.HelpScreen(
                         onBack = { nav.popBackStack() },
                     )
                 }
@@ -449,6 +467,9 @@ sealed class DerRoute(val path: String) {
     data object NetworkStatus : DerRoute("ops/network")
     data object Dhis2Status : DerRoute("ops/dhis2")
     data object DerStorage : DerRoute("ops/storage")
+    data object ScheduledEvents : DerRoute("ops/scheduled-events")
+    data object SessionDetails : DerRoute("ops/session")
+    data object Help : DerRoute("ops/help")
     data object WebApp : DerRoute("apps/web/{url}/{label}") {
         const val pattern = "apps/web/{url}/{label}"
         fun pathFor(url: String, label: String): String {
