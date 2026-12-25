@@ -1,5 +1,7 @@
 package org.der.android.core.p2p
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -42,15 +44,21 @@ import kotlinx.serialization.json.JsonPrimitive
  * Phase B+ may collapse `id/from/to` into PWA's session+seq+route
  * model once the WebRtcPeerMesh refactor lands.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class DppFrame(
-    val dpp: Int = DPP_VERSION,
+    // @EncodeDefault forces the kotlinx serializer to emit these
+    // fields on the wire even when they match the default. Without
+    // it, `encodeDefaults = false` (the Hilt-provided default) would
+    // omit `dpp` / `ttl`, and the PWA receiver -- which rejects any
+    // frame missing `dpp` -- would drop every Kotlin-encoded frame.
+    @EncodeDefault val dpp: Int = DPP_VERSION,
     val type: DppFrameType,
-    val seq: Int = 0,
+    @EncodeDefault val seq: Int = 0,
     val ackSeq: Int? = null,
     val resource: String? = null,
     val action: String? = null,
-    val ttl: Int = RELAY_DEFAULT_TTL,
+    @EncodeDefault val ttl: Int = RELAY_DEFAULT_TTL,
     val route: String? = null,
     val payload: JsonElement? = null,
     val error: DppErrorFrame? = null,

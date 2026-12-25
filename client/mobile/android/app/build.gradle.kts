@@ -81,6 +81,19 @@ android {
         abi { enableSplit = true }
     }
 
+    // Per-ABI APK splits. Each APK carries JNI libs for one CPU
+    // architecture only; a universal APK still gets produced as a
+    // fallback for testers who don't know which ABI their device
+    // uses. arm64-v8a covers ~95% of modern Android phones.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
