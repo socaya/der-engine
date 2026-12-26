@@ -162,7 +162,17 @@ class AggregateRepository @Inject constructor(
             }
             DataElement(
                 id = de.id,
-                displayName = de.formName ?: de.name ?: de.id,
+                // DHIS2 dhis-web-dataentry label precedence:
+                // displayFormName -> displayName -> formName -> name.
+                // The fields mask on getDataSet asks for all four so
+                // the operator sees a human-readable row label even
+                // when the DHIS2 locale populates only translated
+                // fields (displayName / displayFormName).
+                displayName = de.displayFormName
+                    ?: de.displayName
+                    ?: de.formName
+                    ?: de.name
+                    ?: de.id,
                 valueType = de.valueType,
                 optionSetId = de.optionSet?.id,
                 categoryOptionCombos = perDeCocs.ifEmpty { defaultCocs },

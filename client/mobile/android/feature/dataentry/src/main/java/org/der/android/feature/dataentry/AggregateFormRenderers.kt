@@ -92,10 +92,17 @@ private fun DataElementRow(
     val isMultiCell = cocs.size > 1 ||
         (cocs.size == 1 && !cocs.first().isDefault && cocs.first().id.isNotEmpty())
 
-    Text(
-        text = de.displayName,
-        style = MaterialTheme.typography.labelLarge,
-    )
+    // Only render the standalone DE header when the row has more
+    // than one cell -- single-cell DEs already carry the name on
+    // the field's OutlinedTextField label (see DataCell below), so
+    // showing it twice is visual noise.
+    if (isMultiCell) {
+        Text(
+            text = de.displayName,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
     cocs.forEach { coc ->
         val key = if (isMultiCell && coc.id.isNotEmpty()) "${de.id}|${coc.id}" else de.id
         val greyed = coc.id.isNotEmpty() && isGreyed(coc.id)
