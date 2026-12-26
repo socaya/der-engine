@@ -119,10 +119,19 @@ interface DerApi {
     suspend fun getDataSet(
         @Path("id") id: String,
         @Query("fields") fields: String =
+            // DHIS2 dhis-web-dataentry resolves user-facing labels as
+            // displayFormName -> displayName -> formName -> name. The
+            // mask requests all four on data elements, and requests
+            // displayName on every entity that has it so Android
+            // doesn't fall back to raw UIDs when DHIS2 returns only
+            // translated fields in the operator's locale.
             "id,name,displayName,periodType,formType," +
-                "categoryCombo[id,name,categoryOptionCombos[id,name,displayName]]," +
-                "dataSetElements[dataElement[id,name,formName,valueType," +
-                "optionSet[id],categoryCombo[id,name,categoryOptionCombos[id,name,displayName]]]]," +
+                "categoryCombo[id,name,displayName," +
+                "categoryOptionCombos[id,name,displayName]]," +
+                "dataSetElements[dataElement[id,name,displayName,formName," +
+                "displayFormName,valueType,optionSet[id]," +
+                "categoryCombo[id,name,displayName," +
+                "categoryOptionCombos[id,name,displayName]]]]," +
                 "sections[id,name,displayName,sortOrder," +
                 "dataElements[id],greyedFields[dataElement[id],categoryOptionCombo[id]]]",
     ): Response<DataSetDto>
@@ -574,7 +583,9 @@ data class DataSetElementDto(
 data class DataElementDto(
     val id: String,
     val name: String? = null,
+    val displayName: String? = null,
     val formName: String? = null,
+    val displayFormName: String? = null,
     val valueType: String? = null,
     val optionSet: ProgramRefDto? = null,
     val categoryCombo: CategoryComboDto? = null,
@@ -584,6 +595,7 @@ data class DataElementDto(
 data class CategoryComboDto(
     val id: String,
     val name: String? = null,
+    val displayName: String? = null,
     val categoryOptionCombos: List<CategoryOptionComboDto> = emptyList(),
 )
 
