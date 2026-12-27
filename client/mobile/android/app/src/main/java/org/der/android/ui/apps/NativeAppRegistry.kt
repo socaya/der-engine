@@ -1,7 +1,7 @@
 package org.der.android.ui.apps
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Edit
@@ -41,7 +41,7 @@ object NativeAppRegistry {
             label = "Data entry",
             subtitle = "Aggregate datasets",
             route = DerRoute.DataEntry.path,
-            icon = Icons.Outlined.Assignment,
+            icon = Icons.AutoMirrored.Outlined.Assignment,
         ),
         NativeApp(
             key = "der.capture",

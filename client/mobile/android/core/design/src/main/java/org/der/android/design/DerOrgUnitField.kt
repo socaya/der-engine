@@ -1,5 +1,8 @@
 package org.der.android.design
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -7,14 +10,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apartment
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** Lightweight (id, label) tuple for [DerOrgUnitField]. Keeps the
@@ -37,14 +41,9 @@ data class DerOrgUnitOption(val id: String, val label: String)
  * The capture/data-entry/tracker screens' "Organisation unit" row.
  * Resolves to one of three renderings based on how many OUs the
  * signed-in operator can write to:
- *   • `available` empty → free-text UID input (admin override / OU
- *     unbound). Matches the pre-scope UX so admins never lose the
- *     ability to type a UID.
- *   • `available.size == 1` → locked read-only chip showing the
- *     OU's display name. Operator doesn't need to pick; the OU is
- *     bound at sign-in.
- *   • `available.size > 1` → exposed dropdown menu over the scoped
- *     OUs. Selection fires [onSelect] with the chosen OU's id.
+ *   • `available` empty → free-text UID input (admin override / OU unbound).
+ *   • `available.size == 1` → locked read-only card with lock icon + Bound pill.
+ *   • `available.size > 1` → Material 3 exposed dropdown over scoped OUs.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,11 +65,6 @@ fun DerOrgUnitField(
 
         available.size == 1 -> {
             val only = available.first()
-            // Auto-select so the orgUnit state is never blank when
-            // the operator's scope has a single OU. The VM init
-            // already seeds the state, but if the operator toggles
-            // between scopes (sign-out / sign-in with a different
-            // account) the selection stays coherent.
             LaunchedEffect(only.id, selectedId) {
                 if (selectedId != only.id) onSelect(only.id)
             }
@@ -90,18 +84,25 @@ fun DerOrgUnitField(
                     value = currentLabel,
                     onValueChange = {},
                     readOnly = true,
+                    singleLine = true,
                     label = { Text(label) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Apartment,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
                     trailingIcon = {
                         ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor(),
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
                 )
-                DropdownMenu(
+                ExposedDropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
-                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     available.forEach { opt ->
                         DropdownMenuItem(
@@ -122,38 +123,40 @@ fun DerOrgUnitField(
 private fun LockedOrgUnitRow(label: String, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.Apartment,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
-            androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
-            androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Organisation unit",
+                    text = "Organisation unit",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    label,
+                    text = label,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Icon(
-                imageVector = Icons.Outlined.ArrowDropDown,
-                contentDescription = null,
+                imageVector = Icons.Outlined.Lock,
+                contentDescription = "Locked to facility",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }

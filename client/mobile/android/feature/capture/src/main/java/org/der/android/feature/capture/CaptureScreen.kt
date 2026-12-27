@@ -1,95 +1,231 @@
 package org.der.android.feature.capture
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.EventNote
+import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.der.android.core.domain.ProgramSummary
 import org.der.android.core.domain.ProgramType
+import org.der.android.design.DerBanner
+import org.der.android.design.DerClickableCard
+import org.der.android.design.DerEmptyState
+import org.der.android.design.DerLoadingState
+import org.der.android.design.DerSearchField
+import org.der.android.design.DerSectionHeader
+import org.der.android.design.DerSegmentedControl
+import org.der.android.design.DerStatus
+import org.der.android.design.DerStatusTone
+import org.der.android.design.DerSubScreenScaffold
+import org.der.android.design.DerTheme
+
+private enum class ProgramFilter { ALL, TRACKER, EVENT }
 
 /**
- * DER Capture landing — list of programs. Tapping an event program
- * routes to EventNew; tapping a tracker program routes to
- * TrackerSearch.
+ * DER Capture landing — searchable, filterable list of tracker and
+ * event programs available for this facility.
  */
 @Composable
 fun CaptureScreen(
     onOpen: (programId: String, type: ProgramType) -> Unit,
+    onBack: (() -> Unit)? = null,
     viewModel: ProgramPickerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(ProgramFilter.ALL) }
+
+    val filtered = remember(state.programs, query, filter) {
+        val q = query.trim().lowercase()
+        state.programs.filter { p ->
+            val matchesFilter = when (filter) {
+                ProgramFilter.ALL -> true
+                ProgramFilter.TRACKER -> p.type == ProgramType.WITH_REGISTRATION
+                ProgramFilter.EVENT -> p.type == ProgramType.WITHOUT_REGISTRATION
+            }
+            val matchesQuery = q.isEmpty() || p.displayName.lowercase().contains(q)
+            matchesFilter && matchesQuery
+        }
+    }
+
+    DerSubScreenScaffold(
+        title = "Capture",
+        subtitle = "Tracker & event programs",
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = viewModel::refresh, enabled = !state.loading) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "Refresh programs")
+            }
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Capture", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text = "Pick a program. Event programs capture a single visit; tracker programs enroll a person into an ongoing programme.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            when {
-                state.loading -> CircularProgressIndicator()
-                state.error != null -> {
-                    Text(
-                        text = state.error!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
+            if (state.programs.isNotEmpty()) {
+                item(key = "search") {
+                    DerSearchField(
+                        query = query,
+                        onQueryChange = { query = it },
+                        placeholder = "Search programs…",
                     )
-                    Button(onClick = viewModel::refresh) { Text("Retry") }
                 }
-                state.programs.isEmpty() -> Text(
-                    text = "No programs visible for this facility yet. Check with an admin that the DHIS2 metadata sync has run.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(items = state.programs, key = { it.id }) { p ->
-                        ProgramRow(p, onClick = { onOpen(p.id, p.type) })
+                item(key = "filter") {
+                    DerSegmentedControl(
+                        options = listOf(
+                            ProgramFilter.ALL to "All",
+                            ProgramFilter.TRACKER to "Tracker",
+                            ProgramFilter.EVENT to "Event",
+                        ),
+                        selected = filter,
+                        onSelect = { filter = it },
+                    )
+                }
+            }
+
+            when {
+                state.loading && state.programs.isEmpty() -> {
+                    item(key = "loading") {
+                        DerLoadingState(message = "Loading programs…")
+                    }
+                }
+                state.error != null -> {
+                    item(key = "error") {
+                        DerBanner(
+                            message = state.error ?: "Failed to load programs.",
+                            tone = DerStatusTone.Danger,
+                            actionLabel = "Retry",
+                            onAction = viewModel::refresh,
+                        )
+                    }
+                }
+                state.programs.isEmpty() -> {
+                    item(key = "empty") {
+                        DerEmptyState(
+                            icon = Icons.Outlined.Edit,
+                            title = "No programs available",
+                            subtitle = "No tracker or event programs are visible for this facility. Ask an administrator to verify DHIS2 metadata sync.",
+                            actionLabel = "Refresh",
+                            onAction = viewModel::refresh,
+                        )
+                    }
+                }
+                filtered.isEmpty() -> {
+                    item(key = "no_matches") {
+                        DerEmptyState(
+                            icon = Icons.Outlined.Edit,
+                            title = "No matching programs",
+                            subtitle = "Try adjusting your filter or search terms.",
+                            actionLabel = "Reset filters",
+                            onAction = {
+                                query = ""
+                                filter = ProgramFilter.ALL
+                            },
+                        )
+                    }
+                }
+                else -> {
+                    item(key = "header") {
+                        DerSectionHeader(
+                            title = "Available programs",
+                            count = filtered.size,
+                        )
+                    }
+                    items(items = filtered, key = { it.id }) { p ->
+                        ProgramRow(p = p, onClick = { onOpen(p.id, p.type) })
                     }
                 }
             }
+
+            item(key = "bottom") { Spacer(Modifier.height(12.dp)) }
         }
     }
 }
 
 @Composable
 private fun ProgramRow(p: ProgramSummary, onClick: () -> Unit) {
-    Surface(
+    val isTracker = p.type == ProgramType.WITH_REGISTRATION
+    val palette = DerTheme.colors
+    val iconBg = if (isTracker) palette.infoSoft else MaterialTheme.colorScheme.secondaryContainer
+    val iconFg = if (isTracker) palette.info else MaterialTheme.colorScheme.onSecondaryContainer
+
+    DerClickableCard(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        tonalElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(14.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(p.displayName, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = when (p.type) {
-                    ProgramType.WITH_REGISTRATION -> "Tracker programme"
-                    ProgramType.WITHOUT_REGISTRATION -> "Event programme"
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(iconBg, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isTracker) Icons.Outlined.PersonSearch else Icons.AutoMirrored.Outlined.EventNote,
+                    contentDescription = null,
+                    tint = iconFg,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(
+                    text = p.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                DerStatus(
+                    text = if (isTracker) "Tracker" else "Event",
+                    tone = if (isTracker) DerStatusTone.Info else DerStatusTone.Success,
+                )
+            }
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

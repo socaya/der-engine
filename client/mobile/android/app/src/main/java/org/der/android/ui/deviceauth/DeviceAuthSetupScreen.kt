@@ -4,6 +4,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,58 +13,49 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Backspace
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Pin
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.design.DerBanner
+import org.der.android.design.DerClickableCard
+import org.der.android.design.DerPinDots
+import org.der.android.design.DerPinPad
+import org.der.android.design.DerStatusTone
 
 /**
- * Mandatory post-enrolment screen: the operator picks biometric or
- * PIN before the sign-in screen is shown. The choice is persisted
- * in `DeviceAuthRepository` and the bootstrap gate advances
- * automatically once [DeviceAuthSetupViewModel.state.done] flips
- * to `true`.
- *
- * Two user flows:
- *   1. Tap "Use biometric" -> triggers a one-shot biometric
- *      prompt as a liveness test, then (optionally) prompts for
- *      a fallback PIN.
- *   2. Tap "Use PIN" -> two 6-digit entries (enter + confirm) ->
- *      done.
- *
- * If the device has no biometric capability the "Use biometric"
- * row is not offered and the operator must use PIN.
+ * Mandatory post-enrolment unlock-method setup: biometric or 6-digit PIN.
  */
 @Composable
 fun DeviceAuthSetupScreen(
@@ -83,16 +75,25 @@ fun DeviceAuthSetupScreen(
     }
     val biometricAvailable = biometricCapability == BiometricManager.BIOMETRIC_SUCCESS
 
-    Scaffold { padding ->
-        Surface(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            color = MaterialTheme.colorScheme.background,
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            contentAlignment = Alignment.Center,
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
+                    .widthIn(max = 400.dp)
+                    .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 when (state.step) {
                     DeviceAuthSetupViewModel.UiState.Step.Picker ->
@@ -133,81 +134,106 @@ private fun PickerStep(
     onChooseBiometric: () -> Unit,
     onChoosePin: () -> Unit,
 ) {
+    Box(
+        modifier = Modifier
+            .size(60.dp)
+            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Shield,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(30.dp),
+        )
+    }
     Text(
         text = "Secure this device",
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
     )
     Text(
-        text = "Pick how you want to unlock DER on this handheld. "
-             + "This only protects the data stored locally -- the DER "
-             + "server authentication is separate.",
+        text = "Choose how to unlock DER on this handheld. This protects local clinical captures separately from your server sign-in.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
     )
+    Spacer(Modifier.height(4.dp))
     if (biometricAvailable) {
-        PickerRow(
-            icon = { Icon(Icons.Outlined.Fingerprint, contentDescription = null) },
+        PickerOptionCard(
+            icon = Icons.Outlined.Fingerprint,
             title = "Use biometric",
-            subtitle = "Fingerprint or face, whichever this phone supports.",
+            subtitle = "Fingerprint or face unlock supported by this handheld.",
             enabled = !saving,
             onClick = onChooseBiometric,
         )
     } else if (biometricReason != null) {
-        Text(
-            text = biometricReason,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        DerBanner(message = biometricReason, tone = DerStatusTone.Info)
     }
-    PickerRow(
-        icon = { Icon(Icons.Outlined.Pin, contentDescription = null) },
+    PickerOptionCard(
+        icon = Icons.Outlined.Pin,
         title = "Use a 6-digit PIN",
-        subtitle = "Set a PIN known only to you. Five wrong attempts " +
-            "lock the app for ten minutes.",
+        subtitle = "Set a private PIN. Five incorrect attempts lock the app for ten minutes.",
         enabled = !saving,
         onClick = onChoosePin,
     )
     if (saving) {
-        Spacer(Modifier.height(8.dp))
-        CircularProgressIndicator()
+        CircularProgressIndicator(strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
     }
 }
 
 @Composable
-private fun PickerRow(
-    icon: @Composable () -> Unit,
+private fun PickerOptionCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Surface(
+    DerClickableCard(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 14.dp,
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .padding(4.dp),
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
-            ) { icon() }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
             }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -220,126 +246,64 @@ private fun PinEntryStep(
     onSubmit: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val header = when (state.step) {
-        DeviceAuthSetupViewModel.UiState.Step.EnterPin -> "Choose a 6-digit PIN"
-        DeviceAuthSetupViewModel.UiState.Step.ConfirmPin -> "Confirm your PIN"
-        else -> ""
+    val isConfirm = state.step == DeviceAuthSetupViewModel.UiState.Step.ConfirmPin
+    val header = if (isConfirm) "Confirm your PIN" else "Choose a 6-digit PIN"
+    val subheader = if (isConfirm) {
+        "Re-enter the same 6 digits to verify."
+    } else {
+        "Pick a PIN known only to you."
     }
-    val entered = when (state.step) {
-        DeviceAuthSetupViewModel.UiState.Step.EnterPin -> state.pin
-        DeviceAuthSetupViewModel.UiState.Step.ConfirmPin -> state.pinConfirm
-        else -> ""
-    }
-    Text(header, style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.SemiBold)
-    PinDots(length = DeviceAuthSetupViewModel.PIN_LENGTH, filled = entered.length)
+    val entered = if (isConfirm) state.pinConfirm else state.pin
+
+    Text(
+        text = header,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        text = subheader,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    DerPinDots(
+        length = DeviceAuthSetupViewModel.PIN_LENGTH,
+        filled = entered.length,
+        isError = state.error != null,
+        modifier = Modifier.padding(vertical = 8.dp),
+    )
     state.error?.let {
-        Text(it, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error)
+        DerBanner(message = it, tone = DerStatusTone.Danger)
     }
-    Spacer(Modifier.height(8.dp))
-    PinKeypad(
+    DerPinPad(
         onDigit = onDigit,
         onBackspace = onBackspace,
         enabled = !state.saving,
+        modifier = Modifier.padding(vertical = 6.dp),
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        OutlinedButton(onClick = onBack, enabled = !state.saving,
-            modifier = Modifier.weight(1f)) {
+        OutlinedButton(
+            onClick = onBack,
+            enabled = !state.saving,
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.weight(1f).height(48.dp),
+        ) {
             Text("Back")
         }
         Button(
             onClick = onSubmit,
             enabled = entered.length == DeviceAuthSetupViewModel.PIN_LENGTH && !state.saving,
-            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.weight(1f).height(48.dp),
         ) {
             Text(
-                if (state.step == DeviceAuthSetupViewModel.UiState.Step.ConfirmPin) "Save"
-                else "Next",
+                if (isConfirm) "Save PIN" else "Continue",
+                fontWeight = FontWeight.SemiBold,
             )
-        }
-    }
-}
-
-@Composable
-private fun PinDots(length: Int, filled: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(length) { idx ->
-            Surface(
-                shape = CircleShape,
-                color = if (idx < filled) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(16.dp),
-            ) {}
-        }
-    }
-}
-
-@Composable
-private fun PinKeypad(
-    onDigit: (Char) -> Unit,
-    onBackspace: () -> Unit,
-    enabled: Boolean,
-) {
-    // Second of each pair is a unique key the LazyGrid uses to
-    // identify the slot. Last row is blank + 0 + backspace.
-    val keys = listOf(
-        '1' to 1, '2' to 2, '3' to 3,
-        '4' to 4, '5' to 5, '6' to 6,
-        '7' to 7, '8' to 8, '9' to 9,
-        ' ' to 10, '0' to 0, 'B' to 11,
-    )
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        items(items = keys, key = { it.second }) { (key, _) ->
-            when (key) {
-                ' ' -> Spacer(Modifier.size(56.dp))
-                'B' -> KeypadButton(
-                    enabled = enabled,
-                    onClick = onBackspace,
-                    content = {
-                        Icon(Icons.Outlined.Backspace, contentDescription = "Backspace")
-                    },
-                )
-                else -> KeypadButton(
-                    enabled = enabled,
-                    onClick = { onDigit(key) },
-                    content = {
-                        Text(
-                            key.toString(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun KeypadButton(
-    enabled: Boolean,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = CircleShape,
-        tonalElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.size(56.dp),
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            content()
         }
     }
 }
@@ -348,11 +312,11 @@ private fun biometricReasonFor(capability: Int): String? = when (capability) {
     BiometricManager.BIOMETRIC_SUCCESS -> null
     BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ->
         "No fingerprints or face registered on this device yet. " +
-        "Enrol one in the Android system settings first, or use a PIN."
+        "Enrol one in Android Settings first, or set a 6-digit PIN."
     BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE,
     BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
-        "This device has no biometric sensor -- use a PIN."
-    else -> "Biometric unavailable (code $capability). Use a PIN."
+        "This device does not have a biometric sensor — set a 6-digit PIN."
+    else -> "Biometric unavailable (code $capability). Set a 6-digit PIN."
 }
 
 private fun runBiometricCheck(activity: FragmentActivity, onSuccess: () -> Unit) {

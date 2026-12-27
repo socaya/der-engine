@@ -3,123 +3,123 @@ package org.der.android.ui.account
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.design.DerBanner
+import org.der.android.design.DerBrandMark
+import org.der.android.design.DerCard
+import org.der.android.design.DerKeyValueRow
+import org.der.android.design.DerLoadingState
+import org.der.android.design.DerStatusTone
+import org.der.android.design.DerSubScreenScaffold
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutDerScreen(
     onBack: () -> Unit,
     viewModel: AboutDerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("About DER") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Outlined.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
+
+    DerSubScreenScaffold(
+        title = "About DER",
+        onBack = onBack,
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            InfoCard("DER Android client") {
-                KeyValueRow("App version", state.appVersion)
-                KeyValueRow("Build type", state.buildType)
-            }
-            InfoCard("Bound DER edge") {
-                if (state.loading) {
-                    Text("Checking...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else if (state.serverError != null) {
-                    Text(state.serverError!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error)
-                } else {
-                    KeyValueRow("Server URL", state.serverUrl)
-                    KeyValueRow("Server version", state.serverVersion)
-                    KeyValueRow("Commit", state.serverCommit)
-                    KeyValueRow("DHIS2 reference", state.dhis2Version)
-                    KeyValueRow("Server built", state.serverBuildTime)
+            DerCard(cornerRadius = 14.dp, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    DerBrandMark(size = 46.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "DER Android Client",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "DHIS2 Edge Runtime · v${state.appVersion} (${state.buildType})",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            InfoCard("This device") {
-                KeyValueRow("Device ID", state.deviceId)
-                KeyValueRow("User agent", state.userAgent)
+
+            InfoCard("Bound DER edge") {
+                when {
+                    state.loading -> DerLoadingState(message = "Checking edge metadata…")
+                    state.serverError != null -> DerBanner(
+                        message = state.serverError!!,
+                        tone = DerStatusTone.Danger,
+                    )
+                    else -> {
+                        DerKeyValueRow("Server URL", state.serverUrl, monospace = true)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DerKeyValueRow("Server version", state.serverVersion, monospace = true)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DerKeyValueRow("Commit", state.serverCommit, monospace = true)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DerKeyValueRow("DHIS2 reference", state.dhis2Version, monospace = true)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DerKeyValueRow("Server built", state.serverBuildTime, monospace = true)
+                    }
+                }
             }
+
+            InfoCard("This device") {
+                DerKeyValueRow("Device ID", state.deviceId, monospace = true)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DerKeyValueRow("User agent", state.userAgent, monospace = true)
+            }
+
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
 private fun InfoCard(title: String, content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    DerCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             content()
         }
-    }
-}
-
-@Composable
-private fun KeyValueRow(key: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = key,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value.ifBlank { "—" },
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-        )
     }
 }

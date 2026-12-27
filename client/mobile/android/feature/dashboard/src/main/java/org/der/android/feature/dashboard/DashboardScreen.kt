@@ -1,5 +1,6 @@
 package org.der.android.feature.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,165 +12,250 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.der.android.core.domain.CapturePending
+import org.der.android.design.DerBanner
+import org.der.android.design.DerCard
+import org.der.android.design.DerEmptyState
+import org.der.android.design.DerMetricTile
+import org.der.android.design.DerSectionHeader
+import org.der.android.design.DerStatus
+import org.der.android.design.DerStatusTone
+import org.der.android.design.DerSubScreenScaffold
 
 /**
- * DER Dashboard — read-mostly rollup of edge reachability, local
- * capture queue, peer mesh and recent work. Mirrors the composition
- * of `client/src/screens/SyncStatus + NetworkStatus + Dhis2Status +
- * RecentWork` into one surface because mobile screens prefer fewer
- * tap targets.
+ * DER Dashboard — balanced 2x2 KPI grid, manual sync action bar,
+ * 7-day capture activity histogram, and recent work feed.
  */
 @Composable
-fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
+fun DashboardScreen(
+    onBack: (() -> Unit)? = null,
+    viewModel: DashboardViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val weekTotal = state.activity.sumOf { it.sentCount }
+
+    DerSubScreenScaffold(
+        title = "Dashboard",
+        subtitle = "Facility edge & capture telemetry",
+        onBack = onBack,
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Dashboard", style = MaterialTheme.typography.headlineSmall)
+            if (!state.edgeReachable && !state.edgeLastError.isNullOrBlank()) {
+                DerBanner(
+                    title = "Edge unreachable",
+                    message = state.edgeLastError!!,
+                    tone = DerStatusTone.Danger,
+                )
+            }
 
-            StatusCard(
-                title = "Edge",
-                tone = if (state.edgeReachable) Tone.Good else Tone.Bad,
-                headline = if (state.edgeReachable) "Reachable" else "Offline",
-                subtitle = state.edgeLastError ?: "The DER edge probes every 10 seconds.",
-            )
+            // Balanced 2x2 KPI grid
+            DerSectionHeader(title = "Live status")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DerMetricTile(
+                    label = "Edge",
+                    value = if (state.edgeReachable) "Reachable" else "Offline",
+                    subtitle = "Probes every 10s",
+                    icon = if (state.edgeReachable) Icons.Outlined.CloudDone else Icons.Outlined.CloudOff,
+                    tone = if (state.edgeReachable) DerStatusTone.Success else DerStatusTone.Danger,
+                    modifier = Modifier.weight(1f),
+                )
+                DerMetricTile(
+                    label = "Sync queue",
+                    value = if (state.pending == 0) "All sent" else "${state.pending} waiting",
+                    subtitle = if (state.pending == 0) "Journal clear" else "Drains online",
+                    icon = Icons.Outlined.Sync,
+                    tone = when {
+                        state.pending == 0 -> DerStatusTone.Success
+                        state.pending < 10 -> DerStatusTone.Warning
+                        else -> DerStatusTone.Danger
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DerMetricTile(
+                    label = "Peer mesh",
+                    value = if (state.peers == 0) "0 peers" else "${state.peers} active",
+                    subtitle = "DPP/1 over LAN",
+                    icon = Icons.Outlined.Hub,
+                    tone = if (state.peers > 0) DerStatusTone.Info else DerStatusTone.Muted,
+                    modifier = Modifier.weight(1f),
+                )
+                DerMetricTile(
+                    label = "Last 7 days",
+                    value = "$weekTotal sent",
+                    subtitle = "Synced captures",
+                    icon = Icons.Outlined.BarChart,
+                    tone = if (weekTotal > 0) DerStatusTone.Success else DerStatusTone.Muted,
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
-            StatusCard(
-                title = "Sync queue",
-                tone = when {
-                    state.pending == 0 -> Tone.Good
-                    state.pending < 10 -> Tone.Info
-                    else -> Tone.Warn
+            // Drain action card
+            DerCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "Background sync",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "Captures drain automatically when online, or trigger an immediate flush now.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Button(
+                        onClick = viewModel::drainNow,
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("Drain now")
+                    }
+                }
+            }
+
+            DerSectionHeader(
+                title = "Captures this week",
+                trailing = {
+                    DerStatus(
+                        text = "$weekTotal total",
+                        tone = if (weekTotal > 0) DerStatusTone.Info else DerStatusTone.Muted,
+                    )
                 },
-                headline = if (state.pending == 0) "All sent" else "${state.pending} pending",
-                subtitle = "Captures drain when online. Tap Drain now to try immediately.",
-                action = { Button(onClick = viewModel::drainNow) { Text("Drain now") } },
-            )
-
-            StatusCard(
-                title = "Peers",
-                tone = if (state.peers > 0) Tone.Good else Tone.Info,
-                headline = if (state.peers == 0) "No peers yet" else "${state.peers} connected",
-                subtitle = "Device-to-device sessions on this clinic LAN (DPP/1 over WebRTC).",
-            )
-
-            Text(
-                "Captures this week",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
             )
             ActivityChart(state.activity)
 
-            Text(
-                "Recent work",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+            DerSectionHeader(
+                title = "Recent work",
+                count = state.recent.size.takeIf { it > 0 },
             )
             if (state.recent.isEmpty()) {
-                Text(
-                    text = "Nothing captured on this device yet.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                DerEmptyState(
+                    icon = Icons.Outlined.History,
+                    title = "No recent captures",
+                    subtitle = "Captures saved on this device will appear here along with their sync status.",
                 )
             } else {
-                state.recent.forEach { RecentRow(it) }
+                DerCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        state.recent.forEachIndexed { idx, entry ->
+                            RecentRow(entry)
+                            if (idx < state.recent.lastIndex) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                            }
+                        }
+                    }
+                }
             }
-        }
-    }
-}
 
-private enum class Tone { Good, Info, Warn, Bad }
-
-@Composable
-private fun StatusCard(
-    title: String,
-    tone: Tone,
-    headline: String,
-    subtitle: String,
-    action: (@Composable () -> Unit)? = null,
-) {
-    val color = when (tone) {
-        Tone.Good -> MaterialTheme.colorScheme.primary
-        Tone.Info -> MaterialTheme.colorScheme.secondary
-        Tone.Warn -> MaterialTheme.colorScheme.tertiary
-        Tone.Bad -> MaterialTheme.colorScheme.error
-    }
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .size(10.dp)
-                    .background(color = color, shape = CircleShape),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            action?.let {
-                Spacer(Modifier.height(0.dp))
-                it()
-            }
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
 private fun RecentRow(entry: CapturePending) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        tonalElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
+    val status = entry.summary.substringAfterLast(" · ", "")
+    val title = entry.summary.substringBefore(" · ")
+    val meta = entry.summary
+        .removePrefix(title)
+        .removePrefix(" · ")
+        .removeSuffix(" · $status")
+    val tone = when (status.uppercase()) {
+        "SENT" -> DerStatusTone.Success
+        "FAILED" -> DerStatusTone.Danger
+        "PENDING" -> DerStatusTone.Warning
+        else -> DerStatusTone.Muted
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(entry.summary, style = MaterialTheme.typography.bodyMedium)
             Text(
-                text = "attempts: ${entry.attempts}" +
-                    (entry.lastError?.let { " · $it" } ?: ""),
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (status.isNotBlank()) {
+                DerStatus(text = status, tone = tone)
+            }
+        }
+        val subtitleText = buildString {
+            if (meta.isNotBlank()) append("$meta · ")
+            append("Attempts: ${entry.attempts}")
+        }
+        Text(
+            text = subtitleText,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        entry.lastError?.let { err ->
+            Text(
+                text = err,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -178,66 +264,66 @@ private fun RecentRow(entry: CapturePending) {
 @Composable
 private fun ActivityChart(days: List<DashboardViewModel.Day>) {
     val total = days.sumOf { it.sentCount }
-    if (days.isEmpty() || total == 0) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            tonalElevation = 1.dp,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+    DerCard(modifier = Modifier.fillMaxWidth()) {
+        if (days.isEmpty() || total == 0) {
             Text(
-                text = "Nothing sent in the last 7 days.",
+                text = "No captures sent in the last 7 days.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(14.dp),
+                modifier = Modifier.padding(16.dp),
             )
+            return@DerCard
         }
-        return
-    }
-    val max = days.maxOf { it.sentCount }.coerceAtLeast(1)
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+        val max = days.maxOf { it.sentCount }.coerceAtLeast(1)
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.Bottom,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(112.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Bottom,
             ) {
                 days.forEach { d ->
-                    androidx.compose.foundation.layout.Column(
+                    Column(
                         modifier = Modifier.weight(1f),
-                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom,
                     ) {
                         Text(
-                            text = if (d.sentCount == 0) " " else d.sentCount.toString(),
+                            text = if (d.sentCount == 0) "" else d.sentCount.toString(),
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        androidx.compose.foundation.layout.Box(
+                        Spacer(Modifier.size(4.dp))
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height((80f * (d.sentCount / max.toFloat())).dp
-                                    .coerceAtLeast(4.dp))
+                                .fillMaxWidth(0.75f)
+                                .height(
+                                    (84f * (d.sentCount / max.toFloat())).dp
+                                        .coerceAtLeast(6.dp),
+                                )
                                 .background(
-                                    color = if (d.sentCount == 0)
+                                    color = if (d.sentCount == 0) {
                                         MaterialTheme.colorScheme.surfaceVariant
-                                    else MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                    shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
                                 ),
                         )
                     }
                 }
             }
-            androidx.compose.foundation.layout.Row(
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 days.forEach { d ->
                     Text(
@@ -245,15 +331,10 @@ private fun ActivityChart(days: List<DashboardViewModel.Day>) {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
-            Text(
-                text = "$total sent",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

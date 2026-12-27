@@ -1,7 +1,7 @@
 package org.der.android.ui.shell
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Edit
@@ -34,7 +34,7 @@ object LauncherTiles {
         label = "Data entry",
         subtitle = "Aggregate datasets",
         route = "data-entry",
-        icon = Icons.Outlined.Assignment,
+        icon = Icons.AutoMirrored.Outlined.Assignment,
     )
 
     val CAPTURE = LauncherTile(

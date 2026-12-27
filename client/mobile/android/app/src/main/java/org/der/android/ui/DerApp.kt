@@ -1,14 +1,24 @@
 package org.der.android.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -19,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import org.der.android.core.auth.BootstrapStateProvider.Stage
 import org.der.android.core.domain.ProgramType
+import org.der.android.design.DerBrandMark
 import org.der.android.feature.approvals.ApprovalsScreen
 import org.der.android.feature.capture.CaptureScreen
 import org.der.android.feature.capture.EventListScreen
@@ -41,11 +52,9 @@ import org.der.android.ui.sync.SyncScreen
 
 /**
  * Root nav graph. The [BootstrapStateProvider] drives a four-step
- * gate -- environment -> enrolment -> session -> unlock -- before
- * the operator lands on Home. The first three steps live outside
- * the main NavHost so the back stack is well-defined (there is no
- * "back from Home to SignIn"; the session invalidates and the gate
- * recomputes).
+ * gate — environment -> enrolment -> session -> unlock — before
+ * the operator lands on Home. The first steps live outside the main
+ * NavHost so the back stack stays well-defined.
  */
 @Composable
 fun DerApp(
@@ -55,10 +64,25 @@ fun DerApp(
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     when (val s = stage) {
         Stage.Loading -> SplashBox()
-        Stage.NeedEnvironment -> org.der.android.ui.environment.EnvironmentPickScreen(
-            onScanQr = { /* deferred -- QR override surface is reachable from Settings */ },
-            onBound = { viewModel.recheckEnrolment() },
-        )
+        Stage.NeedEnvironment -> {
+            var scanningQr by remember { mutableStateOf(false) }
+            if (scanningQr) {
+                val qrVm: org.der.android.ui.qr.QrScanViewModel = hiltViewModel()
+                org.der.android.ui.qr.QrScanScreen(
+                    onDecoded = { payload ->
+                        qrVm.apply(payload)
+                        scanningQr = false
+                        viewModel.recheckEnrolment()
+                    },
+                    onCancel = { scanningQr = false },
+                )
+            } else {
+                org.der.android.ui.environment.EnvironmentPickScreen(
+                    onScanQr = { scanningQr = true },
+                    onBound = { viewModel.recheckEnrolment() },
+                )
+            }
+        }
         is Stage.NeedEnrolment -> {
             EnrolmentScreen(
                 onApproved = { viewModel.recheckEnrolment() },
@@ -66,17 +90,11 @@ fun DerApp(
             )
         }
         Stage.NeedDeviceAuthSetup -> {
-            // Mandatory post-enrolment unlock-method setup. The
-            // screen flips viewModel.state.done once biometric or
-            // PIN is persisted; the gate flow then re-renders
-            // automatically via DeviceAuthRepository.config.
             org.der.android.ui.deviceauth.DeviceAuthSetupScreen(
                 onDone = { /* gate auto-recomputes to NeedSignIn */ },
             )
         }
         is Stage.NeedUnlock -> {
-            // Gated outside the NavHost so a deep-link cannot land
-            // the operator on a feature screen before unlock.
             org.der.android.ui.unlock.UnlockScreen(
                 factor = s.factor,
                 onUnlocked = { /* gate auto-recomputes via markUnlocked */ },
@@ -90,9 +108,6 @@ fun DerApp(
                 is Stage.Ready -> DerRoute.Home.path
                 else -> DerRoute.Home.path
             }
-            // Honor cold-start deep-link once the nav graph is set
-            // up. We pin the launcher at Home first so Back still
-            // goes to a sensible place.
             androidx.compose.runtime.LaunchedEffect(initialDeepLink, start) {
                 if (!initialDeepLink.isNullOrBlank()
                     && start == DerRoute.Home.path
@@ -100,10 +115,6 @@ fun DerApp(
                     nav.navigate(initialDeepLink)
                 }
             }
-            // Bottom-nav spec shared by every post-gate top-level
-            // screen. Tapping a tab replaces the current destination
-            // with popUpTo-based clearing so the back stack stays
-            // shallow.
             fun bottomNavFor(current: org.der.android.ui.shell.BottomTab) =
                 org.der.android.ui.shell.BottomNavSpec(
                     selected = current,
@@ -126,18 +137,14 @@ fun DerApp(
             NavHost(navController = nav, startDestination = start) {
                 composable(DerRoute.SignIn.path) {
                     SignInScreen(
-                        // Session flow auto-flips the gate; no manual nav.
                         onSignedIn = { },
-                        // Server said 403 device-not-approved -- the gate
-                        // re-renders the top-level Enrolment screen.
                         onDeviceNotApproved = { viewModel.recheckEnrolment() },
+                        onChangeServer = { viewModel.rebindEnvironment() },
                     )
                 }
                 composable(DerRoute.Home.path) {
                     HomeScreen(
                         onNavigate = { route -> nav.navigate(route) },
-                        // signOut clears the session; stage flips back to
-                        // NeedSignIn and the gate re-renders the SignIn root.
                         onSignedOut = { viewModel.signOut() },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.HOME),
                         onOpenAccount = { nav.navigate(DerRoute.Account.path) },
@@ -147,13 +154,12 @@ fun DerApp(
                 composable(DerRoute.Apps.path) {
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                        onStatusClick = { nav.navigate(DerRoute.Sync.path) },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.APPS),
                         onOpenAccount = { nav.navigate(DerRoute.Account.path) },
                         onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
                     ) { padding ->
-                        androidx.compose.foundation.layout.Box(
-                            modifier = Modifier.padding(padding),
-                        ) {
+                        Box(modifier = Modifier.padding(padding)) {
                             org.der.android.ui.apps.AppsScreen(
                                 onNavigateNative = { route -> nav.navigate(route) },
                                 onOpenWebApp = { url, label ->
@@ -181,13 +187,17 @@ fun DerApp(
                 composable(DerRoute.DataEntry.path) {
                     DataEntryScreen(
                         onOpen = { id -> nav.navigate(DerRoute.DataEntryForm.pathFor(id)) },
+                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(
                     route = DerRoute.DataEntryForm.pattern,
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                 ) {
-                    AggregateFormScreen(onSaved = { nav.popBackStack() })
+                    AggregateFormScreen(
+                        onSaved = { nav.popBackStack() },
+                        onBack = { nav.popBackStack() },
+                    )
                 }
                 composable(DerRoute.Capture.path) {
                     CaptureScreen(
@@ -200,6 +210,7 @@ fun DerApp(
                             }
                             nav.navigate(route)
                         },
+                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(
@@ -224,6 +235,7 @@ fun DerApp(
                         onScanBarcode = {
                             nav.navigate(DerRoute.BarcodeScan.path)
                         },
+                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(DerRoute.BarcodeScan.path) {
@@ -241,7 +253,10 @@ fun DerApp(
                     route = DerRoute.TrackerEnrol.pattern,
                     arguments = listOf(navArgument("programId") { type = NavType.StringType }),
                 ) {
-                    TrackerEnrolScreen(onEnrolled = { nav.popBackStack() })
+                    TrackerEnrolScreen(
+                        onEnrolled = { nav.popBackStack() },
+                        onBack = { nav.popBackStack() },
+                    )
                 }
                 composable(
                     route = DerRoute.TeiDetail.pattern,
@@ -255,6 +270,7 @@ fun DerApp(
                         onAddStageEvent = {
                             nav.navigate(DerRoute.EventNew.pathFor(programId))
                         },
+                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(
@@ -267,29 +283,39 @@ fun DerApp(
                         onOpenEvent = { eventUid ->
                             nav.navigate(DerRoute.EventEdit.pathFor(programId, eventUid))
                         },
+                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(
                     route = DerRoute.EventNew.pattern,
                     arguments = listOf(navArgument("programId") { type = NavType.StringType }),
-                ) { EventNewScreen(onSaved = { nav.popBackStack() }) }
+                ) {
+                    EventNewScreen(
+                        onSaved = { nav.popBackStack() },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
                 composable(
                     route = DerRoute.EventEdit.pattern,
                     arguments = listOf(
                         navArgument("programId") { type = NavType.StringType },
                         navArgument("eventUid") { type = NavType.StringType },
                     ),
-                ) { EventNewScreen(onSaved = { nav.popBackStack() }) }
+                ) {
+                    EventNewScreen(
+                        onSaved = { nav.popBackStack() },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
                 composable(DerRoute.Workflow.path) {
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                        onStatusClick = { nav.navigate(DerRoute.Sync.path) },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.WORKFLOW),
                         onOpenAccount = { nav.navigate(DerRoute.Account.path) },
                         onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
                     ) { padding ->
-                        androidx.compose.foundation.layout.Box(
-                            modifier = Modifier.padding(padding),
-                        ) {
+                        Box(modifier = Modifier.padding(padding)) {
                             WorkflowScreen(
                                 onOpenStep = { runId, stepId ->
                                     nav.navigate(DerRoute.WorkflowRun.pathFor(runId, stepId))
@@ -307,41 +333,48 @@ fun DerApp(
                         navArgument("runId") { type = NavType.StringType },
                         navArgument("stepId") { type = NavType.StringType },
                     ),
-                ) { WorkflowRunScreen(onDone = { nav.popBackStack() }) }
+                ) {
+                    WorkflowRunScreen(
+                        onDone = { nav.popBackStack() },
+                        onBack = { nav.popBackStack() },
+                    )
+                }
                 composable(
                     route = DerRoute.WorkflowContributions.pattern,
                     arguments = listOf(
                         navArgument("runId") { type = NavType.StringType },
                     ),
-                ) { org.der.android.feature.workflow.WorkflowContributionsScreen() }
-                composable(DerRoute.Dashboard.path) {
-                    org.der.android.ui.shell.DerAppShell(
-                        onLauncherClick = { nav.replaceWith(DerRoute.Home) },
-                    ) { padding ->
-                        androidx.compose.foundation.layout.Box(
-                            modifier = Modifier.padding(padding),
-                        ) { DashboardScreen() }
-                    }
+                ) {
+                    org.der.android.feature.workflow.WorkflowContributionsScreen(
+                        onBack = { nav.popBackStack() },
+                    )
                 }
-                composable(DerRoute.Approvals.path) { ApprovalsScreen() }
-                composable(DerRoute.Peers.path) { PeersScreen() }
-                composable(DerRoute.Sync.path) { SyncScreen() }
-                composable(DerRoute.Devices.path) { DevicesScreen() }
+                composable(DerRoute.Dashboard.path) {
+                    DashboardScreen(onBack = { nav.popBackStack() })
+                }
+                composable(DerRoute.Approvals.path) {
+                    ApprovalsScreen(onBack = { nav.popBackStack() })
+                }
+                composable(DerRoute.Peers.path) {
+                    PeersScreen(onBack = { nav.popBackStack() })
+                }
+                composable(DerRoute.Sync.path) {
+                    SyncScreen(onBack = { nav.popBackStack() })
+                }
+                composable(DerRoute.Devices.path) {
+                    DevicesScreen(onBack = { nav.popBackStack() })
+                }
                 composable(DerRoute.Settings.path) {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     org.der.android.ui.shell.DerAppShell(
                         onLauncherClick = { nav.replaceWith(DerRoute.Home) },
+                        onStatusClick = { nav.navigate(DerRoute.Sync.path) },
                         bottomNav = bottomNavFor(org.der.android.ui.shell.BottomTab.SETTINGS),
                         onOpenAccount = { nav.navigate(DerRoute.Account.path) },
                         onOpenAbout = { nav.navigate(DerRoute.AboutDer.path) },
                     ) { padding ->
-                        androidx.compose.foundation.layout.Box(
-                            modifier = Modifier.padding(padding),
-                        ) {
+                        Box(modifier = Modifier.padding(padding)) {
                             SettingsScreen(
-                                // LocalDataWiper clears every store, so
-                                // the gate auto-flips to NeedEnvironment
-                                // and this NavHost branch unmounts.
                                 onWiped = { },
                                 onFeedback = { payload ->
                                     org.der.android.ui.settings.FeedbackComposer.launch(
@@ -440,21 +473,36 @@ private fun NavController.replaceWith(route: DerRoute) {
 
 @Composable
 private fun SplashBox() {
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                DerBrandMark(size = 56.dp)
+                Text(
+                    text = "DER Edge Runtime",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                CircularProgressIndicator(
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
     }
 }
 
-/** Whitelist for notification-driven deep-link routes.
- *  Prevents a rogue intent from routing anywhere it pleases. */
+/** Whitelist for notification-driven deep-link routes. */
 private val DEEP_LINK_ALLOW = setOf(
     "workflow", "dashboard", "approvals", "sync", "capture", "data-entry",
 )
 
-/** Nav-level SavedStateHandle key for passing a scanned barcode
- *  back to the requesting screen. */
 private const val SCAN_RESULT_KEY = "scanResult"
 
 sealed class DerRoute(val path: String) {
@@ -479,7 +527,6 @@ sealed class DerRoute(val path: String) {
         }
     }
 
-    // Launcher tile destinations — paths match [LauncherTile.route].
     data object DataEntry : DerRoute("data-entry")
     data object DataEntryForm : DerRoute("data-entry/{id}") {
         const val pattern = "data-entry/{id}"

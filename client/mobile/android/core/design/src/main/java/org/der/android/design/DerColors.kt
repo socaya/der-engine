@@ -3,50 +3,73 @@ package org.der.android.design
 import androidx.compose.ui.graphics.Color
 
 /**
- * Canonical DER color tokens mirrored from `apps/app-sdk/src/tokens.css`.
- * Keep this file in lockstep with the CSS token file — the Compose client
- * must stay visually indistinguishable from the web client on the same
- * surfaces.
+ * Canonical DER color tokens mirrored from `client/sdk/src/tokens.css`.
+ * Keep in lockstep with the CSS token file so the Android Compose client
+ * shares the exact visual vocabulary of the web client and admin-UI.
  */
 object DerColors {
-    // Primary (interactive emphasis)
-    val Primary50 = Color(0xFFE6F0FA)
-    val Primary100 = Color(0xFFC6DCF3)
-    val Primary500 = Color(0xFF0D58A8)
-    val Primary600 = Color(0xFF0A4A92)
-    val Primary700 = Color(0xFF083C78)
-    val PrimarySoft = Color(0xFFE8EFF8)
+    // Primary (Calm DHIS2-aligned Cobalt)
+    val Primary50 = Color(0xFFEAF2FB)
+    val Primary100 = Color(0xFFCFE2F6)
+    val Primary200 = Color(0xFFA3C7EC)
+    val Primary300 = Color(0xFF6FA6DE)
+    val Primary400 = Color(0xFF3D84CC)
+    val Primary500 = Color(0xFF145EA8)
+    val Primary600 = Color(0xFF0F4D8C)
+    val Primary700 = Color(0xFF0B3D70)
+    val Primary800 = Color(0xFF082E54)
+    val Primary900 = Color(0xFF051E38)
+    val PrimarySoft = Color(0xFFEDF4FC)
 
-    // Accent (sync pills, teal)
-    val Accent500 = Color(0xFF2B9EAC)
-    val Accent600 = Color(0xFF1B7D8A)
-    val AccentSoft = Color(0xFFE4F4F6)
+    // Accent (Calm Clinical Seafoam-Teal)
+    val Accent400 = Color(0xFF4EC5D4)
+    val Accent500 = Color(0xFF1F8A98)
+    val Accent600 = Color(0xFF166D78)
+    val AccentSoft = Color(0xFFE6F4F6)
 
-    // Ink (text hierarchy)
-    val Ink900 = Color(0xFF0F1C2E)
-    val Ink800 = Color(0xFF1B2B4A)
-    val Ink700 = Color(0xFF2D3F5F)
-    val Ink500 = Color(0xFF5A6A85)
-    val Ink400 = Color(0xFF7585A0)
+    // Chrome (Calm Nordic Slate-Navy frame)
+    val ChromeBg = Color(0xFF102A4C)
+    val ChromeAlt = Color(0xFF0A1E38)
+    val ChromeFg = Color(0xFFF0F4F9)
+    val ChromeMuted = Color(0xFFB2C0D4)
 
-    // Semantics
-    val Success = Color(0xFF1B9E5A)
-    val SuccessSoft = Color(0xFFE3F7EC)
-    val SuccessInk = Color(0xFF0F7F44)
-    val Warning = Color(0xFFD68A1A)
-    val WarningSoft = Color(0xFFFDF2D9)
-    val WarningInk = Color(0xFF8A5A0B)
-    val Danger = Color(0xFFC0392B)
-    val DangerSoft = Color(0xFFFDE6E6)
-    val DangerInk = Color(0xFF8E2B21)
-    val Info = Color(0xFF1D4ED8)
-    val InfoSoft = Color(0xFFE3F2FD)
-    val InfoInk = Color(0xFF0A3CB7)
+    // Ink (WCAG AA Slate hierarchy)
+    val Ink900 = Color(0xFF111D2E)
+    val Ink800 = Color(0xFF1F2F46)
+    val Ink700 = Color(0xFF334561)
+    val Ink600 = Color(0xFF42536E)
+    val Ink500 = Color(0xFF52627A)
+    val Ink400 = Color(0xFF5F6F87)
+    val Ink300 = Color(0xFF8B9AB0)
+    val Ink200 = Color(0xFFC6D0DE)
+    val Ink100 = Color(0xFFE6EBF2)
 
-    // Surface
+    // Semantics (Calm Botanical / Muted Semantic Tones)
+    val Success = Color(0xFF1A8C57)
+    val SuccessSoft = Color(0xFFE7F6EE)
+    val SuccessInk = Color(0xFF126B42)
+
+    val Warning = Color(0xFFC87F16)
+    val WarningSoft = Color(0xFFFDF3DC)
+    val WarningInk = Color(0xFF8F5708)
+
+    val Danger = Color(0xFFC03B33)
+    val DangerSoft = Color(0xFFFCEAE9)
+    val DangerInk = Color(0xFF8E2420)
+
+    val Info = Color(0xFF1D5BB8)
+    val InfoSoft = Color(0xFFE8F1FC)
+    val InfoInk = Color(0xFF13448F)
+
+    val Neutral = Color(0xFF52627A)
+    val NeutralSoft = Color(0xFFEDF1F7)
+    val NeutralInk = Color(0xFF334561)
+
+    // Surfaces (Soft Alabaster Slate)
     val Surface = Color(0xFFFFFFFF)
-    val SurfaceRaised = Color(0xFFF7F8FA)
-    val Background = Color(0xFFEEF2F7)
-    val BorderSubtle = Color(0xFFDCE2EB)
-    val Ink100 = Color(0xFFE3E8EF)
+    val SurfaceRaised = Color(0xFFF8FAFC)
+    val SurfaceMuted = Color(0xFFEDF1F7)
+    val Background = Color(0xFFF4F6F9)
+    val BorderSubtle = Color(0xFFD7DFE9)
+    val BorderHairline = Color(0xFFEAEFF5)
 }

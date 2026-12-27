@@ -3,8 +3,7 @@ package org.der.android.ui.ops
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,9 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.design.DerBanner
+import org.der.android.design.DerStatusTone
 
-/** Current session info + list of all server-recognised active sessions
- *  (from `/api/account/listSessions`). Mirrors the web `SessionDetails`. */
+/** Current session info + list of all server-recognised active sessions. */
 @Composable
 fun SessionDetailsScreen(
     onBack: () -> Unit,
@@ -23,16 +23,17 @@ fun SessionDetailsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     OpsScaffold(
-        title = "Session",
+        title = "Session details",
         onBack = onBack,
         refreshing = state.refreshing,
         onRefresh = viewModel::refresh,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             state.error?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error)
+                DerBanner(message = it, tone = DerStatusTone.Danger)
             }
             state.current?.let { sess ->
                 OpsCard("Signed in as") {
@@ -50,10 +51,10 @@ fun SessionDetailsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.others, key = { it.id }) { s ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                OpsKeyValue("Session", s.id.take(8) + "...")
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        state.others.forEachIndexed { idx, s ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                OpsKeyValue("Session", s.id.take(8) + "…")
                                 s.ip?.takeIf { it.isNotBlank() }
                                     ?.let { OpsKeyValue("IP", it) }
                                 s.userAgent?.takeIf { it.isNotBlank() }
@@ -62,6 +63,9 @@ fun SessionDetailsScreen(
                                     ?.let { OpsKeyValue("Last used", it) }
                                 s.expires?.takeIf { it.isNotBlank() }
                                     ?.let { OpsKeyValue("Expires", it) }
+                            }
+                            if (idx < state.others.lastIndex) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
                     }

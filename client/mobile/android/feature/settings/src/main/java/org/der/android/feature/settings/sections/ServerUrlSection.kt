@@ -2,8 +2,14 @@ package org.der.android.feature.settings.sections
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,19 +43,31 @@ fun ServerUrlSection(
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(
                 enabled = !saving && draftUrl != serverUrl,
                 onClick = onSave,
-            ) { Text(if (saving) "Saving..." else "Save") }
-            OutlinedButton(onClick = onReset, enabled = !saving) {
-                Text("Reset to default")
-            }
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f),
+            ) { Text(if (saving) "Saving…" else "Save") }
+            OutlinedButton(
+                onClick = onReset,
+                enabled = !saving,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f),
+            ) { Text("Reset default") }
         }
         onScanQr?.let { scan ->
-            OutlinedButton(onClick = scan, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = scan,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(6.dp))
                 Text("Scan server QR")
             }
         }
