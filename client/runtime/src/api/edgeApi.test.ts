@@ -1040,8 +1040,18 @@ describe('edgeApi list-all enrichment helpers', () => {
       }));
     const out = await api.listAllDataElements();
     expect(out.map((x) => x.id)).toEqual(['d1', 'd2', 'd3']);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/dataElements?pageSize=500&page=1');
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/dataElements?pageSize=500&page=2');
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('/api/dataElements?pageSize=500&page=1&fields=');
+    expect(fetchMock.mock.calls[1]?.[0]).toContain('/api/dataElements?pageSize=500&page=2&fields=');
+  });
+
+  it('listScheduledEvents queries /api/tracker/events with status=SCHEDULE', async () => {
+    fetchMock
+      .mockResolvedValueOnce(respond(200, { events: [], total: 0 }))
+      .mockResolvedValueOnce(respond(200, { events: [], total: 0 }));
+    await api.listScheduledEvents('OU-1', 25);
+    await api.listScheduledEvents();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/tracker/events?status=SCHEDULE&pageSize=25&orgUnit=OU-1');
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/tracker/events?status=SCHEDULE&pageSize=100');
   });
 
   it('listAllCategoryCombos exits when a page comes back empty', async () => {

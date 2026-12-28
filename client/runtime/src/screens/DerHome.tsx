@@ -36,10 +36,10 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
   const [conflicts, setConflicts] = useState<number | null>(null);
   const [retrying, setRetrying] = useState<number | null>(null);
 
-  // Offline-queue count from IndexedDB.
+  // Offline-queue count from IndexedDB across all capture kinds.
   useEffect(() => {
     let cancelled = false;
-    countQueue('aggregate')
+    countQueue()
       .then((n) => { if (!cancelled) setQueued(n); })
       .catch(() => { if (!cancelled) setQueued(0); });
     return () => { cancelled = true; };
@@ -108,16 +108,19 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
 
       <h2 className="der-home__section-title">Pending</h2>
       <div className="der-home__grid">
-        <section className="der-card" data-test="der-home-queued">
+        <section
+          className={`der-card${(queued ?? 0) > 0 ? ' der-card--warning' : ''}`}
+          data-test="der-home-queued"
+        >
           <div className="der-card__title">Queued offline</div>
           <div className="der-card__value">{queued ?? '—'}</div>
           <div className="der-card__meta">
             {online ? 'Draining when the drain tick fires.'
                     : 'You are offline. They will sync on reconnect.'}
           </div>
-          <Link to="/review" className="der-card__link"
+          <Link to="/queue" className="der-card__link"
                 data-test="der-home-queued-link">
-            Review submissions →
+            Open offline queue →
           </Link>
         </section>
 
@@ -131,7 +134,10 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
           </Link>
         </section>
 
-        <section className="der-card" data-test="der-home-conflicts">
+        <section
+          className={`der-card${(conflicts ?? 0) > 0 ? ' der-card--danger' : ''}`}
+          data-test="der-home-conflicts"
+        >
           <div className="der-card__title">Conflicts (needs me)</div>
           <div className="der-card__value">{conflicts ?? '—'}</div>
           <div className="der-card__meta">
@@ -158,48 +164,27 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
       </div>
 
       <h2 className="der-home__section-title">Start capture</h2>
-      <section className="der-home__ctas" data-test="der-home-ctas"
-               style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      <section className="der-home__ctas" data-test="der-home-ctas">
         <Link to="/apps/capture"
               className="der-home__cta der-home__cta--primary"
-              data-test="der-home-cta-capture"
-              style={CTA_STYLE_PRIMARY}>
+              data-test="der-home-cta-capture">
           Open Capture (events &amp; tracker)
         </Link>
         <Link to="/aggregate/datasets"
               className="der-home__cta der-home__cta--secondary"
-              data-test="der-home-cta-aggregate"
-              style={CTA_STYLE_SECONDARY}>
+              data-test="der-home-cta-aggregate">
           Open Aggregate entry
         </Link>
         <Link to="/apps/workflow-capture"
               className="der-home__cta der-home__cta--secondary"
-              data-test="der-home-cta-workflow"
-              style={CTA_STYLE_SECONDARY}>
+              data-test="der-home-cta-workflow">
           Workflow capture
         </Link>
       </section>
-      <p className="der-home__hint der-card__meta"
-         style={{ marginTop: 8 }}>
+      <p className="der-home__hint der-card__meta">
         More Server Modules — DHIS2 status, Synchronisation, Network,
         Peers, Storage — live in the app launcher in the top-right.
       </p>
     </div>
   );
 }
-
-const CTA_STYLE_PRIMARY: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 8,
-  padding: '10px 18px', borderRadius: 6,
-  background: 'var(--dhis2-primary, #2c6693)', color: '#fff',
-  textDecoration: 'none', fontWeight: 600, fontSize: 14,
-};
-
-const CTA_STYLE_SECONDARY: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 8,
-  padding: '10px 18px', borderRadius: 6,
-  background: 'transparent',
-  color: 'var(--dhis2-primary, #2c6693)',
-  border: '1px solid var(--dhis2-primary, #2c6693)',
-  textDecoration: 'none', fontWeight: 600, fontSize: 14,
-};

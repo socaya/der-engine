@@ -77,7 +77,7 @@ describe('DerHome', () => {
     expect(screen.getByTestId('der-home-retrying')).toHaveTextContent('0');
   });
 
-  it('exposes links to drafts / sync-status / review', async () => {
+  it('exposes links to drafts / sync-status / offline queue', async () => {
     renderWithProviders(<DerHome api={stubApi()} />);
     await waitFor(() =>
       expect(screen.getByTestId('der-home-drafts-link'))
@@ -87,7 +87,7 @@ describe('DerHome', () => {
     expect(screen.getByTestId('der-home-retrying-link'))
       .toHaveAttribute('href', '/sync/status');
     expect(screen.getByTestId('der-home-queued-link'))
-      .toHaveAttribute('href', '/review');
+      .toHaveAttribute('href', '/queue');
   });
 
   it('renders the primary Start-capture CTAs pointing at the deep-link apps', async () => {

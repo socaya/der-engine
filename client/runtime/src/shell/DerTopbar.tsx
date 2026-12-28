@@ -135,42 +135,35 @@ export function DerTopbar(
   );
 }
 
-const CHIP_LABEL: Record<Exclude<Reachability, 'online'>, { label: string; title: string; bg: string; fg: string }> = {
+const CHIP_LABEL: Record<
+  Exclude<Reachability, 'online'>,
+  { label: string; title: string; tone: 'danger' | 'warning' }
+> = {
   'browser-offline': {
     label: 'Offline',
     title: 'This browser has no network. Capture still works; queued writes drain when connectivity returns.',
-    bg: 'rgba(185, 28, 28, 0.08)',
-    fg: '#b91c1c',
+    tone: 'danger',
   },
   'edge-offline': {
     label: 'DER edge offline',
     title: 'The DER edge server is not responding. Open Sync status or ask the edge admin to check the service.',
-    bg: 'rgba(185, 28, 28, 0.08)',
-    fg: '#b91c1c',
+    tone: 'danger',
   },
   'central-offline': {
     label: 'Central offline',
     title: 'DER is up; central DHIS2 is not integrated. Local capture works, outbox will drain when central is back.',
-    bg: 'rgba(143, 87, 8, 0.10)',
-    fg: '#8f5708',
+    tone: 'warning',
   },
 };
 
 function ReachabilityChip({ state }: { state: Exclude<Reachability, 'online'> }): JSX.Element {
-  const { label, title, bg, fg } = CHIP_LABEL[state];
+  const { label, title, tone } = CHIP_LABEL[state];
   return (
-    <span className="der-topbar__reach"
+    <span className={`der-topbar__reach der-topbar__reach--${tone}`}
           data-test="der-topbar-reachability"
           data-state={state}
-          title={title}
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            padding: '2px 8px', borderRadius: 10,
-            background: bg, color: fg,
-            fontSize: 12, fontWeight: 600, letterSpacing: 0.2,
-          }}>
-      <span aria-hidden="true"
-            style={{ width: 6, height: 6, borderRadius: '50%', background: fg }} />
+          title={title}>
+      <span className="der-topbar__reach-dot" aria-hidden="true" />
       {label}
     </span>
   );

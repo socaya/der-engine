@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AggregateDatasetPicker } from './AggregateDatasetPicker';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -66,5 +66,26 @@ describe('AggregateDatasetPicker', () => {
     };
     renderWithProviders(<AggregateDatasetPicker api={api as never} />);
     await waitFor(() => expect(screen.getByTestId('aggregate-dataset-x')).toBeInTheDocument());
+  });
+
+  it('filters datasets by name or id and shows empty-match message', async () => {
+    const api = {
+      metadataList: vi.fn().mockResolvedValue({
+        dataSets: [
+          { id: 'ds1', displayName: 'HIV monthly' },
+          { id: 'ds2', displayName: 'Malaria weekly' },
+        ],
+      }),
+      health: vi.fn().mockResolvedValue(health(true)),
+    };
+    renderWithProviders(<AggregateDatasetPicker api={api as never} />);
+    await waitFor(() => expect(screen.getByTestId('aggregate-dataset-ds1')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByTestId('aggregate-datasets-filter'), { target: { value: 'malaria' } });
+    expect(screen.queryByTestId('aggregate-dataset-ds1')).toBeNull();
+    expect(screen.getByTestId('aggregate-dataset-ds2')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('aggregate-datasets-filter'), { target: { value: 'no-match' } });
+    expect(screen.getByTestId('aggregate-datasets-no-match')).toBeInTheDocument();
   });
 });

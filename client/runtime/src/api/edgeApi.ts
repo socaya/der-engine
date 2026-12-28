@@ -715,6 +715,7 @@ export interface EventRow {
   programStage: string;
   orgUnit: string;
   occurredAt: string;
+  scheduledAt?: string;
   status: string;
   enrollment?: string;
   dataValues?: { dataElement: string; value: string }[];
@@ -826,6 +827,18 @@ export function listTrackerEvents(program: string, orgUnit: string, pageSize = 1
     Promise<{ instances: EventRow[]; total: number }> {
   const q = new URLSearchParams({ program, orgUnit, pageSize: String(pageSize) }).toString();
   return request('GET', `/api/tracker/events?${q}`);
+}
+
+export function listScheduledEvents(orgUnit?: string, pageSize = 100):
+    Promise<{ events?: EventRow[]; total: number }> {
+  const params = new URLSearchParams({
+    status: 'SCHEDULE',
+    pageSize: String(pageSize),
+  });
+  if (orgUnit) {
+    params.set('orgUnit', orgUnit);
+  }
+  return request('GET', `/api/tracker/events?${params.toString()}`);
 }
 
 /** Minimal tracked-entity shape returned by the DHIS2 tracker proxy. The
