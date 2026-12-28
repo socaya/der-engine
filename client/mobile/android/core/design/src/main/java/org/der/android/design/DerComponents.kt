@@ -1,6 +1,7 @@
 package org.der.android.design
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,12 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -190,8 +191,8 @@ fun DerClickableCard(
 }
 
 /**
- * Compact DER brand emblem rendered consistently on the TopBar, Sign-In
- * hero, Environment setup, and About screen.
+ * Official DER brand icon rendered consistently on the TopBar, Sign-In
+ * hero, Environment setup, Splash, and About screens.
  */
 @Composable
 fun DerBrandMark(
@@ -199,30 +200,36 @@ fun DerBrandMark(
     size: Dp = 32.dp,
     inverted: Boolean = false,
 ) {
-    val bg = if (inverted) Color.White.copy(alpha = 0.14f) else DerTheme.colors.chromeBg
-    val fg = if (inverted) Color.White else DerTheme.colors.chromeFg
-    val accent = DerColors.Accent400
+    val useWhite = inverted || DerTheme.colors.isDark
+    val bg = when {
+        inverted -> Color.White.copy(alpha = 0.14f)
+        DerTheme.colors.isDark -> Color.White.copy(alpha = 0.08f)
+        else -> DerColors.Surface
+    }
+    val border = when {
+        inverted -> BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
+        DerTheme.colors.isDark -> BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    }
     Surface(
-        shape = RoundedCornerShape(size * 0.28f),
+        shape = RoundedCornerShape(size * 0.26f),
         color = bg,
-        border = if (inverted) BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)) else null,
+        border = border,
         modifier = modifier.size(size),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(size * 0.18f)
-                        .background(accent, CircleShape),
-                )
-                Spacer(Modifier.width(size * 0.08f))
-                Text(
-                    text = "D",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = fg,
-                )
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(size * 0.12f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(
+                    if (useWhite) R.drawable.ic_der_logo_white else R.drawable.ic_der_logo,
+                ),
+                contentDescription = "DER logo",
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
