@@ -7,7 +7,18 @@
 # (which happens in production and @SpringBootTest).
 server:
   port: ${DER_PORT:8085}
+  shutdown: graceful
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/html,text/css,application/javascript,image/svg+xml
+  error:
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   application:
     name: der-server
 

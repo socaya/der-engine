@@ -85,6 +85,50 @@ public class EventRepository {
                         + "FROM der.event WHERE program_uid = ? AND org_unit_uid = ? "
                         + "ORDER BY occurred_at DESC LIMIT ?",
                 rowMapper(Map.of()), programUid, orgUnitUid, Math.max(1, Math.min(500, limit)));
+        return hydrateDataValues(rows);
+    }
+
+    public List<Event> findByProgramOrgUnitAndStatus(final String programUid,
+                                                     final String orgUnitUid,
+                                                     final Event.Status status,
+                                                     final int limit) {
+        final List<Event> rows = jdbc.query(
+                "SELECT event_id, enrollment_id, program_uid, program_stage_uid, org_unit_uid, "
+                        + "occurred_at, status, attribute_option_combo_uid, created_by, event_version, "
+                        + "workflow_run_id "
+                        + "FROM der.event WHERE program_uid = ? AND org_unit_uid = ? AND status = ? "
+                        + "ORDER BY occurred_at ASC LIMIT ?",
+                rowMapper(Map.of()), programUid, orgUnitUid, status.name(),
+                Math.max(1, Math.min(500, limit)));
+        return hydrateDataValues(rows);
+    }
+
+    public List<Event> findByOrgUnitAndStatus(final String orgUnitUid,
+                                              final Event.Status status,
+                                              final int limit) {
+        final List<Event> rows = jdbc.query(
+                "SELECT event_id, enrollment_id, program_uid, program_stage_uid, org_unit_uid, "
+                        + "occurred_at, status, attribute_option_combo_uid, created_by, event_version, "
+                        + "workflow_run_id "
+                        + "FROM der.event WHERE org_unit_uid = ? AND status = ? "
+                        + "ORDER BY occurred_at ASC LIMIT ?",
+                rowMapper(Map.of()), orgUnitUid, status.name(),
+                Math.max(1, Math.min(500, limit)));
+        return hydrateDataValues(rows);
+    }
+
+    public List<Event> findByStatus(final Event.Status status, final int limit) {
+        final List<Event> rows = jdbc.query(
+                "SELECT event_id, enrollment_id, program_uid, program_stage_uid, org_unit_uid, "
+                        + "occurred_at, status, attribute_option_combo_uid, created_by, event_version, "
+                        + "workflow_run_id "
+                        + "FROM der.event WHERE status = ? "
+                        + "ORDER BY occurred_at ASC LIMIT ?",
+                rowMapper(Map.of()), status.name(), Math.max(1, Math.min(500, limit)));
+        return hydrateDataValues(rows);
+    }
+
+    private List<Event> hydrateDataValues(final List<Event> rows) {
         final List<Event> out = new ArrayList<>(rows.size());
         for (final Event e : rows) {
             out.add(withDataValues(e));

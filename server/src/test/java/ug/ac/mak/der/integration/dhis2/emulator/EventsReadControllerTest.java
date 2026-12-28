@@ -98,6 +98,39 @@ class EventsReadControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void trackerScheduledEventsFilterByOrgUnitAndStatus() throws Exception {
+        final Event scheduled = new Event(UUID.randomUUID(), UUID.randomUUID(), "p1", "ps1", "ou1",
+                Instant.parse("2026-11-05T09:00:00Z"), Event.Status.SCHEDULE, null,
+                UUID.randomUUID(), 1, Map.of());
+        when(events.findByOrgUnitAndStatus("ou1", Event.Status.SCHEDULE, 100))
+                .thenReturn(List.of(scheduled));
+        mockMvc.perform(get("/api/tracker/events?status=SCHEDULE&orgUnit=ou1").with(as()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events[0].status").value("SCHEDULE"))
+                .andExpect(jsonPath("$.events[0].scheduledAt").value("2026-11-05T09:00:00Z"));
+    }
+
+    @Test
+    void trackerScheduledEventsWithoutOrgUnitQueriesFacilityWide() throws Exception {
+        final Event scheduled = new Event(UUID.randomUUID(), UUID.randomUUID(), "p1", "ps1", "ou1",
+                Instant.parse("2026-11-05T09:00:00Z"), Event.Status.SCHEDULE, null,
+                UUID.randomUUID(), 1, Map.of());
+        when(events.findByStatus(Event.Status.SCHEDULE, 50))
+                .thenReturn(List.of(scheduled));
+        mockMvc.perform(get("/api/tracker/events?status=SCHEDULE&pageSize=50").with(as()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.events[0].programStage").value("ps1"));
+    }
+
+    @Test
+    void invalidStatusReturns400() throws Exception {
+        mockMvc.perform(get("/api/tracker/events?status=NOT_A_STATUS&orgUnit=ou1").with(as()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.httpStatusCode").value(400));
+    }
+
     private Event sample() {
         return new Event(UUID.randomUUID(), UUID.randomUUID(), "p", "ps", "ou",
                 Instant.parse("2026-10-22T10:00:00Z"), Event.Status.ACTIVE, null,

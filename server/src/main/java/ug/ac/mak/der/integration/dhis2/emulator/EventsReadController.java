@@ -3,6 +3,7 @@ package ug.ac.mak.der.integration.dhis2.emulator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -57,9 +58,10 @@ public class EventsReadController {
             @RequestParam(name = "program", required = false) final String program,
             @RequestParam(name = "orgUnit", required = false) final String orgUnit,
             @RequestParam(name = "orgUnits", required = false) final String orgUnits,
+            @RequestParam(name = "status", required = false) final String status,
             @RequestParam(name = "pageSize", defaultValue = "100") final int pageSize) {
         return list(authentication, program,
-                firstOrgUnit(orgUnit, orgUnits), pageSize, false);
+                firstOrgUnit(orgUnit, orgUnits), status, pageSize, false);
     }
 
     @GetMapping("/api/tracker/events")
@@ -69,23 +71,14 @@ public class EventsReadController {
             @RequestParam(name = "orgUnit", required = false) final String orgUnit,
             @RequestParam(name = "orgUnits", required = false) final String orgUnits,
             @RequestParam(name = "ouMode", required = false) final String ouMode,
+            @RequestParam(name = "status", required = false) final String status,
             @RequestParam(name = "pageSize", defaultValue = "100") final int pageSize) {
         // ouMode is advisory — DER's event store already carries the
         // exact OU per event, so DESCENDANTS vs SELECTED is a no-op
         // for the single-OU case today. Captured here so the
         // signature docs stay honest for a future hierarchy walk.
         final String ou = firstOrgUnit(orgUnit, orgUnits);
-        if (program == null || program.isBlank() || ou == null || ou.isBlank()) {
-            // Return the empty tracker-shape body on a missing-param
-            // query instead of 400. The App iterates {events} right
-            // after the fetch and crashes on undefined when we 400,
-            // observed in EventProgramList.tsx:119. Empty-but-valid
-            // satisfies .map(...) and lets the operator pick the
-            // actual program / OU via the picker without seeing a
-            // toast error on first render.
-            return ResponseEntity.ok(emptyBody(pageSize, true));
-        }
-        return list(authentication, program, ou, pageSize, true);
+        return list(authentication, program, ou, status, pageSize, true);
     }
 
     private static String firstOrgUnit(final String singular, final String plural) {
@@ -102,12 +95,41 @@ public class EventsReadController {
     private ResponseEntity<Map<String, Object>> list(final Authentication authentication,
                                                       final String program,
                                                       final String orgUnit,
+                                                      final String statusParam,
                                                       final int pageSize,
                                                       final boolean trackerShape) {
         if (!(authentication instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        if (program == null || program.isBlank() || orgUnit == null || orgUnit.isBlank()) {
+        final Event.Status parsedStatus;
+        if (statusParam != null && !statusParam.isBlank()) {
+            try {
+                parsedStatus = Event.Status.valueOf(statusParam.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "httpStatusCode", 400,
+                        "message", "Invalid event status '" + statusParam + "' (E1004)"));
+            }
+        } else {
+            parsedStatus = null;
+        }
+
+        final boolean hasProgram = program != null && !program.isBlank();
+        final boolean hasOrgUnit = orgUnit != null && !orgUnit.isBlank();
+        final List<Event> rows;
+        if (parsedStatus != null) {
+            if (hasProgram && hasOrgUnit) {
+                rows = events.findByProgramOrgUnitAndStatus(program, orgUnit, parsedStatus, pageSize);
+            } else if (hasOrgUnit) {
+                rows = events.findByOrgUnitAndStatus(orgUnit, parsedStatus, pageSize);
+            } else if (trackerShape) {
+                rows = events.findByStatus(parsedStatus, pageSize);
+            } else {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "httpStatusCode", 400,
+                        "message", "orgUnit query parameter is required when filtering /api/events by status (E1003)"));
+            }
+        } else if (!hasProgram || !hasOrgUnit) {
             // Legacy /api/events shape keeps the 400 contract (scripts
             // that rely on error signalling would miss an empty 200).
             if (!trackerShape) {
@@ -115,9 +137,14 @@ public class EventsReadController {
                         "httpStatusCode", 400,
                         "message", "program and orgUnit query parameters are required (E1003)"));
             }
+            // Return the empty tracker-shape body on a missing-param
+            // query instead of 400. The App iterates {events} right
+            // after the fetch and crashes on undefined when we 400,
+            // observed in EventProgramList.tsx:119.
             return ResponseEntity.ok(emptyBody(pageSize, true));
+        } else {
+            rows = events.findByProgramAndOrgUnit(program, orgUnit, pageSize);
         }
-        final List<Event> rows = events.findByProgramAndOrgUnit(program, orgUnit, pageSize);
         final List<Map<String, Object>> items = new ArrayList<>(rows.size());
         for (final Event e : rows) {
             final Map<String, Object> m = new LinkedHashMap<>();
@@ -126,6 +153,9 @@ public class EventsReadController {
             m.put("programStage", e.programStageUid());
             m.put("orgUnit", e.orgUnitUid());
             m.put("occurredAt", e.occurredAt().toString());
+            if (e.status() == Event.Status.SCHEDULE || e.status() == Event.Status.OVERDUE) {
+                m.put("scheduledAt", e.occurredAt().toString());
+            }
             m.put("status", e.status().name());
             m.put("attributeOptionCombo", e.attributeOptionComboUid());
             if (e.enrollmentId() != null) {
