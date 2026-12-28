@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { UiIcon } from '../components/UiIcon';
 import { useFocusTrap } from '../components/useFocusTrap';
 
-/** §8 — guided tour shown on first operator sign-in. Stores
+/** Guided tour shown on first operator sign-in. Stores
  *  "tour.dismissed=true" in user_preference so it never shows
- *  twice for the same operator. */
+ *  twice for the same operator. Aligned with the 6-group console IA. */
 export function OnboardingTour(): JSX.Element | null {
   const [open, setOpen]     = useState(false);
   const [step, setStep]     = useState(0);
@@ -36,23 +36,24 @@ export function OnboardingTour(): JSX.Element | null {
 
   const steps = [
     {
-      title: 'Welcome to DER',
+      title: 'Welcome to DER Server',
       body: (
         <p>
-          DER is the Edge Runtime that keeps your facility working when the
-          central DHIS2 is unreachable. This five-step tour shows where every
-          operational area lives. You can skip and come back any time.
+          DER keeps your facility capturing DHIS2 data smoothly even when
+          internet or Central DHIS2 is unavailable. This quick 5-step guide
+          introduces the 6 areas in your sidebar. You can skip at any time.
         </p>
       ),
     },
     {
-      title: 'Overview',
+      title: 'Overview & Setup Checklist',
       body: (
         <>
           <p>
-            The <strong>Overview</strong> page is the always-on health dashboard.
-            Green dots → everything&apos;s fine. Yellow / red → operator attention
-            needed.
+            <strong>Overview</strong> answers three questions in seconds: is DER
+            running, is Central DHIS2 connected, and does anything need your
+            action right now? If your facility isn&apos;t configured yet, follow the
+            guided Setup Checklist at the top.
           </p>
           <p>
             <Link to="/" onClick={dismiss} className="ea-link-btn">Open Overview →</Link>
@@ -61,49 +62,48 @@ export function OnboardingTour(): JSX.Element | null {
       ),
     },
     {
-      title: 'Network',
+      title: 'Data, Workflows & Sync',
       body: (
         <>
           <p>
-            <strong>Network</strong> is where you manage the Access Point,
-            Connected devices, Interfaces, Peers, Firewall, Device messaging
-            and Mesh topology. Clicking <em>Enrol a device</em> on Connected
-            Devices generates a QR code devices scan to join DER-EDGE.
+            Use <strong>Data &amp; Workflows</strong> to inspect locally saved
+            Aggregate, Event, and Tracker records. Open <strong>Sync &amp; Conflicts</strong>{' '}
+            to monitor the sync queue, push data to Central DHIS2, or resolve any
+            items marked <em>Needs Review</em>.
           </p>
           <p>
-            <Link to="/network" onClick={dismiss} className="ea-link-btn">Open Network →</Link>
+            <Link to="/sync" onClick={dismiss} className="ea-link-btn">Open Sync &amp; Conflicts →</Link>
           </p>
         </>
       ),
     },
     {
-      title: 'Backup + Security',
+      title: 'Devices & Network',
       body: (
         <>
           <p>
-            Under <strong>Security &amp; Audit</strong> you&apos;ll find the audit
-            trail, Compliance (retention + right-to-erasure + audit anchors),
-            Backup, Restore and Recovery. The scheduled backup verifier runs
-            every Sunday 04:00.
+            <strong>Devices &amp; Network</strong> lets you approve handheld
+            tablets and phones, manage the facility Wi-Fi access point, and
+            inspect peer exchange with neighbouring sites.
           </p>
           <p>
-            <Link to="/compliance" onClick={dismiss} className="ea-link-btn">Open Compliance →</Link>
+            <Link to="/devices" onClick={dismiss} className="ea-link-btn">Open Devices &amp; Network →</Link>
           </p>
         </>
       ),
     },
     {
-      title: "You're all set",
+      title: "You're ready to go",
       body: (
         <>
           <p>
-            Keep an eye on the top bar — a red dot means central DHIS2 is
-            unreachable; DER keeps running regardless. Workflows under
-            <strong> Workflows</strong> or <strong>Data</strong> are where
-            you&apos;ll spend most of your day.
+            Keep an eye on the status badge in the top bar — even when Central
+            DHIS2 is unreachable, local capture continues safely and syncs
+            automatically once connectivity returns.
           </p>
           <p>
-            Need help? Every page has a Diagnostics action in the top-right.
+            Tip: Press <kbd>⌘K</kbd> (or <kbd>Ctrl+K</kbd>) anytime to jump
+            straight to any screen, backup tool, or setting.
           </p>
         </>
       ),
@@ -114,36 +114,33 @@ export function OnboardingTour(): JSX.Element | null {
   const isLast = step === steps.length - 1;
 
   return (
-    <div className="ea-modal-overlay"
-         role="dialog" aria-modal="true" aria-labelledby="onboarding-title"
-         style={{ position: 'fixed', inset: 0, background: 'rgba(15,28,46,0.6)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  zIndex: 2000 }}>
-      <div className="ea-modal"
-           ref={modalRef}
-           style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)',
-                    padding: 24, maxWidth: 520, width: '90%', boxShadow: 'var(--el-3)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+    <div className="ea-tour-overlay"
+         role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+      <div className="ea-tour-modal" ref={modalRef}>
+        <div className="ea-tour-head">
           <UiIcon icon="overview" size={16} />
-          <h2 id="onboarding-title" style={{ margin: 0, fontSize: 18 }}>
+          <h2 id="onboarding-title" className="ea-tour-title">
             {current.title}
           </h2>
+          <span className="ea-tour-step">Step {step + 1} of {steps.length}</span>
         </div>
-        <div style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--der-ink-700)' }}>
+        <div className="ea-tour-body">
           {current.body}
         </div>
-        <div style={{ marginTop: 14, display: 'flex', gap: 4 }} aria-hidden="true">
+        <div className="ea-tour-progress" aria-hidden="true">
           {steps.map((_, i) => (
-            <span key={i} style={{ height: 4, flex: 1,
-              background: i <= step ? 'var(--der-primary)' : 'var(--der-border)' }} />
+            <span
+              key={i}
+              className={'ea-tour-progress-bar' + (i <= step ? ' ea-tour-progress-bar--active' : '')}
+            />
           ))}
         </div>
-        <div style={{ marginTop: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="ea-tour-foot">
           <button type="button" className="ea-link-btn" onClick={dismiss}
                   aria-label="Skip the onboarding tour">
             Skip tour
           </button>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ea-tour-actions">
             {step > 0 && (
               <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
                       onClick={() => setStep(step - 1)}>Back</button>

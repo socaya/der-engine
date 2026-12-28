@@ -56,7 +56,7 @@ export function DeviceMessaging(): JSX.Element {
         statusLabel={stats ? `${stats.messagesTotal} messages` : 'Loading…'}
         subtitle={
           <>
-            <span>DER-MSG v2 — devices on this edge exchange data over DER with SSE push, E2E encryption, CRDT docs, and edge-to-edge relay.</span>
+            <span>Local device-to-device messaging for offline handoffs, live updates, and peer relay.</span>
             {stats && (<>
               <span>·</span>
               <span>Devices subscribed <strong>{stats.devicesSubscribed}</strong></span>
@@ -67,7 +67,7 @@ export function DeviceMessaging(): JSX.Element {
             </>)}
             <span>·</span>
             <Status tone={sseConnected ? 'success' : 'muted'}>
-              {sseConnected ? `SSE live (${streamStats?.liveStreams ?? '?'} streams)` : 'SSE disconnected'}
+              {sseConnected ? `Live stream (${streamStats?.liveStreams ?? '?'} connected)` : 'Stream offline'}
             </Status>
           </>
         }

@@ -94,16 +94,16 @@ export function EARecoveryTools({ api = edgeApi }: {
       <RecoveryAction
         testIdPrefix="ea19-metadata"
         runTestId="ea19-metadata-resync"
-        title="Trigger full metadata resync"
-        description="Pulls the full metadata catalogue from DHIS2 and rewrites the DER mirror.  Use when drift keeps re-appearing or an upstream migration has shifted uid shapes.  Takes 30s–several minutes depending on catalogue size."
-        affects={['Metadata mirror', 'Program rules', 'TEI type attributes']}
+        title="Download fresh DHIS2 metadata"
+        description="Downloads the full metadata catalogue (datasets, programs, and forms) from Central DHIS2 and updates the local copy. Your captured patient and aggregate records are kept safe. Takes 30 seconds to a few minutes."
+        affects={['Local metadata catalogue', 'Program rules', 'Tracked entity attributes']}
         state={status.metadata ?? 'idle'}
         lastRunAt={lastRunAt.metadata}
         toneFor={toneFor}
         labelFor={labelFor}
         onRun={() => {
           confirmThenRun(
-            'Trigger a full metadata resync — DER will pause ingest + drain while the catalogue reloads.',
+            'Download a full metadata refresh from Central DHIS2? Local capture data is preserved while forms and metadata reload.',
             () => { run('metadata', () => api.triggerJob('METADATA_SYNC_FULL'))
               .catch(() => undefined); });
         }}
@@ -111,9 +111,9 @@ export function EARecoveryTools({ api = edgeApi }: {
       <RecoveryAction
         testIdPrefix="ea19-drift"
         runTestId="ea19-drift-refresh"
-        title="Re-run metadata drift"
-        description="Compares the local metadata mirror against DHIS2 central and refreshes the drift report.  Usually cheap; run after a central-side change if the drift dashboard is stale."
-        affects={['Drift findings', 'Drift report snapshot']}
+        title="Check for metadata changes"
+        description="Compares this DER server's local metadata against Central DHIS2 and updates the Metadata Changes report. Safe and read-only — run after forms or programs are edited in Central DHIS2."
+        affects={['Metadata changes report', 'Latest metadata snapshot']}
         state={status.drift ?? 'idle'}
         lastRunAt={lastRunAt.drift}
         toneFor={toneFor}
@@ -123,9 +123,9 @@ export function EARecoveryTools({ api = edgeApi }: {
       <RecoveryAction
         testIdPrefix="ea19-conflicts"
         runTestId="ea19-conflicts-refresh"
-        title="Refresh conflict list"
-        description="Re-reads the journal conflict queue.  Non-destructive; does not resolve or re-run any conflict.  Equivalent to a cache-refresh on the Conflicts dashboard."
-        affects={['Conflict queue view (read-only)']}
+        title="Re-check items needing review"
+        description="Refreshes the list of sync conflicts and Central DHIS2 rejections. Read-only — does not modify or discard any queued records."
+        affects={['Needs Review list (read-only)']}
         state={status.conflicts ?? 'idle'}
         lastRunAt={lastRunAt.conflicts}
         toneFor={toneFor}
@@ -596,13 +596,13 @@ export function EASettings({ api = edgeApi }: {
         <ErrorBlock title="Save failed" testId="ea36-save-error">{error}</ErrorBlock>
       )}
 
-      <nav className="ea-section-tabs" role="tablist" aria-label="Settings sections">
+      <div className="ea-subnav" role="tablist" aria-label="Settings sections">
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'general'}
           data-test="settings-tab-general"
-          className={'ea-section-tab' + (tab === 'general' ? ' ea-section-tab--active' : '')}
+          className={'ea-subnav__item' + (tab === 'general' ? ' ea-subnav__item--active' : '')}
           onClick={() => setTab('general')}
         >
           <UiIcon icon="cog" size={14} />
@@ -613,20 +613,20 @@ export function EASettings({ api = edgeApi }: {
           role="tab"
           aria-selected={tab === 'advanced'}
           data-test="settings-tab-advanced"
-          className={'ea-section-tab' + (tab === 'advanced' ? ' ea-section-tab--active' : '')}
+          className={'ea-subnav__item' + (tab === 'advanced' ? ' ea-subnav__item--active' : '')}
           onClick={() => setTab('advanced')}
         >
           <UiIcon icon="diagnostics" size={14} />
-          <span>Advanced settings</span>
+          <span>All admin tools</span>
         </button>
-      </nav>
+      </div>
 
       {tab === 'general' ? (
         <>
-          <Panel title="Background schedules"
+          <Panel title="Automatic sync schedules"
                  action={
                    <span className="ea-text-muted ea-text-xs">
-                     Leave blank to use the built-in default cadence
+                     Leave blank to use the built-in default schedule
                    </span>
                  }>
             <div className="ea-form-grid">
@@ -635,7 +635,7 @@ export function EASettings({ api = edgeApi }: {
               )}
               {cronEntries.map(([k, v]) => (
                 <label key={k} className="ea-field">
-                  <span className="ea-field-label">{k}</span>
+                  <span className="ea-field-label">{humaniseSettingKey(k)}</span>
                   <input
                     className="ea-input ea-mono"
                     data-test={`ea36-cron-${k}`}
@@ -645,15 +645,17 @@ export function EASettings({ api = edgeApi }: {
                     })}
                     placeholder="0 */5 * * * ?"
                   />
-                  {v.trim() && (
-                    <span className="ea-field-hint">{describeCron(v.trim())}</span>
-                  )}
+                  <span className="ea-field-hint">
+                    {v.trim() ? describeCron(v.trim()) : 'Using default schedule'}
+                    {' · '}
+                    <code>{k}</code>
+                  </span>
                 </label>
               ))}
             </div>
           </Panel>
 
-          <Panel title="Feature flags"
+          <Panel title="Feature controls"
                  action={
                    <span className="ea-text-muted ea-text-xs">
                      {enabledFlags} / {flagEntries.length} enabled
@@ -661,7 +663,7 @@ export function EASettings({ api = edgeApi }: {
                  }>
             <div className="ea-flag-list">
               {flagEntries.length === 0 && (
-                <div className="ea-field-hint">No feature flags defined.</div>
+                <div className="ea-field-hint">No feature controls defined.</div>
               )}
               {flagEntries.map(([k, v]) => (
                 <label key={k} className="ea-flag-row">
@@ -674,7 +676,7 @@ export function EASettings({ api = edgeApi }: {
                       ...s, featureFlags: { ...s.featureFlags, [k]: e.target.checked },
                     })}
                   />
-                  <span className="ea-flag-name">{k}</span>
+                  <span className="ea-flag-name">{humaniseSettingKey(k)}</span>
                   {v
                     ? <Status tone="success">On</Status>
                     : <Status tone="muted">Off</Status>}
@@ -683,15 +685,42 @@ export function EASettings({ api = edgeApi }: {
             </div>
           </Panel>
 
-          <Panel title="Demo &amp; evaluation simulator">
-            <InternetSimulatePreference />
-          </Panel>
+          <details className="ea-disclosure" data-test="ea36-demo-disclosure">
+            <summary className="ea-disclosure__summary">
+              <span>Demo &amp; training simulator</span>
+              <span className="ea-disclosure__sub">
+                For walkthroughs and offline demonstrations — keep &ldquo;Off&rdquo; in live clinics
+              </span>
+            </summary>
+            <div className="ea-disclosure__body">
+              <InternetSimulatePreference />
+            </div>
+          </details>
         </>
       ) : (
         <SystemSettingsDirectory />
       )}
     </div>
   );
+}
+
+const SETTING_LABELS: Readonly<Record<string, string>> = {
+  'der.sync.metadata.cron': 'Metadata sync schedule',
+  'der.sync.compat.cron': 'DHIS2 compatibility check schedule',
+  'der.sync.drift.cron': 'Metadata changes check schedule',
+  'der.sync.data.cron': 'Data pull schedule',
+  strictRules: 'Strict validation rules',
+};
+
+function humaniseSettingKey(key: string): string {
+  if (SETTING_LABELS[key]) return SETTING_LABELS[key];
+  const cleaned = key
+    .replace(/^der\./, '')
+    .replace(/\.cron$/, ' schedule')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[._-]+/g, ' ')
+    .trim();
+  return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : key;
 }
 
 const SETTINGS_DIRECTORY: ReadonlyArray<{
@@ -704,41 +733,41 @@ const SETTINGS_DIRECTORY: ReadonlyArray<{
     subtitle: 'Manage staff accounts, roles, permissions, and tamper-evident audit logs.',
     items: [
       { to: '/provisioning/users', title: 'Users', desc: 'Create and manage facility staff accounts and DHIS2 user mappings.' },
-      { to: '/access/roles', title: 'Roles & authorities', desc: 'Configure role definitions and fine-grained DER permissions.' },
-      { to: '/audit/trail', title: 'Audit log', desc: 'Review the hash-chained security and data activity trail.' },
-      { to: '/audit/verify', title: 'Audit verification', desc: 'Verify cryptographic integrity of the local audit chain.' },
-      { to: '/audit/events', title: 'Security events', desc: 'Inspect sign-in attempts, denials, and privilege changes.' },
-      { to: '/compliance', title: 'Compliance', desc: 'Data retention policies, erasure requests, and residency rules.' },
+      { to: '/access/roles', title: 'Roles & permissions', desc: 'Configure staff roles and fine-grained DER permissions.' },
+      { to: '/audit/trail', title: 'Audit log', desc: 'Review the tamper-evident security and data activity history.' },
+      { to: '/audit/verify', title: 'Verify audit log', desc: 'Confirm the audit log has not been altered or tampered with.' },
+      { to: '/audit/events', title: 'Security events', desc: 'Inspect sign-in attempts, access denials, and role changes.' },
+      { to: '/compliance', title: 'Compliance & retention', desc: 'Data retention policies, erasure requests, and governance rules.' },
     ],
   },
   {
     category: 'Data, Backups & Apps',
     subtitle: 'Protect local data, manage installed DHIS2 apps, and tune sync policies.',
     items: [
-      { to: '/backup', title: 'Backups & restore', desc: 'Create, download, verify, and restore local DER database snapshots.' },
+      { to: '/backup', title: 'Backups & restore', desc: 'Create, download, verify, and restore local DER database backups.' },
       { to: '/apps', title: 'Installed apps', desc: 'Install, update, and verify signed DER and DHIS2 capture apps.' },
-      { to: '/sync/policy', title: 'Sync policy & schedules', desc: 'Control per-record-type sync rules, worker state, and cadence.' },
-      { to: '/data/maintenance', title: 'Data maintenance', desc: 'Purge aged synced records and manage local storage.' },
+      { to: '/sync/policy', title: 'Sync policy & schedules', desc: 'Control per-record-type sync rules, service state, and cadence.' },
+      { to: '/data/maintenance', title: 'Data maintenance', desc: 'Clean up aged synced records and manage local storage.' },
     ],
   },
   {
     category: 'Network & Hardware',
     subtitle: 'Local site Wi-Fi access point, peer messaging, host health, and diagnostics.',
     items: [
-      { to: '/network/access-point', title: 'Local Wi-Fi AP & network', desc: 'Configure site access point, interfaces, firewall, and DNS/mDNS.' },
-      { to: '/network/messaging', title: 'Device messaging (DER-MSG)', desc: 'Inspect SSE push streams, peer relay, and CRDT message exchange.' },
-      { to: '/system/hardware', title: 'Host hardware', desc: 'Monitor edge appliance thermals, UPS, watchdog, and storage.' },
-      { to: '/diagnostics', title: 'Diagnostics', desc: 'Run pre-flight readiness probes and download support bundles.' },
+      { to: '/network/access-point', title: 'Local Wi-Fi & network', desc: 'Configure site access point, network interfaces, and firewall.' },
+      { to: '/network/messaging', title: 'Device messaging', desc: 'Inspect local device-to-device offline messaging and peer relay.' },
+      { to: '/system/hardware', title: 'Host hardware', desc: 'Monitor edge computer thermals, power, memory, and storage.' },
+      { to: '/diagnostics', title: 'Diagnostics & support', desc: 'Run readiness checks and export a support bundle.' },
     ],
   },
   {
-    category: 'Evaluation & Site Configuration',
-    subtitle: 'Research evaluation metrics, QA harnesses, and site branding.',
+    category: 'Facility Branding & Evaluation',
+    subtitle: 'Login branding, site details, and verification reports.',
     items: [
-      { to: '/evaluation', title: 'Evaluation reports', desc: 'View NFR benchmarks, recovery metrics, and experiment summaries.' },
-      { to: '/testing', title: 'QA testing', desc: 'Run built-in verification checks and smoke suites.' },
-      { to: '/settings/login', title: 'Login appearance', desc: 'Customize facility name and sign-in screen branding.' },
-      { to: '/site/config', title: 'Site configuration', desc: 'Edit site-level identity, endpoints, and operational parameters.' },
+      { to: '/settings/login', title: 'Login page branding', desc: 'Customize facility name, logo, and sign-in screen appearance.' },
+      { to: '/site/config', title: 'Site configuration', desc: 'Edit facility identity and site-level operational settings.' },
+      { to: '/evaluation', title: 'Evaluation reports', desc: 'View operational sync summaries and reliability benchmarks.' },
+      { to: '/testing', title: 'QA testing', desc: 'Run built-in verification checks and smoke tests.' },
     ],
   },
 ];

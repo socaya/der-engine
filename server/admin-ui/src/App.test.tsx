@@ -89,8 +89,10 @@ describe('App routing', () => {
   it('renders the admin nav + brand', async () => {
     await renderAt('/');
     expect(screen.getByTestId('sidebar')).toBeInTheDocument();
-    expect(screen.getByTestId('nav-workflows')).toBeInTheDocument();
-    expect(screen.getByTestId('nav-conflicts')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-home')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-data')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-sync')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-devices')).toBeInTheDocument();
     expect(screen.getByTestId('nav-dhis2')).toBeInTheDocument();
     expect(screen.getByTestId('nav-system')).toBeInTheDocument();
   });

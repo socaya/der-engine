@@ -306,16 +306,16 @@ export function SyncOverview(): JSX.Element {
 
         <Link to="/sync/worker"
               className={'ea-overview-status-cell ea-overview-status-cell--' + (!w.enabled ? 'muted' : centralReachable ? 'success' : 'warning')}
-              title="Background sync worker and WAN connectivity">
+              title="Background sync service and Central DHIS2 connectivity">
           <span className="ea-overview-status-glyph" aria-hidden="true">
             <UiIcon icon="worker" size={16} />
           </span>
-          <span className="ea-overview-status-label">Sync worker &amp; WAN</span>
+          <span className="ea-overview-status-label">Sync service</span>
           <span className="ea-overview-status-value">
-            {!w.enabled ? 'Stopped' : centralReachable ? 'Running' : 'Offline-first'}
+            {!w.enabled ? 'Paused' : centralReachable ? 'Active' : 'Working offline'}
           </span>
           <span className="ea-overview-status-sub">
-            {w.lastTick ? `Last tick ${fmtAgo(w.lastTick)}` : 'No tick yet'} · batch {w.lastBatchSize ?? 0}
+            {w.lastTick ? `Last pass ${fmtAgo(w.lastTick)}` : 'No sync pass yet'}
           </span>
         </Link>
       </div>

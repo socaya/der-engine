@@ -129,7 +129,7 @@ export function SystemInformation(): JSX.Element {
             ['Profile', si.dhis2.profileName ?? '—'],
             ['Allow mismatch', si.dhis2.allowMismatch ? 'yes' : 'no'],
             ['Probe reachable', si.dhis2.probeReachable ? 'yes' : 'no'],
-            ['Probe RTT', si.dhis2.probeDurationMs != null ? `${si.dhis2.probeDurationMs} ms` : '—'],
+            ['Response time', si.dhis2.probeDurationMs != null ? `${si.dhis2.probeDurationMs} ms` : '—'],
             ['Captured at', si.dhis2.capturedAt ? mono(si.dhis2.capturedAt) : '—'],
             ['Reason', si.dhis2.reason ?? '—'],
           ]} />

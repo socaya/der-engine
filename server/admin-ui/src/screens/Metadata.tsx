@@ -432,7 +432,7 @@ function MetadataHealthSummary(
                 data-test="metadata-action-drift"
                 data-cross-module="DHIS2">
             <UiIcon icon="drift" size={14} />
-            <span>Metadata drift</span>
+            <span>Metadata changes</span>
           </Link>
         </>
       )}

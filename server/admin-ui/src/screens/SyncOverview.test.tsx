@@ -137,7 +137,7 @@ describe('SyncOverview — status-bar tone branches', () => {
   it('shows "Paused" when worker is disabled', async () => {
     wireHappyPath({ worker: workerPaused });
     renderWithProviders(<SyncOverview />);
-    await waitFor(() => expect(screen.getByText(/Paused/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Sync service paused/i)).toBeInTheDocument());
   });
 
   it('shows "Central unavailable" when ping is unreachable', async () => {

@@ -165,8 +165,8 @@ describe('Compliance', () => {
     stubFetchPopulated();
     renderWithProviders(<Compliance />, { authApi });
     await waitFor(() =>
-      expect(screen.getByText('Allow')).toBeInTheDocument());
-    expect(screen.getByText('Deny')).toBeInTheDocument();
+      expect(screen.getByText('Deny')).toBeInTheDocument());
+    expect(screen.getAllByText('Allow').length).toBeGreaterThanOrEqual(2);
   });
 
   it('Request-erasure button opens the dialog and Close dismisses it', async () => {

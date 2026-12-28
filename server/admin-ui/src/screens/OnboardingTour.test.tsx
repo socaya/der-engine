@@ -55,7 +55,7 @@ describe('OnboardingTour', () => {
     ]);
     renderWithProviders(<OnboardingTour />, { authApi });
     await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
-    expect(screen.getByText('Welcome to DER')).toBeInTheDocument();
+    expect(screen.getByText('Welcome to DER Server')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^next$/i })).toBeInTheDocument();
     expect(screen.getByText('Skip tour')).toBeInTheDocument();
   });
@@ -66,21 +66,21 @@ describe('OnboardingTour', () => {
       { url: /\/user-prefs\/tour\.dismissed$/, status: 200, body: { ok: true } },
     ]);
     renderWithProviders(<OnboardingTour />, { authApi });
-    await waitFor(() => expect(screen.getByText('Welcome to DER'))
+    await waitFor(() => expect(screen.getByText('Welcome to DER Server'))
       .toBeInTheDocument());
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /^next$/i }));
     expect(screen.getByRole('heading', { level: 2 }))
-      .toHaveTextContent('Overview');
+      .toHaveTextContent('Overview & Setup Checklist');
     await user.click(screen.getByRole('button', { name: /^next$/i }));
     expect(screen.getByRole('heading', { level: 2 }))
-      .toHaveTextContent('Network');
+      .toHaveTextContent('Data, Workflows & Sync');
     await user.click(screen.getByRole('button', { name: /^next$/i }));
     expect(screen.getByRole('heading', { level: 2 }))
-      .toHaveTextContent('Backup + Security');
+      .toHaveTextContent('Devices & Network');
     await user.click(screen.getByRole('button', { name: /^next$/i }));
     expect(screen.getByRole('heading', { level: 2 }))
-      .toHaveTextContent("You're all set");
+      .toHaveTextContent("You're ready to go");
     expect(screen.getByRole('button', { name: /get started/i })).toBeInTheDocument();
   });
 
@@ -89,16 +89,16 @@ describe('OnboardingTour', () => {
       { url: /\/user-prefs$/, status: 200, body: { prefs: {} } },
     ]);
     renderWithProviders(<OnboardingTour />, { authApi });
-    await waitFor(() => expect(screen.getByText('Welcome to DER'))
+    await waitFor(() => expect(screen.getByText('Welcome to DER Server'))
       .toBeInTheDocument());
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /^next$/i }));
     await user.click(screen.getByRole('button', { name: /^next$/i }));
     expect(screen.getByRole('heading', { level: 2 }))
-      .toHaveTextContent('Network');
+      .toHaveTextContent('Data, Workflows & Sync');
     await user.click(screen.getByRole('button', { name: /^back$/i }));
     expect(screen.getByRole('heading', { level: 2 }))
-      .toHaveTextContent('Overview');
+      .toHaveTextContent('Overview & Setup Checklist');
   });
 
   it('Skip tour closes the dialog and POSTs the dismissed preference', async () => {
@@ -107,7 +107,7 @@ describe('OnboardingTour', () => {
       { url: /\/user-prefs\/tour\.dismissed$/, status: 200, body: { ok: true } },
     ]);
     renderWithProviders(<OnboardingTour />, { authApi });
-    await waitFor(() => expect(screen.getByText('Welcome to DER'))
+    await waitFor(() => expect(screen.getByText('Welcome to DER Server'))
       .toBeInTheDocument());
     const user = userEvent.setup();
     await user.click(screen.getByText('Skip tour'));
@@ -126,7 +126,7 @@ describe('OnboardingTour', () => {
     renderWithProviders(<OnboardingTour />, { authApi });
     /* Component response-handling: r.ok ? r.json() : { prefs: {} }.
      * A 404 therefore produces an empty prefs object → tour opens. */
-    await waitFor(() => expect(screen.getByText('Welcome to DER'))
+    await waitFor(() => expect(screen.getByText('Welcome to DER Server'))
       .toBeInTheDocument());
   });
 

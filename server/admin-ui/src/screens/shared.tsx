@@ -221,9 +221,9 @@ export function syncActivityShape(jobName: string | null | undefined,
   }
   if (name.includes('DRIFT')) {
     return {
-      category: 'Drift snapshot', icon: 'drift',
+      category: 'Metadata change check', icon: 'drift',
       direction: 'in', directionArrow: '→', directionLabel: 'Central → DER',
-      sentence: 'Snapshotted metadata fingerprint vs. central.',
+      sentence: 'Compared local metadata checksum against Central DHIS2.',
     };
   }
   return {
@@ -917,7 +917,7 @@ export function LastPulledChip(
     <span data-test={`last-pulled-${entityType.toLowerCase()}`}
           title={row.lastError
             ? `Last pull error: ${row.lastError}`
-            : `Watermark advanced at ${row.lastPulledAt}`}
+            : `Last synced from Central DHIS2 at ${row.lastPulledAt}`}
           style={{ color: warn ? 'var(--der-warning-ink)' : 'var(--der-ink-500)' }}>
       Last pulled{' '}
       <strong style={{ color: warn ? 'var(--der-warning-ink)' : 'var(--der-ink-900)' }}>

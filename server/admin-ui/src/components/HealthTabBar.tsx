@@ -1,11 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { UiIcon, type UiIconId } from './UiIcon';
 
-/** UI-8 — pill-group sub-nav for the Health cluster. Renders as a
- *  right-aligned row of ea-btn pills (primary for active, ghost
- *  for others) with a leading icon per tab. Doesn't hide or
- *  replace the module nav above — sits in the screen body as a
- *  sub-section selector. */
+/** Subtle in-page segmented switcher for System Health, Metrics, Storage & Host Hardware. */
 const TABS: ReadonlyArray<{
   to: string;
   label: string;
@@ -13,34 +9,27 @@ const TABS: ReadonlyArray<{
   icon: UiIconId;
   matches: (p: string) => boolean;
 }> = [
-  { to: '/monitoring/health', label: 'Health', icon: 'health',
-    hint: 'Service liveness + dependency readiness',
+  { to: '/monitoring/health', label: 'Service health', icon: 'health',
+    hint: 'Check whether DER services and the local database are running smoothly',
     matches: (p) => p === '/monitoring/health' || p.startsWith('/monitoring/health/') },
   { to: '/monitoring/metrics', label: 'Metrics', icon: 'analytics',
-    hint: 'System-level counters: CPU, memory, requests, drain throughput',
+    hint: 'System counters for CPU, memory, requests, and sync throughput',
     matches: (p) => p.startsWith('/monitoring/metrics') },
   { to: '/monitoring/storage', label: 'Storage', icon: 'storage',
-    hint: 'Database + filesystem usage, WAL state',
+    hint: 'Disk and PostgreSQL database space usage',
     matches: (p) => p.startsWith('/monitoring/storage') },
   { to: '/system/hardware', label: 'Host hardware', icon: 'workstation',
-    hint: 'Host CPU / RAM / disk inventory',
+    hint: 'Edge computer CPU, RAM, thermals, and disk details',
     matches: (p) => p.startsWith('/system/hardware') },
 ];
 
 export function HealthTabBar(): JSX.Element {
   const loc = useLocation();
   return (
-    <div className="der-pill-group"
+    <div className="ea-subnav"
          data-test="health-tabs"
          role="tablist"
-         aria-label="Health sub-navigation"
-         style={{
-           display: 'flex',
-           flexWrap: 'wrap',
-           gap: 6,
-           justifyContent: 'flex-end',
-           marginBottom: 10,
-         }}>
+         aria-label="System health sections">
       {TABS.map((t) => {
         const active = t.matches(loc.pathname);
         return (
@@ -50,8 +39,7 @@ export function HealthTabBar(): JSX.Element {
                 title={t.hint}
                 role="tab"
                 aria-selected={active}
-                className={'ea-btn ea-btn--sm'
-                  + (active ? ' ea-btn--primary' : ' ea-btn--ghost')}>
+                className={'ea-subnav__item' + (active ? ' ea-subnav__item--active' : '')}>
             <UiIcon icon={t.icon} size={14} />
             <span>{t.label}</span>
           </Link>

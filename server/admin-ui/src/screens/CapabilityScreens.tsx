@@ -334,7 +334,7 @@ export function CapCentralConnection(): JSX.Element {
                 tone={reach ? 'success' : 'danger'} />
           <Stat label="Central version" value={c.centralVersion ?? '—'} />
           <Stat label="Profile" value={c.profileName ?? '—'} />
-          <Stat label="Probe RTT"
+          <Stat label="Response time"
                 value={si.dhis2.probeDurationMs != null ? `${si.dhis2.probeDurationMs} ms` : '—'} />
         </div>
       </Panel>
@@ -359,7 +359,7 @@ export function CapCentralConnection(): JSX.Element {
                      value={draft.baseUrl ?? ''}
                      onChange={(e) => set('baseUrl', e.target.value)} />
               <span className="ea-field-hint">
-                No trailing slash. Current compiled default: {si.dhis2.centralBaseUrl ?? '—'}
+                No trailing slash. Default server URL: {si.dhis2.centralBaseUrl ?? '—'}
               </span>
             </label>
             <label className="ea-field">
@@ -482,7 +482,7 @@ export function CapCentralConnection(): JSX.Element {
       </section>
 
       <DefinitionCard title="Probe details (read-only)" rows={[
-        ['Compiled default URL', <span key="u" className="ea-mono">{si.dhis2.centralBaseUrl ?? '—'}</span>],
+        ['Default server URL', <span key="u" className="ea-mono">{si.dhis2.centralBaseUrl ?? '—'}</span>],
         ['Observed version', si.dhis2.centralVersion ?? '—'],
         ['Captured at', si.dhis2.capturedAt ?? '—'],
         ['Reason', si.dhis2.reason ?? '—'],
@@ -1423,7 +1423,7 @@ export function CapSyncOverview(): JSX.Element {
              }>
         <div className="ea-tile-grid">
           <LinkTile to="/sync/history" title="Jobs &amp; history" desc="Last scheduled runs and their outcomes." />
-          <LinkTile to="/sync/drift" title="Metadata drift" desc="Compare mirrored metadata against central." />
+          <LinkTile to="/dhis2/metadata-drift" title="Metadata changes" desc="Compare local metadata against Central DHIS2." />
           <LinkTile to="/sync/attention" title="Attention" desc="Operations awaiting a reviewer decision." />
           <LinkTile to="/sync/worker" title="Worker health" desc="Backlog by state and pause / resume." />
         </div>
@@ -1446,11 +1446,11 @@ export function CapSyncOverview(): JSX.Element {
               <dd>{d.status ?? '—'}</dd>
             </div>
             <div className="ea-def-row">
-              <dt>Mirror fingerprint</dt>
+              <dt>Local metadata checksum</dt>
               <dd className="ea-mono">{d.fingerprintFrom ?? '—'}</dd>
             </div>
             <div className="ea-def-row">
-              <dt>Central fingerprint</dt>
+              <dt>Central metadata checksum</dt>
               <dd className="ea-mono">{d.fingerprintTo ?? '—'}</dd>
             </div>
           </dl>

@@ -5,16 +5,13 @@ import { ErrorBlock, LoadingBlock } from '../components/ScreenStates';
 import { UiIcon } from '../components/UiIcon';
 
 /**
- * DHIS2 — single landing page that merges the old Overview and the
- * Central-connection editor. One screen gives operators:
+ * `/dhis2` — Central DHIS2 Connection.
  *
- *   1. A live status strip (reachable, central version, profile,
- *      probe RTT, auth kind, last probe) with a "Probe now" action.
- *   2. The inline connection + compatibility + proxy editor,
- *      saved from the same page.
- *   3. Quick-access tiles for the rest of the DHIS2 group
- *      (OU binding, compatibility, metadata, sync, drift).
- *   4. Read-only probe snapshot details.
+ * Uses progressive disclosure:
+ *   1. Primary card — only the essential Central DHIS2 URL & credentials.
+ *   2. Collapsible "Advanced compatibility & API proxy" disclosure — tucked away
+ *      for expert administrators so facility admins aren't overwhelmed by
+ *      low-level timeout, version-pin, and proxy-bypass switches.
  */
 export function Dhis2Overview(): JSX.Element {
   const [si, setSi] = useState<edgeApi.SystemInfo | null>(null);
@@ -26,10 +23,6 @@ export function Dhis2Overview(): JSX.Element {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  /* Phase-4B: the Related-tiles block was removed, so this page no
-   * longer needs to load the org-unit binding or metadata-drift
-   * snapshots. The 3 remaining probes (system info, compat, saved
-   * connection) are all that render on this page now. */
   async function reload(): Promise<void> {
     const r = await Promise.allSettled([
       edgeApi.systemInfo(), edgeApi.compat(),
@@ -58,7 +51,7 @@ export function Dhis2Overview(): JSX.Element {
       if (payload.patToken === '***') delete (payload as Record<string, unknown>).patToken;
       const saved = await edgeApi.writeDhis2Connection(payload);
       setCfg(saved); setDraft(saved);
-      setMsg('Connection settings saved. Changes take effect on next sync / probe.');
+      setMsg('Connection settings saved. Changes take effect on the next sync or connection test.');
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     finally { setSaving(false); }
   }
@@ -76,13 +69,11 @@ export function Dhis2Overview(): JSX.Element {
     <div className="ea-screen" data-test="cap-dhis2-hub">
       <SyncStatusBar
         tone={reach ? 'success' : 'danger'}
-        title="DHIS2"
+        title="Central DHIS2"
         statusLabel={reach ? 'Central reachable' : 'Central unreachable'}
         subtitle={
           <>
-            <span>Central <strong>{c.centralVersion ?? '—'}</strong></span>
-            <span>·</span>
-            <span>Profile <strong>{c.profileName ?? '—'}</strong></span>
+            <span>Version <strong>{c.centralVersion ?? '—'}</strong></span>
             <span>·</span>
             <span>Response time <strong>{si.dhis2.probeDurationMs != null ? `${si.dhis2.probeDurationMs} ms` : '—'}</strong></span>
             <span>·</span>
@@ -98,7 +89,7 @@ export function Dhis2Overview(): JSX.Element {
                     data-test="dhis2-probe-now"
                     onClick={() => { probeNow().catch(() => undefined); }}>
               <UiIcon icon="refresh" size={14} />
-              <span>{refreshing ? 'Probing…' : 'Probe now'}</span>
+              <span>{refreshing ? 'Testing…' : 'Test connection'}</span>
             </button>
             <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
                     disabled={saving}
@@ -116,18 +107,30 @@ export function Dhis2Overview(): JSX.Element {
       <section className="ea-card ea-form-card" data-test="dhis2-connection-form">
         <div className="ea-form-section">
           <div className="ea-form-section-head">
-            <h2>Connection</h2>
-            <p>Base URL + optional service-account authentication to the central DHIS2.</p>
+            <h2>Central DHIS2 server</h2>
+            <p>Enter the server address and either a Personal Access Token (recommended) or service-account login.</p>
           </div>
           <div className="ea-form-grid">
-            <label className="ea-field">
-              <span className="ea-field-label">Base URL</span>
+            <label className="ea-field ea-grid-full">
+              <span className="ea-field-label">Server URL</span>
               <input className="ea-input ea-mono" type="url"
                      placeholder="https://dhis.example.org/dhis"
                      value={draft.baseUrl ?? ''}
                      onChange={(e) => set('baseUrl', e.target.value)} />
               <span className="ea-field-hint">
-                No trailing slash. Current compiled default: {si.dhis2.centralBaseUrl ?? '—'}
+                No trailing slash. Default server URL: {si.dhis2.centralBaseUrl ?? '—'}
+              </span>
+            </label>
+            <label className="ea-field">
+              <span className="ea-field-label">Personal access token (PAT)</span>
+              <input className="ea-input ea-mono" type="password" autoComplete="new-password"
+                     placeholder={cfg.patTokenSet ? 'leave blank to keep ***' : 'd2pat_xxx…'}
+                     value={draft.patToken === '***' ? '' : (draft.patToken ?? '')}
+                     onChange={(e) => set('patToken', e.target.value)} />
+              <span className="ea-field-hint">
+                {cfg.patTokenSet
+                  ? 'A PAT (Bearer) token is saved. Leave blank to keep it unchanged.'
+                  : 'Recommended. Generate a token in Central DHIS2 under User Settings.'}
               </span>
             </label>
             <label className="ea-field">
@@ -135,6 +138,9 @@ export function Dhis2Overview(): JSX.Element {
               <input className="ea-input" type="text" autoComplete="off"
                      value={draft.username ?? ''}
                      onChange={(e) => set('username', e.target.value)} />
+              <span className="ea-field-hint">
+                Used only when authenticating with Basic username &amp; password.
+              </span>
             </label>
             <label className="ea-field">
               <span className="ea-field-label">Service account password</span>
@@ -144,125 +150,126 @@ export function Dhis2Overview(): JSX.Element {
                      onChange={(e) => set('password', e.target.value)} />
               <span className="ea-field-hint">
                 {cfg.passwordSet
-                  ? 'A password is already set. Leave blank to keep it unchanged.'
-                  : 'Stored encrypted at rest.'}
+                  ? 'A password is already saved. Leave blank to keep it unchanged.'
+                  : 'Stored encrypted at rest on this DER server.'}
               </span>
             </label>
-            <label className="ea-field">
-              <span className="ea-field-label">Personal access token (PAT)</span>
-              <input className="ea-input ea-mono" type="password" autoComplete="new-password"
-                     placeholder={cfg.patTokenSet ? 'leave blank to keep ***' : 'd2pat_xxx…'}
-                     value={draft.patToken === '***' ? '' : (draft.patToken ?? '')}
-                     onChange={(e) => set('patToken', e.target.value)} />
-            </label>
-            <label className="ea-field">
-              <span className="ea-field-label">Connect timeout (ms)</span>
-              <input className="ea-input ea-mono" type="number" min={1000} max={120000}
-                     value={draft.connectTimeoutMillis ?? ''}
-                     onChange={(e) => set('connectTimeoutMillis', e.target.value ? Number(e.target.value) : null)} />
-            </label>
           </div>
         </div>
 
-        <div className="ea-form-section">
-          <div className="ea-form-section-head">
-            <h2>Compatibility</h2>
-          </div>
-          <div className="ea-form-grid">
-            <label className="ea-field">
-              <span className="ea-field-label">Minimum supported DHIS2 version</span>
-              <input className="ea-input ea-mono" placeholder="2.41"
-                     value={draft.minSupportedVersion ?? ''}
-                     onChange={(e) => set('minSupportedVersion', e.target.value)} />
-            </label>
-            <label className="ea-field">
-              <span className="ea-field-label">Maximum tested version</span>
-              <input className="ea-input ea-mono" placeholder="2.44"
-                     value={draft.maxTestedVersion ?? ''}
-                     onChange={(e) => set('maxTestedVersion', e.target.value)} />
-            </label>
-            <label className="ea-field">
-              <span className="ea-field-label">Probe mode</span>
-              <select className="ea-input" value={draft.compatMode ?? 'strict'}
-                      onChange={(e) => set('compatMode', e.target.value)}>
-                <option value="strict">strict — fail closed on probe exceptions</option>
-                <option value="permissive">permissive — warn, keep running</option>
-              </select>
-            </label>
-            <label className="ea-field">
-              <span className="ea-field-label">Snapshot TTL (hours)</span>
-              <input className="ea-input ea-mono" type="number" min={1} max={720}
-                     value={draft.snapshotTtlHours ?? ''}
-                     onChange={(e) => set('snapshotTtlHours', e.target.value ? Number(e.target.value) : null)} />
-            </label>
-            <label className="ea-field">
-              <span className="ea-field-label">Allow version mismatch</span>
-              <label className="ea-flag-row">
-                <input type="checkbox" className="ea-switch"
-                       checked={!!draft.allowMismatch}
-                       onChange={(e) => set('allowMismatch', e.target.checked)} />
-                <span className="ea-flag-name">
-                  Boot even when the central version is outside min / max
-                </span>
-              </label>
-            </label>
-          </div>
-        </div>
+        {/* Progressive disclosure: keep expert compatibility & API proxy settings collapsed by default */}
+        <details className="ea-disclosure" data-test="dhis2-advanced-disclosure">
+          <summary className="ea-disclosure__summary">
+            <span>Advanced compatibility &amp; API proxy</span>
+            <span className="ea-disclosure__sub">
+              Timeouts, version limits, and direct /api/** proxy controls
+            </span>
+          </summary>
+          <div className="ea-disclosure__body">
+            <div className="ea-form-section">
+              <div className="ea-form-section-head">
+                <h2>Compatibility &amp; timeouts</h2>
+                <p>Control how DER validates the Central DHIS2 version before syncing.</p>
+              </div>
+              <div className="ea-form-grid">
+                <label className="ea-field">
+                  <span className="ea-field-label">Connection timeout (ms)</span>
+                  <input className="ea-input ea-mono" type="number" min={1000} max={120000}
+                         value={draft.connectTimeoutMillis ?? ''}
+                         onChange={(e) => set('connectTimeoutMillis', e.target.value ? Number(e.target.value) : null)} />
+                </label>
+                <label className="ea-field">
+                  <span className="ea-field-label">Version check mode</span>
+                  <select className="ea-input" value={draft.compatMode ?? 'strict'}
+                          onChange={(e) => set('compatMode', e.target.value)}>
+                    <option value="strict">Strict — pause sync if Central version cannot be verified</option>
+                    <option value="permissive">Permissive — warn only and continue running</option>
+                  </select>
+                </label>
+                <label className="ea-field">
+                  <span className="ea-field-label">Minimum supported DHIS2 version</span>
+                  <input className="ea-input ea-mono" placeholder="2.41"
+                         value={draft.minSupportedVersion ?? ''}
+                         onChange={(e) => set('minSupportedVersion', e.target.value)} />
+                </label>
+                <label className="ea-field">
+                  <span className="ea-field-label">Maximum tested version</span>
+                  <input className="ea-input ea-mono" placeholder="2.44"
+                         value={draft.maxTestedVersion ?? ''}
+                         onChange={(e) => set('maxTestedVersion', e.target.value)} />
+                </label>
+                <label className="ea-field">
+                  <span className="ea-field-label">Compatibility cache lifetime (hours)</span>
+                  <input className="ea-input ea-mono" type="number" min={1} max={720}
+                         value={draft.snapshotTtlHours ?? ''}
+                         onChange={(e) => set('snapshotTtlHours', e.target.value ? Number(e.target.value) : null)} />
+                </label>
+                <label className="ea-field">
+                  <span className="ea-field-label">Allow version mismatch</span>
+                  <label className="ea-flag-row">
+                    <input type="checkbox" className="ea-switch"
+                           checked={!!draft.allowMismatch}
+                           onChange={(e) => set('allowMismatch', e.target.checked)} />
+                    <span className="ea-flag-name">
+                      Continue starting even if Central DHIS2 is outside the tested version range
+                    </span>
+                  </label>
+                </label>
+              </div>
+            </div>
 
-        <div className="ea-form-section">
-          <div className="ea-form-section-head">
-            <h2>DHIS2 /api/** proxy</h2>
+            <div className="ea-form-section">
+              <div className="ea-form-section-head">
+                <h2>Direct DHIS2 API proxy</h2>
+                <p>Optionally forward uncached read requests directly to Central DHIS2 when online.</p>
+              </div>
+              <div className="ea-form-grid">
+                <label className="ea-field">
+                  <span className="ea-field-label">Enable read proxy</span>
+                  <label className="ea-flag-row">
+                    <input type="checkbox" className="ea-switch"
+                           checked={!!draft.proxyEnabled}
+                           onChange={(e) => set('proxyEnabled', e.target.checked)} />
+                    <span className="ea-flag-name">Forward read-only /api/** requests when Central is reachable</span>
+                  </label>
+                </label>
+                <label className="ea-field">
+                  <span className="ea-field-label">Allow direct writes (not recommended)</span>
+                  <label className="ea-flag-row">
+                    <input type="checkbox" className="ea-switch"
+                           checked={!!draft.proxyAllowWrites}
+                           onChange={(e) => set('proxyAllowWrites', e.target.checked)} />
+                    <span className="ea-flag-name">
+                      Forward write requests directly — bypasses DER&apos;s offline sync queue
+                    </span>
+                  </label>
+                </label>
+                <label className="ea-field ea-grid-full">
+                  <span className="ea-field-label">Allowed path prefixes (comma-separated, blank = defaults)</span>
+                  <input className="ea-input ea-mono"
+                         placeholder="/api/analytics,/api/dataStore,…"
+                         value={draft.proxyAllowPaths ?? ''}
+                         onChange={(e) => set('proxyAllowPaths', e.target.value)} />
+                </label>
+              </div>
+            </div>
           </div>
-          <div className="ea-form-grid">
-            <label className="ea-field">
-              <span className="ea-field-label">Enabled</span>
-              <label className="ea-flag-row">
-                <input type="checkbox" className="ea-switch"
-                       checked={!!draft.proxyEnabled}
-                       onChange={(e) => set('proxyEnabled', e.target.checked)} />
-                <span className="ea-flag-name">Pass /api/** through to central (read-side only by default)</span>
-              </label>
-            </label>
-            <label className="ea-field">
-              <span className="ea-field-label">Allow writes</span>
-              <label className="ea-flag-row">
-                <input type="checkbox" className="ea-switch"
-                       checked={!!draft.proxyAllowWrites}
-                       onChange={(e) => set('proxyAllowWrites', e.target.checked)} />
-                <span className="ea-flag-name">Also pass POST / PUT / DELETE / PATCH through (bypasses the sync queue)</span>
-              </label>
-            </label>
-            <label className="ea-field ea-grid-full">
-              <span className="ea-field-label">Allow-path prefixes (CSV, blank = defaults)</span>
-              <input className="ea-input ea-mono"
-                     placeholder="/api/analytics,/api/dataStore,…"
-                     value={draft.proxyAllowPaths ?? ''}
-                     onChange={(e) => set('proxyAllowPaths', e.target.value)} />
-            </label>
-          </div>
-        </div>
+        </details>
       </section>
 
-      {/* Phase-4B: the "Related" tile grid (Organisation unit /
-          Compatibility / Metadata / Metadata sync / Metadata changes)
-          was removed — every destination is already one click away
-          via the top SectionTabs strip in the DHIS2 Connection
-          group, so the tiles were redundant visual noise. */}
-
       <section>
-        <div className="ea-section-title">Connection check details</div>
+        <div className="ea-section-title">Last connection check</div>
         <dl className="ea-def-list">
-          <div className="ea-def-row"><dt>Default base URL</dt>
+          <div className="ea-def-row"><dt>Default server URL</dt>
             <dd className="ea-mono">{si.dhis2.centralBaseUrl ?? '—'}</dd></div>
           <div className="ea-def-row"><dt>Observed Central DHIS2 version</dt>
             <dd>{si.dhis2.centralVersion ?? '—'}</dd></div>
           <div className="ea-def-row"><dt>Last checked</dt>
             <dd className="ea-mono">{si.dhis2.capturedAt ? fmtDate(si.dhis2.capturedAt) : '—'}</dd></div>
-          <div className="ea-def-row"><dt>Reason</dt>
+          <div className="ea-def-row"><dt>Result</dt>
             <dd>{si.dhis2.reason ?? '—'}</dd></div>
         </dl>
       </section>
     </div>
   );
 }
-

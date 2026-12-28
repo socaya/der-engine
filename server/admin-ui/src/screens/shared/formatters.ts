@@ -59,8 +59,8 @@ const JOB_LABELS: Readonly<Record<string, string>> = {
   ANALYTICS_REFRESH: 'Rebuild analytics tables',
   REFERRAL_INBOX_POLL: 'Check incoming referrals',
   BACKUP_ROUTINE_DRAIN: 'Rotate backups',
-  COMPAT_REFRESH: 'Refresh DHIS2 compatibility',
-  DRIFT_SNAPSHOT: 'Snapshot metadata drift',
+  COMPAT_REFRESH: 'Check DHIS2 compatibility',
+  DRIFT_SNAPSHOT: 'Check metadata changes',
 };
 
 /** Humanise a Quartz job name like `METADATA_SYNC_FULL`. Falls back
@@ -152,14 +152,14 @@ export function relatedLinksForJob(jobName: string): ReadonlyArray<readonly [str
   const name = (jobName ?? '').toUpperCase();
   if (name.includes('METADATA')) {
     return [
-      ['Metadata browser', '/dhis2/metadata', 'Mirrored resources this run pulled from central.'],
-      ['Metadata drift', '/dhis2/metadata-drift', 'Fingerprint comparison vs. central.'],
+      ['Metadata catalogue', '/dhis2/metadata', 'Locally synced resources downloaded from Central DHIS2.'],
+      ['Metadata changes', '/dhis2/metadata-drift', 'Compare local metadata with Central DHIS2.'],
     ] as const;
   }
   if (name.includes('JOURNAL') || name.includes('DRAIN') || name.includes('PUSH')) {
     return [
-      ['Queues', '/sync/queues', 'Journal items pushed up to DHIS2 central.'],
-      ['Conflicts', '/journal/conflicts', 'Operations that failed to drain.'],
+      ['Sync queue', '/data/queue', 'Local records queued for Central DHIS2.'],
+      ['Needs review', '/conflicts', 'Records requiring an administrator decision.'],
     ] as const;
   }
   if (name.includes('REFERRAL')) {

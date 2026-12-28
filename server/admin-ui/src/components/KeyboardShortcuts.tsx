@@ -3,30 +3,39 @@ import { useNavigate } from 'react-router-dom';
 import { useFocusTrap } from './useFocusTrap';
 
 /**
- * C4: global keyboard shortcuts.
- *   g + h  → Overview
- *   g + j  → Jobs
- *   g + c  → Conflicts (journal)
- *   g + m  → Metadata
- *   g + d  → Devices
- *   g + a  → Apps
- *   g + u  → Users
- *   g + s  → Settings
- *   /      → focus the first search input on the page
- *   ?      → open the help modal
- * Shortcuts are ignored while an input/textarea/contentEditable is focused.
+ * Global keyboard shortcuts aligned to canonical routes.
+ *   ⌘K / Ctrl+K → Quick jump command palette
+ *   g + h       → Overview
+ *   g + l       → Local Data
+ *   g + w       → Workflows
+ *   g + j       → Sync History
+ *   g + c       → Needs Review (Conflicts)
+ *   g + d       → Devices
+ *   g + n       → Network & Wi-Fi
+ *   g + m       → Metadata
+ *   g + o       → Compatibility
+ *   g + a       → Apps
+ *   g + b       → Backups
+ *   g + u       → Users & Roles
+ *   g + s       → Settings
+ *   /           → Focus the first search input on the page
+ *   ?           → Open / close this help modal
  */
 
 const G_MAP: Record<string, string> = {
   h: '/',
-  j: '/sync/jobs',
-  c: '/journal/conflicts',
-  m: '/metadata',
+  l: '/data',
+  w: '/workflows',
+  j: '/sync/history',
+  c: '/conflicts',
+  m: '/dhis2/metadata',
   d: '/devices',
+  n: '/network',
   a: '/apps',
+  b: '/backup',
   u: '/provisioning/users',
   s: '/settings',
-  o: '/compat', // o = overview compat
+  o: '/dhis2/compat',
 };
 
 function isTyping(target: EventTarget | null): boolean {
@@ -113,17 +122,22 @@ export function KeyboardShortcuts(): JSX.Element {
           </button>
         </div>
         <dl className="ea-help-dl">
+          <dt><kbd>⌘</kbd> <kbd>K</kbd></dt><dd>Quick jump to any screen or setting</dd>
           <dt><kbd>?</kbd></dt><dd>Open / close this help</dd>
           <dt><kbd>/</kbd></dt><dd>Focus the first search field on the page</dd>
           <dt><kbd>Esc</kbd></dt><dd>Dismiss modals or blur the active input</dd>
           <dt><kbd>g</kbd> <kbd>h</kbd></dt><dd>Overview</dd>
-          <dt><kbd>g</kbd> <kbd>j</kbd></dt><dd>Jobs</dd>
-          <dt><kbd>g</kbd> <kbd>c</kbd></dt><dd>Conflicts</dd>
-          <dt><kbd>g</kbd> <kbd>m</kbd></dt><dd>Metadata</dd>
+          <dt><kbd>g</kbd> <kbd>l</kbd></dt><dd>Local Data</dd>
+          <dt><kbd>g</kbd> <kbd>w</kbd></dt><dd>Workflows</dd>
+          <dt><kbd>g</kbd> <kbd>j</kbd></dt><dd>Sync History</dd>
+          <dt><kbd>g</kbd> <kbd>c</kbd></dt><dd>Needs Review (Conflicts)</dd>
           <dt><kbd>g</kbd> <kbd>d</kbd></dt><dd>Devices</dd>
+          <dt><kbd>g</kbd> <kbd>n</kbd></dt><dd>Network &amp; Wi-Fi</dd>
+          <dt><kbd>g</kbd> <kbd>m</kbd></dt><dd>Central DHIS2 Metadata</dd>
+          <dt><kbd>g</kbd> <kbd>o</kbd></dt><dd>DHIS2 Compatibility</dd>
           <dt><kbd>g</kbd> <kbd>a</kbd></dt><dd>Apps</dd>
-          <dt><kbd>g</kbd> <kbd>u</kbd></dt><dd>Users</dd>
-          <dt><kbd>g</kbd> <kbd>o</kbd></dt><dd>Compatibility</dd>
+          <dt><kbd>g</kbd> <kbd>b</kbd></dt><dd>Backups</dd>
+          <dt><kbd>g</kbd> <kbd>u</kbd></dt><dd>Users &amp; Roles</dd>
           <dt><kbd>g</kbd> <kbd>s</kbd></dt><dd>Settings</dd>
         </dl>
       </div>

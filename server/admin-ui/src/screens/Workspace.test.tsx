@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../test/renderWithProviders';
+import { OrgUnitProvider } from '../components/OrgUnitContext';
 import { Workspace } from './Workspace';
 import * as edgeApi from '../api/edgeApi';
 
@@ -222,5 +223,16 @@ describe('Workspace', () => {
     renderWithProviders(<Workspace />, { authApi });
     await waitFor(() => expect(screen.queryByTestId('loading')).toBeNull());
     expect(document.body.textContent ?? '').toMatch(/50/);
+  });
+
+  it('shows the Setup Checklist when the facility is not yet bound', async () => {
+    stubAll();
+    vi.spyOn(edgeApi, 'getOrgUnitBinding').mockResolvedValue({
+      bound: false, orgUnitId: null, orgUnitDisplayName: null,
+    } as unknown as edgeApi.OrgUnitBinding);
+    renderWithProviders(<OrgUnitProvider><Workspace /></OrgUnitProvider>, { authApi });
+    await waitFor(() =>
+      expect(screen.getByTestId('setup-checklist')).toBeInTheDocument());
+    expect(screen.getByTestId('setup-step-facility')).toBeInTheDocument();
   });
 });

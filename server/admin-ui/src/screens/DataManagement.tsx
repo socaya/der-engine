@@ -147,7 +147,7 @@ export function DataManagement(): JSX.Element {
           </span>
           <span className="ea-overview-status-label">Tracker</span>
           <span className="ea-overview-status-value">{trackerCount.toLocaleString()}</span>
-          <span className="ea-overview-status-sub">TEIs, enrolments &amp; stages</span>
+          <span className="ea-overview-status-sub">Individuals, enrolments &amp; visits</span>
         </Link>
 
         <Link to={totalPending > 0 ? '/data/queue' : '/data/drafts'}
@@ -156,7 +156,7 @@ export function DataManagement(): JSX.Element {
           <span className="ea-overview-status-glyph" aria-hidden="true">
             <UiIcon icon="edit" size={16} />
           </span>
-          <span className="ea-overview-status-label">Outbox &amp; saved</span>
+          <span className="ea-overview-status-label">Sync queue &amp; drafts</span>
           <span className="ea-overview-status-value">
             {totalPending > 0
               ? `${totalPending.toLocaleString()} queued`

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import * as edgeApi from '../api/edgeApi';
 import { ErrorBlock, LoadingBlock } from '../components/ScreenStates';
 import { PageHeader } from '../components/PageHeader';
@@ -28,11 +28,13 @@ export function DevicesScreen(
             | 'getDeviceApprovalPolicy' | 'setDeviceApprovalPolicy'> } = {},
 ): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
+  const hasExplicitFilter = searchParams.has('filter');
   const initialFilter = (searchParams.get('filter')
       ?? 'PENDING') as FilterKey;
   const initialSource = (searchParams.get('source')
       ?? 'ALL') as SourceFilter;
   const initialSearch = searchParams.get('q') ?? '';
+  const autoAdjustedRef = useRef(false);
 
   const [rows, setRows] = useState<edgeApi.UnifiedDevice[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -50,11 +52,21 @@ export function DevicesScreen(
     try {
       const r = await api.listUnifiedDevices();
       setRows(r.devices);
+      // If the user opened /devices without an explicit filter and there are
+      // no pending approvals, show all devices automatically so approved
+      // facility tablets are immediately visible instead of an empty table.
+      if (!hasExplicitFilter && !autoAdjustedRef.current && r.devices.length > 0) {
+        const pendingCount = r.devices.filter((d) => d.status === 'PENDING').length;
+        if (pendingCount === 0) {
+          setFilter('ALL');
+        }
+        autoAdjustedRef.current = true;
+      }
       setErr(null);
     } catch (e) {
       setErr((e as Error).message ?? 'Failed to load devices');
     }
-  }, [api]);
+  }, [api, hasExplicitFilter]);
 
   useEffect(() => { void refetch(); }, [refetch]);
 
@@ -138,8 +150,15 @@ export function DevicesScreen(
 
   return (
     <div className="ea-screen" data-test="devices-screen">
-      <PageHeader title="Devices"
-        subtitle={`${counts.total} total · ${counts.pending} awaiting approval`} />
+      <PageHeader
+        title="Devices"
+        subtitle={`${counts.total} total · ${counts.approved} approved · ${counts.pending} awaiting approval`}
+        actions={
+          <Link to="/devices/enrolment" className="ea-btn ea-btn--primary ea-btn--sm" data-test="devices-enrol-cta">
+            Enrol a device
+          </Link>
+        }
+      />
 
       <ApprovalPolicyPanel api={api} />
 
@@ -176,7 +195,9 @@ export function DevicesScreen(
           <p className="ea-text-muted"
              data-test="devices-empty"
              style={{ margin: 0 }}>
-            No devices match these filters.
+            {counts.total === 0
+              ? <>No capture devices enrolled yet. <Link to="/devices/enrolment">Enrol your first tablet or phone →</Link></>
+              : 'No devices match these filters.'}
           </p>
         ) : (
           <div className="ea-table-wrap">
@@ -422,21 +443,20 @@ function ApprovalPolicyPanel({ api }: {
 }): JSX.Element | null {
   const [required, setRequired] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     api.getDeviceApprovalPolicy()
       .then((r) => setRequired(r.required))
       .catch((e) => setErr((e as Error).message));
   }, [api]);
-  const toggle = useCallback(async () => {
+  const confirmToggle = useCallback(async () => {
     if (required === null) return;
-    const next = !required;
-    const label = next ? 'strict' : 'permissive';
-    if (!window.confirm(`Switch device approval to ${label} mode?`)) return;
     setBusy(true); setErr(null);
     try {
-      const r = await api.setDeviceApprovalPolicy(next);
+      const r = await api.setDeviceApprovalPolicy(!required);
       setRequired(r.required);
+      setConfirmOpen(false);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -444,30 +464,56 @@ function ApprovalPolicyPanel({ api }: {
     }
   }, [api, required]);
   if (required === null && !err) return null;
-  /* Phase-4B: compacted from a Panel + its heading into a single
-   * subtle info-strip above the filter row, so the Devices landing
-   * uses two visual lines above the table instead of five. */
+  const nextLabel = required ? 'Permissive' : 'Strict';
   return (
-    <div className="ea-info-strip" data-test="approval-policy-strip">
-      <span className="ea-info-strip-label">Approval policy</span>
-      <strong data-test="approval-policy-state"
-              className={'ea-info-strip-value'
-                + (required ? '' : ' ea-info-strip-value--muted')}>
-        {required ? 'Strict' : 'Permissive'}
-      </strong>
-      <span className="ea-info-strip-desc">
-        {required
-          ? 'Only approved devices can submit data.'
-          : 'Any enrolled device can submit data — approval is advisory only.'}
-      </span>
-      <button type="button"
-              className="ea-btn ea-btn--sm ea-btn--ghost"
-              onClick={toggle}
-              disabled={busy || required === null}
-              data-test="approval-policy-toggle">
-        {busy ? 'Saving…' : required ? 'Switch to permissive' : 'Switch to strict'}
-      </button>
-      {err && <span className="ea-info-strip-err">{err}</span>}
-    </div>
+    <>
+      <div className="ea-info-strip" data-test="approval-policy-strip">
+        <span className="ea-info-strip-label">Approval policy</span>
+        <strong data-test="approval-policy-state"
+                className={'ea-info-strip-value'
+                  + (required ? '' : ' ea-info-strip-value--muted')}>
+          {required ? 'Strict' : 'Permissive'}
+        </strong>
+        <span className="ea-info-strip-desc">
+          {required
+            ? 'Only approved devices can submit data.'
+            : 'Any enrolled device can submit data — approval is advisory only.'}
+        </span>
+        <button type="button"
+                className="ea-btn ea-btn--sm ea-btn--ghost"
+                onClick={() => setConfirmOpen(true)}
+                disabled={busy || required === null}
+                data-test="approval-policy-toggle">
+          {busy ? 'Saving…' : required ? 'Switch to permissive' : 'Switch to strict'}
+        </button>
+        {err && <span className="ea-info-strip-err">{err}</span>}
+      </div>
+      <Dialog
+        open={confirmOpen}
+        onClose={() => { if (!busy) setConfirmOpen(false); }}
+        title={`Switch device approval to ${nextLabel.toLowerCase()} mode?`}
+        testId="approval-policy-dialog"
+        footer={
+          <>
+            <button type="button" className="ea-btn ea-btn--ghost"
+                    disabled={busy} onClick={() => setConfirmOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" className="ea-btn ea-btn--primary"
+                    disabled={busy}
+                    data-test="approval-policy-confirm"
+                    onClick={() => { void confirmToggle(); }}>
+              {busy ? 'Updating…' : `Switch to ${nextLabel.toLowerCase()}`}
+            </button>
+          </>
+        }
+      >
+        <p style={{ margin: 0 }}>
+          {required
+            ? 'In permissive mode, newly enrolled tablets and phones can submit data immediately without waiting for administrator approval.'
+            : 'In strict mode, newly enrolled tablets and phones must be approved by an administrator before they can submit facility data.'}
+        </p>
+      </Dialog>
+    </>
   );
 }

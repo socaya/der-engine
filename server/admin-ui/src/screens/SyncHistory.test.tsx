@@ -263,8 +263,8 @@ describe('SyncHistory — row navigation + row menu', () => {
     await user.click(summary);
     const menu = summary.closest('details') as HTMLDetailsElement;
     expect(within(menu).getByText(/Open details/)).toBeInTheDocument();
-    // METADATA jobs expose a "Metadata browser" related link.
-    expect(within(menu).getByText(/Metadata browser/)).toBeInTheDocument();
+    // METADATA jobs expose a "Metadata catalogue" related link.
+    expect(within(menu).getByText(/Metadata catalogue/)).toBeInTheDocument();
   });
 });
 
@@ -383,9 +383,9 @@ describe('SyncHistoryDetail — tab switching', () => {
     renderDetail('/sync/history/2');
     await waitFor(() => expect(screen.getByTestId('sync-history-detail')).toBeInTheDocument());
     await user.click(screen.getByTestId('drawer-tab-related'));
-    // JOURNAL/DRAIN runs expose Queues + Conflicts related links.
-    expect(await screen.findByText(/Queues/)).toBeInTheDocument();
-    expect(screen.getByText(/Conflicts/)).toBeInTheDocument();
+    // JOURNAL/DRAIN runs expose Sync queue + Needs review related links.
+    expect(await screen.findByText(/Sync queue/)).toBeInTheDocument();
+    expect(screen.getByText(/Needs review/)).toBeInTheDocument();
   });
 
   it('shows the "No related screens" fallback when the job has none', async () => {

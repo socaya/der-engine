@@ -28,7 +28,7 @@ const SCOPE_LABEL: Record<string, string> = {
   METADATA_SYNC:       'Metadata sync (pull)',
   DATA_PULL:           'Data pull (Central → Local)',
   COMPAT_REFRESH:      'Compatibility probe',
-  DRIFT_SNAPSHOT:      'Metadata drift snapshot',
+  DRIFT_SNAPSHOT:      'Metadata change check',
   ANALYTICS_REFRESH:   'Local analytics refresh',
   REFERRAL_INBOX:      'Referral inbox poll',
   REFERRAL_ESCALATION: 'Referral escalation',
