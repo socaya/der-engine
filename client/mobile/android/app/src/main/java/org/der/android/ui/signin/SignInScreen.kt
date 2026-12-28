@@ -77,6 +77,14 @@ fun SignInScreen(
             state.deviceNotApproved -> onDeviceNotApproved()
         }
     }
+    if (BuildConfig.DEBUG) {
+        LaunchedEffect(Unit) {
+            if (state.username.isBlank() && state.password.isBlank()) {
+                viewModel.onUsername(DEV_USERNAME)
+                viewModel.onPassword(DEV_PASSWORD)
+            }
+        }
+    }
     SignInContent(
         state = state,
         showDevCard = BuildConfig.DEBUG,
