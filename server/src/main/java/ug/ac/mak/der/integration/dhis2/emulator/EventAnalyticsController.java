@@ -104,7 +104,7 @@ public class EventAnalyticsController {
             row.add(Long.toString(e.getValue()));
             rows.add(row);
         }
-        return ResponseEntity.ok(buildAggregateBody(axes, rows, dims));
+        return ResponseEntity.ok(buildAggregateBody(axes, rows, dims, flt));
     }
 
     // ---- events query (Line Listing App + Maps Event Layer) ----
@@ -189,12 +189,18 @@ public class EventAnalyticsController {
             rows.add(row);
         }
 
-        final Map<String, Object> items = buildMetaItems(ouNames, deNames, dims);
+        final Map<String, List<String>> metaDims = mergeDimensionMaps(dims, flt);
+        final List<String> allOuIds = new ArrayList<>(slice.stream().map(UnifiedEvent::orgUnitUid).toList());
+        if (metaDims.get("ou") != null) {
+            allOuIds.addAll(metaDims.get("ou"));
+        }
+        final Map<String, String> allOuNames = lookupNames("der.metadata_organisation_unit", allOuIds);
+        final Map<String, Object> items = buildMetaItems(allOuNames, deNames, metaDims);
         final Map<String, Object> body = new LinkedHashMap<>();
         body.put("headers", headers);
         body.put("metaData", Map.of(
                 "items", items,
-                "dimensions", dims,
+                "dimensions", metaDims,
                 "pager", Map.of("page", safePage, "pageSize", safeSize,
                         "total", total,
                         "pageCount", (int) Math.ceil(total / (double) safeSize))));
@@ -246,7 +252,7 @@ public class EventAnalyticsController {
             row.add(Long.toString(e.getValue()));
             rows.add(row);
         }
-        return ResponseEntity.ok(buildAggregateBody(axes, rows, dims));
+        return ResponseEntity.ok(buildAggregateBody(axes, rows, dims, flt));
     }
 
     @GetMapping("/enrollments/query/{program}")
@@ -321,11 +327,17 @@ public class EventAnalyticsController {
             rows.add(row);
         }
 
+        final Map<String, List<String>> metaDims = mergeDimensionMaps(dims, flt);
+        final List<String> allOuIds = new ArrayList<>(slice.stream().map(UnifiedEnrollment::orgUnitUid).toList());
+        if (metaDims.get("ou") != null) {
+            allOuIds.addAll(metaDims.get("ou"));
+        }
+        final Map<String, String> allOuNames = lookupNames("der.metadata_organisation_unit", allOuIds);
         final Map<String, Object> body = new LinkedHashMap<>();
         body.put("headers", headers);
         body.put("metaData", Map.of(
-                "items", buildMetaItems(ouNames, colNames, dims),
-                "dimensions", dims,
+                "items", buildMetaItems(allOuNames, colNames, metaDims),
+                "dimensions", metaDims,
                 "pager", Map.of("page", safePage, "pageSize", safeSize,
                         "total", total,
                         "pageCount", (int) Math.ceil(total / (double) safeSize))));
@@ -567,20 +579,102 @@ public class EventAnalyticsController {
         return out;
     }
 
+    private static Map<String, List<String>> mergeDimensionMaps(
+            final Map<String, List<String>> dims,
+            final Map<String, List<String>> flt) {
+        final Map<String, List<String>> merged = new LinkedHashMap<>();
+        dims.forEach((k, v) -> merged.put(k, new ArrayList<>(new LinkedHashSet<>(v))));
+        flt.forEach((k, v) -> {
+            if (!merged.containsKey(k)) {
+                merged.put(k, new ArrayList<>(new LinkedHashSet<>(v)));
+            }
+        });
+        return merged;
+    }
+
     private static Map<String, Object> buildMetaItems(final Map<String, String> ouNames,
                                                       final Map<String, String> colNames,
                                                       final Map<String, List<String>> dims) {
         final Map<String, Object> items = new LinkedHashMap<>();
-        ouNames.forEach((uid, name) -> items.put(uid, Map.of("uid", uid, "name", name)));
-        colNames.forEach((uid, name) -> items.put(uid, Map.of("uid", uid, "name", name)));
+        // Dimension-level metadata entries required by @dhis2/analytics PivotTableEngine & Line Listing
+        for (final String dimKey : dims.keySet()) {
+            items.put(dimKey, eventDimensionMetaItem(dimKey, colNames));
+        }
+        items.putIfAbsent("pe", eventDimensionMetaItem("pe", colNames));
+        items.putIfAbsent("ou", eventDimensionMetaItem("ou", colNames));
+
+        ouNames.forEach((uid, name) -> {
+            final Map<String, Object> m = new LinkedHashMap<>();
+            m.put("uid", uid);
+            m.put("name", name);
+            m.put("dimensionItemType", "ORGANISATION_UNIT");
+            items.put(uid, m);
+        });
+        final List<String> ous = dims.get("ou");
+        if (ous != null) {
+            for (final String ou : ous) {
+                items.computeIfAbsent(ou, k -> {
+                    final Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("uid", k);
+                    m.put("name", ouNames.getOrDefault(k, k));
+                    m.put("dimensionItemType", "ORGANISATION_UNIT");
+                    return m;
+                });
+            }
+        }
+        colNames.forEach((uid, name) -> {
+            final Map<String, Object> m = new LinkedHashMap<>();
+            m.put("uid", uid);
+            m.put("name", name);
+            m.put("dimensionType", "PROGRAM_DATA_ELEMENT");
+            m.put("dimensionItemType", "PROGRAM_DATA_ELEMENT");
+            m.put("valueType", "TEXT");
+            items.put(uid, m);
+        });
         final List<String> pes = dims.get("pe");
         if (pes != null) {
             for (final String pe : pes) {
-                items.putIfAbsent(pe, Map.of("uid", pe, "name",
-                        AnalyticsQueryController.formatPeriodName(pe)));
+                items.put(pe, AnalyticsQueryController.periodItemMeta(pe).toMetaItem());
             }
         }
         return items;
+    }
+
+    private static Map<String, Object> eventDimensionMetaItem(final String dimKey,
+                                                              final Map<String, String> colNames) {
+        final Map<String, Object> m = new LinkedHashMap<>();
+        m.put("uid", dimKey);
+        switch (dimKey.toLowerCase(Locale.ROOT)) {
+            case "pe" -> {
+                m.put("name", "Period");
+                m.put("dimensionType", "PERIOD");
+            }
+            case "ou" -> {
+                m.put("name", "Organisation unit");
+                m.put("dimensionType", "ORGANISATION_UNIT");
+            }
+            case "dx" -> {
+                m.put("name", "Data");
+                m.put("dimensionType", "DATA_X");
+            }
+            case "eventdate" -> {
+                m.put("name", "Event date");
+                m.put("dimensionType", "PERIOD");
+            }
+            case "enrollmentdate" -> {
+                m.put("name", "Enrollment date");
+                m.put("dimensionType", "PERIOD");
+            }
+            case "incidentdate" -> {
+                m.put("name", "Incident date");
+                m.put("dimensionType", "PERIOD");
+            }
+            default -> {
+                m.put("name", colNames.getOrDefault(dimKey, dimKey));
+                m.put("dimensionType", "PROGRAM_DATA_ELEMENT");
+            }
+        }
+        return m;
     }
 
     private static Map<String, String> parseFlatMap(final String json) {
@@ -669,7 +763,8 @@ public class EventAnalyticsController {
 
     private Map<String, Object> buildAggregateBody(final List<String> axes,
                                                    final List<List<Object>> rows,
-                                                   final Map<String, List<String>> dims) {
+                                                   final Map<String, List<String>> dims,
+                                                   final Map<String, List<String>> flt) {
         final List<Map<String, Object>> headers = new ArrayList<>();
         for (final String ax : axes) {
             headers.add(header(ax, "pe".equals(ax) ? "Period" : "Organisation unit", "TEXT"));
@@ -677,9 +772,12 @@ public class EventAnalyticsController {
         headers.add(header("value", "Value", "NUMBER"));
 
         final Map<String, List<String>> byAxis = new LinkedHashMap<>();
-        final List<String> ouIds = new ArrayList<>();
+        final Set<String> ouIds = new LinkedHashSet<>();
         for (final String ax : axes) {
             final Set<String> values = new LinkedHashSet<>();
+            if (dims.get(ax) != null) {
+                values.addAll(dims.get(ax));
+            }
             final int idx = axes.indexOf(ax);
             for (final List<Object> row : rows) {
                 final Object v = row.get(idx);
@@ -687,16 +785,22 @@ public class EventAnalyticsController {
                     values.add(v.toString());
                 }
             }
-            if (values.isEmpty() && dims.get(ax) != null) {
-                values.addAll(dims.get(ax));
-            }
             byAxis.put(ax, new ArrayList<>(values));
             if ("ou".equals(ax)) {
                 ouIds.addAll(values);
             }
         }
-        final Map<String, String> ouNames = lookupNames("der.metadata_organisation_unit", ouIds);
-        final Map<String, Object> items = buildMetaItems(ouNames, Map.of(), dims);
+        for (final Map.Entry<String, List<String>> e : flt.entrySet()) {
+            if (!byAxis.containsKey(e.getKey())) {
+                byAxis.put(e.getKey(), new ArrayList<>(new LinkedHashSet<>(e.getValue())));
+                if ("ou".equals(e.getKey())) {
+                    ouIds.addAll(e.getValue());
+                }
+            }
+        }
+        final Map<String, String> ouNames = lookupNames("der.metadata_organisation_unit",
+                new ArrayList<>(ouIds));
+        final Map<String, Object> items = buildMetaItems(ouNames, Map.of(), byAxis);
         final Map<String, Object> body = new LinkedHashMap<>();
         body.put("headers", headers);
         body.put("metaData", Map.of("dimensions", byAxis, "items", items));

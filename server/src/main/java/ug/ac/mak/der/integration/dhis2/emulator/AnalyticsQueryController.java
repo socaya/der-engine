@@ -1,7 +1,8 @@
 package ug.ac.mak.der.integration.dhis2.emulator;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -66,11 +67,13 @@ public class AnalyticsQueryController {
 
     private final JdbcTemplate jdbc;
     private final ObjectProvider<OrgUnitBindingService> bindingProvider;
+    private final LocalAnalyticsEvaluator localEvaluator;
 
     public AnalyticsQueryController(final JdbcTemplate jdbc,
                                       final ObjectProvider<OrgUnitBindingService> bindingProvider) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.bindingProvider = Objects.requireNonNull(bindingProvider, "bindingProvider");
+        this.localEvaluator = new LocalAnalyticsEvaluator(jdbc);
     }
 
     /** Backward-compatible 6-arg helper for direct Java unit tests. */
@@ -82,7 +85,24 @@ public class AnalyticsQueryController {
             final boolean skipMeta,
             final String outputIdScheme) {
         return analytics(auth, dimensions, filters, aggregationType,
-                skipMeta, false, false, null, outputIdScheme);
+                skipMeta, false, false, false, false, null, outputIdScheme);
+    }
+
+    /** Backward-compatible 10-arg helper for unit tests. */
+    public ResponseEntity<Map<String, Object>> analytics(
+            final Authentication auth,
+            final List<String> dimensions,
+            final List<String> filters,
+            final String aggregationType,
+            final boolean skipMeta,
+            final boolean skipData,
+            final boolean hierarchyMeta,
+            final boolean includeMetadataDetails,
+            final String displayProperty,
+            final String outputIdScheme) {
+        return analytics(auth, dimensions, filters, aggregationType,
+                skipMeta, skipData, hierarchyMeta, includeMetadataDetails,
+                false, displayProperty, outputIdScheme);
     }
 
     @GetMapping
@@ -94,6 +114,10 @@ public class AnalyticsQueryController {
             @RequestParam(name = "skipMeta", defaultValue = "false") final boolean skipMeta,
             @RequestParam(name = "skipData", defaultValue = "false") final boolean skipData,
             @RequestParam(name = "hierarchyMeta", defaultValue = "false") final boolean hierarchyMeta,
+            @RequestParam(name = "includeMetadataDetails", defaultValue = "false")
+                final boolean includeMetadataDetails,
+            @RequestParam(name = "includeNumDen", defaultValue = "false")
+                final boolean includeNumDen,
             @RequestParam(name = "displayProperty", required = false) final String displayProperty,
             @RequestParam(name = "outputIdScheme", required = false) final String outputIdScheme) {
         if (!(auth instanceof EdgeUserPrincipal)) {
@@ -128,6 +152,11 @@ public class AnalyticsQueryController {
         }
         resolveUserOrgUnits(dims, principal);
         resolveUserOrgUnits(flt, principal);
+        // Snapshot requested OU UIDs before hierarchy expansion so metaData.dimensions.ou
+        // preserves the user's selected org units (e.g. a district filter) rather than
+        // flooding the subtitle with every descendant facility.
+        final List<String> requestedDimOus = dims.get("ou") == null ? null : new ArrayList<>(dims.get("ou"));
+        final List<String> requestedFltOus = flt.get("ou") == null ? null : new ArrayList<>(flt.get("ou"));
         expandOrgUnitHierarchy(dims);
         expandOrgUnitHierarchy(flt);
 
@@ -151,12 +180,20 @@ public class AnalyticsQueryController {
         // params; filters are WHERE-only and don't show on the output.
         final List<String> axes = new ArrayList<>(dims.keySet());
 
+        // Resolve custom category & group-set dimensions appearing in dims or flt
+        final Map<String, LocalAnalyticsEvaluator.ResolvedCustomDimension> customDims =
+                localEvaluator.resolveCustomDimensions(dims, flt);
+        final boolean hasCustomAxes = axes.stream().anyMatch(customDims::containsKey);
+        final boolean customFilterEmpty = customDims.values().stream()
+                .anyMatch(LocalAnalyticsEvaluator.ResolvedCustomDimension::hasNoMatchingMembers);
+
         // Partition dx entries into plain UIDs, `deUid.cocUid` disaggregations,
-        // and `<dataSetUid>.REPORTING_RATE*` reporting rate tokens.
+        // `<programUid>.<deOrTeaUid>` event data items, and `<dataSetUid>.REPORTING_RATE*`.
         final List<String> dxAll = union(dims.get("dx"), flt.get("dx"));
         final List<String> plainDx = new ArrayList<>();
-        final List<String[]> disaggDx = new ArrayList<>();
+        final List<String[]> dotCandidates = new ArrayList<>();
         final List<String[]> reportingRateDx = new ArrayList<>();
+        final Set<String> dotLeftUids = new LinkedHashSet<>();
         for (final String token : dxAll) {
             final int dot = token.indexOf('.');
             if (dot > 0 && dot < token.length() - 1) {
@@ -165,15 +202,27 @@ public class AnalyticsQueryController {
                 if (isReportingRateMetric(right)) {
                     reportingRateDx.add(new String[] {left, right, token});
                 } else {
-                    disaggDx.add(new String[] {left, right});
+                    dotCandidates.add(new String[] {left, right, token});
+                    dotLeftUids.add(left);
                 }
             } else {
                 plainDx.add(token);
             }
         }
+        final Set<String> mirroredPrograms = dotLeftUids.isEmpty()
+                ? Set.of() : localEvaluator.findMirroredProgramUids(dotLeftUids);
+        final List<String[]> disaggDx = new ArrayList<>();
+        final List<String[]> programDataDx = new ArrayList<>();
+        for (final String[] cand : dotCandidates) {
+            if (mirroredPrograms.contains(cand[0])) {
+                programDataDx.add(cand);
+            } else {
+                disaggDx.add(new String[] {cand[0], cand[1]});
+            }
+        }
 
         final List<List<Object>> rows = new ArrayList<>();
-        if (!skipData && (!plainDx.isEmpty() || !disaggDx.isEmpty())) {
+        if (!skipData && !customFilterEmpty && (!plainDx.isEmpty() || !disaggDx.isEmpty())) {
             final List<Object> params = new ArrayList<>();
             final StringBuilder where = new StringBuilder();
             appendDxPredicate(where, params, plainDx, disaggDx);
@@ -181,6 +230,11 @@ public class AnalyticsQueryController {
             appendIn(where, params, "org_unit_uid", union(dims.get("ou"), flt.get("ou")));
             if (dims.containsKey("co") || flt.containsKey("co")) {
                 appendIn(where, params, "category_option_combo_uid", union(dims.get("co"), flt.get("co")));
+            }
+            for (final LocalAnalyticsEvaluator.ResolvedCustomDimension cd : customDims.values()) {
+                if (!cd.allMembers().isEmpty()) {
+                    appendIn(where, params, cd.targetColumn(), new ArrayList<>(cd.allMembers()));
+                }
             }
 
             final String dxExpr = disaggDx.isEmpty()
@@ -192,14 +246,27 @@ public class AnalyticsQueryController {
             final List<Object> selectParams = new ArrayList<>();
             final StringBuilder selectCols = new StringBuilder();
             final StringBuilder groupCols = new StringBuilder();
+            final Set<String> addedCustomAliases = new LinkedHashSet<>();
             for (final String ax : axes) {
-                final String colExpr = switch (ax) {
-                    case "dx" -> dxExpr;
-                    case "pe" -> "period_iso";
-                    case "ou" -> "org_unit_uid";
-                    case "co" -> "category_option_combo_uid";
-                    default -> null;
-                };
+                final String colExpr;
+                final String alias;
+                if (customDims.containsKey(ax)) {
+                    final String targetCol = customDims.get(ax).targetColumn();
+                    alias = LocalAnalyticsEvaluator.customColumnAlias(targetCol);
+                    if (!addedCustomAliases.add(alias)) {
+                        continue;
+                    }
+                    colExpr = targetCol;
+                } else {
+                    alias = ax;
+                    colExpr = switch (ax) {
+                        case "dx" -> dxExpr;
+                        case "pe" -> "period_iso";
+                        case "ou" -> "org_unit_uid";
+                        case "co" -> "category_option_combo_uid";
+                        default -> null;
+                    };
+                }
                 if (colExpr == null) {
                     continue;
                 }
@@ -207,8 +274,8 @@ public class AnalyticsQueryController {
                     selectCols.append(", ");
                     groupCols.append(", ");
                 }
-                selectCols.append(colExpr).append(" AS ").append(ax);
-                groupCols.append(ax);
+                selectCols.append(colExpr).append(" AS ").append(alias);
+                groupCols.append(alias);
                 if ("dx".equals(ax) && !disaggDx.isEmpty()) {
                     final List<String> disaggTokens = new ArrayList<>(disaggDx.size());
                     for (final String[] pair : disaggDx) {
@@ -221,58 +288,94 @@ public class AnalyticsQueryController {
             final List<Object> finalParams = new ArrayList<>(selectParams);
             finalParams.addAll(params);
 
+            final String aggExpr = hasCustomAxes ? sqlAggregateForCustomAxes(agg) : sqlAggregate(agg);
             final String sql = "SELECT "
                     + (selectCols.length() > 0 ? selectCols + ", " : "")
-                    + sqlAggregate(agg)
+                    + aggExpr
                     + " FROM der.aggregate_data_value "
                     + "WHERE " + where
                     + "  AND value_text ~ '^-?[0-9]+(\\.[0-9]+)?$' "
                     + (groupCols.length() > 0 ? "GROUP BY " + groupCols : "");
 
             final List<Map<String, Object>> raw = jdbc.queryForList(sql, finalParams.toArray());
-            for (final Map<String, Object> r : raw) {
-                final List<Object> row = new ArrayList<>(axes.size() + 1);
-                for (final String ax : axes) {
-                    row.add(r.get(ax));
+            if (hasCustomAxes) {
+                rows.addAll(LocalAnalyticsEvaluator.aggregateWithCustomAxes(
+                        raw, axes, customDims, agg, includeNumDen));
+            } else {
+                for (final Map<String, Object> r : raw) {
+                    final List<Object> row = new ArrayList<>(axes.size() + (includeNumDen ? 6 : 1));
+                    for (final String ax : axes) {
+                        row.add(r.get(ax));
+                    }
+                    final Object v = r.get("value");
+                    row.add(v == null ? "0" : formatValue(v));
+                    if (includeNumDen) {
+                        LocalAnalyticsEvaluator.appendEmptyNumDen(row);
+                    }
+                    rows.add(row);
                 }
-                final Object v = r.get("value");
-                row.add(v == null ? "0" : formatValue(v));
-                rows.add(row);
             }
         }
 
-        // Local-only Indicator & Program Indicator bridge
-        if (!skipData && !plainDx.isEmpty() && !axes.contains("co")) {
-            appendLocalIndicatorRows(rows, axes, plainDx,
+        // Local-only pre-materialized Indicator & Program Indicator bridge
+        final Set<String> materializedDx = new LinkedHashSet<>();
+        if (!skipData && !customFilterEmpty && !hasCustomAxes && !plainDx.isEmpty() && !axes.contains("co")) {
+            materializedDx.addAll(appendLocalIndicatorRows(rows, axes, plainDx,
                     union(dims.get("pe"), flt.get("pe")),
-                    union(dims.get("ou"), flt.get("ou")), agg);
+                    union(dims.get("ou"), flt.get("ou")), agg, includeNumDen));
+        }
+
+        // Live on-the-fly DHIS2 Indicator evaluation (also supplies numerator/denominator when includeNumDen=true)
+        if (!skipData && !customFilterEmpty && !plainDx.isEmpty()) {
+            localEvaluator.appendEvaluatedIndicatorRows(rows, axes, plainDx, materializedDx,
+                    union(dims.get("pe"), flt.get("pe")),
+                    union(dims.get("ou"), flt.get("ou")),
+                    union(dims.get("co"), flt.get("co")),
+                    customDims, includeNumDen);
+        }
+
+        // Event / Tracker Program Data Items (programUid.deUid & programUid.teaUid)
+        if (!skipData && !customFilterEmpty && !programDataDx.isEmpty()) {
+            localEvaluator.appendProgramDataItemRows(rows, axes, programDataDx,
+                    union(dims.get("pe"), flt.get("pe")),
+                    union(dims.get("ou"), flt.get("ou")),
+                    customDims, agg, includeNumDen);
         }
 
         // Reporting-rate metrics (Reports App & Data Visualizer)
-        if (!skipData && !reportingRateDx.isEmpty()) {
+        if (!skipData && !customFilterEmpty && !reportingRateDx.isEmpty()) {
             appendReportingRateRows(rows, axes, reportingRateDx,
                     union(dims.get("pe"), flt.get("pe")),
-                    union(dims.get("ou"), flt.get("ou")));
+                    union(dims.get("ou"), flt.get("ou")), includeNumDen);
         }
 
         final OutputScheme scheme = OutputScheme.parse(outputIdScheme);
-        final Map<String, Map<String, String>> labels =
-                resolveLabels(dims, flt, rows, axes);
+        final boolean preferShortName = "SHORTNAME".equalsIgnoreCase(displayProperty);
+        final Map<String, Map<String, ItemMeta>> itemMetaByAxis =
+                resolveItemMeta(dims, flt, requestedDimOus, requestedFltOus,
+                        programDataDx, customDims, rows, axes, preferShortName);
         if (scheme != OutputScheme.UID) {
-            rewriteRowIds(rows, axes, labels, scheme);
+            rewriteRowIds(rows, axes, itemMetaByAxis, scheme);
         }
 
+        final List<Map<String, Object>> headers = buildHeaders(axes, customDims, includeNumDen);
         final Map<String, Object> body = new LinkedHashMap<>();
-        body.put("headers", buildHeaders(axes));
+        body.put("headers", headers);
         if (!skipMeta) {
-            final Map<String, Object> md = buildMetaData(dims, flt, rows, axes, labels);
+            final Map<String, Object> md = buildMetaData(
+                    dims, flt, requestedDimOus, requestedFltOus, customDims, rows, axes, itemMetaByAxis);
             if (hierarchyMeta) {
-                md.put("ouHierarchy", buildOuHierarchy(union(dims.get("ou"), flt.get("ou"))));
+                final List<String> metaOus = union(
+                        requestedDimOus != null ? requestedDimOus : dims.get("ou"),
+                        requestedFltOus != null ? requestedFltOus : flt.get("ou"));
+                final Map<String, String> ouHierarchy = buildOuHierarchy(metaOus);
+                md.put("ouHierarchy", ouHierarchy);
+                md.put("ouNameHierarchy", buildOuNameHierarchy(metaOus));
             }
             body.put("metaData", md);
         }
         body.put("rows", rows);
-        body.put("width", axes.size() + 1);
+        body.put("width", headers.size());
         body.put("height", rows.size());
         return ResponseEntity.ok(body);
     }
@@ -288,7 +391,7 @@ public class AnalyticsQueryController {
             return ResponseEntity.status(401).build();
         }
         final ResponseEntity<Map<String, Object>> res = analytics(
-                auth, dimensions, filters, aggregationType, true, false, false, null, null);
+                auth, dimensions, filters, aggregationType, true, false, false, false, null, null);
         if (!res.getStatusCode().is2xxSuccessful() || res.getBody() == null) {
             return res;
         }
@@ -343,7 +446,8 @@ public class AnalyticsQueryController {
             final List<String> axes,
             final List<String[]> rrSpecs,
             final List<String> periods,
-            final List<String> orgUnits) {
+            final List<String> orgUnits,
+            final boolean includeNumDen) {
         try {
             final List<String> pes = periods == null ? List.of() : periods;
             final List<String> ous = orgUnits == null ? List.of() : orgUnits;
@@ -365,7 +469,7 @@ public class AnalyticsQueryController {
                             case "EXPECTED_REPORTS" -> exp;
                             default -> (act * 100.0) / exp;
                         };
-                        final List<Object> row = new ArrayList<>(axes.size() + 1);
+                        final List<Object> row = new ArrayList<>(axes.size() + (includeNumDen ? 6 : 1));
                         for (final String ax : axes) {
                             row.add(switch (ax) {
                                 case "dx" -> dxToken;
@@ -375,6 +479,9 @@ public class AnalyticsQueryController {
                             });
                         }
                         row.add(formatValue(value));
+                        if (includeNumDen) {
+                            LocalAnalyticsEvaluator.appendEmptyNumDen(row);
+                        }
                         rows.add(row);
                     }
                 }
@@ -400,9 +507,60 @@ public class AnalyticsQueryController {
             jdbc.query("SELECT dhis2_uid, path FROM der.metadata_organisation_unit "
                             + "WHERE dhis2_uid IN (" + ph + ")",
                     rs -> {
-                        out.put(rs.getString("dhis2_uid"), rs.getString("path"));
+                        final String uid = rs.getString("dhis2_uid");
+                        final String path = rs.getString("path");
+                        if (uid != null && path != null) {
+                            final int lastSlash = path.lastIndexOf('/');
+                            out.put(uid, lastSlash > 0 ? path.substring(0, lastSlash) : "/");
+                        }
                     },
                     (Object[]) ous.toArray(new String[0]));
+        } catch (final RuntimeException ignored) {
+            // mock-safe
+        }
+        return out;
+    }
+
+    private Map<String, String> buildOuNameHierarchy(final List<String> ous) {
+        final Map<String, String> out = new LinkedHashMap<>();
+        if (ous == null || ous.isEmpty()) {
+            return out;
+        }
+        try {
+            final Map<String, String> rawPaths = new LinkedHashMap<>();
+            final Set<String> allPathUids = new LinkedHashSet<>();
+            final StringBuilder ph = new StringBuilder();
+            for (int i = 0; i < ous.size(); i++) {
+                if (i > 0) {
+                    ph.append(',');
+                }
+                ph.append('?');
+            }
+            jdbc.query("SELECT dhis2_uid, path FROM der.metadata_organisation_unit "
+                            + "WHERE dhis2_uid IN (" + ph + ")",
+                    rs -> {
+                        final String uid = rs.getString("dhis2_uid");
+                        final String path = rs.getString("path");
+                        if (uid != null && path != null) {
+                            rawPaths.put(uid, path);
+                            for (final String seg : path.split("/")) {
+                                if (!seg.isBlank()) {
+                                    allPathUids.add(seg);
+                                }
+                            }
+                        }
+                    },
+                    (Object[]) ous.toArray(new String[0]));
+            final Map<String, String> names = batchLookupNames("der.metadata_organisation_unit", allPathUids);
+            for (final Map.Entry<String, String> e : rawPaths.entrySet()) {
+                final StringBuilder namePath = new StringBuilder();
+                for (final String seg : e.getValue().split("/")) {
+                    if (!seg.isBlank()) {
+                        namePath.append('/').append(names.getOrDefault(seg, seg));
+                    }
+                }
+                out.put(e.getKey(), namePath.toString());
+            }
         } catch (final RuntimeException ignored) {
             // mock-safe
         }
@@ -439,6 +597,16 @@ public class AnalyticsQueryController {
             case "MIN" -> "min(value_text::double precision) AS value";
             case "MAX" -> "max(value_text::double precision) AS value";
             default -> throw new IllegalStateException("unknown aggregation " + agg);
+        };
+    }
+
+    private static String sqlAggregateForCustomAxes(final String agg) {
+        return switch (agg) {
+            case "AVG" -> "sum(value_text::double precision) AS value, count(*) AS cnt";
+            case "COUNT" -> "count(*)::double precision AS value, count(*) AS cnt";
+            case "MIN" -> "min(value_text::double precision) AS value, count(*) AS cnt";
+            case "MAX" -> "max(value_text::double precision) AS value, count(*) AS cnt";
+            default -> "sum(value_text::double precision) AS value, count(*) AS cnt";
         };
     }
 
@@ -494,16 +662,19 @@ public class AnalyticsQueryController {
         sb.append(')');
     }
 
-    private void appendLocalIndicatorRows(
+    private Set<String> appendLocalIndicatorRows(
             final List<List<Object>> rows,
             final List<String> axes,
             final List<String> dxUids,
             final List<String> periods,
             final List<String> orgUnits,
-            final String agg) {
+            final String agg,
+            final boolean includeNumDen) {
+        final Set<String> matchedDx = new LinkedHashSet<>();
         try {
             final List<Object> params = new ArrayList<>();
-            final StringBuilder where = new StringBuilder("d.support_state = 'READY' AND c.dimension_key = '' AND c.value IS NOT NULL");
+            final StringBuilder where = new StringBuilder(
+                    "d.support_state = 'READY' AND c.dimension_key = '' AND c.value IS NOT NULL");
             appendIn(where, params, "d.source_uid", dxUids);
             appendIn(where, params, "c.period_key", periods);
             appendIn(where, params, "c.org_unit_uid", orgUnits);
@@ -545,17 +716,25 @@ public class AnalyticsQueryController {
 
             final List<Map<String, Object>> indRows = jdbc.queryForList(sql, params.toArray());
             for (final Map<String, Object> r : indRows) {
-                final List<Object> row = new ArrayList<>(axes.size() + 1);
+                final List<Object> row = new ArrayList<>(axes.size() + (includeNumDen ? 6 : 1));
                 for (final String ax : axes) {
-                    row.add(r.get(ax));
+                    final Object val = r.get(ax);
+                    if ("dx".equals(ax) && val != null) {
+                        matchedDx.add(val.toString());
+                    }
+                    row.add(val);
                 }
                 final Object v = r.get("value");
                 row.add(v == null ? "0" : formatValue(v));
+                if (includeNumDen) {
+                    LocalAnalyticsEvaluator.appendEmptyNumDen(row);
+                }
                 rows.add(row);
             }
         } catch (RuntimeException ex) {
             // Table may not exist in lightweight unit-test mocks; aggregate rows remain intact.
         }
+        return matchedDx;
     }
 
     private static void appendIn(final StringBuilder sb, final List<Object> params,
@@ -618,27 +797,43 @@ public class AnalyticsQueryController {
         return out;
     }
 
-    private static List<Map<String, Object>> buildHeaders(final List<String> axes) {
+    private static List<Map<String, Object>> buildHeaders(
+            final List<String> axes,
+            final Map<String, LocalAnalyticsEvaluator.ResolvedCustomDimension> customDims,
+            final boolean includeNumDen) {
         final List<Map<String, Object>> h = new ArrayList<>();
         for (final String ax : axes) {
             final Map<String, Object> m = new LinkedHashMap<>();
             m.put("name", ax);
-            m.put("column", columnLabel(ax));
+            final LocalAnalyticsEvaluator.ResolvedCustomDimension cd = customDims.get(ax);
+            m.put("column", cd != null ? cd.dimName() : columnLabel(ax));
             m.put("valueType", "TEXT");
             m.put("type", "java.lang.String");
             m.put("hidden", false);
             m.put("meta", true);
             h.add(m);
         }
+        h.add(valueHeader("value", "Value", "NUMBER", "java.lang.Double"));
+        if (includeNumDen) {
+            h.add(valueHeader("numerator", "Numerator", "TEXT", "java.lang.String"));
+            h.add(valueHeader("denominator", "Denominator", "TEXT", "java.lang.String"));
+            h.add(valueHeader("factor", "Factor", "TEXT", "java.lang.String"));
+            h.add(valueHeader("multiplier", "Multiplier", "TEXT", "java.lang.String"));
+            h.add(valueHeader("divisor", "Divisor", "TEXT", "java.lang.String"));
+        }
+        return h;
+    }
+
+    private static Map<String, Object> valueHeader(final String name, final String column,
+                                                   final String valueType, final String type) {
         final Map<String, Object> v = new LinkedHashMap<>();
-        v.put("name", "value");
-        v.put("column", "Value");
-        v.put("valueType", "NUMBER");
-        v.put("type", "java.lang.Double");
+        v.put("name", name);
+        v.put("column", column);
+        v.put("valueType", valueType);
+        v.put("type", type);
         v.put("hidden", false);
         v.put("meta", false);
-        h.add(v);
-        return h;
+        return v;
     }
 
     private static String columnLabel(final String axis) {
@@ -652,52 +847,76 @@ public class AnalyticsQueryController {
         };
     }
 
-    /** {@code metaData} is the DHIS2 lookup side-car Data Visualizer uses
-     *  to render UID → display name. Items are enriched from the
-     *  metadata mirror (data_element / organisation_unit /
-     *  category_option_combo) so chart titles show proper labels
-     *  instead of raw UIDs; periods are formatted human-readably via
-     *  {@link #formatPeriodName(String)}. */
-    private Map<String, Object> buildMetaData(final Map<String, List<String>> dims,
-                                                 final Map<String, List<String>> flt,
-                                                 final List<List<Object>> rows,
-                                                 final List<String> axes,
-                                                 final Map<String, Map<String, String>> labels) {
+    /** {@code metaData} is the DHIS2 lookup side-car Data Visualizer,
+     *  Dashboard, Maps, and {@code @dhis2/analytics} use to render headers,
+     *  pivot tables, and charts.
+     *
+     *  <p>Per the DHIS2 2.40–2.44 analytics contract:
+     *  <ul>
+     *    <li>{@code metaData.items} MUST contain a dimension-level entry for
+     *        every key in {@code metaData.dimensions} ({@code dx}, {@code pe},
+     *        {@code ou}, {@code co}, {@code ao}, and any custom dimension UID)
+     *        with {@code uid}, {@code name}, and {@code dimensionType} —
+     *        {@code PivotTableEngine} reads {@code metaData.items[dim].dimensionType}
+     *        unconditionally.</li>
+     *    <li>{@code metaData.items} MUST contain an item-level entry for every
+     *        ID in {@code metaData.dimensions[dim]} with {@code uid}, {@code name},
+     *        {@code dimensionItemType}, and (for {@code dx} items) {@code valueType},
+     *        {@code totalAggregationType}, {@code code}, and {@code legendSet}.</li>
+     *  </ul>
+     */
+    private Map<String, Object> buildMetaData(
+            final Map<String, List<String>> dims,
+            final Map<String, List<String>> flt,
+            final List<String> requestedDimOus,
+            final List<String> requestedFltOus,
+            final Map<String, LocalAnalyticsEvaluator.ResolvedCustomDimension> customDims,
+            final List<List<Object>> rows,
+            final List<String> axes,
+            final Map<String, Map<String, ItemMeta>> itemMetaByAxis) {
         final Map<String, List<String>> byAxis = new LinkedHashMap<>();
         for (final String ax : axes) {
-            final List<String> values = new ArrayList<>();
+            final Set<String> ordered = new LinkedHashSet<>();
+            final List<String> requested = "ou".equals(ax) && requestedDimOus != null
+                    ? requestedDimOus : dims.get(ax);
+            if (requested != null) {
+                ordered.addAll(requested);
+            }
             final int idx = axes.indexOf(ax);
             for (final List<Object> row : rows) {
                 final Object v = row.get(idx);
                 if (v != null) {
-                    final String s = v.toString();
-                    if (!values.contains(s)) {
-                        values.add(s);
-                    }
+                    ordered.add(v.toString());
                 }
             }
-            // Fall back to the requested dimension values when the result
-            // set is empty — otherwise DV renders "no data" with a blank
-            // picker instead of the selected-but-empty bars.
-            if (values.isEmpty() && dims.get(ax) != null) {
-                values.addAll(dims.get(ax));
-            }
-            byAxis.put(ax, values);
+            byAxis.put(ax, new ArrayList<>(ordered));
         }
-        // Filter-only axes still need a (single-value) entry in the
-        // dimensions map so DV can render "filtered by X".
+        // Filter-only axes still need an entry in the dimensions map so DV can
+        // render "filtered by X" and PivotTableEngine can inspect filter metadata.
         for (final Map.Entry<String, List<String>> e : flt.entrySet()) {
             if (!byAxis.containsKey(e.getKey())) {
-                byAxis.put(e.getKey(), e.getValue());
+                final List<String> fltVals = "ou".equals(e.getKey()) && requestedFltOus != null
+                        ? requestedFltOus : e.getValue();
+                byAxis.put(e.getKey(), fltVals == null ? List.of() : new ArrayList<>(new LinkedHashSet<>(fltVals)));
             }
         }
-        final Map<String, Object> items = new HashMap<>();
+
+        final Map<String, Object> items = new LinkedHashMap<>();
+        // 1. Dimension-level metadata entries (dx, pe, ou, co, ao, custom dimensions)
+        for (final String axis : byAxis.keySet()) {
+            items.put(axis, buildDimensionMetaItem(axis, customDims));
+        }
+        // 2. Item-level metadata entries for every value in every dimension
         for (final Map.Entry<String, List<String>> e : byAxis.entrySet()) {
             final String axis = e.getKey();
-            final Map<String, String> axisLabels = labels.getOrDefault(axis, Map.of());
+            final Map<String, ItemMeta> axisMeta = itemMetaByAxis.getOrDefault(axis, Map.of());
             for (final String uid : e.getValue()) {
-                final String name = axisLabels.getOrDefault(uid, uid);
-                items.put(uid, Map.of("name", name, "uid", uid));
+                final ItemMeta meta = axisMeta.get(uid);
+                if (meta != null) {
+                    items.put(uid, meta.toMetaItem());
+                } else {
+                    items.put(uid, fallbackItemMeta(axis, uid).toMetaItem());
+                }
             }
         }
         final Map<String, Object> md = new LinkedHashMap<>();
@@ -706,27 +925,99 @@ public class AnalyticsQueryController {
         return md;
     }
 
+    private Map<String, Object> buildDimensionMetaItem(
+            final String axis,
+            final Map<String, LocalAnalyticsEvaluator.ResolvedCustomDimension> customDims) {
+        final Map<String, Object> m = new LinkedHashMap<>();
+        m.put("uid", axis);
+        final LocalAnalyticsEvaluator.ResolvedCustomDimension cd = customDims.get(axis);
+        if (cd != null) {
+            m.put("name", cd.dimName());
+            m.put("dimensionType", cd.dimensionType());
+            return m;
+        }
+        switch (axis) {
+            case "dx" -> {
+                m.put("name", "Data");
+                m.put("dimensionType", "DATA_X");
+            }
+            case "pe" -> {
+                m.put("name", "Period");
+                m.put("dimensionType", "PERIOD");
+            }
+            case "ou" -> {
+                m.put("name", "Organisation unit");
+                m.put("dimensionType", "ORGANISATION_UNIT");
+            }
+            case "co" -> {
+                m.put("name", "Category option combo");
+                m.put("dimensionType", "CATEGORY_OPTION_COMBO");
+            }
+            case "ao" -> {
+                m.put("name", "Attribute option combo");
+                m.put("dimensionType", "ATTRIBUTE_OPTION_COMBO");
+            }
+            default -> {
+                final String[] resolved = lookupCustomDimension(axis);
+                m.put("name", resolved[0]);
+                m.put("dimensionType", resolved[1]);
+            }
+        }
+        return m;
+    }
+
+    private String[] lookupCustomDimension(final String uid) {
+        try {
+            final List<Map<String, Object>> found = jdbc.queryForList(
+                    "SELECT resource, display_name FROM der.metadata_catalog_item "
+                            + "WHERE dhis2_uid = ? AND resource IN ("
+                            + "'categories', 'dataElementGroupSets', "
+                            + "'organisationUnitGroupSets', 'categoryOptionGroupSets') LIMIT 1",
+                    uid);
+            if (!found.isEmpty()) {
+                final String resource = String.valueOf(found.get(0).get("resource"));
+                final String name = String.valueOf(found.get(0).get("display_name"));
+                final String dimType = switch (resource) {
+                    case "categories" -> "CATEGORY";
+                    case "dataElementGroupSets" -> "DATA_ELEMENT_GROUP_SET";
+                    case "organisationUnitGroupSets" -> "ORGANISATION_UNIT_GROUP_SET";
+                    case "categoryOptionGroupSets" -> "CATEGORY_OPTION_GROUP_SET";
+                    default -> "CATEGORY";
+                };
+                return new String[] {name, dimType};
+            }
+        } catch (final RuntimeException ignored) {
+            // mock-safe
+        }
+        return new String[] {uid, "CATEGORY"};
+    }
+
+    private static ItemMeta fallbackItemMeta(final String axis, final String uid) {
+        return switch (axis) {
+            case "pe" -> periodItemMeta(uid);
+            case "ou" -> new ItemMeta(uid, uid, null, "ORGANISATION_UNIT", null, null, null, null, null);
+            case "co" -> new ItemMeta(uid, uid, null, "CATEGORY_OPTION_COMBO", null, null, null, null, null);
+            case "ao" -> new ItemMeta(uid, uid, null, "ATTRIBUTE_OPTION_COMBO", null, null, null, null, null);
+            case "dx" -> new ItemMeta(uid, uid, null, "DATA_ELEMENT", "NUMBER", "SUM", null, null, null);
+            default -> new ItemMeta(uid, uid, null, "CATEGORY_OPTION", null, null, null, null, null);
+        };
+    }
+
     /**
-     * Batch-fetch display names (and codes, extracted from the JSONB
-     * payload) for every UID referenced by the result. One query per
-     * entity table — not per row — so a 500-row response still only
-     * costs three SELECTs. Returns a map keyed by axis name so the
-     * caller can look up {@code labels.get("dx").get(uid)} without
-     * guessing which table a UID came from.
-     *
-     * <p>Periods are special — they don't have a mirror table, so we
-     * format them inline from the ISO code via
-     * {@link #formatPeriodName(String)} (e.g. {@code 202506} → "June
-     * 2025"). This matches the human label DHIS2 central ships back
-     * for a period UID.</p>
+     * Batch-fetch display names, codes, value types, aggregation types, and
+     * legend sets for every UID referenced by the result. One query per
+     * entity table — not per row — so a 500-row response stays O(1) queries.
      */
-    private Map<String, Map<String, String>> resolveLabels(
+    private Map<String, Map<String, ItemMeta>> resolveItemMeta(
             final Map<String, List<String>> dims,
             final Map<String, List<String>> flt,
+            final List<String> requestedDimOus,
+            final List<String> requestedFltOus,
+            final List<String[]> programDataDx,
+            final Map<String, LocalAnalyticsEvaluator.ResolvedCustomDimension> customDims,
             final List<List<Object>> rows,
-            final List<String> axes) {
-        // Collect every UID that could appear in the output so we can
-        // resolve them in one sweep per entity table.
+            final List<String> axes,
+            final boolean preferShortName) {
         final Set<String> dxUids = new LinkedHashSet<>();
         final Set<String> ouUids = new LinkedHashSet<>();
         final Set<String> coUids = new LinkedHashSet<>();
@@ -744,70 +1035,141 @@ public class AnalyticsQueryController {
                     case "ou" -> ouUids.add(s);
                     case "co", "ao" -> coUids.add(s);
                     case "pe" -> peUids.add(s);
-                    default -> { /* unknown axis — no lookup */ }
+                    default -> { /* custom dimension */ }
                 }
             }
         }
-        // Include dimension-list UIDs even when they didn't appear in
-        // the result set so metaData.items has the picker labels.
         addAllIfPresent(dxUids, dims.get("dx"));
         addAllIfPresent(dxUids, flt.get("dx"));
-        addAllIfPresent(ouUids, dims.get("ou"));
-        addAllIfPresent(ouUids, flt.get("ou"));
+        addAllIfPresent(ouUids, requestedDimOus != null ? requestedDimOus : dims.get("ou"));
+        addAllIfPresent(ouUids, requestedFltOus != null ? requestedFltOus : flt.get("ou"));
+        addAllIfPresent(coUids, dims.get("co"));
+        addAllIfPresent(coUids, flt.get("co"));
         addAllIfPresent(peUids, dims.get("pe"));
         addAllIfPresent(peUids, flt.get("pe"));
 
         final Set<String> baseDxUids = new LinkedHashSet<>();
+        final Set<String> dataSetUids = new LinkedHashSet<>();
         for (final String token : dxUids) {
             final int dot = token.indexOf('.');
             if (dot > 0 && dot < token.length() - 1) {
-                baseDxUids.add(token.substring(0, dot));
-                coUids.add(token.substring(dot + 1));
+                final String left = token.substring(0, dot);
+                final String right = token.substring(dot + 1);
+                if (isReportingRateMetric(right)) {
+                    dataSetUids.add(left);
+                } else {
+                    baseDxUids.add(left);
+                    coUids.add(right);
+                }
             } else {
                 baseDxUids.add(token);
             }
         }
 
-        final Map<String, String> baseDxNames = new LinkedHashMap<>(
-                batchLookup("der.metadata_data_element", baseDxUids));
-        // Fall back to local indicator / program indicator definitions for any unresolved dx UIDs.
+        final Map<String, ItemMeta> baseDxMeta = new LinkedHashMap<>(
+                batchLookupDataElements(baseDxUids, preferShortName));
+
         final Set<String> unresolvedDx = new LinkedHashSet<>();
         for (final String uid : baseDxUids) {
-            if (!baseDxNames.containsKey(uid)) {
+            if (!baseDxMeta.containsKey(uid)) {
                 unresolvedDx.add(uid);
             }
         }
         if (!unresolvedDx.isEmpty()) {
-            baseDxNames.putAll(batchLookupDefinitions(unresolvedDx));
+            baseDxMeta.putAll(batchLookupCatalogDx(unresolvedDx, preferShortName));
+        }
+        final Set<String> stillUnresolved = new LinkedHashSet<>();
+        for (final String uid : unresolvedDx) {
+            if (!baseDxMeta.containsKey(uid)) {
+                stillUnresolved.add(uid);
+            }
+        }
+        if (!stillUnresolved.isEmpty()) {
+            baseDxMeta.putAll(batchLookupDefinitions(stillUnresolved));
         }
 
-        final Map<String, String> coNames = batchLookup("der.metadata_category_option_combo", coUids);
-        final Map<String, String> dxNames = new LinkedHashMap<>(baseDxNames);
+        final Map<String, ItemMeta> coMeta = batchLookupOrgOrCoc(
+                "der.metadata_category_option_combo", coUids, "CATEGORY_OPTION_COMBO", preferShortName);
+        final Map<String, String> dsNames = batchLookupNames("der.metadata_data_set", dataSetUids);
+
+        final Map<String, ItemMeta> dxMeta = new LinkedHashMap<>(baseDxMeta);
+        final Map<String, ItemMeta> programDxMeta = localEvaluator.resolveProgramDataItemMeta(programDataDx);
+        dxMeta.putAll(programDxMeta);
         for (final String token : dxUids) {
+            if (programDxMeta.containsKey(token)) {
+                continue;
+            }
             final int dot = token.indexOf('.');
             if (dot > 0 && dot < token.length() - 1) {
-                final String deUid = token.substring(0, dot);
-                final String cocUid = token.substring(dot + 1);
-                final String deName = baseDxNames.getOrDefault(deUid, deUid);
-                final String cocName = coNames.getOrDefault(cocUid, cocUid);
-                final String composed = "default".equalsIgnoreCase(cocName)
-                        ? deName : deName + " (" + cocName + ")";
-                dxNames.put(token, composed);
+                final String left = token.substring(0, dot);
+                final String right = token.substring(dot + 1);
+                if (isReportingRateMetric(right)) {
+                    final String dsName = dsNames.getOrDefault(left, left);
+                    final boolean isRate = "REPORTING_RATE".equals(right)
+                            || "REPORTING_RATE_ON_TIME".equals(right);
+                    dxMeta.put(token, new ItemMeta(
+                            token,
+                            dsName + " - " + reportingRateLabel(right),
+                            null,
+                            "REPORTING_RATE",
+                            isRate ? "PERCENTAGE" : "NUMBER",
+                            isRate ? "AVERAGE" : "SUM",
+                            null, null, null));
+                } else {
+                    final ItemMeta de = baseDxMeta.get(left);
+                    final ItemMeta coc = coMeta.get(right);
+                    final String deName = de != null ? de.name() : left;
+                    final String cocName = coc != null ? coc.name() : right;
+                    final String composed = "default".equalsIgnoreCase(cocName)
+                            ? deName : deName + " (" + cocName + ")";
+                    dxMeta.put(token, new ItemMeta(
+                            token,
+                            composed,
+                            de != null ? de.code() : null,
+                            "DATA_ELEMENT_OPERAND",
+                            de != null ? de.valueType() : "NUMBER",
+                            de != null ? de.totalAggregationType() : "SUM",
+                            de != null ? de.legendSet() : null,
+                            null, null));
+                }
             }
         }
 
-        final Map<String, Map<String, String>> out = new LinkedHashMap<>();
-        out.put("dx", dxNames);
-        out.put("ou", batchLookup("der.metadata_organisation_unit", ouUids));
-        out.put("co", coNames);
-        out.put("ao", coNames);
-        // Periods have no mirror table — format inline from the ISO code.
-        final Map<String, String> peLabels = new LinkedHashMap<>();
+        final Map<String, Map<String, ItemMeta>> out = new LinkedHashMap<>();
+        out.put("dx", dxMeta);
+        out.put("ou", batchLookupOrgOrCoc(
+                "der.metadata_organisation_unit", ouUids, "ORGANISATION_UNIT", preferShortName));
+        out.put("co", coMeta);
+        out.put("ao", coMeta);
+        final Map<String, ItemMeta> peMeta = new LinkedHashMap<>();
         for (final String pe : peUids) {
-            peLabels.put(pe, formatPeriodName(pe));
+            peMeta.put(pe, periodItemMeta(pe));
         }
-        out.put("pe", peLabels);
+        out.put("pe", peMeta);
+        for (final LocalAnalyticsEvaluator.ResolvedCustomDimension cd : customDims.values()) {
+            final Map<String, ItemMeta> cm = new LinkedHashMap<>();
+            for (final String itemId : cd.itemIds()) {
+                cm.put(itemId, new ItemMeta(
+                        itemId,
+                        cd.itemNames().getOrDefault(itemId, itemId),
+                        null,
+                        cd.itemDimensionType(),
+                        null, null, null, null, null));
+            }
+            out.put(cd.dimUid(), cm);
+        }
         return out;
+    }
+
+    private static String reportingRateLabel(final String metric) {
+        return switch (metric) {
+            case "REPORTING_RATE" -> "Reporting rate";
+            case "REPORTING_RATE_ON_TIME" -> "Reporting rate on time";
+            case "ACTUAL_REPORTS" -> "Actual reports";
+            case "ACTUAL_REPORTS_ON_TIME" -> "Actual reports on time";
+            case "EXPECTED_REPORTS" -> "Expected reports";
+            default -> metric;
+        };
     }
 
     private static void addAllIfPresent(final Set<String> target, final List<String> src) {
@@ -816,52 +1178,162 @@ public class AnalyticsQueryController {
         }
     }
 
-    private Map<String, String> batchLookup(final String table, final Set<String> uids) {
+    private Map<String, ItemMeta> batchLookupDataElements(final Set<String> uids,
+                                                          final boolean preferShortName) {
         if (uids.isEmpty()) {
             return Map.of();
         }
         final List<String> uidList = new ArrayList<>(uids);
-        final StringBuilder placeholders = new StringBuilder();
-        for (int i = 0; i < uidList.size(); i++) {
-            if (i > 0) {
-                placeholders.append(',');
-            }
-            placeholders.append('?');
+        final String placeholders = placeholders(uidList.size());
+        final Map<String, ItemMeta> out = new LinkedHashMap<>();
+        try {
+            jdbc.query(
+                    "SELECT dhis2_uid, display_name, value_type, "
+                            + "payload->>'shortName' AS short_name, "
+                            + "payload->>'code' AS code, "
+                            + "payload->>'aggregationType' AS aggregation_type, "
+                            + "payload->'legendSet'->>'id' AS legend_set "
+                            + "FROM der.metadata_data_element "
+                            + "WHERE dhis2_uid IN (" + placeholders + ")",
+                    rs -> {
+                        final String uid = rs.getString("dhis2_uid");
+                        final String dn = rs.getString("display_name");
+                        final String sn = rs.getString("short_name");
+                        final String name = preferShortName && sn != null && !sn.isBlank() ? sn : dn;
+                        final String vt = rs.getString("value_type");
+                        final String agg = rs.getString("aggregation_type");
+                        out.put(uid, new ItemMeta(
+                                uid,
+                                name != null ? name : uid,
+                                rs.getString("code"),
+                                "DATA_ELEMENT",
+                                vt != null && !vt.isBlank() ? vt : "NUMBER",
+                                agg != null && !agg.isBlank() ? agg : "SUM",
+                                rs.getString("legend_set"),
+                                null, null));
+                    },
+                    (Object[]) uidList.toArray(new String[0]));
+        } catch (final RuntimeException ignored) {
+            // mock-safe
         }
-        final Map<String, String> out = new LinkedHashMap<>();
-        jdbc.query(
-                "SELECT dhis2_uid, display_name FROM " + table
-                        + " WHERE dhis2_uid IN (" + placeholders + ")",
-                rs -> {
-                    out.put(rs.getString("dhis2_uid"),
-                            rs.getString("display_name"));
-                },
-                (Object[]) uidList.toArray(new String[0]));
         return out;
     }
 
-    private Map<String, String> batchLookupDefinitions(final Set<String> uids) {
+    private Map<String, ItemMeta> batchLookupCatalogDx(final Set<String> uids,
+                                                       final boolean preferShortName) {
         if (uids.isEmpty()) {
             return Map.of();
         }
         final List<String> uidList = new ArrayList<>(uids);
-        final StringBuilder placeholders = new StringBuilder();
-        for (int i = 0; i < uidList.size(); i++) {
-            if (i > 0) {
-                placeholders.append(',');
-            }
-            placeholders.append('?');
+        final String placeholders = placeholders(uidList.size());
+        final Map<String, ItemMeta> out = new LinkedHashMap<>();
+        try {
+            jdbc.query(
+                    "SELECT resource, dhis2_uid, display_name, "
+                            + "payload->>'shortName' AS short_name, "
+                            + "payload->>'code' AS code, "
+                            + "payload->>'aggregationType' AS aggregation_type, "
+                            + "payload->'legendSet'->>'id' AS legend_set "
+                            + "FROM der.metadata_catalog_item "
+                            + "WHERE resource IN ('indicators', 'programIndicators') "
+                            + "  AND dhis2_uid IN (" + placeholders + ")",
+                    rs -> {
+                        final String resource = rs.getString("resource");
+                        final String uid = rs.getString("dhis2_uid");
+                        final String dn = rs.getString("display_name");
+                        final String sn = rs.getString("short_name");
+                        final String name = preferShortName && sn != null && !sn.isBlank() ? sn : dn;
+                        final boolean isPi = "programIndicators".equals(resource);
+                        final String agg = rs.getString("aggregation_type");
+                        out.put(uid, new ItemMeta(
+                                uid,
+                                name != null ? name : uid,
+                                rs.getString("code"),
+                                isPi ? "PROGRAM_INDICATOR" : "INDICATOR",
+                                "NUMBER",
+                                agg != null && !agg.isBlank() ? agg : (isPi ? "SUM" : "AVERAGE"),
+                                rs.getString("legend_set"),
+                                null, null));
+                    },
+                    (Object[]) uidList.toArray(new String[0]));
+        } catch (final RuntimeException ignored) {
+            // mock-safe
         }
+        return out;
+    }
+
+    private Map<String, ItemMeta> batchLookupOrgOrCoc(final String table,
+                                                      final Set<String> uids,
+                                                      final String dimensionItemType,
+                                                      final boolean preferShortName) {
+        if (uids.isEmpty()) {
+            return Map.of();
+        }
+        final List<String> uidList = new ArrayList<>(uids);
+        final String placeholders = placeholders(uidList.size());
+        final Map<String, ItemMeta> out = new LinkedHashMap<>();
+        try {
+            jdbc.query(
+                    "SELECT dhis2_uid, display_name, "
+                            + "payload->>'shortName' AS short_name, "
+                            + "payload->>'code' AS code "
+                            + "FROM " + table + " WHERE dhis2_uid IN (" + placeholders + ")",
+                    rs -> {
+                        final String uid = rs.getString("dhis2_uid");
+                        final String dn = rs.getString("display_name");
+                        final String sn = rs.getString("short_name");
+                        final String name = preferShortName && sn != null && !sn.isBlank() ? sn : dn;
+                        out.put(uid, new ItemMeta(
+                                uid,
+                                name != null ? name : uid,
+                                rs.getString("code"),
+                                dimensionItemType,
+                                null, null, null, null, null));
+                    },
+                    (Object[]) uidList.toArray(new String[0]));
+        } catch (final RuntimeException ignored) {
+            // mock-safe
+        }
+        return out;
+    }
+
+    private Map<String, String> batchLookupNames(final String table, final Set<String> uids) {
+        if (uids.isEmpty()) {
+            return Map.of();
+        }
+        final List<String> uidList = new ArrayList<>(uids);
         final Map<String, String> out = new LinkedHashMap<>();
         try {
             jdbc.query(
+                    "SELECT dhis2_uid, display_name FROM " + table
+                            + " WHERE dhis2_uid IN (" + placeholders(uidList.size()) + ")",
+                    rs -> {
+                        out.put(rs.getString("dhis2_uid"), rs.getString("display_name"));
+                    },
+                    (Object[]) uidList.toArray(new String[0]));
+        } catch (final RuntimeException ignored) {
+            // mock-safe
+        }
+        return out;
+    }
+
+    private Map<String, ItemMeta> batchLookupDefinitions(final Set<String> uids) {
+        if (uids.isEmpty()) {
+            return Map.of();
+        }
+        final List<String> uidList = new ArrayList<>(uids);
+        final Map<String, ItemMeta> out = new LinkedHashMap<>();
+        try {
+            jdbc.query(
                     "SELECT source_uid, display_name FROM der.analytics_definition "
-                            + "WHERE source_uid IN (" + placeholders + ")",
+                            + "WHERE source_uid IN (" + placeholders(uidList.size()) + ")",
                     rs -> {
                         final String su = rs.getString("source_uid");
                         final String dn = rs.getString("display_name");
                         if (su != null && dn != null) {
-                            out.put(su, dn);
+                            out.put(su, new ItemMeta(
+                                    su, dn, null, "INDICATOR", "NUMBER", "AVERAGE",
+                                    null, null, null));
                         }
                     },
                     (Object[]) uidList.toArray(new String[0]));
@@ -869,6 +1341,77 @@ public class AnalyticsQueryController {
             // Best-effort lookup; fall back cleanly if table is unavailable in unit tests.
         }
         return out;
+    }
+
+    private static String placeholders(final int n) {
+        final StringBuilder sb = new StringBuilder(Math.max(1, n * 2 - 1));
+        for (int i = 0; i < n; i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append('?');
+        }
+        return sb.toString();
+    }
+
+    static ItemMeta periodItemMeta(final String iso) {
+        final String[] bounds = periodBounds(iso);
+        return new ItemMeta(
+                iso,
+                formatPeriodName(iso),
+                iso,
+                "PERIOD",
+                null,
+                null,
+                null,
+                bounds[0],
+                bounds[1]);
+    }
+
+    static String[] periodBounds(final String iso) {
+        if (iso == null || iso.length() < 4) {
+            return new String[] {null, null};
+        }
+        try {
+            final int year = Integer.parseInt(iso.substring(0, 4));
+            if (iso.length() == 4) {
+                return new String[] {
+                        LocalDate.of(year, 1, 1) + "T00:00:00.000",
+                        LocalDate.of(year, 12, 31) + "T00:00:00.000"};
+            }
+            if (iso.length() == 6 && iso.chars().allMatch(Character::isDigit)) {
+                final int m = Integer.parseInt(iso.substring(4, 6));
+                final YearMonth ym = YearMonth.of(year, m);
+                return new String[] {
+                        ym.atDay(1) + "T00:00:00.000",
+                        ym.atEndOfMonth() + "T00:00:00.000"};
+            }
+            if (iso.length() == 8 && iso.chars().allMatch(Character::isDigit)) {
+                final int m = Integer.parseInt(iso.substring(4, 6));
+                final int d = Integer.parseInt(iso.substring(6, 8));
+                final LocalDate day = LocalDate.of(year, m, d);
+                return new String[] {day + "T00:00:00.000", day + "T00:00:00.000"};
+            }
+            if (iso.length() == 6 && iso.charAt(4) == 'Q') {
+                final int q = Integer.parseInt(iso.substring(5));
+                final int startMonth = (q - 1) * 3 + 1;
+                final YearMonth endYm = YearMonth.of(year, startMonth + 2);
+                return new String[] {
+                        LocalDate.of(year, startMonth, 1) + "T00:00:00.000",
+                        endYm.atEndOfMonth() + "T00:00:00.000"};
+            }
+            if (iso.length() == 6 && iso.charAt(4) == 'S') {
+                final int s = Integer.parseInt(iso.substring(5));
+                final int startMonth = s == 1 ? 1 : 7;
+                final YearMonth endYm = YearMonth.of(year, startMonth + 5);
+                return new String[] {
+                        LocalDate.of(year, startMonth, 1) + "T00:00:00.000",
+                        endYm.atEndOfMonth() + "T00:00:00.000"};
+            }
+        } catch (final RuntimeException ignored) {
+            // Non-standard period token
+        }
+        return new String[] {null, null};
     }
 
     /**
@@ -919,9 +1462,9 @@ public class AnalyticsQueryController {
     }
 
     private void rewriteRowIds(final List<List<Object>> rows,
-                                 final List<String> axes,
-                                 final Map<String, Map<String, String>> labels,
-                                 final OutputScheme scheme) {
+                               final List<String> axes,
+                               final Map<String, Map<String, ItemMeta>> itemMetaByAxis,
+                               final OutputScheme scheme) {
         for (final List<Object> row : rows) {
             for (int i = 0; i < axes.size(); i++) {
                 final String axis = axes.get(i);
@@ -930,16 +1473,55 @@ public class AnalyticsQueryController {
                     continue;
                 }
                 final String uid = cell.toString();
+                final ItemMeta meta = itemMetaByAxis.getOrDefault(axis, Map.of()).get(uid);
                 final String replacement = switch (scheme) {
-                    case NAME -> labels.getOrDefault(axis, Map.of()).getOrDefault(uid, uid);
-                    case CODE -> uid; // CODE lookup lands in a follow-up
-                                     // batch when the mirror exposes
-                                     // the code column — pending central
-                                     // behaviour is to fall back to UID.
+                    case NAME -> meta != null && meta.name() != null ? meta.name() : uid;
+                    case CODE -> meta != null && meta.code() != null && !meta.code().isBlank()
+                            ? meta.code() : uid;
                     case UID -> uid;
                 };
                 row.set(i, replacement);
             }
+        }
+    }
+
+    record ItemMeta(
+            String uid,
+            String name,
+            String code,
+            String dimensionItemType,
+            String valueType,
+            String totalAggregationType,
+            String legendSet,
+            String startDate,
+            String endDate) {
+
+        Map<String, Object> toMetaItem() {
+            final Map<String, Object> m = new LinkedHashMap<>();
+            m.put("uid", uid);
+            m.put("name", name);
+            if (code != null && !code.isBlank()) {
+                m.put("code", code);
+            }
+            if (dimensionItemType != null && !dimensionItemType.isBlank()) {
+                m.put("dimensionItemType", dimensionItemType);
+            }
+            if (valueType != null && !valueType.isBlank()) {
+                m.put("valueType", valueType);
+            }
+            if (totalAggregationType != null && !totalAggregationType.isBlank()) {
+                m.put("totalAggregationType", totalAggregationType);
+            }
+            if (legendSet != null && !legendSet.isBlank()) {
+                m.put("legendSet", legendSet);
+            }
+            if (startDate != null && !startDate.isBlank()) {
+                m.put("startDate", startDate);
+            }
+            if (endDate != null && !endDate.isBlank()) {
+                m.put("endDate", endDate);
+            }
+            return m;
         }
     }
 
