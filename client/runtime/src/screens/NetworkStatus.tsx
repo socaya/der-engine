@@ -7,7 +7,6 @@ import {
   DataTableColumnHeader,
   DataTableHead,
   DataTableRow,
-  NoticeBox,
 } from '@dhis2/ui';
 import * as edgeApi from '../api/edgeApi';
 import type {
@@ -294,10 +293,11 @@ export function NetworkStatus(
         )}
       </section>
 
-      <NoticeBox title="Read-only operator view">
-        Interface configuration, Wi-Fi passphrase rotation, firewall rules, and peer mesh
-        administration are managed in the Admin Console (<code>/admin</code>).
-      </NoticeBox>
+      <p className="der-pro-note">
+        <strong>Read-only operator view:</strong> Interface configuration, Wi-Fi passphrase
+        rotation, firewall rules, and peer mesh administration are managed in the Admin
+        Console (<code>/admin</code>).
+      </p>
     </div>
   );
 }

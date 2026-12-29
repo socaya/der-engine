@@ -262,11 +262,11 @@ export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX
               ))}
             </ul>
 
-            <NoticeBox title="Edge credential security">
-              Passwords are hashed locally using Argon2id and never stored in plaintext.
-              If you ever lose access while offline, contact a facility administrator for
-              assisted account recovery.
-            </NoticeBox>
+            <p className="der-pro-note">
+              <strong>Edge credential security:</strong> Passwords are hashed locally using
+              Argon2id and never stored in plaintext. If you ever lose access while offline,
+              contact a facility administrator for assisted account recovery.
+            </p>
         </section>
       </div>
     </div>

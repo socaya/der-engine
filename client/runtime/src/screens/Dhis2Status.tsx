@@ -219,10 +219,11 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
         </section>
       </div>
 
-      <NoticeBox title="Read-only operator view">
-        Central connection URL, credentials, and compatibility profile refreshes are managed
-        by facility administrators in the Admin Console (<code>/admin</code>).
-      </NoticeBox>
+      <p className="der-pro-note">
+        <strong>Read-only operator view:</strong> Central connection URL, credentials, and
+        compatibility profile refreshes are managed by facility administrators in the Admin
+        Console (<code>/admin</code>).
+      </p>
     </div>
   );
 }

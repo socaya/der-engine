@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { NoticeBox } from '@dhis2/ui';
 import { useAuth } from '../auth/AuthContext';
 import { useOrgUnitBinding } from '../orgunit/OrgUnitBindingContext';
 import { getStoredDeviceId, getStoredDeviceStatus } from '../device/DeviceEnrollment';
@@ -267,12 +266,12 @@ export function AccountPreferences(): JSX.Element {
           </dl>
       </section>
 
-      <NoticeBox title="Where are language and timezone?"
-                 dataTest="account-preferences-notice">
-        Language, timezone, and DHIS2-side user profile settings are managed centrally
-        or through the Admin Console so they remain consistent across all facility devices.
-        Ask a facility administrator if you need them changed.
-      </NoticeBox>
+      <p className="der-pro-note" data-test="account-preferences-notice">
+        <strong>Where are language and timezone?</strong> Language, timezone, and DHIS2-side
+        user profile settings are managed centrally or through the Admin Console so they
+        remain consistent across all facility devices. Ask a facility administrator if you
+        need them changed.
+      </p>
     </div>
   );
 }
