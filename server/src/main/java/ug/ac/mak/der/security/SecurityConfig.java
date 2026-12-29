@@ -192,11 +192,12 @@ public class SecurityConfig {
                         // broken-image icons.
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/brand/**").permitAll()
-                        // Lightweight reachability probe used by the runtime
-                        // indicator in every authenticated UI session — admin
-                        // + operator both need to see "central is down" when
-                        // it's down. Full /dhis2/compat etc. remain admin-only.
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/edge-api/v1/dhis2/ping").authenticated()
+                        // Lightweight reachability + non-secret Central DHIS2 status
+                        // endpoints needed by every authenticated UI session.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/edge-api/v1/dhis2/ping",
+                                "/edge-api/v1/dhis2/details",
+                                "/edge-api/v1/dhis2/reachability").authenticated()
                         .requestMatchers("/edge-api/v1/dhis2/**").hasAuthority("der.dhis2.connection.write")
                         .requestMatchers("/edge-api/v1/provisioning/**").hasAuthority("der.users.create")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/edge-api/v1/sync/notify").authenticated()

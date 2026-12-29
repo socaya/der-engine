@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dhis2Status } from './Dhis2Status';
 import { renderWithProviders } from '../test/renderWithProviders';
+import type { Dhis2DetailsSnapshot } from '../api/edgeApi';
 
 const ping = {
   reachable: true, observedVersion: '2.44', latencyMs: 42,
@@ -12,10 +13,111 @@ const compat = {
   revision: 'abc', buildTime: '2026-10-01', message: null,
 };
 
+const fullDetails: Dhis2DetailsSnapshot = {
+  reachability: {
+    ...ping,
+    gateState: 'ONLINE',
+    gateSince: '2026-11-05T09:00:00Z',
+    consecutiveSuccess: 12,
+    consecutiveFailure: 0,
+    drainsAllowed: true,
+  },
+  instance: {
+    systemName: 'Uganda HMIS',
+    systemId: 'sys-uid-1',
+    version: '2.44-SNAPSHOT',
+    revision: 'abc1234',
+    buildTime: '2026-10-01T00:00:00Z',
+    contextPath: 'https://hmis.health.go.ug/dhis',
+    calendar: 'iso8601',
+    dateFormat: 'yyyy-MM-dd',
+    serverTimeZoneId: 'Africa/Kampala',
+    serverTimeZoneDisplayName: 'East Africa Time',
+    serverDate: '2026-11-05T10:00:00Z',
+    lastAnalyticsTableSuccess: '2026-11-05T03:00:00Z',
+    lastAnalyticsTableRuntime: '00:04:12',
+    databaseName: 'dhis2',
+    spatialSupport: true,
+  },
+  connection: {
+    configuredUrl: 'https://hmis.health.go.ug/dhis',
+    authMode: 'PAT',
+    serviceAccount: null,
+    connectTimeoutMs: 10000,
+    proxyEnabled: true,
+    proxyAllowWrites: false,
+    updatedAt: '2026-11-01T08:00:00Z',
+    boundOrgUnit: {
+      bound: true,
+      orgUnitId: 'ou-mulago',
+      displayName: 'Mulago National Referral',
+      path: '/ug/kampala/ou-mulago',
+    },
+  },
+  compatibility: {
+    ...compat,
+    profileName: '2.44',
+    minSupportedVersion: '2.41',
+    maxTestedVersion: '2.44',
+    compatMode: 'strict',
+    probeCapturedAt: '2026-11-05T09:30:00Z',
+    probeDurationMs: 185,
+    endpoints: [
+      { endpoint: '/api/system/info', method: 'GET', status: 200, durationMs: 38, reachable: true, notes: 'ok' },
+    ],
+  },
+  metadata: {
+    available: true,
+    snapshotId: 7,
+    importedAt: '2026-11-05T08:00:00Z',
+    importedFrom: 'https://hmis.health.go.ug/dhis',
+    centralVersion: '2.44-SNAPSHOT',
+    centralRevision: 'abc1234',
+    fingerprint: 'deadbeef1234',
+    counts: {
+      organisationUnits: 142,
+      dataElements: 510,
+      dataSets: 18,
+      programs: 9,
+      trackedEntityTypes: 3,
+    },
+  },
+};
+
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('Dhis2Status', () => {
-  it('renders ping and compat details across tabs', async () => {
+  it('renders rich Central DHIS2 details across Connection, Instance, Compatibility, and Metadata tabs', async () => {
+    const api = {
+      dhis2Details: vi.fn().mockResolvedValue(fullDetails),
+      dhis2Ping: vi.fn(),
+      dhis2Compat: vi.fn(),
+    };
+    renderWithProviders(<Dhis2Status api={api as never} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('dhis2-status-heading')).toHaveTextContent('Uganda HMIS'));
+    expect(screen.getByTestId('dhis2-ping-ok')).toBeInTheDocument();
+    expect(screen.getByTestId('dhis2-configured-url')).toHaveTextContent('https://hmis.health.go.ug/dhis');
+    expect(screen.getByTestId('dhis2-auth-mode')).toHaveTextContent('PAT');
+    expect(screen.getByTestId('dhis2-bound-ou')).toHaveTextContent('Mulago National Referral');
+
+    fireEvent.click(screen.getByTestId('dhis2-tab-instance'));
+    expect(screen.getByTestId('dhis2-system-name')).toHaveTextContent('Uganda HMIS');
+    expect(screen.getByTestId('dhis2-system-id')).toHaveTextContent('sys-uid-1');
+    expect(screen.getByTestId('dhis2-calendar')).toHaveTextContent('iso8601');
+    expect(screen.getByTestId('dhis2-timezone')).toHaveTextContent('Africa/Kampala');
+    expect(screen.getByTestId('dhis2-database')).toHaveTextContent('dhis2');
+
+    fireEvent.click(screen.getByTestId('dhis2-tab-compat'));
+    expect(screen.getByTestId('dhis2-compat-status')).toHaveTextContent('COMPATIBLE');
+    expect(screen.getByText('/api/system/info')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('dhis2-tab-metadata'));
+    expect(screen.getByTestId('dhis2-metadata-snapshot')).toHaveTextContent('#7');
+    expect(screen.getByTestId('dhis2-meta-ous')).toHaveTextContent('142');
+  });
+
+  it('falls back cleanly to ping + compat when dhis2Details is absent', async () => {
     const api = {
       dhis2Ping: vi.fn().mockResolvedValue(ping),
       dhis2Compat: vi.fn().mockResolvedValue(compat),

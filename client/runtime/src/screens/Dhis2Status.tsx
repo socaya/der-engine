@@ -1,65 +1,124 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, NoticeBox } from '@dhis2/ui';
+import {
+  Button,
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableColumnHeader,
+  DataTableHead,
+  DataTableRow,
+  NoticeBox,
+} from '@dhis2/ui';
 import * as edgeApi from '../api/edgeApi';
-import type { CompatSnapshot, Dhis2PingSnapshot } from '../api/edgeApi';
+import type {
+  CompatSnapshot,
+  Dhis2DetailsSnapshot,
+  Dhis2PingSnapshot,
+} from '../api/edgeApi';
 import { ErrorBlock, LoadingBlock } from '../components/ScreenStates';
 import {
   describeLatency,
   formatReadableDateTime,
+  formatRelativeTime,
 } from './screenFormatters';
 
 export interface Dhis2StatusProps {
-  readonly api?: Pick<typeof edgeApi, 'dhis2Ping' | 'dhis2Compat'>;
+  readonly api?: Partial<Pick<typeof edgeApi, 'dhis2Details'>>
+    & Pick<typeof edgeApi, 'dhis2Ping' | 'dhis2Compat'>;
 }
 
-type Dhis2Tab = 'reachability' | 'compat';
+type Dhis2Tab = 'connection' | 'instance' | 'compat' | 'metadata';
 
 function statusText(s: string): JSX.Element {
-  if (s === 'COMPATIBLE' || s === 'OK' || s === 'UP') {
+  const upper = s.toUpperCase();
+  if (upper === 'COMPATIBLE' || upper === 'OK' || upper === 'UP' || upper === 'ONLINE' || upper === 'REACHABLE') {
     return <span className="der-pill der-pill--ok">{s}</span>;
   }
-  if (s === 'DEGRADED' || s === 'WARNING') {
+  if (upper === 'DEGRADED' || upper === 'WARNING' || upper === 'MISMATCH_ALLOWED') {
     return <span className="der-pill der-pill--warn">{s}</span>;
   }
   return <span className="der-pill der-pill--danger">{s}</span>;
 }
 
+function buildFallbackDetails(
+  ping: Dhis2PingSnapshot,
+  compat: CompatSnapshot,
+): Dhis2DetailsSnapshot {
+  return {
+    reachability: ping,
+    instance: {
+      systemName: null,
+      systemId: null,
+      version: ping.observedVersion ?? compat.observedVersion ?? null,
+      revision: compat.revision ?? null,
+      buildTime: compat.buildTime ?? null,
+      contextPath: null,
+      calendar: null,
+      dateFormat: null,
+      serverTimeZoneId: null,
+      serverTimeZoneDisplayName: null,
+      serverDate: null,
+      lastAnalyticsTableSuccess: null,
+      lastAnalyticsTableRuntime: null,
+      databaseName: null,
+      spatialSupport: null,
+    },
+    connection: {
+      configuredUrl: null,
+      authMode: null,
+      serviceAccount: null,
+      connectTimeoutMs: null,
+      proxyEnabled: null,
+      proxyAllowWrites: null,
+      updatedAt: null,
+      boundOrgUnit: { bound: false, orgUnitId: null, displayName: null, path: null },
+    },
+    compatibility: {
+      ...compat,
+      endpoints: [],
+    },
+    metadata: { available: false },
+  };
+}
+
 export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Element {
-  const [ping, setPing] = useState<Dhis2PingSnapshot | null>(null);
-  const [compat, setCompat] = useState<CompatSnapshot | null>(null);
+  const [details, setDetails] = useState<Dhis2DetailsSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [tab, setTab] = useState<Dhis2Tab>('reachability');
+  const [tab, setTab] = useState<Dhis2Tab>('connection');
+
+  const fetchAll = useCallback(async (forceRefresh: boolean): Promise<Dhis2DetailsSnapshot> => {
+    if (typeof api.dhis2Details === 'function') {
+      return await api.dhis2Details(forceRefresh);
+    }
+    const [p, c] = await Promise.all([api.dhis2Ping(), api.dhis2Compat()]);
+    return buildFallbackDetails(p, c);
+  }, [api]);
 
   const load = useCallback(async (isRefresh = false): Promise<void> => {
     if (isRefresh) setRefreshing(true);
     setError(null);
     try {
-      const [p, c] = await Promise.all([api.dhis2Ping(), api.dhis2Compat()]);
-      setPing(p);
-      setCompat(c);
+      setDetails(await fetchAll(isRefresh));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       if (isRefresh) setRefreshing(false);
     }
-  }, [api]);
+  }, [fetchAll]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [p, c] = await Promise.all([api.dhis2Ping(), api.dhis2Compat()]);
-        if (!cancelled) {
-          setPing(p);
-          setCompat(c);
-        }
+        const res = await fetchAll(false);
+        if (!cancelled) setDetails(res);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
       }
     })().catch(() => undefined);
     return () => { cancelled = true; };
-  }, [api]);
+  }, [fetchAll]);
 
   if (error) {
     return (
@@ -75,22 +134,27 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
       </div>
     );
   }
-  if (!ping || !compat) {
+  if (!details) {
     return <LoadingBlock testId="dhis2-status-loading" />;
   }
 
+  const { reachability: ping, instance, connection, compatibility: compat, metadata } = details;
   const compatOk = compat.status === 'COMPATIBLE' || compat.status === 'OK' || compat.status === 'UP';
-  const compatWarn = compat.status === 'DEGRADED' || compat.status === 'WARNING';
+  const compatWarn = compat.status === 'DEGRADED' || compat.status === 'WARNING' || compat.status === 'MISMATCH_ALLOWED';
   const latencyInfo = describeLatency(ping.latencyMs);
+  const endpoints = compat.endpoints ?? [];
+  const counts = metadata.counts;
 
   return (
     <div className="der-module-status der-pro-page">
       <header className="der-pro-header">
         <div className="der-pro-header__text">
           <div className="der-pro-header__title-row">
-            <h1 className="der-pro-header__title" data-test="dhis2-status-heading">DHIS2</h1>
+            <h1 className="der-pro-header__title" data-test="dhis2-status-heading">
+              {instance.systemName ? `DHIS2 — ${instance.systemName}` : 'Central DHIS2'}
+            </h1>
             <span className={`der-pill ${ping.reachable ? 'der-pill--ok' : 'der-pill--danger'}`}>
-              {ping.reachable ? 'Online' : 'Offline'}
+              {ping.reachable ? `Online · ${ping.latencyMs} ms` : 'Offline'}
             </span>
           </div>
         </div>
@@ -110,12 +174,22 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
         <button
           type="button"
           role="tab"
-          aria-selected={tab === 'reachability'}
+          aria-selected={tab === 'connection'}
           data-test="dhis2-tab-reachability"
-          className={`der-tab${tab === 'reachability' ? ' der-tab--active' : ''}`}
-          onClick={() => setTab('reachability')}
+          className={`der-tab${tab === 'connection' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('connection')}
         >
-          Reachability
+          Connection
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'instance'}
+          data-test="dhis2-tab-instance"
+          className={`der-tab${tab === 'instance' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('instance')}
+        >
+          Instance
         </button>
         <button
           type="button"
@@ -125,11 +199,21 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
           className={`der-tab${tab === 'compat' ? ' der-tab--active' : ''}`}
           onClick={() => setTab('compat')}
         >
-          Compatibility
+          Compatibility{endpoints.length > 0 ? ` (${endpoints.length})` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'metadata'}
+          data-test="dhis2-tab-metadata"
+          className={`der-tab${tab === 'metadata' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('metadata')}
+        >
+          Metadata mirror
         </button>
       </nav>
 
-      {tab === 'reachability' && (
+      {tab === 'connection' && (
         <section className="der-panel" data-test="dhis2-status-ping">
           {ping.message && (
             <NoticeBox
@@ -151,9 +235,19 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
               </dd>
             </div>
             <div className="der-kv-row">
+              <dt>Central URL</dt>
+              <dd data-test="dhis2-configured-url">
+                {connection.configuredUrl ? (
+                  <a href={connection.configuredUrl} target="_blank" rel="noreferrer" className="der-row-link">
+                    <code className="der-code-chip">{connection.configuredUrl}</code>
+                  </a>
+                ) : '—'}
+              </dd>
+            </div>
+            <div className="der-kv-row">
               <dt>Observed version</dt>
               <dd data-test="dhis2-ping-version">
-                <code className="der-code-chip">{ping.observedVersion ?? '—'}</code>
+                <code className="der-code-chip">{ping.observedVersion ?? instance.version ?? '—'}</code>
               </dd>
             </div>
             <div className="der-kv-row">
@@ -171,6 +265,160 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
               <dt>Probed at</dt>
               <dd>
                 <span>{formatReadableDateTime(ping.probedAt)}</span>
+                {formatRelativeTime(ping.probedAt) && (
+                  <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                    ({formatRelativeTime(ping.probedAt)})
+                  </span>
+                )}
+              </dd>
+            </div>
+            {ping.gateState && (
+              <div className="der-kv-row">
+                <dt>Reachability gate</dt>
+                <dd data-test="dhis2-gate-state">
+                  {statusText(ping.gateState)}
+                  {ping.gateSince && (
+                    <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                      since {formatReadableDateTime(ping.gateSince)}
+                    </span>
+                  )}
+                  {(ping.consecutiveSuccess != null || ping.consecutiveFailure != null) && (
+                    <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                      · {ping.consecutiveSuccess ?? 0} ok / {ping.consecutiveFailure ?? 0} fail
+                    </span>
+                  )}
+                </dd>
+              </div>
+            )}
+            {ping.drainsAllowed != null && (
+              <div className="der-kv-row">
+                <dt>Outbound sync drain</dt>
+                <dd>
+                  <span className={`der-pill ${ping.drainsAllowed ? 'der-pill--ok' : 'der-pill--warn'}`}>
+                    {ping.drainsAllowed ? 'Allowed' : 'Paused (offline)'}
+                  </span>
+                </dd>
+              </div>
+            )}
+            <div className="der-kv-row">
+              <dt>Authentication</dt>
+              <dd data-test="dhis2-auth-mode">
+                <span>{connection.authMode ?? '—'}</span>
+                {connection.serviceAccount && (
+                  <code className="der-code-chip">({connection.serviceAccount})</code>
+                )}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Connect timeout</dt>
+              <dd>{connection.connectTimeoutMs != null ? `${connection.connectTimeoutMs} ms` : '—'}</dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>API read proxy</dt>
+              <dd>
+                {connection.proxyEnabled == null
+                  ? '—'
+                  : (
+                    <span className={`der-pill ${connection.proxyEnabled ? 'der-pill--ok' : 'der-pill--neutral'}`}>
+                      {connection.proxyEnabled
+                        ? (connection.proxyAllowWrites ? 'Enabled (read & write)' : 'Enabled (read-only)')
+                        : 'Disabled'}
+                    </span>
+                  )}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Bound facility</dt>
+              <dd data-test="dhis2-bound-ou">
+                {connection.boundOrgUnit.bound ? (
+                  <>
+                    <strong>{connection.boundOrgUnit.displayName ?? connection.boundOrgUnit.orgUnitId}</strong>
+                    {connection.boundOrgUnit.orgUnitId && (
+                      <code className="der-code-chip">{connection.boundOrgUnit.orgUnitId}</code>
+                    )}
+                    {connection.boundOrgUnit.path && (
+                      <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                        {connection.boundOrgUnit.path}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="der-pill der-pill--warn">Not bound</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
+      {tab === 'instance' && (
+        <section className="der-panel" data-test="dhis2-status-instance">
+          <dl className="der-kv-list">
+            <div className="der-kv-row">
+              <dt>System name</dt>
+              <dd data-test="dhis2-system-name">{instance.systemName ?? '—'}</dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>System ID</dt>
+              <dd data-test="dhis2-system-id">
+                {instance.systemId ? <code className="der-code-chip">{instance.systemId}</code> : '—'}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Context path</dt>
+              <dd>
+                {instance.contextPath ? <code className="der-code-chip">{instance.contextPath}</code> : '—'}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Version</dt>
+              <dd><code className="der-code-chip">{instance.version ?? '—'}</code></dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Revision</dt>
+              <dd>{instance.revision ? <code className="der-code-chip">{instance.revision}</code> : '—'}</dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Build time</dt>
+              <dd>{instance.buildTime ? formatReadableDateTime(instance.buildTime) : '—'}</dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Calendar</dt>
+              <dd data-test="dhis2-calendar">{instance.calendar ?? '—'}</dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Date format</dt>
+              <dd>{instance.dateFormat ? <code className="der-code-chip">{instance.dateFormat}</code> : '—'}</dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Server time zone</dt>
+              <dd data-test="dhis2-timezone">
+                {instance.serverTimeZoneId
+                  ? `${instance.serverTimeZoneId}${instance.serverTimeZoneDisplayName ? ` (${instance.serverTimeZoneDisplayName})` : ''}`
+                  : '—'}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Server clock</dt>
+              <dd>{instance.serverDate ? formatReadableDateTime(instance.serverDate) : '—'}</dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Last analytics run</dt>
+              <dd>
+                {instance.lastAnalyticsTableSuccess
+                  ? `${formatReadableDateTime(instance.lastAnalyticsTableSuccess)}${instance.lastAnalyticsTableRuntime ? ` (${instance.lastAnalyticsTableRuntime})` : ''}`
+                  : '—'}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Database</dt>
+              <dd data-test="dhis2-database">
+                {instance.databaseName ? <code className="der-code-chip">{instance.databaseName}</code> : '—'}
+                {instance.spatialSupport != null && (
+                  <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                    · PostGIS {instance.spatialSupport ? 'enabled' : 'disabled'}
+                  </span>
+                )}
               </dd>
             </div>
           </dl>
@@ -195,6 +443,10 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
               <dd data-test="dhis2-compat-status">{statusText(compat.status)}</dd>
             </div>
             <div className="der-kv-row">
+              <dt>Active profile</dt>
+              <dd>{compat.profileName ? <code className="der-code-chip">{compat.profileName}</code> : '—'}</dd>
+            </div>
+            <div className="der-kv-row">
               <dt>Pinned version</dt>
               <dd data-test="dhis2-compat-pin">
                 <code className="der-code-chip">{compat.pinnedVersion ?? '—'}</code>
@@ -206,19 +458,155 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
                 <code className="der-code-chip">{compat.observedVersion ?? '—'}</code>
               </dd>
             </div>
+            {(compat.minSupportedVersion || compat.maxTestedVersion) && (
+              <div className="der-kv-row">
+                <dt>Supported range</dt>
+                <dd>
+                  <code className="der-code-chip">
+                    {compat.minSupportedVersion ?? '—'} – {compat.maxTestedVersion ?? '—'}
+                  </code>
+                  {compat.compatMode && (
+                    <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                      ({compat.compatMode})
+                    </span>
+                  )}
+                </dd>
+              </div>
+            )}
             <div className="der-kv-row">
               <dt>Revision</dt>
-              <dd>
-                {compat.revision
-                  ? <code className="der-code-chip">{compat.revision}</code>
-                  : '—'}
-              </dd>
+              <dd>{compat.revision ? <code className="der-code-chip">{compat.revision}</code> : '—'}</dd>
             </div>
             <div className="der-kv-row">
               <dt>Build time</dt>
               <dd>{compat.buildTime ? formatReadableDateTime(compat.buildTime) : '—'}</dd>
             </div>
+            {compat.probeCapturedAt && (
+              <div className="der-kv-row">
+                <dt>Capability probe</dt>
+                <dd>
+                  <span>{formatReadableDateTime(compat.probeCapturedAt)}</span>
+                  {compat.probeDurationMs != null && (
+                    <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                      ({compat.probeDurationMs} ms)
+                    </span>
+                  )}
+                </dd>
+              </div>
+            )}
           </dl>
+
+          {endpoints.length > 0 && (
+            <DataTable layout="fixed" width="100%">
+              <DataTableHead>
+                <DataTableRow>
+                  <DataTableColumnHeader width="36%">Endpoint</DataTableColumnHeader>
+                  <DataTableColumnHeader width="80px">Method</DataTableColumnHeader>
+                  <DataTableColumnHeader width="76px">HTTP</DataTableColumnHeader>
+                  <DataTableColumnHeader width="90px">Duration</DataTableColumnHeader>
+                  <DataTableColumnHeader width="96px">Result</DataTableColumnHeader>
+                  <DataTableColumnHeader>Notes</DataTableColumnHeader>
+                </DataTableRow>
+              </DataTableHead>
+              <DataTableBody>
+                {endpoints.map((ep, i) => (
+                  <DataTableRow key={`${ep.method}:${ep.endpoint}:${i}`}>
+                    <DataTableCell>
+                      <code className="der-code-chip">{ep.endpoint}</code>
+                    </DataTableCell>
+                    <DataTableCell>{ep.method}</DataTableCell>
+                    <DataTableCell>{ep.status > 0 ? ep.status : '—'}</DataTableCell>
+                    <DataTableCell>{ep.durationMs} ms</DataTableCell>
+                    <DataTableCell>
+                      <span className={`der-pill ${ep.reachable ? 'der-pill--ok' : 'der-pill--danger'}`}>
+                        {ep.reachable ? 'OK' : 'Failed'}
+                      </span>
+                    </DataTableCell>
+                    <DataTableCell>
+                      <span className="der-cell-ellipsis" title={ep.notes ?? ''}>
+                        {ep.notes ?? '—'}
+                      </span>
+                    </DataTableCell>
+                  </DataTableRow>
+                ))}
+              </DataTableBody>
+            </DataTable>
+          )}
+        </section>
+      )}
+
+      {tab === 'metadata' && (
+        <section className="der-panel" data-test="dhis2-status-metadata">
+          {!metadata.available ? (
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--der-ink-500)' }} data-test="dhis2-metadata-empty">
+              No metadata snapshot synced from Central DHIS2 yet.
+            </p>
+          ) : (
+            <dl className="der-kv-list">
+              <div className="der-kv-row">
+                <dt>Snapshot ID</dt>
+                <dd data-test="dhis2-metadata-snapshot">
+                  <code className="der-code-chip">#{metadata.snapshotId}</code>
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Imported at</dt>
+                <dd>
+                  {metadata.importedAt ? formatReadableDateTime(metadata.importedAt) : '—'}
+                  {metadata.importedAt && formatRelativeTime(metadata.importedAt) && (
+                    <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }}>
+                      ({formatRelativeTime(metadata.importedAt)})
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Imported from</dt>
+                <dd>
+                  {metadata.importedFrom ? <code className="der-code-chip">{metadata.importedFrom}</code> : '—'}
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Central version</dt>
+                <dd>
+                  <code className="der-code-chip">{metadata.centralVersion ?? '—'}</code>
+                  {metadata.centralRevision && (
+                    <code className="der-code-chip">({metadata.centralRevision.slice(0, 8)})</code>
+                  )}
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Fingerprint</dt>
+                <dd>
+                  {metadata.fingerprint ? <code className="der-code-chip">{metadata.fingerprint}</code> : '—'}
+                </dd>
+              </div>
+              {counts && (
+                <>
+                  <div className="der-kv-row">
+                    <dt>Organisation units</dt>
+                    <dd data-test="dhis2-meta-ous">{counts.organisationUnits.toLocaleString()}</dd>
+                  </div>
+                  <div className="der-kv-row">
+                    <dt>Data elements</dt>
+                    <dd>{counts.dataElements.toLocaleString()}</dd>
+                  </div>
+                  <div className="der-kv-row">
+                    <dt>Data sets</dt>
+                    <dd>{counts.dataSets.toLocaleString()}</dd>
+                  </div>
+                  <div className="der-kv-row">
+                    <dt>Programs</dt>
+                    <dd>{counts.programs.toLocaleString()}</dd>
+                  </div>
+                  <div className="der-kv-row">
+                    <dt>Tracked entity types</dt>
+                    <dd>{counts.trackedEntityTypes.toLocaleString()}</dd>
+                  </div>
+                </>
+              )}
+            </dl>
+          )}
         </section>
       )}
     </div>

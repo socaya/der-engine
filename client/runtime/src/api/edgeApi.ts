@@ -457,6 +457,90 @@ export function dhis2Compat(): Promise<CompatSnapshot> {
   return request<CompatSnapshot>('GET', '/edge-api/v1/dhis2/compatibility');
 }
 
+export interface Dhis2EndpointProbe {
+  endpoint: string;
+  method: string;
+  status: number;
+  durationMs: number;
+  reachable: boolean;
+  notes: string | null;
+}
+
+export interface Dhis2DetailsSnapshot {
+  reachability: Dhis2PingSnapshot & {
+    gateState?: string | null;
+    gateSince?: string | null;
+    consecutiveSuccess?: number;
+    consecutiveFailure?: number;
+    drainsAllowed?: boolean;
+  };
+  instance: {
+    systemName: string | null;
+    systemId: string | null;
+    version: string | null;
+    revision: string | null;
+    buildTime: string | null;
+    contextPath: string | null;
+    calendar: string | null;
+    dateFormat: string | null;
+    serverTimeZoneId: string | null;
+    serverTimeZoneDisplayName: string | null;
+    serverDate: string | null;
+    lastAnalyticsTableSuccess: string | null;
+    lastAnalyticsTableRuntime: string | null;
+    databaseName: string | null;
+    spatialSupport: boolean | null;
+  };
+  connection: {
+    configuredUrl: string | null;
+    authMode: string | null;
+    serviceAccount: string | null;
+    connectTimeoutMs: number | null;
+    proxyEnabled: boolean | null;
+    proxyAllowWrites: boolean | null;
+    updatedAt: string | null;
+    boundOrgUnit: {
+      bound: boolean;
+      orgUnitId: string | null;
+      displayName: string | null;
+      path: string | null;
+    };
+  };
+  compatibility: CompatSnapshot & {
+    profileName?: string | null;
+    minSupportedVersion?: string | null;
+    maxTestedVersion?: string | null;
+    compatMode?: string | null;
+    allowMismatch?: boolean;
+    snapshotTtlHours?: number | null;
+    probeCapturedAt?: string | null;
+    probeDurationMs?: number | null;
+    probeReachable?: boolean | null;
+    endpoints?: Dhis2EndpointProbe[];
+  };
+  metadata: {
+    available: boolean;
+    snapshotId?: number;
+    importedAt?: string | null;
+    importedFrom?: string | null;
+    centralVersion?: string | null;
+    centralRevision?: string | null;
+    fingerprint?: string | null;
+    counts?: {
+      organisationUnits: number;
+      dataElements: number;
+      dataSets: number;
+      programs: number;
+      trackedEntityTypes: number;
+    };
+  };
+}
+
+export function dhis2Details(refresh = false): Promise<Dhis2DetailsSnapshot> {
+  const path = refresh ? '/edge-api/v1/dhis2/details?refresh=true' : '/edge-api/v1/dhis2/details';
+  return request<Dhis2DetailsSnapshot>('GET', path);
+}
+
 export interface SyncJobRun {
   runId: number | null;
   jobName: string;
