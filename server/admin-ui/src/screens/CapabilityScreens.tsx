@@ -328,17 +328,6 @@ export function CapCentralConnection(): JSX.Element {
         }
       />
 
-      <Panel title="At a glance">
-        <div className="ea-stat-strip">
-          <Stat label="Reachable" value={reach ? 'yes' : 'no'}
-                tone={reach ? 'success' : 'danger'} />
-          <Stat label="Central version" value={c.centralVersion ?? '—'} />
-          <Stat label="Profile" value={c.profileName ?? '—'} />
-          <Stat label="Response time"
-                value={si.dhis2.probeDurationMs != null ? `${si.dhis2.probeDurationMs} ms` : '—'} />
-        </div>
-      </Panel>
-
       {msg && (
         <div className="ea-callout ea-callout--success"
              data-test="cap-connection-msg" role="status">{msg}</div>
@@ -1405,14 +1394,25 @@ export function CapSyncOverview(): JSX.Element {
       />
       {err && <ErrorBlock title="Partial load" testId="err-partial-load">{err}</ErrorBlock>}
 
-      <Panel title="At a glance">
-        <div className="ea-stat-strip">
-          <Stat label="Runs (last 50)" value={jobs?.length ?? 0} />
-          <Stat label="Succeeded" value={succeeded} tone="success" />
-          <Stat label="Failed" value={failed} tone={failed ? 'danger' : 'muted'} />
-          <Stat label="Journal backlog" value={backlog}
-                tone={backlog === 0 ? 'success' : backlog < 100 ? 'info' : 'danger'} />
-        </div>
+      <Panel title="Sync summary">
+        <dl className="ea-def-list">
+          <div className="ea-def-row">
+            <dt>Runs (last 50)</dt>
+            <dd>{jobs?.length ?? 0}</dd>
+          </div>
+          <div className="ea-def-row">
+            <dt>Succeeded</dt>
+            <dd>{succeeded}</dd>
+          </div>
+          <div className="ea-def-row">
+            <dt>Failed</dt>
+            <dd>{failed}</dd>
+          </div>
+          <div className="ea-def-row">
+            <dt>Journal backlog</dt>
+            <dd>{backlog}</dd>
+          </div>
+        </dl>
       </Panel>
 
       <Panel title="Jump to"
@@ -2631,21 +2631,10 @@ function ReferralHistoryTable(
 // ────────────────────────────────────────────────────────────────────
 
 export function CapDataOverview(): JSX.Element {
-  const [si, setSi] = useState<edgeApi.SystemInfo | null>(null);
-  const [drafts, setDrafts] = useState<number | null>(null);
-  useEffect(() => {
-    edgeApi.systemInfo().then(setSi).catch(() => undefined);
-    edgeApi.listDrafts().then((r) => setDrafts(r.drafts.length)).catch(() => setDrafts(0));
-  }, []);
-  const journal = si ? Object.values(si.journal ?? {}).reduce((a, b) => a + b, 0) : 0;
   return (
     <div className="ea-screen" data-test="cap-data-overview">
       <PageHeader title="Local data"
         subtitle="Data captured, drafted, or awaiting push on this edge." />
-      <div className="ea-stat-strip">
-        <Stat label="Journal entries" value={journal} />
-        <Stat label="Drafts" value={drafts ?? '—'} />
-      </div>
       <section className="ea-card ea-form-card">
         <div className="ea-form-section">
           <div className="ea-form-section-head">
@@ -5613,14 +5602,6 @@ export function CapReleases(): JSX.Element {
           </Link>
         }
       />
-      <Panel title="At a glance">
-        <div className="ea-stat-strip">
-          <Stat label="DER" value={<span className="ea-mono">v{si.build.version}</span>} />
-          <Stat label="Branch" value={si.build.branch} />
-          <Stat label="Dirty tree" value={si.build.dirty ? 'yes' : 'no'}
-                tone={si.build.dirty ? 'danger' : 'success'} />
-        </div>
-      </Panel>
       <Panel title="Build identity">
         <dl className="ea-def-list" data-test="cap-releases-identity">
           <div className="ea-def-row">

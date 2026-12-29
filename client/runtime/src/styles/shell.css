@@ -552,31 +552,18 @@ body {
 
 .der-card {
   background: var(--der-surface);
-  border: 1px solid var(--der-border-subtle);
-  border-radius: var(--der-radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--el-1);
+  border: 1px solid var(--der-border);
+  border-radius: var(--der-radius-md);
+  padding: 18px 20px;
+  box-shadow: none;
 }
 
-/* "Bound to" / primary-context card — light surface with a slim
- *  brand-coloured leading rule so it reads as first-in-row without
- *  overwhelming the welcome screen with navy. */
-.der-card--brand {
+.der-card--brand,
+.der-card--warning,
+.der-card--danger {
   background: var(--der-surface);
   color: var(--der-ink-900);
-  border-color: var(--der-border-subtle);
-  border-left: 3px solid var(--der-brand-500);
-  padding-left: 19px;
-}
-
-.der-card--warning {
-  border-left: 3px solid var(--der-warning-ink);
-  padding-left: 19px;
-}
-
-.der-card--danger {
-  border-left: 3px solid var(--der-danger-ink);
-  padding-left: 19px;
+  border: 1px solid var(--der-border);
 }
 
 .der-card__title {

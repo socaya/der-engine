@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Button,
-  Card,
   InputField,
   NoticeBox,
 } from '@dhis2/ui';
@@ -137,9 +136,8 @@ export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX
       </header>
 
       <div className="der-grid-2">
-        <Card dataTest="change-password-card">
-          <div className="der-panel">
-            <div className="der-panel__head">
+        <section className="der-panel" data-test="change-password-card">
+          <div className="der-panel__head">
               <div>
                 <h2 className="der-panel__title">Update credentials</h2>
                 <p className="der-panel__subtitle">
@@ -235,12 +233,10 @@ export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX
                 </Button>
               )}
             </div>
-          </div>
-        </Card>
+        </section>
 
-        <Card>
-          <div className="der-panel">
-            <div className="der-panel__head">
+        <section className="der-panel">
+          <div className="der-panel__head">
               <div>
                 <h2 className="der-panel__title">Password requirements</h2>
                 <p className="der-panel__subtitle">
@@ -271,8 +267,7 @@ export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX
               If you ever lose access while offline, contact a facility administrator for
               assisted account recovery.
             </NoticeBox>
-          </div>
-        </Card>
+        </section>
       </div>
     </div>
   );

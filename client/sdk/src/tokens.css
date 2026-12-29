@@ -109,13 +109,13 @@
   --sp-7: 32px;
   --sp-8: 48px;
 
-  /* ───────── Radius (Soft Modern Institutional) ───────── */
-  --r-xs:   4px;
-  --r-sm:   6px;
-  --r-md:   8px;   /* default controls */
-  --r-lg:   10px;  /* panels, modals */
-  --r-xl:   12px;
-  --r-2xl:  16px;
+  /* ───────── Radius (Crisp Enterprise Institutional) ───────── */
+  --r-xs:   2px;
+  --r-sm:   3px;
+  --r-md:   4px;   /* default controls & cards */
+  --r-lg:   4px;   /* panels, modals */
+  --r-xl:   4px;
+  --r-2xl:  6px;
   --r-pill: 999px;
 
   /* ───────── Typography (De-compressed, High-Legibility Scale) ───────── */

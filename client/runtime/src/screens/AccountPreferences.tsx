@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, NoticeBox } from '@dhis2/ui';
+import { NoticeBox } from '@dhis2/ui';
 import { useAuth } from '../auth/AuthContext';
 import { useOrgUnitBinding } from '../orgunit/OrgUnitBindingContext';
 import { getStoredDeviceId, getStoredDeviceStatus } from '../device/DeviceEnrollment';
 import { ApprovalBadge } from '../components/ApprovalBadge';
-import { describeRole, initialsFor } from './screenFormatters';
+import { describeRole } from './screenFormatters';
 
 const THEME_KEY = 'der.pref.theme';
 const DENSITY_KEY = 'der.pref.density';
@@ -119,9 +119,8 @@ export function AccountPreferences(): JSX.Element {
         </div>
       </header>
 
-      <Card dataTest="account-preferences-appearance">
-        <div className="der-panel">
-          <div className="der-panel__head">
+      <section className="der-panel" data-test="account-preferences-appearance">
+        <div className="der-panel__head">
             <div>
               <h2 className="der-panel__title">Appearance &amp; display</h2>
               <p className="der-panel__subtitle">
@@ -219,30 +218,17 @@ export function AccountPreferences(): JSX.Element {
               </span>
             </div>
           </div>
-        </div>
-      </Card>
+      </section>
 
-      <Card dataTest="account-preferences-identity">
-        <div className="der-panel">
-          <div className="der-panel__head">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {user && (
-                <div
-                  className="der-avatar"
-                  style={{ width: 40, height: 40, fontSize: 15, background: 'var(--der-primary)', border: 'none' }}
-                  aria-hidden="true"
-                >
-                  {initialsFor(user.displayName, user.username)}
-                </div>
-              )}
-              <div>
-                <h2 className="der-panel__title">Account &amp; facility context</h2>
-                <p className="der-panel__subtitle">
-                  Read-only snapshot of your authenticated identity and device binding.
-                </p>
-              </div>
-            </div>
+      <section className="der-panel" data-test="account-preferences-identity">
+        <div className="der-panel__head">
+          <div>
+            <h2 className="der-panel__title">Account &amp; facility context</h2>
+            <p className="der-panel__subtitle">
+              Read-only snapshot of your authenticated identity and device binding.
+            </p>
           </div>
+        </div>
           <dl className="der-kv-list">
             <div className="der-kv-row">
               <dt>Signed in as</dt>
@@ -279,8 +265,7 @@ export function AccountPreferences(): JSX.Element {
               </dd>
             </div>
           </dl>
-        </div>
-      </Card>
+      </section>
 
       <NoticeBox title="Where are language and timezone?"
                  dataTest="account-preferences-notice">

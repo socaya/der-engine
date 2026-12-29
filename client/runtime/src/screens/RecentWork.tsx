@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Button,
-  Card,
   CircularLoader,
   DataTable,
   DataTableBody,
@@ -165,38 +164,8 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
         </div>
       </header>
 
-      <section className="der-kpi-grid" aria-label="Activity summary">
-        <div className="der-kpi-card">
-          <span className="der-kpi-card__label">Recorded actions</span>
-          <div className="der-kpi-card__value">{stats.total}</div>
-          <span className="der-kpi-card__hint">Showing up to {limit} most recent entries</span>
-        </div>
-        <div className="der-kpi-card der-kpi-card--ok">
-          <span className="der-kpi-card__label">Succeeded</span>
-          <div className="der-kpi-card__value">{stats.succeeded}</div>
-          <span className="der-kpi-card__hint">Completed without errors or denials</span>
-        </div>
-        <div className={`der-kpi-card ${stats.issues > 0 ? 'der-kpi-card--danger' : 'der-kpi-card--neutral'}`}>
-          <span className="der-kpi-card__label">Denied / Attention</span>
-          <div className="der-kpi-card__value">{stats.issues}</div>
-          <span className="der-kpi-card__hint">
-            {stats.issues === 0 ? 'No failed or denied actions' : 'Review failed attempts below'}
-          </span>
-        </div>
-        <div className="der-kpi-card der-kpi-card--accent">
-          <span className="der-kpi-card__label">Latest activity</span>
-          <div className="der-kpi-card__value" style={{ fontSize: 16 }}>
-            {stats.latest ? (formatRelativeTime(stats.latest) || 'Recorded') : '—'}
-          </div>
-          <span className="der-kpi-card__hint">
-            {stats.latest ? formatReadableDateTime(stats.latest) : 'No events recorded yet'}
-          </span>
-        </div>
-      </section>
-
-      <Card>
-        <div className="der-panel">
-          <div className="der-toolbar">
+      <section className="der-panel">
+        <div className="der-toolbar">
             <div className="der-toolbar__left">
               <input
                 type="search"
@@ -296,8 +265,7 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
               )}
             </DataTableBody>
           </DataTable>
-        </div>
-      </Card>
+      </section>
     </div>
   );
 }
