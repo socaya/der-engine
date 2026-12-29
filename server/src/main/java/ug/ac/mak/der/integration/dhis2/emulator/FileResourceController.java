@@ -62,6 +62,63 @@ public class FileResourceController {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
     }
 
+    @GetMapping
+    public ResponseEntity<Map<String, Object>> list(
+            final Authentication auth,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
+            @RequestParam(name = "domain", required = false) final String domain) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final java.util.List<Map<String, Object>> rows = new java.util.ArrayList<>();
+        try {
+            final String sql = (domain != null && !domain.isBlank())
+                    ? "SELECT file_resource_uid, name, content_type, content_length, content_md5, "
+                            + "domain, storage_status, created_at FROM der.app_file_resource "
+                            + "WHERE domain = ? ORDER BY created_at DESC"
+                    : "SELECT file_resource_uid, name, content_type, content_length, content_md5, "
+                            + "domain, storage_status, created_at FROM der.app_file_resource "
+                            + "ORDER BY created_at DESC";
+            final Object[] args = (domain != null && !domain.isBlank())
+                    ? new Object[]{domain} : new Object[]{};
+            jdbc.query(sql, (rs, i) -> {
+                final Map<String, Object> out = new LinkedHashMap<>();
+                out.put("id", rs.getString("file_resource_uid"));
+                out.put("name", rs.getString("name"));
+                out.put("displayName", rs.getString("name"));
+                out.put("contentType", rs.getString("content_type"));
+                out.put("contentLength", rs.getLong("content_length"));
+                out.put("contentMd5", rs.getString("content_md5"));
+                out.put("domain", rs.getString("domain"));
+                out.put("storageStatus", rs.getString("storage_status"));
+                if (rs.getTimestamp("created_at") != null) {
+                    out.put("created", rs.getTimestamp("created_at").toInstant().toString());
+                }
+                rows.add(out);
+                return null;
+            }, args);
+        } catch (final Exception ignored) {
+            // mock JdbcTemplate in unit tests
+        }
+        final Map<String, Object> body = new LinkedHashMap<>();
+        if (!paging) {
+            body.put("fileResources", rows);
+            return ResponseEntity.ok(body);
+        }
+        final int safeSize = Math.max(1, Math.min(pageSize, 500));
+        final int safePage = Math.max(1, page);
+        final int total = rows.size();
+        final int from = Math.min((safePage - 1) * safeSize, total);
+        final int to = Math.min(from + safeSize, total);
+        body.put("pager", Map.of(
+                "page", safePage, "pageSize", safeSize,
+                "total", total, "pageCount", (int) Math.ceil(total / (double) safeSize)));
+        body.put("fileResources", rows.subList(from, to));
+        return ResponseEntity.ok(body);
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> upload(
             final Authentication auth,

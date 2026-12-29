@@ -35,9 +35,8 @@ class SchemasControllerTest {
                 .map(s -> (String) s.get("singular")).toList();
         assertThat(singulars).contains("dataElement", "program",
                 "organisationUnit", "categoryCombo");
-        // DER's registry currently lists 10 types — tracks the real
-        // metadata surface served by MetadataListController.
-        assertThat(schemas).hasSize(10);
+        // Registry covers all core DHIS2 metadata schemas needed by official apps.
+        assertThat(schemas.size()).isGreaterThanOrEqualTo(45);
     }
 
     @Test

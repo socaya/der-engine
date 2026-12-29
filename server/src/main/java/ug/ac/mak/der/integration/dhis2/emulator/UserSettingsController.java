@@ -52,16 +52,44 @@ public class UserSettingsController {
      * the app errors with "Failed to fetch user locale". Mirror
      * the central contract.
      */
-    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    /** Backward-compatible 1-arg helper for direct Java unit tests. */
     public ResponseEntity<Map<String, String>> readAll(final Authentication auth) {
+        return readAll(auth, null);
+    }
+
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, String>> readAll(
+            final Authentication auth,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "key", required = false) final java.util.List<String> keys) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
+        }
+        final Map<String, String> stored = repo.readAll(principal.user().userId());
+        if (keys != null && !keys.isEmpty()) {
+            final Map<String, String> filtered = new java.util.LinkedHashMap<>();
+            for (final String raw : keys) {
+                if (raw == null || raw.isBlank()) {
+                    continue;
+                }
+                for (final String k : raw.split(",")) {
+                    final String t = k.trim();
+                    if (!t.isEmpty()) {
+                        filtered.put(t, stored.containsKey(t) ? stored.get(t) : defaultFor(t));
+                    }
+                }
+            }
+            return ResponseEntity.ok(filtered);
         }
         final Map<String, String> merged = new java.util.LinkedHashMap<>();
         for (final String k : KNOWN_DEFAULTED_KEYS) {
             merged.put(k, defaultFor(k));
         }
-        merged.putAll(repo.readAll(principal.user().userId()));
+        for (final Map.Entry<String, String> e : stored.entrySet()) {
+            if (!e.getKey().startsWith("profile:")) {
+                merged.put(e.getKey(), e.getValue());
+            }
+        }
         return ResponseEntity.ok(merged);
     }
 
@@ -154,5 +182,49 @@ public class UserSettingsController {
         repo.delete(principal.user().userId(), key);
         return ResponseEntity.ok(Map.of("httpStatus", "OK",
                 "message", "Setting " + key + " cleared"));
+    }
+
+    /** Bulk user-settings upsert used by User Profile & Settings apps. */
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> bulkUpsert(
+            final Authentication auth,
+            @RequestBody(required = false) final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (body == null || body.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "httpStatus", "BadRequest",
+                    "message", "body required"));
+        }
+        int written = 0;
+        for (final Map.Entry<String, Object> e : body.entrySet()) {
+            repo.upsert(principal.user().userId(), e.getKey(),
+                    e.getValue() == null ? "" : e.getValue().toString());
+            written++;
+        }
+        return ResponseEntity.ok(Map.of("httpStatus", "OK",
+                "written", written,
+                "message", written + " user setting(s) saved"));
+    }
+
+    @DeleteMapping
+    public ResponseEntity<Map<String, Object>> bulkDelete(
+            final Authentication auth,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    value = "key", required = false) final String keysCsv) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        int cleared = 0;
+        if (keysCsv != null && !keysCsv.isBlank()) {
+            for (final String k : keysCsv.split(",")) {
+                final String t = k.trim();
+                if (!t.isEmpty()) {
+                    cleared += repo.delete(principal.user().userId(), t);
+                }
+            }
+        }
+        return ResponseEntity.ok(Map.of("httpStatus", "OK", "cleared", cleared));
     }
 }

@@ -10,8 +10,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -61,10 +66,23 @@ public class MetadataListController {
     @GetMapping("/organisationUnits")
     public ResponseEntity<Map<String, Object>> organisationUnits(
             final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
             @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
             @RequestParam(name = "filter", required = false) final List<String> filters,
-            @RequestParam(name = "level", required = false) final Integer level) {
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order,
+            @RequestParam(name = "level", required = false) final Integer level,
+            @RequestParam(name = "maxLevel", required = false) final Integer maxLevel,
+            @RequestParam(name = "userOnly", defaultValue = "false") final boolean userOnly,
+            @RequestParam(name = "userDataViewFallback", defaultValue = "false")
+                final boolean userDataViewFallback,
+            @RequestParam(name = "withinUserHierarchy", defaultValue = "false")
+                final boolean withinUserHierarchy,
+            @RequestParam(name = "withinUserSearchHierarchy", defaultValue = "false")
+                final boolean withinUserSearchHierarchy) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
@@ -74,27 +92,90 @@ public class MetadataListController {
         List<ug.ac.mak.der.metadata.MirroredOrganisationUnit> rows =
                 mirror.findAllOrganisationUnits();
 
-        // FR-OU-003 — when the appliance is bound and the caller gave no
-        // explicit filter, scope the list to the bound subtree so DHIS2
-        // apps cannot see or write into other facilities by accident.
-        final boolean noExplicitFilter = filters == null || filters.isEmpty();
-        if (noExplicitFilter && binding != null && binding.isBound()) {
+        final boolean noExplicitFilter = (filters == null || filters.isEmpty())
+                && (query == null || query.isBlank());
+        if ((noExplicitFilter || withinUserHierarchy || withinUserSearchHierarchy
+                || userDataViewFallback)
+                && binding != null && binding.isBound()) {
             rows = filterByBoundSubtree(rows, binding.orgUnitPath());
         }
+        if (userOnly && binding != null && binding.isBound()) {
+            rows = rows.stream()
+                    .filter(ou -> binding.orgUnitId().equals(ou.dhis2Uid()))
+                    .toList();
+        }
 
-        // FR-OU-004 — a DHIS2 app treating the bound OU as its root asks
-        // for `?level=1` and expects the bound OU back. Rewrite the
-        // requested level into the absolute level the mirror stores so the
-        // bound OU shows up at app-level=1, its children at app-level=2,
-        // etc.
         final Integer absoluteLevel = rewriteRequestedLevel(level, binding, rows);
         if (absoluteLevel != null) {
             rows = filterByLevel(rows, absoluteLevel);
         }
+        if (maxLevel != null) {
+            final Integer absMax = rewriteRequestedLevel(maxLevel, binding, rows);
+            final int cap = absMax == null ? maxLevel : absMax;
+            rows = rows.stream()
+                    .filter(ou -> ou.level() == null || ou.level() <= cap)
+                    .toList();
+        }
 
-        rows = applyOrgUnitFilters(rows, filters);
-        return ResponseEntity.ok(buildList("organisationUnits", rows, page, pageSize));
+        final Map<String, List<String>> ouGroups =
+                loadCatalogGroupMemberships("organisationUnitGroups", "organisationUnits");
+        final List<JsonNode> nodes = new ArrayList<>(rows.size());
+        for (final var ou : rows) {
+            nodes.add(enrichOrgUnit(ou, ouGroups.get(ou.dhis2Uid())));
+        }
+        // Apply generic MetadataFilterEngine for level:le/in/eq, id:in:[...],
+        // organisationUnitGroups.id:eq/in, path:like:..., identifiable:token:...,
+        // query=..., order=..., href sanitization, and fields ~rename(...)
+        List<JsonNode> filtered = MetadataFilterEngine.filter(nodes, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                "organisationUnits", filtered, paging, page, pageSize));
     }
+
+    /** Ensure mirrored OU JSON carries level, path, parent, and reverse-joined
+     *  organisationUnitGroups when present so generic filters work everywhere. */
+    private static JsonNode enrichOrgUnit(final ug.ac.mak.der.metadata.MirroredOrganisationUnit ou) {
+        return enrichOrgUnit(ou, null);
+    }
+
+    private static JsonNode enrichOrgUnit(final ug.ac.mak.der.metadata.MirroredOrganisationUnit ou,
+                                          final List<String> groupIds) {
+        final JsonNode raw = ou.payload();
+        if (!(raw instanceof com.fasterxml.jackson.databind.node.ObjectNode)) {
+            return raw;
+        }
+        final boolean needLevel = ou.level() != null && !raw.has("level");
+        final boolean needPath = ou.path() != null && !raw.has("path");
+        final boolean needParent = ou.parentUid() != null && !raw.has("parent");
+        final boolean needGroups = groupIds != null && !groupIds.isEmpty()
+                && (!raw.has("organisationUnitGroups") || raw.get("organisationUnitGroups").isEmpty());
+        if (!needLevel && !needPath && !needParent && !needGroups) {
+            return raw;
+        }
+        final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                (com.fasterxml.jackson.databind.node.ObjectNode) raw.deepCopy();
+        if (needLevel) {
+            copy.put("level", ou.level());
+        }
+        if (needPath) {
+            copy.put("path", ou.path());
+        }
+        if (needParent) {
+            copy.set("parent", SHARED_MAPPER.createObjectNode().put("id", ou.parentUid()));
+        }
+        if (needGroups) {
+            final com.fasterxml.jackson.databind.node.ArrayNode arr = SHARED_MAPPER.createArrayNode();
+            for (final String gid : groupIds) {
+                arr.add(SHARED_MAPPER.createObjectNode().put("id", gid));
+            }
+            copy.set("organisationUnitGroups", arr);
+        }
+        return copy;
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper SHARED_MAPPER =
+            new com.fasterxml.jackson.databind.ObjectMapper();
 
     /** FR-OU-003 — keep rows whose path falls under the bound OU's path
      *  (including the bound OU itself). Path format in the mirror is the
@@ -270,9 +351,14 @@ public class MetadataListController {
     @GetMapping("/organisationUnits/{uid}")
     public ResponseEntity<?> organisationUnit(final Authentication auth,
                                                   @PathVariable final String uid,
+                                                  @RequestParam(name = "fields", required = false)
+                                                      final String fields,
                                                   @RequestParam(name = "includeDescendants",
                                                           defaultValue = "false")
-                                                      final boolean includeDescendants) {
+                                                      final boolean includeDescendants,
+                                                  @RequestParam(name = "includeChildren",
+                                                          defaultValue = "false")
+                                                      final boolean includeChildren) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
@@ -280,36 +366,122 @@ public class MetadataListController {
         if (root.isEmpty()) {
             return single(auth, "organisationUnit", uid, java.util.Optional.empty());
         }
-        if (!includeDescendants) {
-            return ResponseEntity.ok(root.get().payload());
-        }
-        // Descendant walk: every OU whose `path` starts with this
-        // one's `path + "/"`, plus the root itself. The path
-        // prefix is cheap and avoids a recursive CTE.
-        final String rootPath = root.get().path();
-        final String descendantPrefix = rootPath == null
-                ? null : rootPath + "/";
-        final List<JsonNode> out = new ArrayList<>();
-        out.add(root.get().payload());
-        if (descendantPrefix != null) {
-            for (final var ou : mirror.findAllOrganisationUnits()) {
-                if (ou.path() != null && ou.path().startsWith(descendantPrefix)) {
-                    out.add(ou.payload());
+        if (includeDescendants) {
+            final String rootPath = root.get().path();
+            final String descendantPrefix = rootPath == null ? null : rootPath + "/";
+            final List<JsonNode> out = new ArrayList<>();
+            out.add(hydrateOrgUnitChildren(root.get()));
+            if (descendantPrefix != null) {
+                for (final var ou : mirror.findAllOrganisationUnits()) {
+                    if (ou.path() != null && ou.path().startsWith(descendantPrefix)) {
+                        out.add(enrichOrgUnit(ou));
+                    }
                 }
             }
+            return ResponseEntity.ok(Map.of("organisationUnits",
+                    MetadataFilterEngine.postProcess(out, fields)));
         }
-        return ResponseEntity.ok(Map.of("organisationUnits", out));
+        if (includeChildren) {
+            final List<JsonNode> out = new ArrayList<>();
+            out.add(hydrateOrgUnitChildren(root.get()));
+            for (final var ou : mirror.findAllOrganisationUnits()) {
+                if (uid.equals(ou.parentUid())) {
+                    out.add(enrichOrgUnit(ou));
+                }
+            }
+            return ResponseEntity.ok(Map.of("organisationUnits",
+                    MetadataFilterEngine.postProcess(out, fields)));
+        }
+        return ResponseEntity.ok(MetadataFilterEngine.postProcessSingle(
+                hydrateOrgUnitChildren(root.get()), fields));
+    }
+
+    /** Populate {@code children} array and {@code leaf} flag on an OU so
+     *  {@code @dhis2/ui}'s OrganisationUnitTree expands nodes cleanly. */
+    private JsonNode hydrateOrgUnitChildren(final ug.ac.mak.der.metadata.MirroredOrganisationUnit root) {
+        final JsonNode base = enrichOrgUnit(root);
+        if (!(base instanceof com.fasterxml.jackson.databind.node.ObjectNode)) {
+            return base;
+        }
+        if (base.has("children") && base.get("children").isArray() && !base.get("children").isEmpty()) {
+            return base;
+        }
+        final List<ug.ac.mak.der.metadata.MirroredOrganisationUnit> all = mirror.findAllOrganisationUnits();
+        if (all == null || all.isEmpty()) {
+            return base;
+        }
+        final com.fasterxml.jackson.databind.node.ArrayNode children = SHARED_MAPPER.createArrayNode();
+        for (final var candidate : all) {
+            if (root.dhis2Uid().equals(candidate.parentUid())) {
+                children.add(enrichOrgUnit(candidate));
+            }
+        }
+        if (children.isEmpty()) {
+            return base;
+        }
+        final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                (com.fasterxml.jackson.databind.node.ObjectNode) base.deepCopy();
+        copy.set("children", children);
+        copy.put("leaf", false);
+        return copy;
     }
 
     @GetMapping("/dataElements")
     public ResponseEntity<Map<String, Object>> dataElements(
             final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
-            @RequestParam(name = "page", defaultValue = "1") final int page) {
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        return ResponseEntity.ok(buildList("dataElements", mirror.findAllDataElements(), page, pageSize));
+        final Map<String, List<String>> groupMap =
+                loadCatalogGroupMemberships("dataElementGroups", "dataElements");
+        final Map<String, List<String>> dataSetMap = loadDataSetMembershipsByDataElement();
+        final List<JsonNode> nodes = new ArrayList<>();
+        for (final var de : mirror.findAllDataElements()) {
+            final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                    (com.fasterxml.jackson.databind.node.ObjectNode) de.payload().deepCopy();
+            if (!copy.has("dimensionItem")) {
+                copy.put("dimensionItem", de.dhis2Uid());
+            }
+            if (!copy.has("dimensionItemType")) {
+                copy.put("dimensionItemType", "DATA_ELEMENT");
+            }
+            if (!copy.has("domainType") && de.domainType() != null) {
+                copy.put("domainType", de.domainType());
+            }
+            final List<String> gids = groupMap.get(de.dhis2Uid());
+            if (gids != null && !gids.isEmpty()
+                    && (!copy.has("dataElementGroups") || copy.get("dataElementGroups").isEmpty())) {
+                final com.fasterxml.jackson.databind.node.ArrayNode arr = SHARED_MAPPER.createArrayNode();
+                for (final String gid : gids) {
+                    arr.add(SHARED_MAPPER.createObjectNode().put("id", gid));
+                }
+                copy.set("dataElementGroups", arr);
+            }
+            final List<String> dsIds = dataSetMap.get(de.dhis2Uid());
+            if (dsIds != null && !dsIds.isEmpty()
+                    && (!copy.has("dataSetElements") || copy.get("dataSetElements").isEmpty())) {
+                final com.fasterxml.jackson.databind.node.ArrayNode dseArr = SHARED_MAPPER.createArrayNode();
+                for (final String dsid : dsIds) {
+                    dseArr.add(SHARED_MAPPER.createObjectNode().set("dataSet",
+                            SHARED_MAPPER.createObjectNode().put("id", dsid)));
+                }
+                copy.set("dataSetElements", dseArr);
+            }
+            nodes.add(copy);
+        }
+        List<JsonNode> filtered = MetadataFilterEngine.filter(nodes, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.applyFieldRenames(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                "dataElements", filtered, paging, page, pageSize));
     }
 
     @GetMapping("/dataElements/{uid}")
@@ -321,26 +493,41 @@ public class MetadataListController {
     @GetMapping("/dataSets")
     public ResponseEntity<Map<String, Object>> dataSets(
             final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
             @RequestParam(name = "page", defaultValue = "1") final int page,
-            @RequestParam(name = "orgUnit", required = false) final String orgUnit) {
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "orgUnit", required = false) final String orgUnit,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        // §2.3.84 — hide unassigned datasets at the source so neither
-        // the data-entry app nor the admin surface can offer a form
-        // the operator's OU is not permitted to capture against.
-        // Central DHIS2 rejects such submissions with E8022 "Data set
-        // not usable with org unit", producing CONFLICT_REVIEW
-        // envelopes that can never drain. Filtering here prevents
-        // the bad state from being created in the first place.
         final List<ug.ac.mak.der.metadata.MirroredDataSet> all =
                 mirror.findAllDataSets();
         final List<ug.ac.mak.der.metadata.MirroredDataSet> rows =
                 orgUnit == null || orgUnit.isBlank()
                         ? all
                         : filterDataSetsByOrgUnit(all, orgUnit.trim());
-        return ResponseEntity.ok(buildList("dataSets", rows, page, pageSize));
+        final List<JsonNode> nodes = new ArrayList<>(rows.size());
+        for (final var ds : rows) {
+            final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                    (com.fasterxml.jackson.databind.node.ObjectNode) ds.payload().deepCopy();
+            if (!copy.has("dimensionItem")) {
+                copy.put("dimensionItem", ds.dhis2Uid());
+            }
+            if (!copy.has("dimensionItemType")) {
+                copy.put("dimensionItemType", "REPORTING_RATE");
+            }
+            nodes.add(copy);
+        }
+        List<JsonNode> filtered = MetadataFilterEngine.filter(nodes, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.applyFieldRenames(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                "dataSets", filtered, paging, page, pageSize));
     }
 
     static List<ug.ac.mak.der.metadata.MirroredDataSet> filterDataSetsByOrgUnit(
@@ -373,12 +560,38 @@ public class MetadataListController {
     @GetMapping("/programs")
     public ResponseEntity<Map<String, Object>> programs(
             final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
-            @RequestParam(name = "page", defaultValue = "1") final int page) {
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        return ResponseEntity.ok(buildList("programs", mirror.findAllPrograms(), page, pageSize));
+        final List<JsonNode> nodes = new ArrayList<>();
+        final java.util.Set<String> seenIds = new java.util.HashSet<>();
+        for (final var p : mirror.findAllPrograms()) {
+            final String pid = p.dhis2Uid();
+            final String pname = p.displayName();
+            if (pid == null || pid.isBlank() || !seenIds.add(pid)) {
+                continue;
+            }
+            final JsonNode hydrated = hydrateProgramStages(p.payload());
+            final String effectiveName = hydrated.path("displayName")
+                    .asText(hydrated.path("name").asText(pname == null ? "" : pname));
+            if (effectiveName.isBlank()) {
+                continue;
+            }
+            nodes.add(hydrated);
+        }
+        List<JsonNode> filtered = MetadataFilterEngine.filter(nodes, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                "programs", filtered, paging, page, pageSize));
     }
 
     /**
@@ -459,11 +672,18 @@ public class MetadataListController {
     public ResponseEntity<Map<String, Object>> trackedEntityTypes(
             final Authentication auth,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
-            @RequestParam(name = "page", defaultValue = "1") final int page) {
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        return ResponseEntity.ok(buildList("trackedEntityTypes", mirror.findAllTrackedEntityTypes(), page, pageSize));
+        return ResponseEntity.ok(buildFilteredList("trackedEntityTypes",
+                mirror.findAllTrackedEntityTypes(),
+                filters, rootJunction, query, order, paging, page, pageSize));
     }
 
     @GetMapping("/trackedEntityTypes/{uid}")
@@ -495,7 +715,7 @@ public class MetadataListController {
             return ResponseEntity.status(401).build();
         }
         if (payload.isPresent()) {
-            return ResponseEntity.ok(payload.get());
+            return ResponseEntity.ok(MetadataFilterEngine.postProcessSingle(payload.get(), null));
         }
         return ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -535,6 +755,26 @@ public class MetadataListController {
         return body;
     }
 
+    private static Map<String, Object> buildFilteredList(
+            final String key,
+            final List<? extends MirroredEntity> rows,
+            final List<String> filters,
+            final String rootJunction,
+            final String query,
+            final List<String> order,
+            final boolean paging,
+            final int page,
+            final int pageSize) {
+        final List<JsonNode> nodes = new ArrayList<>(rows.size());
+        for (final MirroredEntity e : rows) {
+            nodes.add(e.payload());
+        }
+        List<JsonNode> filtered = MetadataFilterEngine.filter(nodes, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, null);
+        return MetadataFilterEngine.paginate(key, filtered, paging, page, pageSize);
+    }
+
     // ─── Dedicated-table resources served through the catalog shape ──
 
     @GetMapping({
@@ -545,14 +785,54 @@ public class MetadataListController {
     public ResponseEntity<Map<String, Object>> dedicatedList(
             final Authentication auth,
             final HttpServletRequest request,
+            @RequestParam(name = "fields", required = false) final String fields,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
-            @RequestParam(name = "page", defaultValue = "1") final int page) {
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
         final String uri = request.getRequestURI();
         final String resource = uri.substring(uri.lastIndexOf('/') + 1);
-        final String table = switch (resource) {
+        final String table = dedicatedTableFor(resource);
+        return ResponseEntity.ok(dedicatedBody(table, resource, fields,
+                filters, rootJunction, query, order, paging, page, pageSize));
+    }
+
+    @GetMapping({
+            "/programRules/{uid}", "/programRuleActions/{uid}",
+            "/trackedEntityAttributes/{uid}", "/programStages/{uid}",
+            "/categoryOptionCombos/{uid}"
+    })
+    public ResponseEntity<?> dedicatedItem(
+            final Authentication auth,
+            final HttpServletRequest request,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String uri = request.getRequestURI();
+        final String withoutUid = uri.substring(0, uri.lastIndexOf('/'));
+        final String resource = withoutUid.substring(withoutUid.lastIndexOf('/') + 1);
+        final String table = dedicatedTableFor(resource);
+        try {
+            final String payload = jdbc.queryForObject(
+                    "SELECT payload::text FROM " + table + " WHERE dhis2_uid = ?",
+                    String.class, uid);
+            return single(auth, resource, uid,
+                    payload == null ? java.util.Optional.empty()
+                            : java.util.Optional.of(parseJson(payload)));
+        } catch (final org.springframework.dao.EmptyResultDataAccessException ex) {
+            return single(auth, resource, uid, java.util.Optional.empty());
+        }
+    }
+
+    private static String dedicatedTableFor(final String resource) {
+        return switch (resource) {
             case "programRules" -> "der.metadata_program_rule";
             case "programRuleActions" -> "der.metadata_program_rule_action";
             case "trackedEntityAttributes" -> "der.metadata_tracked_entity_attribute";
@@ -560,72 +840,135 @@ public class MetadataListController {
             case "categoryOptionCombos" -> "der.metadata_category_option_combo";
             default -> throw new IllegalStateException("no dedicated table for " + resource);
         };
-        return ResponseEntity.ok(dedicatedBody(table, resource, page, pageSize));
     }
 
     private Map<String, Object> dedicatedBody(final String table,
                                                final String key,
+                                               final String fields,
+                                               final List<String> filters,
+                                               final String rootJunction,
+                                               final String query,
+                                               final List<String> order,
+                                               final boolean paging,
                                                final int page,
                                                final int pageSize) {
-        final int safeSize = Math.max(1, Math.min(pageSize, 500));
-        final int safePage = Math.max(1, page);
-        final Integer totalBoxed = jdbc.queryForObject(
-                "SELECT count(*) FROM " + table, Integer.class);
-        final int total = totalBoxed == null ? 0 : totalBoxed;
-        // metadata_program_rule has display_name, metadata_program_rule_action
-        // does not — fall back to dhis2_uid for the actions table so the
-        // ORDER BY column always exists on the schema we're querying.
         final String orderCol = "der.metadata_program_rule_action".equals(table)
                 ? "dhis2_uid" : "display_name";
+        final boolean hasFilters = (filters != null && !filters.isEmpty())
+                || (query != null && !query.isBlank())
+                || (order != null && !order.isEmpty())
+                || !paging;
+        if (!hasFilters) {
+            final int safeSize = Math.max(1, Math.min(pageSize, 500));
+            final int safePage = Math.max(1, page);
+            final Integer totalBoxed = jdbc.queryForObject(
+                    "SELECT count(*) FROM " + table, Integer.class);
+            final int total = totalBoxed == null ? 0 : totalBoxed;
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM " + table
+                            + " ORDER BY " + orderCol + " LIMIT ? OFFSET ?",
+                    String.class, safeSize, (safePage - 1) * safeSize);
+            final List<JsonNode> payloads = new ArrayList<>(rows.size());
+            for (final String r : rows) {
+                payloads.add(parseJson(r));
+            }
+            final Map<String, Object> pager = new LinkedHashMap<>();
+            pager.put("page", safePage);
+            pager.put("pageSize", safeSize);
+            pager.put("total", total);
+            pager.put("pageCount", (int) Math.ceil(total / (double) safeSize));
+            final Map<String, Object> body = new LinkedHashMap<>();
+            body.put("pager", pager);
+            body.put(key, MetadataFilterEngine.postProcess(payloads, fields));
+            return body;
+        }
         final List<String> rows = jdbc.queryForList(
-                "SELECT payload::text FROM " + table
-                        + " ORDER BY " + orderCol + " LIMIT ? OFFSET ?",
-                String.class, safeSize, (safePage - 1) * safeSize);
+                "SELECT payload::text FROM " + table + " ORDER BY " + orderCol,
+                String.class);
         final List<JsonNode> payloads = new ArrayList<>(rows.size());
         for (final String r : rows) {
             payloads.add(parseJson(r));
         }
-        final Map<String, Object> pager = new LinkedHashMap<>();
-        pager.put("page", safePage);
-        pager.put("pageSize", safeSize);
-        pager.put("total", total);
-        pager.put("pageCount", (int) Math.ceil(total / (double) safeSize));
-        final Map<String, Object> body = new LinkedHashMap<>();
-        body.put("pager", pager);
-        body.put(key, payloads);
-        return body;
+        List<JsonNode> filtered = MetadataFilterEngine.filter(payloads, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return MetadataFilterEngine.paginate(key, filtered, paging, page, pageSize);
     }
 
     /**
-     * DHIS2 custom apps (eregisters, Capture) commonly fetch
-     * {@code /api/options?fields=...} on bootstrap to populate
-     * option-set dropdowns, and {@code
-     * /api/categoryCombos/<uid>/categoryOptionCombos} to resolve
-     * disaggregation axes. DER doesn't mirror the Option table
-     * directly (options travel with option sets), and the nested
-     * categoryOptionCombos lookup isn't shipped yet. Both return
-     * empty-but-well-formed DHIS2 shapes so the app gets a 200
-     * and continues bootstrap instead of hanging on retry loops.
-     *
-     * <p>If an operator needs real values, they come through the
-     * existing {@code /api/optionSets/<uid>} and
-     * {@code /api/categoryOptionCombos} endpoints.</p>
+     * Extract real DHIS2 options from mirrored {@code optionSets} in
+     * {@code der.metadata_catalog_item}, attaching {@code optionSet: {id, displayName}}
+     * so Capture, Line Listing, Data Visualizer, and Aggregate Data Entry
+     * dropdown queries ({@code filter=optionSet.id:in:[...]}) return real values.
      */
     @GetMapping("/options")
     public ResponseEntity<Map<String, Object>> options(
-            final Authentication auth) {
+            final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
+            @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        final Map<String, Object> pager = new LinkedHashMap<>();
-        pager.put("page", 1);
-        pager.put("pageSize", 50);
-        pager.put("total", 0);
-        pager.put("pageCount", 0);
-        final Map<String, Object> body = new LinkedHashMap<>();
-        body.put("pager", pager);
-        body.put("options", java.util.List.of());
-        return ResponseEntity.ok(body);
+        final List<JsonNode> allOptions = extractAllOptions();
+        List<JsonNode> filtered = MetadataFilterEngine.filter(allOptions, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                "options", filtered, paging, page, pageSize));
+    }
+
+    @GetMapping("/options/{uid}")
+    public ResponseEntity<?> optionByUid(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        for (final JsonNode opt : extractAllOptions()) {
+            if (uid.equals(opt.path("id").asText(""))) {
+                return ResponseEntity.ok(opt);
+            }
+        }
+        return single(auth, "option", uid, java.util.Optional.empty());
+    }
+
+    private List<JsonNode> extractAllOptions() {
+        final List<JsonNode> out = new ArrayList<>();
+        try {
+            final List<String> sets = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_catalog_item "
+                            + "WHERE resource = 'optionSets' ORDER BY display_name",
+                    String.class);
+            for (final String raw : sets) {
+                final JsonNode os = parseJson(raw);
+                final String osId = os.path("id").asText("");
+                final String osName = os.path("displayName").asText(os.path("name").asText(osId));
+                final JsonNode opts = os.get("options");
+                if (opts == null || !opts.isArray()) {
+                    continue;
+                }
+                for (final JsonNode opt : opts) {
+                    if (opt instanceof com.fasterxml.jackson.databind.node.ObjectNode obj) {
+                        final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                                (com.fasterxml.jackson.databind.node.ObjectNode) obj.deepCopy();
+                        if (!copy.has("optionSet") && !osId.isEmpty()) {
+                            copy.set("optionSet", SHARED_MAPPER.createObjectNode()
+                                    .put("id", osId).put("displayName", osName));
+                        }
+                        out.add(copy);
+                    }
+                }
+            }
+        } catch (final RuntimeException ignored) {
+            // catalog empty or mocked
+        }
+        return out;
     }
 
     @GetMapping("/categoryCombos/{uid}/categoryOptionCombos")
@@ -635,9 +978,85 @@ public class MetadataListController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        final Map<String, Object> body = new LinkedHashMap<>();
-        body.put("categoryOptionCombos", java.util.List.of());
-        return ResponseEntity.ok(body);
+        final List<JsonNode> matched = new ArrayList<>();
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_category_option_combo "
+                            + "WHERE payload->'categoryCombo'->>'id' = ? ORDER BY display_name",
+                    String.class, uid);
+            for (final String r : rows) {
+                matched.add(parseJson(r));
+            }
+        } catch (final RuntimeException ignored) {
+            // fallback empty
+        }
+        return ResponseEntity.ok(Map.of("categoryOptionCombos", matched));
+    }
+
+    /** DataSet sections extracted from mirrored dataSets + catalog. */
+    @GetMapping("/sections")
+    public ResponseEntity<Map<String, Object>> sections(
+            final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
+            @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final List<JsonNode> all = extractAllSections();
+        List<JsonNode> filtered = MetadataFilterEngine.filter(all, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                "sections", filtered, paging, page, pageSize));
+    }
+
+    @GetMapping("/sections/{uid}")
+    public ResponseEntity<?> sectionByUid(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        for (final JsonNode sec : extractAllSections()) {
+            if (uid.equals(sec.path("id").asText(""))) {
+                return ResponseEntity.ok(sec);
+            }
+        }
+        return single(auth, "section", uid, java.util.Optional.empty());
+    }
+
+    private List<JsonNode> extractAllSections() {
+        final List<JsonNode> out = new ArrayList<>();
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        for (final var ds : mirror.findAllDataSets()) {
+            final JsonNode secs = ds.payload().get("sections");
+            if (secs == null || !secs.isArray()) {
+                continue;
+            }
+            for (final JsonNode sec : secs) {
+                final String sid = sec.path("id").asText("");
+                if (sid.isEmpty() || !seen.add(sid)) {
+                    continue;
+                }
+                if (sec instanceof com.fasterxml.jackson.databind.node.ObjectNode obj) {
+                    final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                            (com.fasterxml.jackson.databind.node.ObjectNode) obj.deepCopy();
+                    if (!copy.has("dataSet")) {
+                        copy.set("dataSet", SHARED_MAPPER.createObjectNode()
+                                .put("id", ds.dhis2Uid())
+                                .put("displayName", ds.displayName()));
+                    }
+                    out.add(copy);
+                }
+            }
+        }
+        return out;
     }
 
     // ─── Catalog-backed resources (V030 der-2.0.17) ──────────────────
@@ -647,7 +1066,7 @@ public class MetadataListController {
             "/categories", "/categoryCombos",
             "/categoryOptions", "/categoryOptionGroups",
             "/categoryOptionGroupSets",
-            "/programIndicators", "/programRuleVariables",
+            "/programIndicators", "/programIndicatorGroups", "/programRuleVariables",
             "/programSections",
             "/programStageSections", "/programNotificationTemplates",
             "/relationshipTypes",
@@ -659,23 +1078,25 @@ public class MetadataListController {
             "/userGroups", "/userRoles",
             "/attributes", "/documents",
             "/sqlViews", "/dataEntryForms"
-            // dashboards, visualizations, maps, reports, eventReports,
-            // eventCharts, charts moved to AnalyticsArtifactsController —
-            // those are operator-authored, not central-pulled, so they
-            // need a writable store (der.metadata_artifact, V131) that
-            // survives metadata sync overwrites.
     })
     public ResponseEntity<Map<String, Object>> catalogList(
             final Authentication auth,
             final HttpServletRequest request,
+            @RequestParam(name = "fields", required = false) final String fields,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
-            @RequestParam(name = "page", defaultValue = "1") final int page) {
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
         final String uri = request.getRequestURI();
         final String resource = uri.substring(uri.lastIndexOf('/') + 1);
-        return ResponseEntity.ok(catalogBody(resource, page, pageSize));
+        return ResponseEntity.ok(catalogBody(resource, fields,
+                filters, rootJunction, query, order, paging, page, pageSize));
     }
 
     @GetMapping({
@@ -683,7 +1104,7 @@ public class MetadataListController {
             "/categories/{uid}", "/categoryCombos/{uid}",
             "/categoryOptions/{uid}", "/categoryOptionGroups/{uid}",
             "/categoryOptionGroupSets/{uid}",
-            "/programIndicators/{uid}", "/programRuleVariables/{uid}",
+            "/programIndicators/{uid}", "/programIndicatorGroups/{uid}", "/programRuleVariables/{uid}",
             "/programSections/{uid}",
             "/programStageSections/{uid}", "/programNotificationTemplates/{uid}",
             "/relationshipTypes/{uid}",
@@ -705,7 +1126,9 @@ public class MetadataListController {
     })
     public ResponseEntity<JsonNode> catalogItem(final Authentication auth,
                                                  final HttpServletRequest request,
-                                                 @PathVariable final String uid) {
+                                                 @PathVariable final String uid,
+                                                 @RequestParam(name = "fields", required = false)
+                                                     final String fields) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
@@ -720,39 +1143,474 @@ public class MetadataListController {
             if (payload == null) {
                 return ResponseEntity.notFound().build();
             }
-            return ResponseEntity.ok(parseJson(payload));
+            return ResponseEntity.ok(MetadataFilterEngine.postProcessSingle(parseJson(payload), fields));
         } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
             return ResponseEntity.notFound().build();
         }
     }
 
+    @PostMapping(path = {
+            "/optionSets", "/optionGroups", "/optionGroupSets",
+            "/categories", "/categoryCombos",
+            "/categoryOptions", "/categoryOptionGroups",
+            "/categoryOptionGroupSets",
+            "/programIndicators", "/programIndicatorGroups", "/programRuleVariables",
+            "/programSections",
+            "/programStageSections", "/programNotificationTemplates",
+            "/relationshipTypes",
+            "/indicators", "/indicatorTypes", "/indicatorGroups", "/indicatorGroupSets",
+            "/legendSets", "/constants", "/predictors", "/predictorGroups",
+            "/dataElementGroups", "/dataElementGroupSets",
+            "/validationRules", "/validationRuleGroups", "/validationNotificationTemplates",
+            "/organisationUnitGroups", "/organisationUnitGroupSets", "/organisationUnitLevels",
+            "/userGroups", "/userRoles",
+            "/attributes", "/documents",
+            "/sqlViews", "/dataEntryForms"
+    }, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> createCatalogItem(
+            final Authentication auth,
+            final HttpServletRequest request,
+            @RequestBody final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String uri = request.getRequestURI();
+        final String resource = uri.substring(uri.lastIndexOf('/') + 1);
+        final String uid = body.get("id") instanceof String s && !s.isBlank()
+                ? s : MetadataDiscoveryController.generateUid();
+        return upsertCatalogItem(resource, uid, body, true);
+    }
+
+    @PutMapping(path = {
+            "/optionSets/{uid}", "/optionGroups/{uid}", "/optionGroupSets/{uid}",
+            "/categories/{uid}", "/categoryCombos/{uid}",
+            "/categoryOptions/{uid}", "/categoryOptionGroups/{uid}",
+            "/categoryOptionGroupSets/{uid}",
+            "/programIndicators/{uid}", "/programIndicatorGroups/{uid}", "/programRuleVariables/{uid}",
+            "/programSections/{uid}",
+            "/programStageSections/{uid}", "/programNotificationTemplates/{uid}",
+            "/relationshipTypes/{uid}",
+            "/indicators/{uid}", "/indicatorTypes/{uid}",
+            "/indicatorGroups/{uid}", "/indicatorGroupSets/{uid}",
+            "/legendSets/{uid}", "/constants/{uid}",
+            "/predictors/{uid}", "/predictorGroups/{uid}",
+            "/dataElementGroups/{uid}", "/dataElementGroupSets/{uid}",
+            "/validationRules/{uid}", "/validationRuleGroups/{uid}",
+            "/validationNotificationTemplates/{uid}",
+            "/organisationUnitGroups/{uid}", "/organisationUnitGroupSets/{uid}",
+            "/organisationUnitLevels/{uid}",
+            "/userGroups/{uid}", "/userRoles/{uid}",
+            "/attributes/{uid}", "/documents/{uid}",
+            "/sqlViews/{uid}", "/dataEntryForms/{uid}"
+    }, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> updateCatalogItem(
+            final Authentication auth,
+            final HttpServletRequest request,
+            @PathVariable final String uid,
+            @RequestBody final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String uri = request.getRequestURI();
+        final String withoutUid = uri.substring(0, uri.lastIndexOf('/'));
+        final String resource = withoutUid.substring(withoutUid.lastIndexOf('/') + 1);
+        return upsertCatalogItem(resource, uid, body, false);
+    }
+
+    @PatchMapping(path = {
+            "/optionSets/{uid}", "/optionGroups/{uid}", "/optionGroupSets/{uid}",
+            "/categories/{uid}", "/categoryCombos/{uid}",
+            "/categoryOptions/{uid}", "/categoryOptionGroups/{uid}",
+            "/categoryOptionGroupSets/{uid}",
+            "/programIndicators/{uid}", "/programIndicatorGroups/{uid}", "/programRuleVariables/{uid}",
+            "/programSections/{uid}",
+            "/programStageSections/{uid}", "/programNotificationTemplates/{uid}",
+            "/relationshipTypes/{uid}",
+            "/indicators/{uid}", "/indicatorTypes/{uid}",
+            "/indicatorGroups/{uid}", "/indicatorGroupSets/{uid}",
+            "/legendSets/{uid}", "/constants/{uid}",
+            "/predictors/{uid}", "/predictorGroups/{uid}",
+            "/dataElementGroups/{uid}", "/dataElementGroupSets/{uid}",
+            "/validationRules/{uid}", "/validationRuleGroups/{uid}",
+            "/validationNotificationTemplates/{uid}",
+            "/organisationUnitGroups/{uid}", "/organisationUnitGroupSets/{uid}",
+            "/organisationUnitLevels/{uid}",
+            "/userGroups/{uid}", "/userRoles/{uid}",
+            "/attributes/{uid}", "/documents/{uid}",
+            "/sqlViews/{uid}", "/dataEntryForms/{uid}"
+    }, consumes = {MediaType.APPLICATION_JSON_VALUE, "application/json-patch+json"})
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<Map<String, Object>> patchCatalogItem(
+            final Authentication auth,
+            final HttpServletRequest request,
+            @PathVariable final String uid,
+            @RequestBody(required = false) final Object patchBody) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String uri = request.getRequestURI();
+        final String withoutUid = uri.substring(0, uri.lastIndexOf('/'));
+        final String resource = withoutUid.substring(withoutUid.lastIndexOf('/') + 1);
+        final Map<String, Object> merged = new LinkedHashMap<>();
+        try {
+            final String existing = jdbc.queryForObject(
+                    "SELECT payload::text FROM der.metadata_catalog_item "
+                            + "WHERE resource = ? AND dhis2_uid = ?",
+                    String.class, resource, uid);
+            if (existing != null) {
+                merged.putAll(SHARED_MAPPER.readValue(existing, Map.class));
+            }
+        } catch (final Exception ignored) {
+            // create if absent
+        }
+        if (patchBody instanceof Map<?, ?> mapPatch) {
+            mapPatch.forEach((k, v) -> merged.put(String.valueOf(k), v));
+        } else if (patchBody instanceof List<?> ops) {
+            for (final Object rawOp : ops) {
+                if (rawOp instanceof Map<?, ?> op) {
+                    final String opName = String.valueOf(op.get("op"));
+                    final String path = String.valueOf(op.get("path")).replaceFirst("^/", "");
+                    if (("add".equals(opName) || "replace".equals(opName)) && !path.isEmpty()) {
+                        merged.put(path, op.get("value"));
+                    } else if ("remove".equals(opName) && !path.isEmpty()) {
+                        merged.remove(path);
+                    }
+                }
+            }
+        }
+        return upsertCatalogItem(resource, uid, merged, false);
+    }
+
+    @DeleteMapping({
+            "/optionSets/{uid}", "/optionGroups/{uid}", "/optionGroupSets/{uid}",
+            "/categories/{uid}", "/categoryCombos/{uid}",
+            "/categoryOptions/{uid}", "/categoryOptionGroups/{uid}",
+            "/categoryOptionGroupSets/{uid}",
+            "/programIndicators/{uid}", "/programIndicatorGroups/{uid}", "/programRuleVariables/{uid}",
+            "/programSections/{uid}",
+            "/programStageSections/{uid}", "/programNotificationTemplates/{uid}",
+            "/relationshipTypes/{uid}",
+            "/indicators/{uid}", "/indicatorTypes/{uid}",
+            "/indicatorGroups/{uid}", "/indicatorGroupSets/{uid}",
+            "/legendSets/{uid}", "/constants/{uid}",
+            "/predictors/{uid}", "/predictorGroups/{uid}",
+            "/dataElementGroups/{uid}", "/dataElementGroupSets/{uid}",
+            "/validationRules/{uid}", "/validationRuleGroups/{uid}",
+            "/validationNotificationTemplates/{uid}",
+            "/organisationUnitGroups/{uid}", "/organisationUnitGroupSets/{uid}",
+            "/organisationUnitLevels/{uid}",
+            "/userGroups/{uid}", "/userRoles/{uid}",
+            "/attributes/{uid}", "/documents/{uid}",
+            "/sqlViews/{uid}", "/dataEntryForms/{uid}"
+    })
+    public ResponseEntity<Map<String, Object>> deleteCatalogItem(
+            final Authentication auth,
+            final HttpServletRequest request,
+            @PathVariable final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String uri = request.getRequestURI();
+        final String withoutUid = uri.substring(0, uri.lastIndexOf('/'));
+        final String resource = withoutUid.substring(withoutUid.lastIndexOf('/') + 1);
+        jdbc.update("DELETE FROM der.metadata_catalog_item WHERE resource = ? AND dhis2_uid = ?",
+                resource, uid);
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK",
+                "httpStatusCode", 200,
+                "status", "OK",
+                "response", Map.of("uid", uid)));
+    }
+
+    private ResponseEntity<Map<String, Object>> upsertCatalogItem(
+            final String resource, final String uid,
+            final Map<String, Object> body, final boolean created) {
+        final Map<String, Object> clean = new LinkedHashMap<>(body);
+        clean.put("id", uid);
+        final String displayName = clean.get("displayName") instanceof String dn && !dn.isBlank()
+                ? dn : clean.get("name") instanceof String n && !n.isBlank() ? n : uid;
+        clean.putIfAbsent("displayName", displayName);
+        clean.putIfAbsent("name", displayName);
+        final String now = java.time.Instant.now().toString();
+        clean.putIfAbsent("created", now);
+        clean.put("lastUpdated", now);
+        clean.putIfAbsent("access", Map.of(
+                "read", true, "update", true, "write", true,
+                "delete", true, "manage", true, "externalize", false));
+        try {
+            final String json = SHARED_MAPPER.writeValueAsString(clean);
+            jdbc.update(
+                    "INSERT INTO der.metadata_catalog_item "
+                            + "(resource, dhis2_uid, display_name, payload) "
+                            + "VALUES (?, ?, ?, ?::jsonb) "
+                            + "ON CONFLICT (resource, dhis2_uid) DO UPDATE SET "
+                            + "display_name = EXCLUDED.display_name, "
+                            + "payload = EXCLUDED.payload, "
+                            + "last_seen_at = now()",
+                    resource, uid, displayName, json);
+        } catch (final Exception ex) {
+            throw new IllegalStateException("failed to persist catalog item " + resource + "/" + uid, ex);
+        }
+        return ResponseEntity.status(created ? 201 : 200).body(Map.of(
+                "httpStatus", created ? "Created" : "OK",
+                "httpStatusCode", created ? 201 : 200,
+                "status", "OK",
+                "response", Map.of("uid", uid)));
+    }
+
     private Map<String, Object> catalogBody(final String resource,
+                                             final String fields,
+                                             final List<String> filters,
+                                             final String rootJunction,
+                                             final String query,
+                                             final List<String> order,
+                                             final boolean paging,
                                              final int page,
                                              final int pageSize) {
-        final int safeSize = Math.max(1, Math.min(pageSize, 500));
-        final int safePage = Math.max(1, page);
-        final Integer totalBoxed = jdbc.queryForObject(
-                "SELECT count(*) FROM der.metadata_catalog_item WHERE resource = ?",
-                Integer.class, resource);
-        final int total = totalBoxed == null ? 0 : totalBoxed;
+        final boolean isIndicators = "indicators".equals(resource);
+        final boolean isProgramIndicators = "programIndicators".equals(resource);
+        final boolean isCategoryCombos = "categoryCombos".equals(resource);
+        final boolean isCategories = "categories".equals(resource);
+        final boolean needsEnrichment = isIndicators || isProgramIndicators
+                || isCategoryCombos || isCategories;
+        final boolean hasFilters = needsEnrichment
+                || (filters != null && !filters.isEmpty())
+                || (query != null && !query.isBlank())
+                || (order != null && !order.isEmpty())
+                || !paging;
+        if (!hasFilters) {
+            final int safeSize = Math.max(1, Math.min(pageSize, 500));
+            final int safePage = Math.max(1, page);
+            final Integer totalBoxed = jdbc.queryForObject(
+                    "SELECT count(*) FROM der.metadata_catalog_item WHERE resource = ?",
+                    Integer.class, resource);
+            final int total = totalBoxed == null ? 0 : totalBoxed;
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_catalog_item "
+                            + "WHERE resource = ? ORDER BY display_name "
+                            + "LIMIT ? OFFSET ?",
+                    String.class, resource, safeSize, (safePage - 1) * safeSize);
+            final List<JsonNode> payloads = new ArrayList<>(rows.size());
+            for (final String r : rows) {
+                payloads.add(parseJson(r));
+            }
+            final Map<String, Object> pager = new LinkedHashMap<>();
+            pager.put("page", safePage);
+            pager.put("pageSize", safeSize);
+            pager.put("total", total);
+            pager.put("pageCount", (int) Math.ceil(total / (double) safeSize));
+            final Map<String, Object> body = new LinkedHashMap<>();
+            body.put("pager", pager);
+            body.put(resource, MetadataFilterEngine.postProcess(payloads, fields));
+            return body;
+        }
         final List<String> rows = jdbc.queryForList(
                 "SELECT payload::text FROM der.metadata_catalog_item "
-                        + "WHERE resource = ? ORDER BY display_name "
-                        + "LIMIT ? OFFSET ?",
-                String.class, resource, safeSize, (safePage - 1) * safeSize);
+                        + "WHERE resource = ? ORDER BY display_name",
+                String.class, resource);
+        final Map<String, List<String>> indGroups = isIndicators
+                ? loadCatalogGroupMemberships("indicatorGroups", "indicators")
+                : Map.of();
+        final Map<String, List<String>> piGroups = isProgramIndicators
+                ? loadCatalogGroupMemberships("programIndicatorGroups", "programIndicators")
+                : Map.of();
+        final Map<String, JsonNode> categoriesById = isCategoryCombos
+                ? loadCatalogMap("categories") : Map.of();
+        final Map<String, List<JsonNode>> cocsByCombo = isCategoryCombos
+                ? loadCocsByComboMap() : Map.of();
+        final Map<String, JsonNode> catOptsById = isCategories
+                ? loadCatalogMap("categoryOptions") : Map.of();
         final List<JsonNode> payloads = new ArrayList<>(rows.size());
         for (final String r : rows) {
-            payloads.add(parseJson(r));
+            final JsonNode parsed = parseJson(r);
+            if (isIndicators && parsed.isObject()) {
+                final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                        (com.fasterxml.jackson.databind.node.ObjectNode) parsed.deepCopy();
+                final String uid = copy.path("id").asText("");
+                if (!copy.has("dimensionItem") && !uid.isEmpty()) {
+                    copy.put("dimensionItem", uid);
+                }
+                if (!copy.has("dimensionItemType")) {
+                    copy.put("dimensionItemType", "INDICATOR");
+                }
+                final List<String> gids = indGroups.get(uid);
+                if (gids != null && !gids.isEmpty()
+                        && (!copy.has("indicatorGroups") || copy.get("indicatorGroups").isEmpty())) {
+                    final com.fasterxml.jackson.databind.node.ArrayNode arr = SHARED_MAPPER.createArrayNode();
+                    for (final String gid : gids) {
+                        arr.add(SHARED_MAPPER.createObjectNode().put("id", gid));
+                    }
+                    copy.set("indicatorGroups", arr);
+                }
+                payloads.add(copy);
+            } else if (isProgramIndicators && parsed.isObject()) {
+                final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                        (com.fasterxml.jackson.databind.node.ObjectNode) parsed.deepCopy();
+                final String uid = copy.path("id").asText("");
+                if (!copy.has("dimensionItem") && !uid.isEmpty()) {
+                    copy.put("dimensionItem", uid);
+                }
+                if (!copy.has("dimensionItemType")) {
+                    copy.put("dimensionItemType", "PROGRAM_INDICATOR");
+                }
+                final String progId = copy.path("program").path("id").asText("");
+                if (!progId.isEmpty() && !copy.has("programId")) {
+                    copy.put("programId", progId);
+                }
+                final List<String> gids = piGroups.get(uid);
+                if (gids != null && !gids.isEmpty()
+                        && (!copy.has("programIndicatorGroups")
+                                || copy.get("programIndicatorGroups").isEmpty())) {
+                    final com.fasterxml.jackson.databind.node.ArrayNode arr = SHARED_MAPPER.createArrayNode();
+                    for (final String gid : gids) {
+                        arr.add(SHARED_MAPPER.createObjectNode().put("id", gid));
+                    }
+                    copy.set("programIndicatorGroups", arr);
+                }
+                payloads.add(copy);
+            } else if (isCategoryCombos && parsed.isObject()) {
+                final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                        (com.fasterxml.jackson.databind.node.ObjectNode) parsed.deepCopy();
+                final String uid = copy.path("id").asText("");
+                hydrateShallowRefs(copy, "categories", categoriesById);
+                final List<JsonNode> cocs = cocsByCombo.get(uid);
+                if (cocs != null && !cocs.isEmpty()
+                        && (!copy.has("categoryOptionCombos")
+                                || copy.get("categoryOptionCombos").isEmpty())) {
+                    final com.fasterxml.jackson.databind.node.ArrayNode arr = SHARED_MAPPER.createArrayNode();
+                    for (final JsonNode coc : cocs) {
+                        arr.add(coc);
+                    }
+                    copy.set("categoryOptionCombos", arr);
+                }
+                payloads.add(copy);
+            } else if (isCategories && parsed.isObject()) {
+                final com.fasterxml.jackson.databind.node.ObjectNode copy =
+                        (com.fasterxml.jackson.databind.node.ObjectNode) parsed.deepCopy();
+                hydrateShallowRefs(copy, "categoryOptions", catOptsById);
+                payloads.add(copy);
+            } else {
+                payloads.add(parsed);
+            }
         }
-        final Map<String, Object> pager = new LinkedHashMap<>();
-        pager.put("page", safePage);
-        pager.put("pageSize", safeSize);
-        pager.put("total", total);
-        pager.put("pageCount", (int) Math.ceil(total / (double) safeSize));
-        final Map<String, Object> body = new LinkedHashMap<>();
-        body.put("pager", pager);
-        body.put(resource, payloads);
-        return body;
+        List<JsonNode> filtered = MetadataFilterEngine.filter(payloads, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return MetadataFilterEngine.paginate(resource, filtered, paging, page, pageSize);
+    }
+
+    private Map<String, List<String>> loadDataSetMembershipsByDataElement() {
+        final Map<String, List<String>> reverse = new LinkedHashMap<>();
+        try {
+            for (final var ds : mirror.findAllDataSets()) {
+                final String dsId = ds.dhis2Uid();
+                final JsonNode dses = ds.payload().get("dataSetElements");
+                if (dsId == null || dsId.isEmpty() || dses == null || !dses.isArray()) {
+                    continue;
+                }
+                for (final JsonNode dse : dses) {
+                    final String deId = dse.path("dataElement").path("id").asText("");
+                    if (!deId.isEmpty()) {
+                        reverse.computeIfAbsent(deId, k -> new ArrayList<>()).add(dsId);
+                    }
+                }
+            }
+        } catch (final Exception ignored) {
+            // empty in mock tests
+        }
+        return reverse;
+    }
+
+    private Map<String, JsonNode> loadCatalogMap(final String resource) {
+        final Map<String, JsonNode> map = new LinkedHashMap<>();
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_catalog_item WHERE resource = ?",
+                    String.class, resource);
+            for (final String r : rows) {
+                final JsonNode n = parseJson(r);
+                final String id = n.path("id").asText("");
+                if (!id.isEmpty()) {
+                    map.put(id, n);
+                }
+            }
+        } catch (final Exception ignored) {
+            // empty in mock tests
+        }
+        return map;
+    }
+
+    private Map<String, List<JsonNode>> loadCocsByComboMap() {
+        final Map<String, List<JsonNode>> map = new LinkedHashMap<>();
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_category_option_combo ORDER BY display_name",
+                    String.class);
+            for (final String r : rows) {
+                final JsonNode n = parseJson(r);
+                final String ccId = n.path("categoryCombo").path("id").asText("");
+                if (!ccId.isEmpty()) {
+                    map.computeIfAbsent(ccId, k -> new ArrayList<>()).add(n);
+                }
+            }
+        } catch (final Exception ignored) {
+            // empty in mock tests
+        }
+        return map;
+    }
+
+    private static void hydrateShallowRefs(final com.fasterxml.jackson.databind.node.ObjectNode target,
+                                           final String arrayField,
+                                           final Map<String, JsonNode> fullById) {
+        if (fullById.isEmpty()) {
+            return;
+        }
+        final JsonNode refs = target.get(arrayField);
+        if (refs == null || !refs.isArray() || refs.isEmpty()) {
+            return;
+        }
+        final com.fasterxml.jackson.databind.node.ArrayNode hydrated = SHARED_MAPPER.createArrayNode();
+        boolean changed = false;
+        for (final JsonNode ref : refs) {
+            final String id = ref.path("id").asText("");
+            final JsonNode full = fullById.get(id);
+            if (full != null && !ref.has("displayName") && !ref.has("name")) {
+                hydrated.add(full);
+                changed = true;
+            } else {
+                hydrated.add(ref);
+            }
+        }
+        if (changed) {
+            target.set(arrayField, hydrated);
+        }
+    }
+
+    private Map<String, List<String>> loadCatalogGroupMemberships(final String groupResource,
+                                                                  final String memberField) {
+        final Map<String, List<String>> reverse = new LinkedHashMap<>();
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_catalog_item WHERE resource = ?",
+                    String.class, groupResource);
+            for (final String r : rows) {
+                final JsonNode group = parseJson(r);
+                final String groupId = group.path("id").asText("");
+                final JsonNode members = group.get(memberField);
+                if (groupId.isEmpty() || members == null || !members.isArray()) {
+                    continue;
+                }
+                for (final JsonNode m : members) {
+                    final String memberId = m.path("id").asText("");
+                    if (!memberId.isEmpty()) {
+                        reverse.computeIfAbsent(memberId, k -> new ArrayList<>()).add(groupId);
+                    }
+                }
+            }
+        } catch (final Exception ignored) {
+            // empty in mock tests
+        }
+        return reverse;
     }
 
     private static JsonNode parseJson(final String s) {

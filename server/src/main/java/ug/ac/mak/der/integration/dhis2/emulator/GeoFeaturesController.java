@@ -2,13 +2,17 @@ package ug.ac.mak.der.integration.dhis2.emulator;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,31 +22,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /**
- * DHIS2 {@code GET /api/geoFeatures} — returns the org-unit geometry
- * DHIS2 Maps renders as thematic layers (points for facilities,
- * polygons for admin boundaries). The response is NOT GeoJSON; it's
- * DHIS2's compact two-letter-field format where {@code ty} encodes
- * the geometry type (1=Point, 2=Polygon, 3=MultiPolygon) and
- * {@code co} carries the coordinates as a JSON-encoded string.
+ * DHIS2 {@code GET /api/geoFeatures} — returns org-unit geometry for DHIS2 Maps.
  *
- * <p>Query grammar:
- * <ul>
- *   <li>{@code ou=ou:LEVEL-N} — every OU at level N</li>
- *   <li>{@code ou=ou:LEVEL-N-&lt;parentUid&gt;} — every OU at level N
- *       rooted under the given parent (comma for multiple parents)</li>
- *   <li>{@code ou=ou:&lt;uid&gt;;&lt;uid&gt;} — explicit UID list</li>
- *   <li>{@code ou=ou:USER_ORGUNIT_CHILDREN} — bound OU's children</li>
- *   <li>{@code displayProperty=NAME|SHORTNAME} — which label to return
- *       in the {@code na} field (default NAME)</li>
- * </ul>
- *
- * <p>Source: {@code der.metadata_organisation_unit.payload->geometry}
- * — populated by the metadata sync from central's own geometry data.
- * Facilities without geometry are omitted (they can't be rendered on
- * a map anyway); the Maps app degrades gracefully to "no features".</p>
+ * <p>Supports the full DHIS2 {@code ou=} grammar including mixed semicolon specs:
+ * {@code LEVEL-N}, {@code LEVEL-N-<parentUid>}, {@code USER_ORGUNIT},
+ * {@code USER_ORGUNIT_CHILDREN}, {@code USER_ORGUNIT_GRANDCHILDREN},
+ * {@code OU_GROUP-<groupUid>}, literal UIDs, and {@code displayProperty=NAME|SHORTNAME}.</p>
  */
 @RestController
 @RequestMapping(path = "/api/geoFeatures", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -51,9 +41,18 @@ public class GeoFeaturesController {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final JdbcTemplate jdbc;
+    private final ObjectProvider<OrgUnitBindingService> bindingProvider;
+
+    @Autowired
+    public GeoFeaturesController(
+            final JdbcTemplate jdbc,
+            final ObjectProvider<OrgUnitBindingService> bindingProvider) {
+        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.bindingProvider = bindingProvider;
+    }
 
     public GeoFeaturesController(final JdbcTemplate jdbc) {
-        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this(jdbc, null);
     }
 
     @GetMapping
@@ -67,19 +66,123 @@ public class GeoFeaturesController {
         if (ou == null || ou.isBlank()) {
             return ResponseEntity.ok(List.of());
         }
-        // Spec is prefixed with `ou:` per DHIS2's dimension grammar.
+        final boolean shortName = "SHORTNAME".equalsIgnoreCase(displayProperty);
         final String body = ou.startsWith("ou:") ? ou.substring(3) : ou;
-        final List<Map<String, Object>> rows;
-        if (body.startsWith("LEVEL-")) {
-            rows = byLevel(body);
-        } else {
-            rows = byUids(List.of(body.split(";")));
+        final String[] tokens = body.split(";");
+
+        final List<Integer> requestedLevels = new ArrayList<>();
+        final List<String> levelSpecs = new ArrayList<>();
+        final Set<String> resolvedUids = new LinkedHashSet<>();
+
+        for (final String raw : tokens) {
+            final String tok = raw.trim();
+            if (tok.isEmpty()) {
+                continue;
+            }
+            if (tok.startsWith("LEVEL-")) {
+                levelSpecs.add(tok);
+                final String[] lp = tok.substring("LEVEL-".length()).split("-", 2);
+                if (lp.length == 1) {
+                    try {
+                        requestedLevels.add(Integer.parseInt(lp[0]));
+                    } catch (final NumberFormatException ignored) {
+                        // skip malformed level
+                    }
+                }
+            } else if ("USER_ORGUNIT".equals(tok)) {
+                final String bound = boundOuId();
+                if (bound != null) {
+                    resolvedUids.add(bound);
+                }
+            } else if ("USER_ORGUNIT_CHILDREN".equals(tok)) {
+                final String bound = boundOuId();
+                if (bound != null) {
+                    resolvedUids.addAll(childrenOf(bound));
+                }
+            } else if ("USER_ORGUNIT_GRANDCHILDREN".equals(tok)) {
+                final String bound = boundOuId();
+                if (bound != null) {
+                    resolvedUids.addAll(grandchildrenOf(bound));
+                }
+            } else if (tok.startsWith("OU_GROUP-")) {
+                resolvedUids.addAll(orgUnitsInGroup(tok.substring("OU_GROUP-".length())));
+            } else {
+                resolvedUids.add(tok);
+            }
         }
-        return ResponseEntity.ok(rows);
+
+        final Map<String, Map<String, Object>> deduped = new LinkedHashMap<>();
+        // When both LEVEL-N and parent UIDs (e.g. LEVEL-2;USER_ORGUNIT) are given,
+        // DHIS2 returns all org units at level N under those parent UIDs!
+        if (!requestedLevels.isEmpty() && !resolvedUids.isEmpty()) {
+            for (final int lvl : requestedLevels) {
+                for (final String parent : resolvedUids) {
+                    for (final Map<String, Object> f : byLevelUnderParent(lvl, parent, shortName)) {
+                        deduped.put(String.valueOf(f.get("id")), f);
+                    }
+                }
+            }
+            if (!deduped.isEmpty()) {
+                return ResponseEntity.ok(new ArrayList<>(deduped.values()));
+            }
+        }
+
+        for (final String ls : levelSpecs) {
+            for (final Map<String, Object> f : byLevel(ls, shortName)) {
+                deduped.put(String.valueOf(f.get("id")), f);
+            }
+        }
+        if (!resolvedUids.isEmpty()) {
+            for (final Map<String, Object> f : byUids(new ArrayList<>(resolvedUids), shortName)) {
+                deduped.put(String.valueOf(f.get("id")), f);
+            }
+        }
+        return ResponseEntity.ok(new ArrayList<>(deduped.values()));
     }
 
-    /** {@code LEVEL-N} or {@code LEVEL-N-<parentUid>[;<parentUid>...]} */
-    private List<Map<String, Object>> byLevel(final String spec) {
+    private String boundOuId() {
+        final OrgUnitBindingService svc = bindingProvider == null ? null : bindingProvider.getIfAvailable();
+        if (svc == null) {
+            return null;
+        }
+        final EdgeOrgUnitBinding b = svc.current();
+        return b != null && b.isBound() ? b.orgUnitId() : null;
+    }
+
+    private List<String> childrenOf(final String parentUid) {
+        return jdbc.queryForList(
+                "SELECT dhis2_uid FROM der.metadata_organisation_unit "
+                        + "WHERE parent_uid = ? ORDER BY display_name",
+                String.class, parentUid);
+    }
+
+    private List<String> grandchildrenOf(final String parentUid) {
+        return jdbc.queryForList(
+                "SELECT c.dhis2_uid FROM der.metadata_organisation_unit c "
+                        + "JOIN der.metadata_organisation_unit p ON c.parent_uid = p.dhis2_uid "
+                        + "WHERE p.parent_uid = ? ORDER BY c.display_name",
+                String.class, parentUid);
+    }
+
+    private List<String> orgUnitsInGroup(final String groupUid) {
+        return jdbc.queryForList(
+                "SELECT dhis2_uid FROM der.metadata_organisation_unit "
+                        + "WHERE payload->'organisationUnitGroups' @> ?::jsonb",
+                String.class, "[{\"id\":\"" + groupUid.replace("\"", "") + "\"}]");
+    }
+
+    private List<Map<String, Object>> byLevelUnderParent(final int level,
+                                                         final String parentUid,
+                                                         final boolean shortName) {
+        return rowsFromQuery(
+                "SELECT dhis2_uid, display_name, parent_uid, path, level, payload "
+                        + "FROM der.metadata_organisation_unit "
+                        + "WHERE level = ? AND (path LIKE ? OR dhis2_uid = ?) "
+                        + "  AND payload->>'geometry' IS NOT NULL",
+                shortName, level, "%/" + parentUid + "/%", parentUid);
+    }
+
+    private List<Map<String, Object>> byLevel(final String spec, final boolean shortName) {
         final String[] parts = spec.substring("LEVEL-".length()).split("-", 2);
         final int level;
         try {
@@ -92,24 +195,17 @@ public class GeoFeaturesController {
                     "SELECT dhis2_uid, display_name, parent_uid, path, level, payload "
                             + "FROM der.metadata_organisation_unit "
                             + "WHERE level = ? AND payload->>'geometry' IS NOT NULL",
-                    level);
+                    shortName, level);
         }
-        // Scope to parent subtree via path prefix.
         final String[] parents = parts[1].split(";");
         final List<Map<String, Object>> out = new ArrayList<>();
         for (final String parent : parents) {
-            out.addAll(rowsFromQuery(
-                    "SELECT dhis2_uid, display_name, parent_uid, path, level, payload "
-                            + "FROM der.metadata_organisation_unit "
-                            + "WHERE level = ? "
-                            + "  AND path LIKE ? "
-                            + "  AND payload->>'geometry' IS NOT NULL",
-                    level, "%/" + parent + "/%"));
+            out.addAll(byLevelUnderParent(level, parent, shortName));
         }
         return out;
     }
 
-    private List<Map<String, Object>> byUids(final List<String> uids) {
+    private List<Map<String, Object>> byUids(final List<String> uids, final boolean shortName) {
         if (uids.isEmpty()) {
             return List.of();
         }
@@ -125,10 +221,12 @@ public class GeoFeaturesController {
                         + "FROM der.metadata_organisation_unit "
                         + "WHERE dhis2_uid IN (" + placeholders + ") "
                         + "  AND payload->>'geometry' IS NOT NULL",
-                (Object[]) uids.toArray(new String[0]));
+                shortName, (Object[]) uids.toArray(new String[0]));
     }
 
-    private List<Map<String, Object>> rowsFromQuery(final String sql, final Object... params) {
+    private List<Map<String, Object>> rowsFromQuery(final String sql,
+                                                    final boolean shortName,
+                                                    final Object... params) {
         final List<Map<String, Object>> out = new ArrayList<>();
         jdbc.query(sql, rs -> {
             final String uid = rs.getString("dhis2_uid");
@@ -138,7 +236,7 @@ public class GeoFeaturesController {
             final int level = rs.getInt("level");
             final String payloadJson = rs.getString("payload");
             final Map<String, Object> f = toFeature(uid, displayName, parentUid,
-                    path, level, payloadJson);
+                    path, level, payloadJson, shortName);
             if (f != null) {
                 out.add(f);
             }
@@ -148,7 +246,8 @@ public class GeoFeaturesController {
 
     private Map<String, Object> toFeature(final String uid, final String displayName,
                                             final String parentUid, final String path,
-                                            final int level, final String payloadJson) {
+                                            final int level, final String payloadJson,
+                                            final boolean shortName) {
         try {
             final JsonNode payload = MAPPER.readTree(payloadJson);
             final JsonNode geom = payload.path("geometry");
@@ -169,10 +268,12 @@ public class GeoFeaturesController {
             if (coords.isMissingNode()) {
                 return null;
             }
+            final String name = shortName
+                    ? payload.path("shortName").asText(displayName) : displayName;
             final Map<String, Object> f = new LinkedHashMap<>();
             f.put("id", uid);
             f.put("code", payload.path("code").asText(""));
-            f.put("na", displayName);
+            f.put("na", name);
             f.put("hcd", "false");
             f.put("hcu", "false");
             f.put("le", level);
@@ -180,8 +281,6 @@ public class GeoFeaturesController {
             f.put("pi", parentUid == null ? "" : parentUid);
             f.put("pn", "");
             f.put("ty", ty);
-            // DHIS2's wire format stores co as a JSON-encoded string
-            // (not a native array) — Maps parses it on the client.
             f.put("co", coords.toString());
             return f;
         } catch (final Exception ex) {

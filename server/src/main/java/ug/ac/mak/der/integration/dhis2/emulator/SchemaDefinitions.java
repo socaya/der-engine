@@ -136,7 +136,132 @@ public final class SchemaDefinitions {
         m.put("programStage", programStageSchema());
         m.put("categoryOption", categoryOptionSchema());
         m.put("categoryOptionCombo", categoryOptionComboSchema());
+        // Additional core DHIS2 schemas required by Maintenance, Capture,
+        // Data Visualizer, Maps, Line Listing, Dashboard, Reports, User,
+        // Data Quality, Scheduler, and Messaging apps.
+        addGeneric(m, "org.hisp.dhis.category.Category", "category", "categories",
+                Property.simple("dataDimensionType", "CONSTANT"), Property.collection("categoryOptions"));
+        addGeneric(m, "org.hisp.dhis.category.CategoryOptionGroup", "categoryOptionGroup", "categoryOptionGroups",
+                Property.collection("categoryOptions"));
+        addGeneric(m, "org.hisp.dhis.category.CategoryOptionGroupSet", "categoryOptionGroupSet", "categoryOptionGroupSets",
+                Property.collection("categoryOptionGroups"));
+        addGeneric(m, "org.hisp.dhis.dataelement.DataElementGroup", "dataElementGroup", "dataElementGroups",
+                Property.collection("dataElements"));
+        addGeneric(m, "org.hisp.dhis.dataelement.DataElementGroupSet", "dataElementGroupSet", "dataElementGroupSets",
+                Property.collection("dataElementGroups"));
+        addGeneric(m, "org.hisp.dhis.dataset.Section", "section", "sections",
+                Property.reference("dataSet"), Property.collection("dataElements"), Property.collection("greyedFields"));
+        addGeneric(m, "org.hisp.dhis.dataentryform.DataEntryForm", "dataEntryForm", "dataEntryForms",
+                Property.simple("htmlCode", "TEXT"), Property.simple("style", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.indicator.Indicator", "indicator", "indicators",
+                Property.required("numerator", "TEXT"), Property.required("denominator", "TEXT"),
+                Property.reference("indicatorType"), Property.simple("annualized", "BOOLEAN"));
+        addGeneric(m, "org.hisp.dhis.indicator.IndicatorType", "indicatorType", "indicatorTypes",
+                Property.required("factor", "INTEGER"), Property.simple("number", "BOOLEAN"));
+        addGeneric(m, "org.hisp.dhis.indicator.IndicatorGroup", "indicatorGroup", "indicatorGroups",
+                Property.collection("indicators"));
+        addGeneric(m, "org.hisp.dhis.indicator.IndicatorGroupSet", "indicatorGroupSet", "indicatorGroupSets",
+                Property.collection("indicatorGroups"));
+        addGeneric(m, "org.hisp.dhis.option.OptionSet", "optionSet", "optionSets",
+                Property.required("valueType", "CONSTANT"), Property.collection("options"));
+        addGeneric(m, "org.hisp.dhis.option.Option", "option", "options",
+                Property.reference("optionSet"), Property.simple("sortOrder", "INTEGER"));
+        addGeneric(m, "org.hisp.dhis.option.OptionGroup", "optionGroup", "optionGroups",
+                Property.reference("optionSet"), Property.collection("options"));
+        addGeneric(m, "org.hisp.dhis.option.OptionGroupSet", "optionGroupSet", "optionGroupSets",
+                Property.collection("optionGroups"));
+        addGeneric(m, "org.hisp.dhis.organisationunit.OrganisationUnitGroup", "organisationUnitGroup", "organisationUnitGroups",
+                Property.collection("organisationUnits"));
+        addGeneric(m, "org.hisp.dhis.organisationunit.OrganisationUnitGroupSet", "organisationUnitGroupSet", "organisationUnitGroupSets",
+                Property.collection("organisationUnitGroups"));
+        addGeneric(m, "org.hisp.dhis.organisationunit.OrganisationUnitLevel", "organisationUnitLevel", "organisationUnitLevels",
+                Property.required("level", "INTEGER"));
+        addGeneric(m, "org.hisp.dhis.programrule.ProgramRule", "programRule", "programRules",
+                Property.reference("program"), Property.simple("condition", "TEXT"),
+                Property.collection("programRuleActions"));
+        addGeneric(m, "org.hisp.dhis.programrule.ProgramRuleAction", "programRuleAction", "programRuleActions",
+                Property.reference("programRule"), Property.required("programRuleActionType", "CONSTANT"),
+                Property.reference("dataElement"), Property.reference("trackedEntityAttribute"));
+        addGeneric(m, "org.hisp.dhis.programrule.ProgramRuleVariable", "programRuleVariable", "programRuleVariables",
+                Property.reference("program"), Property.required("programRuleVariableSourceType", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.program.ProgramIndicator", "programIndicator", "programIndicators",
+                Property.reference("program"), Property.simple("expression", "TEXT"),
+                Property.simple("filter", "TEXT"), Property.simple("aggregationType", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.program.ProgramSection", "programSection", "programSections",
+                Property.reference("program"), Property.collection("trackedEntityAttributes"));
+        addGeneric(m, "org.hisp.dhis.program.ProgramStageSection", "programStageSection", "programStageSections",
+                Property.reference("programStage"), Property.collection("dataElements"));
+        addGeneric(m, "org.hisp.dhis.program.notification.ProgramNotificationTemplate",
+                "programNotificationTemplate", "programNotificationTemplates",
+                Property.simple("messageTemplate", "TEXT"));
+        addGeneric(m, "org.hisp.dhis.relationship.RelationshipType", "relationshipType", "relationshipTypes",
+                Property.simple("bidirectional", "BOOLEAN"), Property.simple("fromToName", "TEXT"),
+                Property.simple("toFromName", "TEXT"));
+        addGeneric(m, "org.hisp.dhis.validation.ValidationRule", "validationRule", "validationRules",
+                Property.simple("operator", "CONSTANT"), Property.simple("importance", "CONSTANT"),
+                Property.simple("periodType", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.validation.ValidationRuleGroup", "validationRuleGroup", "validationRuleGroups",
+                Property.collection("validationRules"));
+        addGeneric(m, "org.hisp.dhis.predictor.Predictor", "predictor", "predictors",
+                Property.reference("output"), Property.simple("periodType", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.predictor.PredictorGroup", "predictorGroup", "predictorGroups",
+                Property.collection("predictors"));
+        addGeneric(m, "org.hisp.dhis.legend.LegendSet", "legendSet", "legendSets",
+                Property.collection("legends"));
+        addGeneric(m, "org.hisp.dhis.constant.Constant", "constant", "constants",
+                Property.required("value", "NUMBER"));
+        addGeneric(m, "org.hisp.dhis.attribute.Attribute", "attribute", "attributes",
+                Property.required("valueType", "CONSTANT"), Property.simple("mandatory", "BOOLEAN"));
+        addGeneric(m, "org.hisp.dhis.document.Document", "document", "documents",
+                Property.simple("url", "TEXT"), Property.simple("external", "BOOLEAN"));
+        addGeneric(m, "org.hisp.dhis.sqlview.SqlView", "sqlView", "sqlViews",
+                Property.simple("sqlQuery", "TEXT"), Property.simple("type", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.user.User", "user", "users",
+                Property.simple("username", "TEXT"), Property.simple("firstName", "TEXT"),
+                Property.simple("surname", "TEXT"), Property.simple("email", "EMAIL"),
+                Property.collection("userRoles"), Property.collection("userGroups"),
+                Property.collection("organisationUnits"));
+        addGeneric(m, "org.hisp.dhis.user.UserRole", "userRole", "userRoles",
+                Property.collection("authorities"));
+        addGeneric(m, "org.hisp.dhis.user.UserGroup", "userGroup", "userGroups",
+                Property.collection("users"));
+        addGeneric(m, "org.hisp.dhis.dashboard.Dashboard", "dashboard", "dashboards",
+                Property.collection("dashboardItems"));
+        addGeneric(m, "org.hisp.dhis.visualization.Visualization", "visualization", "visualizations",
+                Property.simple("type", "CONSTANT"), Property.collection("columns"),
+                Property.collection("rows"), Property.collection("filters"));
+        addGeneric(m, "org.hisp.dhis.eventvisualization.EventVisualization", "eventVisualization", "eventVisualizations",
+                Property.simple("type", "CONSTANT"), Property.reference("program"),
+                Property.reference("programStage"), Property.collection("columns"),
+                Property.collection("rows"), Property.collection("filters"));
+        addGeneric(m, "org.hisp.dhis.mapping.Map", "map", "maps",
+                Property.collection("mapViews"));
+        addGeneric(m, "org.hisp.dhis.mapping.ExternalMapLayer", "externalMapLayer", "externalMapLayers",
+                Property.simple("url", "URL"), Property.simple("mapService", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.report.Report", "report", "reports",
+                Property.simple("type", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.interpretation.Interpretation", "interpretation", "interpretations",
+                Property.simple("text", "TEXT"), Property.collection("comments"));
+        addGeneric(m, "org.hisp.dhis.message.MessageConversation", "messageConversation", "messageConversations",
+                Property.simple("subject", "TEXT"), Property.simple("messageType", "CONSTANT"));
+        addGeneric(m, "org.hisp.dhis.scheduling.JobConfiguration", "jobConfiguration", "jobConfigurations",
+                Property.simple("jobType", "CONSTANT"), Property.simple("cronExpression", "TEXT"),
+                Property.simple("enabled", "BOOLEAN"));
+        addGeneric(m, "org.hisp.dhis.programstagefilter.ProgramStageWorkingList",
+                "programStageWorkingList", "programStageWorkingLists",
+                Property.reference("program"), Property.reference("programStage"));
+        addGeneric(m, "org.hisp.dhis.eventfilter.EventFilter", "eventFilter", "eventFilters",
+                Property.simple("program", "TEXT"));
+        addGeneric(m, "org.hisp.dhis.trackedentityfilter.TrackedEntityInstanceFilter",
+                "trackedEntityInstanceFilter", "trackedEntityInstanceFilters",
+                Property.reference("program"));
         return Collections.unmodifiableMap(m);
+    }
+
+    private static void addGeneric(final Map<String, Schema> m,
+                                   final String klass, final String singular, final String plural,
+                                   final Property... extras) {
+        m.put(singular, new Schema(klass, singular, plural, true, true, true, true, withExtras(extras)));
     }
 
     private static List<Property> identifiableBase() {

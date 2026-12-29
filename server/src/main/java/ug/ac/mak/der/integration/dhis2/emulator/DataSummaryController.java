@@ -92,6 +92,16 @@ public class DataSummaryController {
         counts.put("programRuleAction",
                 count("der.metadata_program_rule_action"));
         counts.put("relationshipType", count("der.metadata_relationship_type"));
+        counts.put("indicator", count("der.metadata_catalog_item WHERE resource = 'indicators'"));
+        counts.put("validationRule", count("der.metadata_catalog_item WHERE resource = 'validationRules'"));
+        counts.put("visualization", count("der.metadata_artifact WHERE resource = 'visualizations'"));
+        counts.put("dashboard", count("der.metadata_artifact WHERE resource = 'dashboards'"));
+        counts.put("map", count("der.metadata_artifact WHERE resource = 'maps'"));
+        counts.put("eventVisualization", count("der.metadata_artifact WHERE resource = 'eventVisualizations'"));
+        counts.put("trackedEntity", count("der.tracked_entity"));
+        counts.put("enrollment", count("der.edge_enrollment"));
+        counts.put("event", count("der.event") + count("der.edge_tracker_event"));
+        counts.put("dataValue", count("der.aggregate_data_value"));
         counts.put("user", count("der.edge_user"));
         return counts;
     }

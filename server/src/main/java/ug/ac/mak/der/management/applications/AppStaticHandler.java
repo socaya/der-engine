@@ -290,6 +290,7 @@ public class AppStaticHandler {
                             + "style-src 'self' 'nonce-" + nonce + "' 'unsafe-inline'; "
                             + "img-src 'self' data: blob:; "
                             + "connect-src 'self'; "
+                            + "worker-src 'self' blob:; "
                             + "font-src 'self' data:; "
                             + "object-src 'none'; "
                             + "frame-ancestors 'self'");

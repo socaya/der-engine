@@ -34,27 +34,70 @@ public class SystemSettingsController {
         this.repo = Objects.requireNonNull(repo, "repo");
     }
 
+    /** Backward-compatible 0-arg helper for direct Java unit tests. */
+    public ResponseEntity<Map<String, String>> readAll() {
+        return readAll(null);
+    }
+
     /**
      * DHIS2 central merges the system-level defaults into the bulk
-     * {@code /api/systemSettings} response. The d2 app-runtime
-     * library reads these directly on bootstrap — see
-     * {@code UserSettingsController#readAll} for the matching
-     * per-user path and the full rationale.
+     * {@code /api/systemSettings} response, and supports optional
+     * {@code ?key=k1&key=k2} filtering (used by Data Visualizer,
+     * Dashboard, Maps, Line Listing, Capture, Aggregate Data Entry,
+     * Settings, and User Profile).
      */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, String>> readAll() {
+    public ResponseEntity<Map<String, String>> readAll(
+            @RequestParam(name = "key", required = false) final java.util.List<String> keys) {
+        final Map<String, String> stored = repo.readAll();
+        if (keys != null && !keys.isEmpty()) {
+            final Map<String, String> filtered = new java.util.LinkedHashMap<>();
+            for (final String raw : keys) {
+                if (raw == null || raw.isBlank()) {
+                    continue;
+                }
+                for (final String k : raw.split(",")) {
+                    final String trimmed = k.trim();
+                    if (trimmed.isEmpty()) {
+                        continue;
+                    }
+                    final String val = stored.containsKey(trimmed)
+                            ? stored.get(trimmed) : defaultFor(trimmed);
+                    filtered.put(trimmed, val);
+                }
+            }
+            return ResponseEntity.ok(filtered);
+        }
         final Map<String, String> merged = new java.util.LinkedHashMap<>();
         for (final String k : KNOWN_DEFAULTED_KEYS) {
             merged.put(k, defaultFor(k));
         }
-        merged.putAll(repo.readAll());
+        merged.putAll(stored);
         return ResponseEntity.ok(merged);
     }
 
     private static final java.util.List<String> KNOWN_DEFAULTED_KEYS =
-            java.util.List.of("keyUiLocale", "keyDbLocale",
-                    "keyAnalysisDisplayProperty",
-                    "keyStyle", "applicationTitle", "keyFlag");
+            java.util.List.of(
+                    "keyUiLocale", "keyDbLocale",
+                    "keyAnalysisDisplayProperty", "keyAnalysisDigitGroupSeparator",
+                    "keyAnalysisRelativePeriod",
+                    "analyticsFinancialYearStart", "analyticsWeeklyStart",
+                    "keyCalendar", "keyDateFormat",
+                    "keyStyle", "applicationTitle", "keyFlag",
+                    "keyHideDailyPeriods", "keyHideWeeklyPeriods",
+                    "keyHideBiWeeklyPeriods", "keyHideMonthlyPeriods",
+                    "keyHideBiMonthlyPeriods",
+                    "keyDefaultBaseMap",
+                    "keyDashboardContextMenuItemSwitchViewType",
+                    "keyDashboardContextMenuItemOpenInRelevantApp",
+                    "keyDashboardContextMenuItemShowInterpretationsAndDetails",
+                    "keyDashboardContextMenuItemViewFullscreen",
+                    "keyIgnoreAnalyticsApprovalYearThreshold",
+                    "keyRespectMetaDataStartEndDatesInAnalyticsTableExport",
+                    "keyHideUnapprovedDataInAnalytics",
+                    "keyAcceptanceRequiredForApproval",
+                    "keyAllowObjectAssignment",
+                    "keyMinPasswordLength", "keyMaxPasswordLength");
 
     /**
      * DHIS2 central content-negotiates
@@ -101,22 +144,33 @@ public class SystemSettingsController {
         return switch (key) {
             case "keyUiLocale", "keyDbLocale" -> "en";
             case "keyAnalysisDisplayProperty" -> "name";
+            case "keyAnalysisDigitGroupSeparator" -> "SPACE";
+            case "keyCalendar" -> "iso8601";
+            case "keyDateFormat" -> "yyyy-MM-dd";
             case "keyStyle" -> "light_blue/light_blue.css";
             case "applicationTitle" -> "DHIS 2";
             case "keyFlag" -> "dhis2";
-            // DHIS2 analytics defaults — returning empty strings here
-            // leaves Data Visualizer / Maps / Dashboard unable to render
-            // the period picker (it falls back to an undefined start
-            // anchor, then crashes downstream in hasLevelPrefix).
             case "analyticsFinancialYearStart" -> "FINANCIAL_YEAR_JULY";
             case "analyticsWeeklyStart" -> "MONDAY";
             case "keyAnalysisRelativePeriod" -> "LAST_12_MONTHS";
-            case "keyHideDailyPeriods" -> "false";
-            case "keyHideWeeklyPeriods" -> "false";
-            case "keyHideBiWeeklyPeriods" -> "false";
-            case "keyHideMonthlyPeriods" -> "false";
-            case "keyHideBiMonthlyPeriods" -> "false";
-            case "keyDataImportStrictPeriods",
+            case "keyDefaultBaseMap" -> "osmLight";
+            case "keyDashboardContextMenuItemSwitchViewType",
+                 "keyDashboardContextMenuItemOpenInRelevantApp",
+                 "keyDashboardContextMenuItemShowInterpretationsAndDetails",
+                 "keyDashboardContextMenuItemViewFullscreen",
+                 "keyAllowObjectAssignment" -> "true";
+            case "keyIgnoreAnalyticsApprovalYearThreshold" -> "-1";
+            case "keyMinPasswordLength" -> "8";
+            case "keyMaxPasswordLength" -> "72";
+            case "keyHideDailyPeriods",
+                 "keyHideWeeklyPeriods",
+                 "keyHideBiWeeklyPeriods",
+                 "keyHideMonthlyPeriods",
+                 "keyHideBiMonthlyPeriods",
+                 "keyRespectMetaDataStartEndDatesInAnalyticsTableExport",
+                 "keyHideUnapprovedDataInAnalytics",
+                 "keyAcceptanceRequiredForApproval",
+                 "keyDataImportStrictPeriods",
                  "keyDataImportStrictDataElements",
                  "keyDataImportStrictCategoryOptionCombos",
                  "keyDataImportStrictOrganisationUnits",

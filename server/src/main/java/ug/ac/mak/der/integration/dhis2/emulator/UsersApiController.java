@@ -1,0 +1,272 @@
+package ug.ac.mak.der.integration.dhis2.emulator;
+
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import ug.ac.mak.der.security.EdgeUserPrincipal;
+
+/**
+ * Official DHIS2 User App, User Profile App, Capture assignee/sharing search,
+ * and Messaging recipient lookup endpoints:
+ *
+ * <ul>
+ *   <li>{@code GET /api/users}, {@code GET /api/users/{uid}}, {@code GET /api/users/gist}, {@code GET /api/userLookup}</li>
+ *   <li>{@code GET /api/authorities}</li>
+ *   <li>{@code GET/POST/DELETE /api/apiToken} (Personal Access Tokens in User Profile App)</li>
+ * </ul>
+ */
+@RestController
+@RequestMapping(path = "/api", produces = MediaType.APPLICATION_JSON_VALUE)
+public class UsersApiController {
+
+    private static final String PAT_NS = "pat:";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final SecureRandom RNG = new SecureRandom();
+
+    private static final List<String> SYSTEM_AUTHORITIES = List.of(
+            "ALL",
+            "F_DATAVALUE_ADD", "F_DATAVALUE_DELETE",
+            "F_TRACKED_ENTITY_ADD", "F_TRACKED_ENTITY_UPDATE", "F_TRACKED_ENTITY_DELETE",
+            "F_TRACKED_ENTITY_INSTANCE_SEARCH", "F_TRACKED_ENTITY_INSTANCE_SEARCH_IN_ALL_ORGUNITS",
+            "F_TRACKED_ENTITY_DATAVALUE_ADD", "F_TRACKED_ENTITY_DATAVALUE_DELETE",
+            "F_PROGRAM_ENROLLMENT", "F_PROGRAM_UNENROLLMENT", "F_ENROLLMENT_CASCADE_DELETE",
+            "F_VIEW_EVENT_ANALYTICS", "F_VIEW_UNAPPROVED_DATA",
+            "F_APPROVE_DATA", "F_APPROVE_DATA_LOWER_LEVELS", "F_ACCEPT_DATA_LOWER_LEVELS",
+            "F_VISUALIZATION_PUBLIC_ADD", "F_DASHBOARD_PUBLIC_ADD", "F_MAP_PUBLIC_ADD",
+            "F_EVENT_VISUALIZATION_PUBLIC_ADD", "F_REPORT_PUBLIC_ADD", "F_INTERPRETATION_ADD",
+            "F_USER_VIEW", "F_USER_ADD", "F_USERROLE_PUBLIC_ADD", "F_USERGROUP_PUBLIC_ADD",
+            "F_DATASTORE_ADD", "F_PERFORM_MAINTENANCE", "F_SYSTEM_SETTING",
+            "M_dhis-web-capture", "M_dhis-web-aggregate-data-entry", "M_dhis-web-dashboard",
+            "M_dhis-web-data-visualizer", "M_dhis-web-maps", "M_dhis-web-line-listing",
+            "M_dhis-web-reports", "M_dhis-web-data-quality", "M_dhis-web-data-administration",
+            "M_dhis-web-maintenance", "M_dhis-web-settings", "M_dhis-web-user",
+            "M_dhis-web-user-profile", "M_dhis-web-import-export", "M_dhis-web-datastore",
+            "M_dhis-web-scheduler", "M_dhis-web-messaging", "M_dhis-web-app-management",
+            "M_dhis-web-sms-configuration", "M_dhis-web-translations", "M_dhis-web-usage-analytics");
+
+    private final JdbcTemplate jdbc;
+    private final UserSettingsRepository userSettings;
+
+    public UsersApiController(final JdbcTemplate jdbc,
+                              final UserSettingsRepository userSettings) {
+        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.userSettings = Objects.requireNonNull(userSettings, "userSettings");
+    }
+
+    @GetMapping({"/users", "/users/gist"})
+    public ResponseEntity<Map<String, Object>> listUsers(
+            final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "query", required = false) final String query,
+            @RequestParam(name = "order", required = false) final List<String> order,
+            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final List<JsonNode> all = loadUsers();
+        List<JsonNode> filtered = MetadataFilterEngine.filter(all, filters, rootJunction, query);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                "users", filtered, paging, page, pageSize));
+    }
+
+    @GetMapping("/users/{uid}")
+    public ResponseEntity<?> userByUid(final Authentication auth,
+                                       @PathVariable("uid") final String uid,
+                                       @RequestParam(name = "fields", required = false)
+                                           final String fields) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        for (final JsonNode u : loadUsers()) {
+            if (uid.equals(u.path("id").asText("")) || uid.equals(u.path("username").asText(""))) {
+                return ResponseEntity.ok(MetadataFilterEngine.postProcessSingle(u, fields));
+            }
+        }
+        return ResponseEntity.status(404).body(Map.of(
+                "httpStatus", "NotFound", "httpStatusCode", 404,
+                "status", "ERROR", "message", "User " + uid + " not found"));
+    }
+
+    @GetMapping("/userLookup")
+    public ResponseEntity<Map<String, Object>> userLookup(
+            final Authentication auth,
+            @RequestParam(name = "query", required = false) final String query) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String ql = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        final List<Map<String, Object>> out = new ArrayList<>();
+        for (final JsonNode u : loadUsers()) {
+            final String uname = u.path("username").asText("");
+            final String dname = u.path("displayName").asText("");
+            if (!ql.isEmpty() && !uname.toLowerCase(Locale.ROOT).contains(ql)
+                    && !dname.toLowerCase(Locale.ROOT).contains(ql)) {
+                continue;
+            }
+            out.add(Map.of(
+                    "id", u.path("id").asText(""),
+                    "username", uname,
+                    "firstName", u.path("firstName").asText(dname),
+                    "surname", u.path("surname").asText(""),
+                    "displayName", dname));
+        }
+        return ResponseEntity.ok(Map.of("users", out));
+    }
+
+    @GetMapping("/authorities")
+    public ResponseEntity<Map<String, Object>> authorities(final Authentication auth) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final List<Map<String, String>> list = SYSTEM_AUTHORITIES.stream()
+                .map(a -> Map.of("id", a, "name", a))
+                .toList();
+        return ResponseEntity.ok(Map.of("systemAuthorities", list));
+    }
+
+    // ---- /api/apiToken (User Profile App Personal Access Tokens) ----
+
+    @GetMapping("/apiToken")
+    public ResponseEntity<Map<String, Object>> listTokens(final Authentication auth) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, String> all = userSettings.readAll(principal.user().userId());
+        final List<Map<String, Object>> tokens = new ArrayList<>();
+        all.forEach((k, v) -> {
+            if (k.startsWith(PAT_NS)) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    final Map<String, Object> m = MAPPER.readValue(v, Map.class);
+                    tokens.add(m);
+                } catch (final Exception ignored) { }
+            }
+        });
+        return ResponseEntity.ok(Map.of(
+                "pager", Map.of("page", 1, "pageSize", 50,
+                        "pageCount", tokens.isEmpty() ? 0 : 1, "total", tokens.size()),
+                "apiToken", tokens));
+    }
+
+    @PostMapping(path = "/apiToken", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> createToken(
+            final Authentication auth,
+            @RequestBody(required = false) final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String uid = MetadataDiscoveryController.generateUid();
+        final byte[] rand = new byte[24];
+        RNG.nextBytes(rand);
+        final String rawKey = "d2pat_" + Base64.getUrlEncoder().withoutPadding().encodeToString(rand);
+        final Instant now = Instant.now();
+        final long expireMs = body != null && body.get("expire") instanceof Number n
+                ? n.longValue() : now.plus(30, ChronoUnit.DAYS).toEpochMilli();
+        final Map<String, Object> stored = new LinkedHashMap<>();
+        stored.put("id", uid);
+        stored.put("created", now.toString());
+        stored.put("lastUpdated", now.toString());
+        stored.put("expire", expireMs);
+        stored.put("type", "PERSONAL_ACCESS_TOKEN");
+        stored.put("attributes", body != null && body.get("attributes") != null
+                ? body.get("attributes") : List.of());
+        try {
+            userSettings.upsert(principal.user().userId(), PAT_NS + uid,
+                    MAPPER.writeValueAsString(stored));
+        } catch (final Exception ex) {
+            return ResponseEntity.status(500).body(Map.of("message", ex.getMessage()));
+        }
+        final Map<String, Object> responseObj = new LinkedHashMap<>(stored);
+        responseObj.put("key", rawKey);
+        return ResponseEntity.status(201).body(Map.of(
+                "httpStatus", "Created",
+                "httpStatusCode", 201,
+                "status", "OK",
+                "response", responseObj));
+    }
+
+    @DeleteMapping("/apiToken/{uid}")
+    public ResponseEntity<Map<String, Object>> deleteToken(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        userSettings.delete(principal.user().userId(), PAT_NS + uid);
+        return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK",
+                "message", "API token " + uid + " deleted"));
+    }
+
+    // ---- helpers ----
+
+    private List<JsonNode> loadUsers() {
+        final List<JsonNode> out = new ArrayList<>();
+        try {
+            jdbc.query(
+                    "SELECT user_id, username, display_name, dhis2_user_uid, enabled, "
+                            + "created_at, updated_at FROM der.edge_user ORDER BY username",
+                    rs -> {
+                        final String id = rs.getString("dhis2_user_uid") != null
+                                && !rs.getString("dhis2_user_uid").isBlank()
+                                ? rs.getString("dhis2_user_uid") : rs.getString("user_id");
+                        final String username = rs.getString("username");
+                        final String displayName = rs.getString("display_name") != null
+                                ? rs.getString("display_name") : username;
+                        final boolean disabled = !rs.getBoolean("enabled");
+                        final ObjectNode u = MAPPER.createObjectNode();
+                        u.put("id", id);
+                        u.put("username", username);
+                        u.put("name", displayName);
+                        u.put("displayName", displayName);
+                        u.put("firstName", displayName);
+                        u.put("surname", "");
+                        u.put("disabled", disabled);
+                        if (rs.getTimestamp("created_at") != null) {
+                            u.put("created", rs.getTimestamp("created_at").toInstant().toString());
+                        }
+                        if (rs.getTimestamp("updated_at") != null) {
+                            u.put("lastUpdated", rs.getTimestamp("updated_at").toInstant().toString());
+                        }
+                        u.set("userCredentials", MAPPER.createObjectNode()
+                                .put("id", id).put("username", username).put("disabled", disabled));
+                        u.set("userRoles", MAPPER.createArrayNode());
+                        u.set("userGroups", MAPPER.createArrayNode());
+                        u.set("organisationUnits", MAPPER.createArrayNode());
+                        out.add(u);
+                    });
+        } catch (final RuntimeException ignored) {
+            // mock-safe
+        }
+        return out;
+    }
+}

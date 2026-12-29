@@ -47,9 +47,20 @@ import ug.ac.mak.der.data.event.EventRepository;
 public class EventsReadController {
 
     private final EventRepository events;
+    private final org.springframework.beans.factory.ObjectProvider<
+            ug.ac.mak.der.data.tracker.TrackerEventRepository> trackerEvents;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public EventsReadController(
+            final EventRepository events,
+            final org.springframework.beans.factory.ObjectProvider<
+                    ug.ac.mak.der.data.tracker.TrackerEventRepository> trackerEvents) {
+        this.events = Objects.requireNonNull(events, "events");
+        this.trackerEvents = trackerEvents;
+    }
 
     public EventsReadController(final EventRepository events) {
-        this.events = Objects.requireNonNull(events, "events");
+        this(events, null);
     }
 
     @GetMapping("/api/events")
@@ -68,17 +79,19 @@ public class EventsReadController {
     public ResponseEntity<Map<String, Object>> trackerList(
             final Authentication authentication,
             @RequestParam(name = "program", required = false) final String program,
+            @RequestParam(name = "programStage", required = false) final String programStage,
+            @RequestParam(name = "enrollment", required = false) final String enrollment,
             @RequestParam(name = "orgUnit", required = false) final String orgUnit,
             @RequestParam(name = "orgUnits", required = false) final String orgUnits,
             @RequestParam(name = "ouMode", required = false) final String ouMode,
             @RequestParam(name = "status", required = false) final String status,
+            @RequestParam(name = "occurredAfter", required = false) final String occurredAfter,
+            @RequestParam(name = "occurredBefore", required = false) final String occurredBefore,
+            @RequestParam(name = "page", defaultValue = "1") final int page,
             @RequestParam(name = "pageSize", defaultValue = "100") final int pageSize) {
-        // ouMode is advisory — DER's event store already carries the
-        // exact OU per event, so DESCENDANTS vs SELECTED is a no-op
-        // for the single-OU case today. Captured here so the
-        // signature docs stay honest for a future hierarchy walk.
         final String ou = firstOrgUnit(orgUnit, orgUnits);
-        return list(authentication, program, ou, status, pageSize, true);
+        return listFiltered(authentication, program, programStage, enrollment, ou, status,
+                occurredAfter, occurredBefore, page, pageSize, true);
     }
 
     private static String firstOrgUnit(final String singular, final String plural) {
@@ -98,6 +111,22 @@ public class EventsReadController {
                                                       final String statusParam,
                                                       final int pageSize,
                                                       final boolean trackerShape) {
+        return listFiltered(authentication, program, null, null, orgUnit, statusParam,
+                null, null, 1, pageSize, trackerShape);
+    }
+
+    private ResponseEntity<Map<String, Object>> listFiltered(
+            final Authentication authentication,
+            final String program,
+            final String programStage,
+            final String enrollment,
+            final String orgUnit,
+            final String statusParam,
+            final String occurredAfter,
+            final String occurredBefore,
+            final int page,
+            final int pageSize,
+            final boolean trackerShape) {
         if (!(authentication instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
@@ -116,6 +145,40 @@ public class EventsReadController {
 
         final boolean hasProgram = program != null && !program.isBlank();
         final boolean hasOrgUnit = orgUnit != null && !orgUnit.isBlank();
+        final boolean hasEnrollment = enrollment != null && !enrollment.isBlank();
+        final List<Map<String, Object>> items = new ArrayList<>();
+        final java.util.Set<String> seenIds = new java.util.HashSet<>();
+
+        // 1. Query canonical tracker events (der.edge_tracker_event) when available
+        final var teRepo = trackerEvents == null ? null : trackerEvents.getIfAvailable();
+        if (trackerShape && teRepo != null) {
+            final List<ug.ac.mak.der.data.tracker.TrackerEvent> teRows;
+            if (hasEnrollment) {
+                teRows = teRepo.findByEnrollment(enrollment);
+            } else if (hasProgram && hasOrgUnit) {
+                teRows = teRepo.findByProgramAndOrgUnit(program, orgUnit, pageSize);
+            } else {
+                teRows = List.of();
+            }
+            for (final var te : teRows) {
+                if (programStage != null && !programStage.isBlank()
+                        && !programStage.equals(te.programStageUid())) {
+                    continue;
+                }
+                if (parsedStatus != null && !parsedStatus.name().equals(te.status().name())) {
+                    continue;
+                }
+                final String dateStr = te.occurredDate().toString();
+                if (!withinDateBounds(dateStr, occurredAfter, occurredBefore)) {
+                    continue;
+                }
+                if (seenIds.add(te.eventUid())) {
+                    items.add(TrackerEntityLookupController.toTrackerEventDto(te));
+                }
+            }
+        }
+
+        // 2. Query event-program / legacy events (der.event)
         final List<Event> rows;
         if (parsedStatus != null) {
             if (hasProgram && hasOrgUnit) {
@@ -130,25 +193,37 @@ public class EventsReadController {
                         "message", "orgUnit query parameter is required when filtering /api/events by status (E1003)"));
             }
         } else if (!hasProgram || !hasOrgUnit) {
-            // Legacy /api/events shape keeps the 400 contract (scripts
-            // that rely on error signalling would miss an empty 200).
             if (!trackerShape) {
                 return ResponseEntity.badRequest().body(Map.of(
                         "httpStatusCode", 400,
                         "message", "program and orgUnit query parameters are required (E1003)"));
             }
-            // Return the empty tracker-shape body on a missing-param
-            // query instead of 400. The App iterates {events} right
-            // after the fetch and crashes on undefined when we 400,
-            // observed in EventProgramList.tsx:119.
-            return ResponseEntity.ok(emptyBody(pageSize, true));
+            if (items.isEmpty()) {
+                return ResponseEntity.ok(emptyBody(pageSize, true));
+            }
+            rows = List.of();
         } else {
             rows = events.findByProgramAndOrgUnit(program, orgUnit, pageSize);
         }
-        final List<Map<String, Object>> items = new ArrayList<>(rows.size());
+
         for (final Event e : rows) {
+            if (programStage != null && !programStage.isBlank()
+                    && !programStage.equals(e.programStageUid())) {
+                continue;
+            }
+            if (hasEnrollment && (e.enrollmentId() == null
+                    || !enrollment.equals(e.enrollmentId().toString()))) {
+                continue;
+            }
+            if (!withinDateBounds(e.occurredAt().toString(), occurredAfter, occurredBefore)) {
+                continue;
+            }
+            final String eid = e.eventId().toString();
+            if (!seenIds.add(eid)) {
+                continue;
+            }
             final Map<String, Object> m = new LinkedHashMap<>();
-            m.put("event", e.eventId().toString());
+            m.put("event", eid);
             m.put("program", e.programUid());
             m.put("programStage", e.programStageUid());
             m.put("orgUnit", e.orgUnitUid());
@@ -171,15 +246,36 @@ public class EventsReadController {
             m.put("dataValues", dvs);
             items.add(m);
         }
+        final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, Math.min(pageSize, 500));
+        final int total = items.size();
+        final int from = Math.min((safePage - 1) * safeSize, total);
+        final int to = Math.min(from + safeSize, total);
+        final List<Map<String, Object>> slice = items.subList(from, to);
         final Map<String, Object> body = new LinkedHashMap<>();
-        // Both legacy + new tracker use the "events" key for this
-        // endpoint. The old "instances" key here was wrong (that key
-        // is reserved for /api/tracker/trackedEntities).
-        body.put("events", items);
-        body.put("page", 1);
-        body.put("pageSize", pageSize);
-        body.put("total", items.size());
+        body.put("events", slice);
+        body.put("page", safePage);
+        body.put("pageSize", safeSize);
+        body.put("total", total);
+        body.put("pager", Map.of("page", safePage, "pageSize", safeSize,
+                "total", total, "pageCount", (int) Math.ceil(total / (double) safeSize)));
         return ResponseEntity.ok(body);
+    }
+
+    private static boolean withinDateBounds(final String iso,
+                                            final String after,
+                                            final String before) {
+        if (iso == null || iso.length() < 10) {
+            return true;
+        }
+        final String day = iso.substring(0, 10);
+        if (after != null && after.length() >= 10 && day.compareTo(after.substring(0, 10)) < 0) {
+            return false;
+        }
+        if (before != null && before.length() >= 10 && day.compareTo(before.substring(0, 10)) > 0) {
+            return false;
+        }
+        return true;
     }
 
     private static Map<String, Object> emptyBody(final int pageSize, final boolean trackerShape) {

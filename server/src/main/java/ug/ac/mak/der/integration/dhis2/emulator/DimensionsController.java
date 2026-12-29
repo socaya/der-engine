@@ -209,16 +209,9 @@ public class DimensionsController {
         return ResponseEntity.ok("id,name\n" + uid + "," + uid + "\n");
     }
 
-    @GetMapping("/{uid}/items")
-    public ResponseEntity<Map<String, Object>> items(
-            final Authentication auth, @PathVariable("uid") final String uid) {
-        if (!(auth instanceof EdgeUserPrincipal)) {
-            return ResponseEntity.status(401).build();
-        }
-        return ResponseEntity.ok(Map.of(
-                "items", List.of(),
-                "pager", pager(0)));
-    }
+    // GET /api/dimensions/{uid}/items moved to MetadataDiscoveryController
+    // so Data Visualizer / Maps / Line Listing receive real mirrored
+    // dimension items without AmbiguousMapping conflicts.
 
     // ---- Per-UID sharing + translations + subscribers + favorites ----
 

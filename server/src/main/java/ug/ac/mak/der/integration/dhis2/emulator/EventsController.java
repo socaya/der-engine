@@ -393,13 +393,7 @@ public class EventsController {
                 enrollmentId = null;
             }
         }
-        final Instant occurred;
-        try {
-            occurred = row.occurredAt() == null
-                    ? Instant.now(clock) : Instant.parse(row.occurredAt());
-        } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("event.occurredAt must be an ISO instant", ex);
-        }
+        final Instant occurred = parseOccurredInstant(row.occurredAt());
         final Event.Status status = row.status() == null
                 ? Event.Status.ACTIVE : Event.Status.valueOf(row.status());
         final Map<String, String> values = new LinkedHashMap<>();
@@ -413,6 +407,29 @@ public class EventsController {
         }
         return new EventService.EventInput(eventId, enrollmentId, row.program(), row.programStage(),
                 row.orgUnit(), occurred, status, row.attributeOptionCombo(), values);
+    }
+
+    private Instant parseOccurredInstant(final String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Instant.now(clock);
+        }
+        final String trimmed = raw.trim();
+        try {
+            return Instant.parse(trimmed);
+        } catch (final DateTimeParseException ex) {
+            // Capture App and legacy clients frequently send yyyy-MM-dd
+            // or LocalDateTime without zone offset (yyyy-MM-ddTHH:mm:ss.SSS).
+            try {
+                if (trimmed.length() == 10) {
+                    return java.time.LocalDate.parse(trimmed)
+                            .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+                }
+                return java.time.LocalDateTime.parse(trimmed)
+                        .toInstant(java.time.ZoneOffset.UTC);
+            } catch (final DateTimeParseException ex2) {
+                throw new IllegalArgumentException("event.occurredAt must be an ISO instant", ex);
+            }
+        }
     }
 
     private EventService.EventInput toInputWithRun(final EventRow row,

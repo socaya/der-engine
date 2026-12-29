@@ -72,15 +72,39 @@ public class SystemInfoController {
             // pinned value. The compat admin endpoint reports the real
             // state to operators.
         }
+        final Instant now = Instant.now(clock);
+        final java.time.ZoneId tz = clock.getZone();
         body.put("version", observedVersion);
         body.put("revision", info.commit());
         body.put("buildTime", info.buildTime().toString());
-        body.put("serverDate", Instant.now(clock).toString());
+        body.put("serverDate", now.toString());
+        body.put("serverTimeZoneId", tz.getId());
+        body.put("serverTimeZoneDisplayName",
+                tz.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH));
+        // Required by @dhis2/app-runtime, @dhis2/multi-calendar-dates, Capture,
+        // Aggregate Data Entry, Data Visualizer, Maps, Line Listing, Reports.
+        body.put("calendar", "iso8601");
+        body.put("dateFormat", "yyyy-MM-dd");
         body.put("systemId", info.commit());
         body.put("systemName", "DER Edge Runtime " + info.release());
         body.put("instanceBaseUrl", "/");
         body.put("contextPath", "");
         body.put("systemMetadataVersion", "");
+        body.put("lastAnalyticsTableSuccess", now.toString());
+        body.put("intervalSinceLastAnalyticsTableSuccess", "0 m, 0 s");
+        body.put("javaVersion", System.getProperty("java.version", "21"));
+        body.put("osName", System.getProperty("os.name", "Linux"));
+        body.put("osArchitecture", System.getProperty("os.arch", "amd64"));
+        body.put("osVersion", System.getProperty("os.version", ""));
+        body.put("cpuCores", Runtime.getRuntime().availableProcessors());
+        final long maxMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
+        final long totalMb = Runtime.getRuntime().totalMemory() / (1024L * 1024L);
+        final long freeMb = Runtime.getRuntime().freeMemory() / (1024L * 1024L);
+        body.put("memoryInfo", "Mem Total in JVM: " + totalMb + " Free in JVM: "
+                + freeMb + " Max Limit: " + maxMb);
+        body.put("databaseInfo", Map.of(
+                "type", "PostgreSQL",
+                "spatialSupport", false));
         // DER-specific fields are prefixed so a stock DHIS2 client ignores them
         // while a DER-aware client can observe the emulation.
         body.put("derRelease", info.release());

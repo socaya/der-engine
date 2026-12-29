@@ -68,9 +68,27 @@ public class AppDataStoreController {
         return ResponseEntity.ok(repo.listNamespaces());
     }
 
+    /** Backward-compatible 2-arg helper for direct Java unit tests. */
+    public ResponseEntity<?> listKeys(final Authentication auth, final String namespace) {
+        return listKeys(auth, namespace, null, 1, 50);
+    }
+
+    /**
+     * Supports both the classic array-of-keys shape ({@code ["k1","k2"]})
+     * AND the DHIS2 2.40+ Datastore App paginated entries shape
+     * ({@code GET /api/dataStore/{ns}?fields=.&page=1&pageSize=50})
+     * which returns {@code {pager, entries: [{key, value}]}}.
+     */
     @GetMapping("/{namespace}")
-    public ResponseEntity<?> listKeys(final Authentication auth,
-                                          @PathVariable final String namespace) {
+    public ResponseEntity<?> listKeys(
+            final Authentication auth,
+            @PathVariable final String namespace,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "fields", required = false) final String fields,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "page", defaultValue = "1") final int page,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "pageSize", defaultValue = "50") final int pageSize) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
@@ -78,7 +96,36 @@ public class AppDataStoreController {
         if (keys.isEmpty()) {
             return notFound("dataStore", "namespace " + namespace);
         }
-        return ResponseEntity.ok(keys);
+        if (fields == null || fields.isBlank()) {
+            return ResponseEntity.ok(keys);
+        }
+        final int safePage = Math.max(1, page);
+        final int safeSize = Math.max(1, Math.min(pageSize, 500));
+        final int total = keys.size();
+        final int from = Math.min((safePage - 1) * safeSize, total);
+        final int to = Math.min(from + safeSize, total);
+        final com.fasterxml.jackson.databind.ObjectMapper mapper =
+                new com.fasterxml.jackson.databind.ObjectMapper();
+        final java.util.List<Map<String, Object>> entries = new java.util.ArrayList<>(to - from);
+        for (int i = from; i < to; i++) {
+            final String k = keys.get(i);
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("key", k);
+            final Optional<String> raw = repo.findValue(namespace, k);
+            if (raw.isPresent()) {
+                try {
+                    entry.put("value", mapper.readTree(raw.get()));
+                } catch (final Exception ex) {
+                    entry.put("value", raw.get());
+                }
+            }
+            entries.add(entry);
+        }
+        final Map<String, Object> body = new LinkedHashMap<>();
+        body.put("pager", Map.of("page", safePage, "pageSize", safeSize,
+                "total", total, "pageCount", (int) Math.ceil(total / (double) safeSize)));
+        body.put("entries", entries);
+        return ResponseEntity.ok(body);
     }
 
     @GetMapping(path = "/{namespace}/{key}")
@@ -109,10 +156,14 @@ public class AppDataStoreController {
         if (!repo.exists(namespace, key)) {
             return notFound("dataStore", namespace + "/" + key);
         }
-        // Minimal DHIS2-shape metadata response.
         final Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", namespace + ":" + key);
         m.put("namespace", namespace);
         m.put("key", key);
+        m.put("publicAccess", "rw------");
+        m.put("externalAccess", false);
+        m.put("sharing", Map.of("public", "rw------", "external", false,
+                "users", Map.of(), "userGroups", Map.of()));
         return ResponseEntity.ok(m);
     }
 

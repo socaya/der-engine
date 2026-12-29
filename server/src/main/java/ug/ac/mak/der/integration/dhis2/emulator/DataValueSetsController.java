@@ -69,25 +69,37 @@ public class DataValueSetsController {
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> get(final Authentication authentication,
+                                                    @RequestParam(name = "dataSet", required = false) final String dataSet,
                                                     @RequestParam(name = "orgUnit", required = false) final String orgUnit,
                                                     @RequestParam(name = "period", required = false) final String period,
+                                                    @RequestParam(name = "attributeOptionCombo", required = false) final String attributeOptionCombo,
                                                     @RequestParam(name = "limit", defaultValue = "500") final int limit) {
         if (!(authentication instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
         final List<AggregateDataValue> rows = values.findByFilter(orgUnit, period, limit);
-        // Resolve submitter UUIDs → usernames in one batch so the
-        // data-entry app can render "Saved by {name}" tooltips
-        // without fanning out an N+1 lookup per cell.
-        final Set<UUID> submitterIds = new HashSet<>();
+        final List<AggregateDataValue> filtered = new ArrayList<>(rows.size());
         for (final AggregateDataValue v : rows) {
+            if (dataSet != null && !dataSet.isBlank()
+                    && v.dataSetUid() != null && !v.dataSetUid().isBlank()
+                    && !dataSet.equals(v.dataSetUid())) {
+                continue;
+            }
+            if (attributeOptionCombo != null && !attributeOptionCombo.isBlank()
+                    && !attributeOptionCombo.equals(v.attributeOptionComboUid())) {
+                continue;
+            }
+            filtered.add(v);
+        }
+        final Set<UUID> submitterIds = new HashSet<>();
+        for (final AggregateDataValue v : filtered) {
             if (v.submittedBy() != null) {
                 submitterIds.add(v.submittedBy());
             }
         }
         final Map<UUID, String> usernameByUserId = resolveUsernames(submitterIds);
-        final List<Map<String, Object>> dataValues = new ArrayList<>(rows.size());
-        for (final AggregateDataValue v : rows) {
+        final List<Map<String, Object>> dataValues = new ArrayList<>(filtered.size());
+        for (final AggregateDataValue v : filtered) {
             final Map<String, Object> m = new LinkedHashMap<>();
             m.put("dataElement", v.dataElementUid());
             m.put("orgUnit", v.orgUnitUid());
@@ -98,18 +110,27 @@ public class DataValueSetsController {
             if (v.comment() != null && !v.comment().isBlank()) {
                 m.put("comment", v.comment());
             }
-            // DHIS2's wire field is stored_by — keep the UUID there for
-            // back-compat. Add stored_by_username so UIs can display
-            // the readable name without a second round-trip.
-            m.put("stored_by", v.submittedBy().toString());
             final String username = usernameByUserId.get(v.submittedBy());
+            m.put("stored_by", v.submittedBy().toString());
+            m.put("storedBy", username != null ? username : v.submittedBy().toString());
             if (username != null) {
                 m.put("stored_by_username", username);
             }
+            m.put("created", v.submittedAt().toString());
             m.put("lastUpdated", v.submittedAt().toString());
+            m.put("followup", false);
             dataValues.add(m);
         }
         final Map<String, Object> body = new LinkedHashMap<>();
+        if (dataSet != null && !dataSet.isBlank()) {
+            body.put("dataSet", dataSet);
+        }
+        if (orgUnit != null && !orgUnit.isBlank()) {
+            body.put("orgUnit", orgUnit);
+        }
+        if (period != null && !period.isBlank()) {
+            body.put("period", period);
+        }
         body.put("dataValues", dataValues);
         body.put("derServerDate", Instant.now(clock).toString());
         return ResponseEntity.ok(body);

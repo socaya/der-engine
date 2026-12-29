@@ -52,11 +52,23 @@ public class AppShellStubsController {
 
     private final JdbcTemplate jdbc;
     private final AggregateDataValueRepository aggregates;
+    private final org.springframework.beans.factory.ObjectProvider<
+            ug.ac.mak.der.management.applications.InstalledAppRepository> installedApps;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AppShellStubsController(
+            final JdbcTemplate jdbc,
+            final AggregateDataValueRepository aggregates,
+            final org.springframework.beans.factory.ObjectProvider<
+                    ug.ac.mak.der.management.applications.InstalledAppRepository> installedApps) {
+        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
+        this.installedApps = installedApps;
+    }
 
     public AppShellStubsController(final JdbcTemplate jdbc,
                                       final AggregateDataValueRepository aggregates) {
-        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
-        this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
+        this(jdbc, aggregates, null);
     }
 
     /**
@@ -218,22 +230,42 @@ public class AppShellStubsController {
     @GetMapping(path = "/dhis-web-commons/menu/getModules.action",
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> getModulesAction() {
-        return ResponseEntity.ok(Map.of("modules", List.of()));
+        return ResponseEntity.ok(Map.of("modules", installedAppEntries()));
     }
 
     /**
      * DHIS2 apps-bundle discovery — Dashboard (and other React apps
      * built with the DHIS2 PWA shell) read this at boot to render
-     * the "Open in other app" launcher dropdown. Empty bundle maps
-     * to "no sibling apps discoverable" — the DER app launcher
-     * surfaces the real app list via the native shell instead.
-     * Central returns the same {@code {apps: []}} shape on a
-     * fresh install with no custom apps.
+     * the "Open in other app" launcher dropdown and discover
+     * dashboard plugins. Returns real enabled installed apps when
+     * the repository is wired, or an empty list otherwise.
      */
     @GetMapping(path = "/dhis-web-apps/apps-bundle.json",
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> appsBundle() {
-        return ResponseEntity.ok(Map.of("apps", List.of()));
+        return ResponseEntity.ok(Map.of("apps", installedAppEntries()));
+    }
+
+    private List<Map<String, Object>> installedAppEntries() {
+        final var repo = installedApps == null ? null : installedApps.getIfAvailable();
+        if (repo == null) {
+            return List.of();
+        }
+        final List<Map<String, Object>> out = new ArrayList<>();
+        for (final var app : repo.findAll()) {
+            if (!app.enabled()) {
+                continue;
+            }
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("name", app.appKey());
+            entry.put("displayName", app.displayName());
+            entry.put("namespace", "/dhis-web-" + app.appKey());
+            entry.put("defaultAction", "/dhis-web-" + app.appKey() + "/index.html");
+            entry.put("icon", "/dhis-web-" + app.appKey() + "/dhis2-app-icon.png");
+            entry.put("version", app.version());
+            out.add(entry);
+        }
+        return out;
     }
 
     private ResponseEntity<byte[]> readSignInImage() {
@@ -306,15 +338,25 @@ public class AppShellStubsController {
     }
 
     /**
-     * Real read against AggregateDataValueRepository. DHIS2
-     * central legacy dataEntry /dataValues shape.
+     * Real read against AggregateDataValueRepository. DHIS2 2.40+
+     * Aggregate Data Entry app {@code /api/dataEntry/dataValues} shape.
      */
+    public ResponseEntity<Map<String, Object>> dataEntryDataValues(
+            final Authentication auth,
+            final String orgUnitUid,
+            final String period) {
+        return dataEntryDataValues(auth, null, orgUnitUid, period, null, null);
+    }
+
     @GetMapping(path = "/api/dataEntry/dataValues",
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> dataEntryDataValues(
             final Authentication auth,
+            @RequestParam(name = "ds", required = false) final String dataSetUid,
             @RequestParam(name = "ou", required = false) final String orgUnitUid,
-            @RequestParam(name = "pe", required = false) final String period) {
+            @RequestParam(name = "pe", required = false) final String period,
+            @RequestParam(name = "cc", required = false) final String attributeCategoryCombo,
+            @RequestParam(name = "cp", required = false) final String attributeCategoryOptions) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
@@ -330,13 +372,31 @@ public class AppShellStubsController {
                 orgUnitUid, period, 500);
         final List<Map<String, Object>> dataValues = new ArrayList<>(rows.size());
         for (final AggregateDataValue v : rows) {
+            if (dataSetUid != null && !dataSetUid.isBlank()
+                    && v.dataSetUid() != null && !v.dataSetUid().isBlank()
+                    && !dataSetUid.equals(v.dataSetUid())) {
+                continue;
+            }
             final Map<String, Object> m = new LinkedHashMap<>();
             m.put("dataElement", v.dataElementUid());
             m.put("categoryOptionCombo", v.categoryOptionComboUid());
+            m.put("attributeOptionCombo", v.attributeOptionComboUid());
+            m.put("period", v.periodIso());
+            m.put("orgUnit", v.orgUnitUid());
             m.put("value", v.valueText());
+            if (v.comment() != null && !v.comment().isBlank()) {
+                m.put("comment", v.comment());
+            }
+            m.put("storedBy", v.submittedBy() == null ? "" : v.submittedBy().toString());
+            m.put("lastUpdated", v.submittedAt() == null ? "" : v.submittedAt().toString());
+            m.put("followUp", false);
             dataValues.add(m);
         }
-        return ResponseEntity.ok(Map.of("dataValues", dataValues));
+        final Map<String, Object> body = new LinkedHashMap<>();
+        body.put("dataValues", dataValues);
+        body.put("minMaxValues", List.of());
+        body.put("lockStatus", "OPEN");
+        return ResponseEntity.ok(body);
     }
 
     // ---- helpers ----
@@ -344,7 +404,7 @@ public class AppShellStubsController {
     private String readSystemSetting(final String key, final String fallback) {
         try {
             final String val = jdbc.queryForObject(
-                    "SELECT value FROM der.system_setting WHERE key = ?",
+                    "SELECT setting_value FROM der.system_setting WHERE setting_key = ?",
                     String.class, key);
             return val == null || val.isBlank() ? fallback : val;
         } catch (final RuntimeException ex) {

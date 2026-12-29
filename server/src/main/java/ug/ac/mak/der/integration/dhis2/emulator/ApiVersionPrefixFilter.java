@@ -66,7 +66,7 @@ public class ApiVersionPrefixFilter extends OncePerRequestFilter {
      *  back to {@code /api/...}. DER mirrors that rewrite so
      *  legacy apps work unmodified. */
     private static final Pattern APP_BASE_PREFIX =
-            Pattern.compile("^/dhis-web-[a-zA-Z0-9-]+/api/(.*)$");
+            Pattern.compile("^/dhis-web-[a-zA-Z0-9_-]+/api/(.*)$");
 
     @Override
     protected void doFilterInternal(final HttpServletRequest request,
