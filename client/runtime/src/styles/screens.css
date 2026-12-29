@@ -7,57 +7,57 @@
  * no hard borders, whisper-soft hairline dividers, and generous typography.
  */
 
-/* ─── Full-Width Page Container & Editorial Header ────────── */
+/* ─── Full-Width Page Container & Compact Header ──────────── */
 .der-pro-page {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 12px;
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: 12px 24px 40px;
+  padding: 2px 6px 20px;
   background: transparent;
   color: var(--der-ink-800);
-  line-height: 1.65;
+  line-height: 1.5;
 }
 
 .der-pro-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding-bottom: 16px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--der-border-subtle);
 }
 
 .der-pro-header__text {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   min-width: 0;
 }
 
 .der-pro-header__title-row {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .der-pro-header__title {
   margin: 0;
-  font-size: 28px;
-  line-height: 1.18;
+  font-size: 20px;
+  line-height: 1.2;
   font-weight: 700;
   color: var(--der-ink-900);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .der-pro-header__sub {
   margin: 0;
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.45;
   color: var(--der-ink-600);
   max-width: 780px;
 }
@@ -65,7 +65,7 @@
 .der-pro-header__actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -73,9 +73,10 @@
 .der-tabs {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 18px;
   border-bottom: 1px solid var(--der-border-subtle);
   overflow-x: auto;
+  margin-top: -4px;
 }
 
 .der-tab {
@@ -83,9 +84,9 @@
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  padding: 10px 2px;
+  padding: 6px 2px;
   margin-bottom: -1px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--der-ink-500);
   cursor: pointer;
@@ -103,19 +104,19 @@
   border-bottom-color: var(--der-ink-900);
 }
 
-/* ─── Seamless Borderless Sections (About / Help Rhythm) ──── */
+/* ─── Seamless Borderless Sections (Compact Rhythm) ───────── */
 .der-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 44px;
-  row-gap: 28px;
+  column-gap: 28px;
+  row-gap: 14px;
   align-items: start;
 }
 
 .der-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   padding: 0;
   background: transparent;
   border: none;
@@ -127,27 +128,27 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 10px;
+  gap: 10px;
+  padding-bottom: 6px;
   border-bottom: 1px solid var(--der-border-subtle);
 }
 
 .der-panel__title {
   margin: 0;
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 600;
   color: var(--der-ink-900);
   letter-spacing: -0.01em;
 }
 
 .der-panel__subtitle {
-  margin: 4px 0 0;
-  font-size: 13.5px;
+  margin: 2px 0 0;
+  font-size: 13px;
   color: var(--der-ink-500);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
-/* ─── Soft Editorial Definition Lists ─────────────────────── */
+/* ─── Compact Definition Lists ────────────────────────────── */
 .der-kv-list {
   display: flex;
   flex-direction: column;
@@ -156,10 +157,10 @@
 
 .der-kv-row {
   display: grid;
-  grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(140px, 180px) minmax(0, 1fr);
+  gap: 12px;
   align-items: baseline;
-  padding: 11px 0;
+  padding: 7px 0;
   border-bottom: 1px solid var(--der-border-subtle);
 }
 
@@ -280,11 +281,11 @@
   border-right: none !important;
   border-bottom: 1px solid var(--der-border-subtle) !important;
   color: var(--der-ink-500);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 10px 12px 10px 0 !important;
+  padding: 7px 12px 7px 0 !important;
 }
 
 .der-pro-page tbody tr {
@@ -300,7 +301,7 @@
   border-left: none !important;
   border-right: none !important;
   border-bottom: 1px solid var(--der-border-subtle) !important;
-  padding: 11px 16px 11px 0 !important;
+  padding: 7px 14px 7px 0 !important;
   color: var(--der-ink-800);
   white-space: nowrap;
   vertical-align: middle;

@@ -31,7 +31,7 @@ fun DerStorageScreen(
         onRefresh = viewModel::refresh,
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             DerSegmentedControl(

@@ -76,8 +76,8 @@ fun AccountPreferencesScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             IdentityCard(
                 displayName = shell.session?.displayName ?: shell.session?.username ?: "Operator",
@@ -168,9 +168,9 @@ private fun GroupedLinksCard(items: List<LinkItem>) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = item.onClick)
-                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
                         modifier = Modifier
