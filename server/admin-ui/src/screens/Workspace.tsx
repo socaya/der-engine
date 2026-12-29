@@ -5,13 +5,12 @@ import {
   Dot, fmtAgo, fmtBytes, entityTypeLabel, SyncStatusBar,
 } from './shared';
 import { ErrorBlock, LoadingBlock } from '../components/ScreenStates';
-import { UiIcon, type UiIconId } from '../components/UiIcon';
+import { UiIcon } from '../components/UiIcon';
 import { useOrgUnit } from '../components/OrgUnitContext';
 import { SetupChecklist } from '../components/SetupChecklist';
 
-const ADMIN_BASE: string =
-  typeof __DER_ADMIN_BASE__ !== 'undefined' ? __DER_ADMIN_BASE__ : '/';
-const DHIS2_ICON = ADMIN_BASE + 'assets/dhis2-icon.svg';
+type Tone = 'success' | 'warning' | 'danger' | 'muted' | 'primary';
+type OverviewTab = 'activity' | 'actions' | 'health';
 
 function fmtUptime(ms: number | null | undefined): string {
   if (ms == null || ms <= 0) return '—';
@@ -24,17 +23,41 @@ function fmtUptime(ms: number | null | undefined): string {
   return `${mins}m`;
 }
 
+function fmtDuration(ms: number | null | undefined): string {
+  if (ms == null) return '—';
+  if (ms < 1000) return `${ms} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
 function isJobSuccess(outcome: string | null | undefined): boolean {
   return outcome === 'SUCCEEDED' || outcome === 'SUCCESS';
 }
 
+function jobOutcomeTone(outcome: string | null | undefined): Tone {
+  if (isJobSuccess(outcome)) return 'success';
+  if (outcome === 'FAILED') return 'danger';
+  if (outcome === 'CONFLICT' || outcome === 'DEFERRED' || outcome === 'STARTED') return 'warning';
+  return 'muted';
+}
+
+function jobOutcomeLabel(outcome: string | null | undefined): string {
+  if (isJobSuccess(outcome)) return 'Success';
+  if (outcome === 'FAILED') return 'Failed';
+  if (outcome === 'STARTED') return 'Running';
+  if (outcome === 'SKIPPED') return 'Skipped';
+  if (outcome === 'CONFLICT') return 'Conflict';
+  if (outcome === 'DEFERRED') return 'Deferred';
+  return outcome ?? '—';
+}
+
 /**
- * `/` — Calm 3-Band Edge Overview.
+ * `/` — Professional DER Edge Operations Dashboard.
  *
- * Designed to answer 3 questions in under 5 seconds:
- *   1. Is DER running and connected to Central DHIS2?
- *   2. Does anything need administrator action right now?
- *   3. How healthy are local data sync, devices, and disk storage?
+ * Compact 3-band structure:
+ *   1. Single-row command header with live telemetry & quick actions
+ *   2. Balanced 3 × 2 equal-width DER KPI grid (6 operational metrics)
+ *   3. Single-focus full-width tabbed operations band (Sync activity |
+ *      Action queue | Edge health)
  */
 export function Workspace(): JSX.Element {
   const { binding: ou } = useOrgUnit();
@@ -50,6 +73,7 @@ export function Workspace(): JSX.Element {
   const [err, setErr] = useState<string | null>(null);
   const [t, setT] = useState<Date | null>(null);
   const [settled, setSettled] = useState(false);
+  const [tab, setTab] = useState<OverviewTab>('activity');
 
   const loadAll = useCallback(async (): Promise<void> => {
     const core = await Promise.allSettled([
@@ -127,17 +151,20 @@ export function Workspace(): JSX.Element {
   const dhis2Known = c != null;
   const dhis2Up = c?.probeReachable === true;
   const dhis2Configured = Boolean(si?.dhis2?.centralBaseUrl || dhis2Up);
-  const dhis2StatusLabel = !dhis2Known ? 'Checking…' : dhis2Up ? 'Connected' : 'Unreachable';
+  const dhis2StatusLabel = !dhis2Known ? 'Checking…' : dhis2Up ? 'Online' : 'Offline';
   const dhis2Tone: Tone = !dhis2Known ? 'muted' : dhis2Up ? 'success' : 'warning';
 
   const dbUp = si ? Boolean(si.database.product || si.database.configured) : null;
   const schedStarted = si?.scheduler?.started === true;
 
-  const totalConflicts = (conflicts ?? []).length;
+  const conflictList = conflicts ?? [];
+  const totalConflicts = conflictList.length;
+  const recentJobs = (jobs ?? []).slice(0, 6);
   const totalRuns = (jobs ?? []).length;
   const succeeded = (jobs ?? []).filter((j) => isJobSuccess(j.outcome)).length;
   const failed = (jobs ?? []).filter((j) => j.outcome === 'FAILED').length;
   const reliability = totalRuns ? Math.round((100 * succeeded) / totalRuns) : null;
+
   const activeWf = (wfs ?? []).filter((x) => x.enabled).length;
   const totalWf = (wfs ?? []).length;
 
@@ -146,31 +173,157 @@ export function Workspace(): JSX.Element {
   const storageDb = si?.storage.derDbSchemaBytes ?? 0;
   const storageFree = si?.storage.usableBytes ?? 0;
   const storageUsed = storageFiles + storageDb;
-  const storageOther = Math.max(0, storageTotal - storageUsed - storageFree);
+  const storageUsedPct = storageTotal > 0 ? Math.round((100 * (storageTotal - storageFree)) / storageTotal) : null;
 
   const uptimeText = fmtUptime(si?.runtime?.uptimeMillis);
-
   const approvedDevices = (devices ?? []).filter((d) => d.status === 'APPROVED');
   const pendingDevices = (devices ?? []).filter((d) => d.status === 'PENDING');
 
   const allOps = derUp === true && dhis2Up && dbUp === true && schedStarted;
-  const heroTone: Tone = allOps ? 'success'
-    : derUp === false ? 'danger' : 'warning';
-  const heroLabel = allOps ? 'Connected to Central DHIS2'
-    : derUp === false ? (h?.status ?? 'Service degraded')
-    : dhis2Known && !dhis2Up ? 'Working offline (Central DHIS2 unreachable)'
-    : 'Attention needed';
+  const heroTone: Tone = allOps ? 'success' : derUp === false ? 'danger' : 'warning';
+  const heroLabel = allOps
+    ? 'Connected to Central DHIS2'
+    : derUp === false
+      ? (h?.status ?? 'Service degraded')
+      : dhis2Known && !dhis2Up
+        ? 'Offline (Central DHIS2 unreachable)'
+        : 'Attention needed';
 
-  const topConflicts = (conflicts ?? []).slice(0, 4);
   const syncRatePct = captureMetrics.journalTotal > 0
     ? Math.round((100 * captureMetrics.synced) / captureMetrics.journalTotal)
     : null;
-  const hasActionItems = topConflicts.length > 0 || pendingDevices.length > 0 || (worker != null && !worker.enabled);
+
+  // Build unified action queue rows
+  const actionRows: Array<{
+    key: string;
+    category: string;
+    title: string;
+    detail: string;
+    tone: Tone;
+    to: string;
+    cta: string;
+  }> = [];
+
+  if (worker != null && !worker.enabled) {
+    actionRows.push({
+      key: 'worker-paused',
+      category: 'Sync worker',
+      title: 'Automatic push paused',
+      detail: 'Resume worker to drain queued records',
+      tone: 'warning',
+      to: '/sync/worker',
+      cta: 'Open worker →',
+    });
+  }
+  for (const d of pendingDevices) {
+    actionRows.push({
+      key: `device-${d.deviceId}`,
+      category: 'Device approval',
+      title: d.displayName || `${d.deviceId.slice(0, 8)}…`,
+      detail: `${d.formFactor ?? 'Device'} awaiting approval`,
+      tone: 'warning',
+      to: '/devices?filter=PENDING',
+      cta: 'Review →',
+    });
+  }
+  for (const cf of conflictList) {
+    actionRows.push({
+      key: `conflict-${cf.operationId}`,
+      category: 'Sync conflict',
+      title: entityTypeLabel(cf.entityType),
+      detail: cf.entityRef,
+      tone: 'danger',
+      to: `/conflicts/${cf.operationId}`,
+      cta: 'Resolve →',
+    });
+  }
+
+  const probeMs = si?.dhis2?.probeDurationMs;
+  const storageTone: Tone = storageUsedPct != null && storageUsedPct >= 85
+    ? 'danger'
+    : storageUsedPct != null && storageUsedPct >= 70
+      ? 'warning'
+      : 'success';
+
+  const healthRows: Array<{
+    key: string;
+    component: string;
+    status: string;
+    tone: Tone;
+    summary: string;
+    to: string;
+  }> = [
+    {
+      key: 'der',
+      component: 'DER Server',
+      status: derUp ? 'Running' : (h?.status ?? 'Unavailable'),
+      tone: derUp ? 'success' : 'danger',
+      summary: `${si ? `v${si.build.version}` : '—'}${uptimeText !== '—' ? ` · Uptime ${uptimeText}` : ''}`,
+      to: '/system/information',
+    },
+    {
+      key: 'dhis2',
+      component: 'Central DHIS2',
+      status: dhis2StatusLabel,
+      tone: dhis2Tone,
+      summary: `${c?.centralVersion ? `v${c.centralVersion}` : 'Version unknown'}${probeMs != null ? ` · ${probeMs} ms` : ''}`,
+      to: '/dhis2',
+    },
+    {
+      key: 'db',
+      component: 'PostgreSQL',
+      status: dbUp ? 'Operational' : 'Unavailable',
+      tone: dbUp ? 'success' : 'danger',
+      summary: `${si?.database.product ?? 'Local database'}${si?.database.migrationCount != null ? ` · ${si.database.migrationCount} migrations` : ''}`,
+      to: '/monitoring/health',
+    },
+    {
+      key: 'scheduler',
+      component: 'Scheduler',
+      status: schedStarted ? 'Running' : 'Stopped',
+      tone: schedStarted ? 'success' : 'warning',
+      summary: `${si?.scheduler.totalJobs ?? 0} scheduled jobs · ${reliability != null ? `${reliability}% reliability` : 'No runs'}`,
+      to: '/sync/history',
+    },
+    {
+      key: 'worker',
+      component: 'Sync worker',
+      status: worker ? (worker.enabled ? 'Active' : 'Paused') : 'Unknown',
+      tone: worker ? (worker.enabled ? 'success' : 'warning') : 'muted',
+      summary: `${captureMetrics.waiting.toLocaleString()} queued · ${captureMetrics.synced.toLocaleString()} accepted`,
+      to: '/sync/worker',
+    },
+    {
+      key: 'devices',
+      component: 'Client devices',
+      status: `${approvedDevices.length} approved`,
+      tone: pendingDevices.length > 0 ? 'warning' : 'success',
+      summary: pendingDevices.length > 0 ? `${pendingDevices.length} pending approval` : 'No pending enrolments',
+      to: '/devices',
+    },
+    {
+      key: 'workflows',
+      component: 'Workflows',
+      status: `${activeWf} / ${totalWf} active`,
+      tone: activeWf > 0 ? 'success' : 'muted',
+      summary: `${totalWf} configured templates`,
+      to: '/workflows',
+    },
+    {
+      key: 'storage',
+      component: 'Edge storage',
+      status: storageUsedPct != null ? `${storageUsedPct}% used` : 'Unknown',
+      tone: storageTone,
+      summary: si
+        ? `${fmtBytes(storageFree)} free of ${fmtBytes(storageTotal)} · DB ${fmtBytes(storageDb)} · Files ${fmtBytes(storageFiles)}`
+        : '—',
+      to: '/monitoring/storage',
+    },
+  ];
 
   return (
     <div className="ea-screen ea-overview" data-test="workspace-overview">
-
-      {/* ── Band 1: Calm Operational Header & Conditional Setup Checklist ── */}
+      {/* ── Band 1: Compact Command Header ── */}
       <SyncStatusBar
         tone={heroTone}
         title={ou?.bound ? (ou.orgUnitDisplayName ?? 'DER Server') : 'DER Server'}
@@ -183,9 +336,7 @@ export function Workspace(): JSX.Element {
             {reliability != null && (
               <>
                 <span>·</span>
-                <span title={`${succeeded} of ${totalRuns} recent sync runs succeeded`}>
-                  Sync reliability <strong>{reliability}%</strong> ({totalRuns} runs)
-                </span>
+                <span>Reliability <strong>{reliability}%</strong> ({totalRuns})</span>
               </>
             )}
             {t && (<><span>·</span><span>Updated {fmtAgo(t.toISOString())}</span></>)}
@@ -193,9 +344,12 @@ export function Workspace(): JSX.Element {
         }
         actions={
           <>
-            <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
-                    data-test="workspace-refresh"
-                    onClick={() => { void loadAll(); }}>
+            <button
+              type="button"
+              className="ea-btn ea-btn--ghost ea-btn--sm"
+              data-test="workspace-refresh"
+              onClick={() => { void loadAll(); }}
+            >
               <UiIcon icon="refresh" size={14} /><span>Refresh</span>
             </button>
             <Link to="/data/queue" className="ea-btn ea-btn--primary ea-btn--sm">
@@ -222,230 +376,234 @@ export function Workspace(): JSX.Element {
         </ErrorBlock>
       )}
 
-      {/* ── Band 2: 4 Balanced Plain-Language KPI Cards ── */}
-      <div className="ea-overview-status" data-test="workspace-status-row">
-        <StatusCell
-          icon="aggregate"
+      {/* ── Band 2: Balanced 3 × 2 DER KPI Grid ── */}
+      <div className="ea-dash-kpis" data-test="workspace-status-row">
+        <KpiCell
+          testId="status-cell-local-records"
           label="Local records"
-          value={captureMetrics.total > 0
-            ? `${captureMetrics.total.toLocaleString()} saved`
-            : (derUp ? 'Ready for capture' : 'Unavailable')}
+          value={captureMetrics.total.toLocaleString()}
           tone={derUp ? 'success' : 'warning'}
-          detail={captureMetrics.total > 0
-            ? `${captureMetrics.aggregate.toLocaleString()} aggregate · ${captureMetrics.events.toLocaleString()} events · ${captureMetrics.tracker.toLocaleString()} tracker`
-            : 'Local database is ready to store Aggregate, Event, and Tracker records.'}
+          meta={`${captureMetrics.aggregate.toLocaleString()} agg · ${captureMetrics.events.toLocaleString()} evt · ${captureMetrics.tracker.toLocaleString()} trk`}
           to="/data"
         />
-        <StatusCell
-          icon="data-queue"
-          label="Waiting to sync"
-          value={captureMetrics.waiting > 0
-            ? `${captureMetrics.waiting.toLocaleString()} queued`
-            : 'All synced'}
+        <KpiCell
+          testId="status-cell-sync-delivery"
+          label="Sync delivery"
+          value={syncRatePct != null ? `${syncRatePct}%` : (captureMetrics.waiting > 0 ? `${captureMetrics.waiting} queued` : 'All synced')}
           tone={captureMetrics.waiting > 0 ? 'primary' : 'success'}
-          detail={
-            `${captureMetrics.synced.toLocaleString()} accepted by Central DHIS2`
-            + (syncRatePct != null ? ` (${syncRatePct}%)` : '')
-            + (worker ? ` · Sync service ${worker.enabled ? 'active' : 'paused'}` : '')
-          }
+          meta={`${captureMetrics.synced.toLocaleString()} accepted · ${captureMetrics.waiting.toLocaleString()} queued${worker ? ` · ${worker.enabled ? 'Active' : 'Paused'}` : ''}`}
           to="/data/queue"
         />
-        <StatusCell
-          icon="attention"
+        <KpiCell
+          testId="status-cell-needs-review"
           label="Needs review"
-          value={totalConflicts > 0
-            ? `${totalConflicts} conflict${totalConflicts === 1 ? '' : 's'}`
-            : 'All clear'}
-          tone={totalConflicts > 0 ? 'warning' : 'success'}
-          detail={totalConflicts > 0
-            ? 'Conflicts or Central rejections waiting for an administrator decision.'
-            : 'No unresolved conflicts. Local records match Central DHIS2.'}
+          value={totalConflicts > 0 ? `${totalConflicts}` : '0'}
+          tone={totalConflicts > 0 ? 'danger' : 'success'}
+          meta={totalConflicts > 0
+            ? `${totalConflicts} conflict${totalConflicts === 1 ? '' : 's'} awaiting decision`
+            : 'No unresolved conflicts'}
           to="/conflicts"
         />
-        <StatusCell
-          brandImg={DHIS2_ICON}
+        <KpiCell
+          testId="status-cell-central-dhis2"
           label="Central DHIS2"
           value={dhis2StatusLabel}
           tone={dhis2Tone}
-          detail={!dhis2Known
-            ? 'Checking connection to Central DHIS2…'
+          meta={!dhis2Known
+            ? 'Checking connection…'
             : dhis2Up
-              ? `Connected to Central DHIS2 ${c?.centralVersion ?? ''}.`
-              : 'Central DHIS2 is unreachable. Local capture continues safely offline.'}
+              ? `${c?.centralVersion ?? 'Connected'}${probeMs != null ? ` · ${probeMs} ms` : ''}`
+              : 'Unreachable · operating offline'}
           to="/dhis2"
+        />
+        <KpiCell
+          testId="status-cell-devices-workflows"
+          label="Devices & workflows"
+          value={`${approvedDevices.length} approved`}
+          tone={pendingDevices.length > 0 ? 'warning' : 'success'}
+          meta={`${pendingDevices.length > 0 ? `${pendingDevices.length} pending approval` : '0 pending'} · ${activeWf} / ${totalWf} active`}
+          to="/devices"
+        />
+        <KpiCell
+          testId="status-cell-edge-storage"
+          label="Edge storage"
+          value={storageUsedPct != null ? `${storageUsedPct}% used` : (si ? fmtBytes(storageUsed) : '—')}
+          tone={storageTone}
+          meta={si
+            ? `${fmtBytes(storageFree)} free of ${fmtBytes(storageTotal)} · DB ${fmtBytes(storageDb)}`
+            : 'Storage metrics unavailable'}
+          to="/monitoring/storage"
         />
       </div>
 
-      {/* ── Band 3: Focused 2-Column Workspace (Action & Sync Activity | Facility Health Summary) ── */}
-      <div className="ea-overview-dashboard">
-        <div className="ea-overview-col">
-          {hasActionItems && (
-            <section className="ea-overview-panel ea-overview-panel--main" data-test="action-center">
-              <header className="ea-overview-panel-head">
-                <h2>Needs your action</h2>
-                <Link to="/conflicts" className="ea-overview-link">Open Needs Review →</Link>
-              </header>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {worker != null && !worker.enabled && (
-                  <Link to="/sync/worker" className="ea-overview-action">
-                    <span className="ea-overview-action-glyph" aria-hidden="true">
-                      <UiIcon icon="pause" size={16} />
-                    </span>
-                    <span className="ea-overview-action-body">
-                      <span className="ea-overview-action-title">Sync service is paused</span>
-                      <span className="ea-overview-action-sub">
-                        Local data is saved safely, but automatic push to Central DHIS2 is paused.
+      {/* ── Band 3: Single-Focus Full-Width Tabbed Operations Band ── */}
+      <nav className="ea-dash-tabs" role="tablist" aria-label="Overview sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'activity'}
+          data-test="overview-tab-activity"
+          className={`ea-dash-tab${tab === 'activity' ? ' ea-dash-tab--active' : ''}`}
+          onClick={() => setTab('activity')}
+        >
+          Sync activity
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'actions'}
+          data-test="overview-tab-actions"
+          className={`ea-dash-tab${tab === 'actions' ? ' ea-dash-tab--active' : ''}`}
+          onClick={() => setTab('actions')}
+        >
+          Action queue ({actionRows.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'health'}
+          data-test="overview-tab-health"
+          className={`ea-dash-tab${tab === 'health' ? ' ea-dash-tab--active' : ''}`}
+          onClick={() => setTab('health')}
+        >
+          Edge health
+        </button>
+      </nav>
+
+      {tab === 'activity' && (
+        <section className="ea-dash-section" data-test="chart-sync-activity">
+          <div className="ea-dash-section-bar">
+            <div className="ea-overview-panel-meta">
+              <LegendSwatch tone="success" label={`${succeeded} succeeded`} />
+              <LegendSwatch tone="danger" label={`${failed} failed`} />
+              {reliability != null && <span>· {reliability}% reliability (7d)</span>}
+            </div>
+            <Link to="/sync/history" className="ea-overview-link">Full history →</Link>
+          </div>
+
+          <SyncActivityChart days={sync7} max={maxDay} />
+
+          {recentJobs.length > 0 && (
+            <table className="ea-dash-table" data-test="overview-recent-jobs">
+              <thead>
+                <tr>
+                  <th style={{ width: '28%' }}>Job</th>
+                  <th style={{ width: '14%' }}>Outcome</th>
+                  <th style={{ width: '26%' }}>Started</th>
+                  <th style={{ width: '14%' }}>Duration</th>
+                  <th style={{ width: '18%' }}>Trigger</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentJobs.map((j, i) => (
+                  <tr key={j.runId ?? i}>
+                    <td className="ea-mono">{j.jobName}</td>
+                    <td>
+                      <span className={`ea-dash-tone ea-dash-tone--${jobOutcomeTone(j.outcome)}`}>
+                        {jobOutcomeLabel(j.outcome)}
                       </span>
-                    </span>
-                  </Link>
-                )}
-                {pendingDevices.length > 0 && (
-                  <Link to="/devices?filter=PENDING" className="ea-overview-action">
-                    <span className="ea-overview-action-glyph" aria-hidden="true">
-                      <UiIcon icon="tablet" size={16} />
-                    </span>
-                    <span className="ea-overview-action-body">
-                      <span className="ea-overview-action-title">
-                        {pendingDevices.length} device{pendingDevices.length === 1 ? '' : 's'} awaiting approval
-                      </span>
-                      <span className="ea-overview-action-sub">
-                        Review and approve newly enrolled clinic tablets or phones.
-                      </span>
-                    </span>
-                  </Link>
-                )}
-                {topConflicts.map((cf) => (
-                  <Link key={cf.operationId}
-                        to={`/conflicts/${cf.operationId}`}
-                        className="ea-overview-action">
-                    <span className="ea-overview-action-glyph" aria-hidden="true">
-                      <UiIcon icon="attention" size={16} />
-                    </span>
-                    <span className="ea-overview-action-body">
-                      <span className="ea-overview-action-title">
-                        {entityTypeLabel(cf.entityType)} — needs review
-                      </span>
-                      <span className="ea-overview-action-sub ea-mono">{cf.entityRef}</span>
-                    </span>
-                  </Link>
+                    </td>
+                    <td>{fmtAgo(j.startedAt)}</td>
+                    <td>{fmtDuration(j.durationMs)}</td>
+                    <td>{j.triggeredBy}</td>
+                  </tr>
                 ))}
-              </div>
-            </section>
+              </tbody>
+            </table>
           )}
+        </section>
+      )}
 
-          <section className="ea-overview-panel ea-overview-panel--main"
-                   data-test="chart-sync-activity">
-            <header className="ea-overview-panel-head">
-              <h2>Sync activity · last 7 days</h2>
-              <div className="ea-overview-panel-meta">
-                <LegendSwatch tone="success" label={`${succeeded} succeeded`} />
-                <LegendSwatch tone="danger" label={`${failed} failed`} />
-                <Link to="/sync/history" className="ea-overview-link">Full history →</Link>
-              </div>
-            </header>
-            <SyncActivityChart days={sync7} max={maxDay} />
-            {captureMetrics.journalTotal > 0 && (
-              <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--der-border-subtle)' }}>
-                <SummaryRow
-                  icon="data-queue"
-                  label="Sync progress"
-                  metric={`${syncRatePct ?? 0}% accepted by Central DHIS2`}
-                  to="/data/queue"
-                  caption={`${captureMetrics.synced.toLocaleString()} synced · ${captureMetrics.waiting.toLocaleString()} waiting · ${captureMetrics.attention.toLocaleString()} needs review`}
-                  segments={[
-                    { label: `Synced · ${captureMetrics.synced}`, value: captureMetrics.synced, tone: 'success' },
-                    { label: `Waiting · ${captureMetrics.waiting}`, value: captureMetrics.waiting, tone: 'primary' },
-                    { label: `Needs review · ${captureMetrics.attention}`, value: captureMetrics.attention, tone: 'warning' },
-                  ]}
-                />
-              </div>
-            )}
-          </section>
-        </div>
+      {tab === 'actions' && (
+        <section className="ea-dash-section" data-test="action-center">
+          {actionRows.length === 0 ? (
+            <p className="ea-dash-empty" data-test="action-center-empty">
+              No pending actions.
+            </p>
+          ) : (
+            <table className="ea-dash-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '16%' }}>Type</th>
+                  <th style={{ width: '26%' }}>Item</th>
+                  <th>Reference</th>
+                  <th style={{ width: '120px', textAlign: 'right' }} />
+                </tr>
+              </thead>
+              <tbody>
+                {actionRows.map((row) => (
+                  <tr key={row.key}>
+                    <td>
+                      <span className={`ea-dash-tone ea-dash-tone--${row.tone}`}>
+                        {row.category}
+                      </span>
+                    </td>
+                    <td><strong>{row.title}</strong></td>
+                    <td className="ea-mono">{row.detail}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <Link to={row.to} className="ea-overview-link">{row.cta}</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
-        <div className="ea-overview-col">
-          <section className="ea-overview-panel ea-overview-panel--summary"
-                   data-test="summary-resources">
-            <header className="ea-overview-panel-head">
-              <h2>Facility &amp; edge health</h2>
-              <Link to="/monitoring/health" className="ea-overview-link">System health →</Link>
-            </header>
-
-            <SummaryRow
-              icon="tablet"
-              label="Connected devices"
-              metric={`${approvedDevices.length} approved`}
-              to="/devices"
-              caption={pendingDevices.length > 0
-                ? `${pendingDevices.length} pending approval`
-                : 'No devices waiting for approval'}
-              segments={[
-                { label: 'Approved', value: approvedDevices.length, tone: 'success' },
-                { label: 'Pending', value: pendingDevices.length, tone: 'warning' },
-              ]}
-            />
-            <SummaryRow
-              icon="cog"
-              label="Active workflows"
-              metric={`${activeWf} / ${totalWf} active`}
-              to="/workflows"
-              segments={[
-                { label: 'Active', value: activeWf, tone: 'success' },
-                { label: 'Disabled', value: Math.max(0, totalWf - activeWf), tone: 'muted' },
-              ]}
-            />
-            <SummaryRow
-              icon="storage"
-              label="Disk storage"
-              metric={si ? `${fmtBytes(storageUsed)} used` : 'Unknown'}
-              to="/monitoring/storage"
-              caption={si ? `${fmtBytes(storageFree)} free of ${fmtBytes(storageTotal)}` : undefined}
-              segments={[
-                { label: `DER files · ${fmtBytes(storageFiles)}`, value: storageFiles, tone: 'primary' },
-                { label: `Database · ${fmtBytes(storageDb)}`, value: storageDb, tone: 'teal' },
-                { label: `System · ${fmtBytes(storageOther)}`, value: storageOther, tone: 'warning' },
-                { label: `Free · ${fmtBytes(storageFree)}`, value: storageFree, tone: 'muted' },
-              ]}
-            />
-          </section>
-        </div>
-      </div>
+      {tab === 'health' && (
+        <section className="ea-dash-section" data-test="summary-resources">
+          <table className="ea-dash-table">
+            <thead>
+              <tr>
+                <th style={{ width: '20%' }}>Component</th>
+                <th style={{ width: '18%' }}>Status</th>
+                <th>Details</th>
+                <th style={{ width: '80px', textAlign: 'right' }} />
+              </tr>
+            </thead>
+            <tbody>
+              {healthRows.map((row) => (
+                <tr key={row.key}>
+                  <td><strong>{row.component}</strong></td>
+                  <td>
+                    <span className={`ea-dash-tone ea-dash-tone--${row.tone}`}>
+                      <Dot tone={row.tone === 'primary' ? 'muted' : row.tone} />
+                      {row.status}
+                    </span>
+                  </td>
+                  <td>{row.summary}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <Link to={row.to} className="ea-overview-link">Open →</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }
 
 // ───────────────────── helpers ─────────────────────────────────
 
-type Tone = 'success' | 'warning' | 'danger' | 'muted' | 'primary' | 'teal';
-
-function StatusCell(props: {
-  icon?: UiIconId;
-  brandImg?: string;
+function KpiCell(props: {
+  testId: string;
   label: string;
   value: string;
   tone: Tone;
-  detail: string;
+  meta: string;
   to: string;
 }): JSX.Element {
   return (
-    <Link
-      to={props.to}
-      className={'ea-overview-status-cell ea-overview-status-cell--' + props.tone}
-      title={props.detail}
-      data-test={`status-cell-${props.label.toLowerCase().replace(/\s+/g, '-')}`}
-    >
-      <span className="ea-overview-status-glyph" aria-hidden="true">
-        {props.brandImg
-          ? <img src={props.brandImg} alt="" className="ea-overview-status-glyph-img" />
-          : props.icon
-            ? <UiIcon icon={props.icon} size={18} />
-            : null}
-      </span>
-      <span className="ea-overview-status-label">{props.label}</span>
-      <span className="ea-overview-status-value">
-        <Dot tone={props.tone as 'success' | 'warning' | 'danger' | 'muted'} />
+    <Link to={props.to} className="ea-dash-kpi" data-test={props.testId}>
+      <span className="ea-dash-kpi-label">{props.label}</span>
+      <span className="ea-dash-kpi-value">
+        <Dot tone={props.tone === 'primary' ? 'muted' : props.tone} />
         {props.value}
       </span>
+      <span className="ea-dash-kpi-meta" title={props.meta}>{props.meta}</span>
     </Link>
   );
 }
@@ -456,53 +614,6 @@ function LegendSwatch({ tone, label }: { tone: Tone; label: string }): JSX.Eleme
       <span className={'ea-overview-legend-swatch ea-overview-legend-swatch--' + tone} aria-hidden="true" />
       {label}
     </span>
-  );
-}
-
-function SummaryRow(props: {
-  icon?: UiIconId;
-  label: string;
-  metric: string;
-  to: string;
-  caption?: string;
-  segments: ReadonlyArray<{ label: string; value: number; tone: Tone }>;
-}): JSX.Element {
-  const total = props.segments.reduce((a, s) => a + s.value, 0);
-  return (
-    <div className="ea-overview-summary-row">
-      <div className="ea-overview-summary-head">
-        {props.icon && (
-          <span className="ea-overview-summary-icon" aria-hidden="true">
-            <UiIcon icon={props.icon} size={14} />
-          </span>
-        )}
-        <span className="ea-overview-summary-label">{props.label}</span>
-        <Link to={props.to} className="ea-overview-summary-link">View →</Link>
-      </div>
-      <div className="ea-overview-summary-metric">{props.metric}</div>
-      {total === 0 ? (
-        <div className="ea-overview-segbar ea-overview-segbar--empty">No data</div>
-      ) : (
-        <div className="ea-overview-segbar" role="img"
-             aria-label={props.segments.map((s) => `${s.label} ${s.value}`).join(', ')}>
-          {props.segments.map((s, i) => {
-            if (s.value === 0) return null;
-            const pct = (s.value / total) * 100;
-            return (
-              <div
-                key={i}
-                className={'ea-overview-segbar-seg ea-overview-segbar-seg--' + s.tone}
-                style={{ width: pct + '%' }}
-                title={`${s.label}: ${s.value}`}
-              />
-            );
-          })}
-        </div>
-      )}
-      {props.caption && (
-        <div className="ea-overview-summary-caption">{props.caption}</div>
-      )}
-    </div>
   );
 }
 
@@ -536,19 +647,19 @@ function bucketJobsByDay(jobs: ReadonlyArray<edgeApi.JobRun>, days: number): Rea
 
 function SyncActivityChart({ days, max }: { days: ReadonlyArray<DayBucket>; max: number }): JSX.Element {
   const safeMax = Math.max(1, max);
-  const CHART_W = 840;
-  const CHART_H = 220;
-  const PAD_L = 36;
+  const CHART_W = 920;
+  const CHART_H = 152;
+  const PAD_L = 32;
   const PAD_R = 6;
-  const PAD_T = 10;
-  const PAD_B = 28;
+  const PAD_T = 8;
+  const PAD_B = 24;
   const plotW = CHART_W - PAD_L - PAD_R;
   const plotH = CHART_H - PAD_T - PAD_B;
   const slotW = plotW / days.length;
-  const barW = slotW * 0.66;
-  const gap  = slotW * 0.34;
+  const barW = slotW * 0.52;
+  const gap = slotW * 0.48;
 
-  const tickValues = niceTicks(safeMax, 4);
+  const tickValues = niceTicks(safeMax, 3);
   const yScale = (v: number): number => PAD_T + plotH - (v / safeMax) * plotH;
 
   return (
@@ -558,7 +669,7 @@ function SyncActivityChart({ days, max }: { days: ReadonlyArray<DayBucket>; max:
         aria-label="Synchronisation activity for the last 7 days, stacked bar chart"
         viewBox={`0 0 ${CHART_W} ${CHART_H}`}
         preserveAspectRatio="xMidYMid meet"
-        style={{ width: '100%', height: 'auto', display: 'block' }}
+        style={{ width: '100%', height: 'auto', maxHeight: 165, display: 'block' }}
       >
         {tickValues.map((t) => {
           const y = yScale(t);
@@ -569,7 +680,7 @@ function SyncActivityChart({ days, max }: { days: ReadonlyArray<DayBucket>; max:
                     strokeWidth="1"
                     shapeRendering="crispEdges" />
               <text x={PAD_L - 8} y={y + 4}
-                    fontSize="12" textAnchor="end"
+                    fontSize="11" textAnchor="end"
                     fill="var(--der-ink-500, #52627a)">
                 {t}
               </text>
@@ -588,7 +699,7 @@ function SyncActivityChart({ days, max }: { days: ReadonlyArray<DayBucket>; max:
             segments.push(
               <rect key={fill + value} x={x} y={yCursor}
                     width={barW} height={hSeg}
-                    fill={fill} rx={3}>
+                    fill={fill} rx={2}>
                 <title>{tooltip}</title>
               </rect>
             );
@@ -605,8 +716,8 @@ function SyncActivityChart({ days, max }: { days: ReadonlyArray<DayBucket>; max:
                       fill="var(--der-border-subtle, #eaeff5)" />
               )}
               <text x={x + barW / 2}
-                    y={CHART_H - 6}
-                    fontSize="12.5"
+                    y={CHART_H - 5}
+                    fontSize="11.5"
                     textAnchor="middle"
                     fill="var(--der-ink-500, #52627a)">
                 {d.dayLabel}
