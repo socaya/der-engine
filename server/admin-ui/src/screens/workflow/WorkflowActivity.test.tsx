@@ -27,7 +27,7 @@ describe('WorkflowActivity', () => {
     expect(screen.getByTestId('wf-activity-loading')).toBeInTheDocument();
   });
 
-  it('renders empty-state table body and status bar when all empty', async () => {
+  it('renders empty state and status bar when all empty', async () => {
     const api = baseApi();
     renderWithProviders(<WorkflowActivity api={api as never} />);
     await waitFor(() => expect(screen.getByTestId('wf-activity-recent'))
@@ -36,7 +36,7 @@ describe('WorkflowActivity', () => {
     expect(screen.getByText(/No workflows defined/i)).toBeInTheDocument();
   });
 
-  it('renders catalogue rows + queue counts', async () => {
+  it('renders templates rows and queue counts across tabs', async () => {
     const api = {
       ...baseApi(),
       listWorkflows: vi.fn().mockResolvedValue({
@@ -55,7 +55,12 @@ describe('WorkflowActivity', () => {
       }),
       workflowQueue: vi.fn().mockResolvedValue({
         rows: [
-          { readiness: 'READY' }, { readiness: 'READY' }, { readiness: 'BLOCKED' },
+          { runId: 'run-1', businessKey: 'BK-1', workflowId: 'wf-1', workflowName: 'ANC',
+            stepName: 'Triage', readiness: 'READY', runUpdatedAt: '2026-11-01T14:00:00Z' },
+          { runId: 'run-1', businessKey: 'BK-1', workflowId: 'wf-1', workflowName: 'ANC',
+            stepName: 'Lab', readiness: 'READY', runUpdatedAt: '2026-11-01T14:00:00Z' },
+          { runId: 'run-2', businessKey: 'BK-2', workflowId: 'wf-2', workflowName: 'IPV',
+            stepName: 'Review', readiness: 'BLOCKED', runUpdatedAt: '2026-11-01T13:00:00Z' },
         ] as never[], appliedDeviceId: null, deviceScopeSource: 'NONE',
       }),
       listPendingApprovals: vi.fn().mockResolvedValue({ rows: [{ id: 'a' }] }),
@@ -64,8 +69,18 @@ describe('WorkflowActivity', () => {
     await waitFor(() => expect(screen.getByTestId('wf-activity-row-wf-1'))
       .toBeInTheDocument());
     expect(screen.getByTestId('wf-activity-row-wf-2')).toBeInTheDocument();
-    // Attention indicator because approvals > 0.
     expect(screen.getByTestId('wf-activity-root')).toHaveTextContent(/need[s]? attention/);
+
+    // Single-focus tabs: switch to Active runs, Queues, and Tools.
+    await userEvent.click(screen.getByTestId('wf-tab-runs'));
+    expect(screen.getByTestId('wf-activity-active-runs')).toHaveTextContent('BK-1');
+    expect(screen.getByTestId('wf-activity-active-runs')).toHaveTextContent('BK-2');
+
+    await userEvent.click(screen.getByTestId('wf-tab-queues'));
+    expect(screen.getByTestId('wf-activity-queues')).toHaveTextContent('Approvals pending');
+
+    await userEvent.click(screen.getByTestId('wf-tab-tools'));
+    expect(screen.getByTestId('wf-activity-tools')).toHaveTextContent('Peer exchange');
   });
 
   it('refresh button re-invokes the api', async () => {
@@ -83,12 +98,13 @@ describe('WorkflowActivity', () => {
     const api = {
       ...baseApi(),
       workflowQueue: vi.fn().mockResolvedValue({
-        rows: [{ readiness: 'READY' }] as never[],
+        rows: [{ runId: 'r1', businessKey: 'BK-1', workflowId: 'w1', workflowName: 'WF',
+          stepName: 'S1', readiness: 'READY', runUpdatedAt: '2026-11-01T12:00:00Z' }] as never[],
         appliedDeviceId: null, deviceScopeSource: 'NONE',
       }),
     };
     renderWithProviders(<WorkflowActivity api={api as never} />);
-    await waitFor(() => expect(screen.getByTestId('wf-activity-queues'))
+    await waitFor(() => expect(screen.getByTestId('wf-activity-kpi-row'))
       .toBeInTheDocument());
     expect(screen.getByTestId('wf-activity-root'))
       .toHaveTextContent(/ready to capture/);
@@ -98,20 +114,19 @@ describe('WorkflowActivity', () => {
     const api = {
       ...baseApi(),
       workflowQueue: vi.fn().mockResolvedValue({
-        rows: [{ readiness: 'BLOCKED' }] as never[],
+        rows: [{ runId: 'r1', businessKey: 'BK-1', workflowId: 'w1', workflowName: 'WF',
+          stepName: 'S1', readiness: 'BLOCKED', runUpdatedAt: '2026-11-01T12:00:00Z' }] as never[],
         appliedDeviceId: null, deviceScopeSource: 'NONE',
       }),
     };
     renderWithProviders(<WorkflowActivity api={api as never} />);
-    await waitFor(() => expect(screen.getByTestId('wf-activity-queues'))
+    await waitFor(() => expect(screen.getByTestId('wf-activity-kpi-row'))
       .toBeInTheDocument());
     expect(screen.getByTestId('wf-activity-root'))
       .toHaveTextContent(/1 blocked/);
   });
 
   it('listWorkflows rejection is swallowed — component stays on the empty state', async () => {
-    /* All three parallel probes use Promise.allSettled so a rejection
-     * doesn't set err. The catalogue still renders with 0 workflows. */
     const api = {
       ...baseApi(),
       listWorkflows: vi.fn().mockRejectedValue(new Error('load fail')),
@@ -120,7 +135,6 @@ describe('WorkflowActivity', () => {
     await waitFor(() =>
       expect(screen.getByTestId('wf-activity-recent'))
         .toBeInTheDocument());
-    /* No error block — allSettled caught the rejection. */
     expect(screen.queryByTestId('wf-activity-error')).toBeNull();
   });
 
@@ -132,7 +146,7 @@ describe('WorkflowActivity', () => {
           { workflowId: 'wf-null', displayName: 'No-timestamp',
             boundMetadataKind: 'PROGRAM', enabled: true,
             steps: [], dependencies: [],
-            updatedAt: null,  /* em-dash fallback branch */
+            updatedAt: null,
             version: 1, boundMetadataId: 'p1' } as never,
         ],
       }),
@@ -151,7 +165,6 @@ describe('WorkflowActivity', () => {
         workflows: [
           { workflowId: 'wf-nostep', displayName: 'No steps',
             boundMetadataKind: 'PROGRAM', enabled: true,
-            /* steps field entirely absent — ?.length ?? 0 arm. */
             dependencies: [], updatedAt: '2026-11-03T12:00:00Z',
             version: 1, boundMetadataId: 'p1' } as never,
         ],
@@ -161,31 +174,33 @@ describe('WorkflowActivity', () => {
     await waitFor(() =>
       expect(screen.getByTestId('wf-activity-row-wf-nostep'))
         .toBeInTheDocument());
+    expect(screen.getByTestId('wf-activity-row-wf-nostep')).toHaveTextContent('0');
   });
 
-  it('Recent workflows shows at most 5 rows, newest-first', async () => {
-    /* Step 9 IA cleanup: Overview no longer duplicates the full Templates
-     * catalogue — it shows a compact Recent workflows preview capped at 5
-     * rows, sorted by updatedAt DESC with a link to All workflows. */
+  it('lists templates sorted newest-first', async () => {
     const api = {
       ...baseApi(),
       listWorkflows: vi.fn().mockResolvedValue({
-        workflows: Array.from({ length: 12 }, (_, i) => ({
-          workflowId: `wf-${i}`, displayName: `WF ${i}`,
-          boundMetadataKind: 'PROGRAM', enabled: true,
-          steps: [], dependencies: [],
-          /* Later i → more recent updatedAt so the top 5 are wf-11..wf-7. */
-          updatedAt: `2026-11-${String(10 + i).padStart(2, '0')}T12:00:00Z`,
-          version: 1, boundMetadataId: `p-${i}`,
-        }) as never),
+        workflows: [
+          { workflowId: 'wf-old', displayName: 'Old WF',
+            boundMetadataKind: 'PROGRAM', enabled: true,
+            steps: [], dependencies: [],
+            updatedAt: '2026-11-01T12:00:00Z',
+            version: 1, boundMetadataId: 'p-1' } as never,
+          { workflowId: 'wf-new', displayName: 'New WF',
+            boundMetadataKind: 'DATA_SET', enabled: true,
+            steps: [], dependencies: [],
+            updatedAt: '2026-11-10T12:00:00Z',
+            version: 1, boundMetadataId: 'ds-1' } as never,
+        ],
       }),
     };
     renderWithProviders(<WorkflowActivity api={api as never} />);
     await waitFor(() =>
-      expect(screen.getByTestId('wf-activity-row-wf-11'))
+      expect(screen.getByTestId('wf-activity-row-wf-new'))
         .toBeInTheDocument());
-    expect(screen.getByTestId('wf-activity-row-wf-7')).toBeInTheDocument();
-    expect(screen.queryByTestId('wf-activity-row-wf-6')).toBeNull();
-    expect(screen.queryByTestId('wf-activity-row-wf-0')).toBeNull();
+    const rows = screen.getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('New WF');
+    expect(rows[2]).toHaveTextContent('Old WF');
   });
 });

@@ -1,20 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as edgeApi from '../../api/edgeApi';
-import { Panel, SyncStatusBar, Status,
-         type SyncStatusTone, fmtAgo } from '../shared';
+import {
+  Dot, SyncStatusBar, type SyncStatusTone, fmtAgo,
+} from '../shared';
 import { ErrorBlock, LoadingBlock } from '../../components/ScreenStates';
 import { UiIcon } from '../../components/UiIcon';
 
-/**
- * `/admin/workflows` — Distributed Workflow Overview.
- *
- * Aligned to the DER MSc proposal architecture:
- *   1. Template partitioning bound to DHIS2 DataSets (Aggregate) & Programs (Events / Tracker)
- *   2. Multi-device / multi-user active workflow runs & stage handoff
- *   3. Progressive validation, conflict-aware resolution & approval gates
- *   4. Compilation into DHIS2-compliant payloads queued for Central sync
- */
+type Tone = 'success' | 'warning' | 'danger' | 'primary' | 'muted';
+type WorkflowTab = 'templates' | 'runs' | 'queues' | 'tools';
 
 interface Counts {
   workflows: number;
@@ -34,6 +28,15 @@ export interface WorkflowActivityProps {
     & Partial<Pick<typeof edgeApi, 'getWorkflowActivitySummary' | 'getWorkflowDrafts'>>;
 }
 
+/**
+ * `/admin/workflows` — Compact Distributed Workflows Overview.
+ *
+ * Mirrors the flat 3-band DER Dashboard layout:
+ *   1. Compact command header with status & quick actions
+ *   2. Hairline-ruled 4-KPI summary strip
+ *   3. Single-focus full-width tabbed workspace (Templates | Active runs |
+ *      Queues | Tools)
+ */
 export function WorkflowActivity({ api = edgeApi }:
     WorkflowActivityProps = {}): JSX.Element {
   const [c, setC] = useState<Counts | null>(null);
@@ -42,6 +45,7 @@ export function WorkflowActivity({ api = edgeApi }:
   const [drafts, setDrafts] = useState<edgeApi.WorkflowDraftRow[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
+  const [tab, setTab] = useState<WorkflowTab>('templates');
 
   async function reload(): Promise<void> {
     try {
@@ -99,8 +103,6 @@ export function WorkflowActivity({ api = edgeApi }:
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { reload().catch(() => undefined); }, []);
 
-  // Group live active workflow runs from the queue + drafts so operators
-  // see real distributed runs in progress on the Overview.
   const activeRuns = useMemo(() => {
     const byRun = new Map<string, {
       runId: string;
@@ -152,9 +154,13 @@ export function WorkflowActivity({ api = edgeApi }:
       }
     }
     return [...byRun.values()]
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, 8);
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }, [queueRows, drafts]);
+
+  const sortedWorkflows = useMemo(
+    () => [...workflows].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')),
+    [workflows],
+  );
 
   if (c == null && err == null) return <LoadingBlock testId="wf-activity-loading" />;
 
@@ -175,13 +181,65 @@ export function WorkflowActivity({ api = edgeApi }:
     tone = 'success'; statusLabel = 'All clear';
   }
 
-  const bold = (v: string | number): JSX.Element => <strong>{v}</strong>;
   const datasetWf = workflows.filter((w) => w.boundMetadataKind === 'DATA_SET').length;
   const programWf = workflows.filter((w) => w.boundMetadataKind === 'PROGRAM').length;
-  const pipelineTotal = (c?.queueReady ?? 0) + (c?.queueBlocked ?? 0) + (c?.completed24h ?? 0);
+  const queueTotal = (c?.queueReady ?? 0) + (c?.queueBlocked ?? 0)
+    + (c?.approvals ?? 0) + (c?.referrals ?? 0);
+
+  const queueItems: Array<{
+    key: string;
+    label: string;
+    to: string;
+    value: number;
+    tone: Tone;
+    status: string;
+  }> = [
+    {
+      key: 'ready',
+      label: 'Capture queue — ready',
+      to: '/workflows/monitoring',
+      value: c?.queueReady ?? 0,
+      tone: c && c.queueReady > 0 ? 'primary' : 'success',
+      status: c && c.queueReady > 0 ? 'Awaiting operator' : 'Drained',
+    },
+    {
+      key: 'blocked',
+      label: 'Capture queue — blocked',
+      to: '/workflows/monitoring',
+      value: c?.queueBlocked ?? 0,
+      tone: c && c.queueBlocked > 0 ? 'warning' : 'success',
+      status: c && c.queueBlocked > 0 ? 'Waiting on predecessor' : 'Clear',
+    },
+    {
+      key: 'approvals',
+      label: 'Approvals pending',
+      to: '/approvals',
+      value: c?.approvals ?? 0,
+      tone: c && c.approvals > 0 ? 'warning' : 'success',
+      status: c && c.approvals > 0 ? 'Sign-off needed' : 'Clear',
+    },
+    {
+      key: 'referrals',
+      label: 'Referrals pending intake',
+      to: '/referral/inbox',
+      value: c?.referrals ?? 0,
+      tone: c && c.referrals > 0 ? 'warning' : 'success',
+      status: c && c.referrals > 0 ? 'Pending intake' : 'Clear',
+    },
+  ];
+
+  const toolRows: Array<{ key: string; name: string; scope: string; to: string }> = [
+    { key: 'manage', name: 'Workflow templates', scope: 'DataSet and Program step definitions', to: '/workflows/manage' },
+    { key: 'monitoring', name: 'Live monitoring', scope: 'Active runs, queue depth, and handoff status', to: '/workflows/monitoring' },
+    { key: 'queue', name: 'Working lists', scope: 'Ready and blocked steps across devices', to: '/workflows/queue' },
+    { key: 'peer-exchange', name: 'Peer exchange', scope: 'Share signed templates with peer sites', to: '/workflows/peer-exchange' },
+    { key: 'import-inbox', name: 'Import inbox', scope: 'Review workflow bundles from peers', to: '/workflows/import-inbox' },
+    { key: 'conflicts', name: 'Conflict resolution', scope: 'Resolve competing edits before sync', to: '/conflicts' },
+  ];
 
   return (
-    <div className="ea-screen" data-test="wf-activity-root">
+    <div className="ea-screen ea-overview" data-test="wf-activity-root">
+      {/* ── Band 1: Compact Command Header ── */}
       <SyncStatusBar
         tone={tone}
         title="Workflows"
@@ -189,23 +247,30 @@ export function WorkflowActivity({ api = edgeApi }:
         subtitle={
           <>
             <span>{c?.enabledWorkflows ?? 0} of {c?.workflows ?? 0} templates active</span>
-            {loadedAt && (<>
-              <span>·</span>
-              <span>Updated {bold(fmtAgo(loadedAt))}</span>
-            </>)}
+            {loadedAt && (
+              <>
+                <span>·</span>
+                <span>Updated <strong>{fmtAgo(loadedAt)}</strong></span>
+              </>
+            )}
           </>
         }
         actions={
           <>
-            <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
-                     data-test="wf-activity-refresh"
-                     onClick={() => { reload().catch(() => undefined); }}>
+            <button
+              type="button"
+              className="ea-btn ea-btn--ghost ea-btn--sm"
+              data-test="wf-activity-refresh"
+              onClick={() => { reload().catch(() => undefined); }}
+            >
               <UiIcon icon="refresh" size={14} />
               <span>Refresh</span>
             </button>
-            <Link to="/workflows/new"
-                   className="ea-btn ea-btn--primary ea-btn--sm"
-                   data-test="wf-activity-new">
+            <Link
+              to="/workflows/new"
+              className="ea-btn ea-btn--primary ea-btn--sm"
+              data-test="wf-activity-new"
+            >
               <UiIcon icon="plus" size={14} />
               <span>New workflow</span>
             </Link>
@@ -214,303 +279,273 @@ export function WorkflowActivity({ api = edgeApi }:
       />
 
       {err && (
-        <ErrorBlock title="Could not load activity"
-                     testId="wf-activity-error">{err}</ErrorBlock>
+        <ErrorBlock title="Could not load activity" testId="wf-activity-error">
+          {err}
+        </ErrorBlock>
       )}
 
-      {/* ── 4-Cell Institutional KPI Strip ── */}
-      <div className="ea-overview-status" data-test="wf-activity-kpi-row">
-        <Link to="/workflows/manage"
-              className="ea-overview-status-cell ea-overview-status-cell--success"
-              title="DHIS2-bound distributed workflow templates">
-          <span className="ea-overview-status-glyph" aria-hidden="true">
-            <UiIcon icon="metadata" size={16} />
-          </span>
-          <span className="ea-overview-status-label">DHIS2 templates</span>
-          <span className="ea-overview-status-value">
-            {c?.enabledWorkflows ?? 0} / {c?.workflows ?? 0} active
-          </span>
-          <span className="ea-overview-status-sub">
-            {datasetWf} Aggregate · {programWf} Program
-          </span>
-        </Link>
-
-        <Link to="/workflows/monitoring"
-              className={'ea-overview-status-cell ea-overview-status-cell--' + ((c?.queueBlocked ?? 0) > 0 ? 'warning' : 'success')}
-              title="Multi-device stage handoff readiness">
-          <span className="ea-overview-status-glyph" aria-hidden="true">
-            <UiIcon icon="data-queue" size={16} />
-          </span>
-          <span className="ea-overview-status-label">Stage handoff</span>
-          <span className="ea-overview-status-value">
-            {c?.queueReady ?? 0} ready
-          </span>
-          <span className="ea-overview-status-sub">
-            {c?.queueBlocked ?? 0} blocked on predecessor · {activeRuns.length} active run{activeRuns.length === 1 ? '' : 's'}
-          </span>
-        </Link>
-
-        <Link to="/workflows/runs"
-              className="ea-overview-status-cell ea-overview-status-cell--success"
-              title="Partial contributions and runs compiled into DHIS2 payloads">
-          <span className="ea-overview-status-glyph" aria-hidden="true">
-            <UiIcon icon="activity" size={16} />
-          </span>
-          <span className="ea-overview-status-label">DHIS2 assembly</span>
-          <span className="ea-overview-status-value">
-            {c?.completed24h ?? 0} compiled (24h)
-          </span>
-          <span className="ea-overview-status-sub">
-            {drafts.length} in-flight contribution{drafts.length === 1 ? '' : 's'}
-          </span>
-        </Link>
-
-        <Link to={c && c.approvals > 0 ? '/approvals' : '/workflows/monitoring'}
-              className={'ea-overview-status-cell ea-overview-status-cell--' + (reviewTotal > 0 ? 'warning' : 'success')}
-              title="Approvals, progressive validation issues, and workflow conflicts">
-          <span className="ea-overview-status-glyph" aria-hidden="true">
-            <UiIcon icon="attention" size={16} />
-          </span>
-          <span className="ea-overview-status-label">Review &amp; conflicts</span>
-          <span className="ea-overview-status-value">
-            {reviewTotal > 0 ? `${reviewTotal} open` : 'All clear'}
-          </span>
-          <span className="ea-overview-status-sub">
-            {c?.approvals ?? 0} approvals · {c?.openConflicts ?? 0} conflicts · {c?.openIssues ?? 0} issues
-          </span>
-        </Link>
+      {/* ── Band 2: Hairline-Ruled 4-KPI Summary Strip ── */}
+      <div className="ea-dash-kpis ea-dash-kpis--4" data-test="wf-activity-kpi-row">
+        <KpiCell
+          label="Templates"
+          value={`${c?.enabledWorkflows ?? 0} / ${c?.workflows ?? 0} active`}
+          tone={(c?.enabledWorkflows ?? 0) > 0 ? 'success' : 'muted'}
+          meta={`${datasetWf} aggregate · ${programWf} program`}
+          to="/workflows/manage"
+        />
+        <KpiCell
+          label="Stage handoff"
+          value={`${c?.queueReady ?? 0} ready`}
+          tone={(c?.queueBlocked ?? 0) > 0 ? 'warning' : 'success'}
+          meta={`${c?.queueBlocked ?? 0} blocked · ${activeRuns.length} active run${activeRuns.length === 1 ? '' : 's'}`}
+          to="/workflows/monitoring"
+        />
+        <KpiCell
+          label="Compiled (24h)"
+          value={`${c?.completed24h ?? 0}`}
+          tone="success"
+          meta={`${drafts.length} in-flight contribution${drafts.length === 1 ? '' : 's'}`}
+          to="/workflows/runs"
+        />
+        <KpiCell
+          label="Review & conflicts"
+          value={reviewTotal > 0 ? `${reviewTotal} open` : 'All clear'}
+          tone={reviewTotal > 0 ? 'warning' : 'success'}
+          meta={`${c?.approvals ?? 0} approvals · ${c?.openConflicts ?? 0} conflicts · ${c?.openIssues ?? 0} issues`}
+          to={c && c.approvals > 0 ? '/approvals' : '/workflows/monitoring'}
+        />
       </div>
 
-      {/* ── Two-Column Distributed Workflow Dashboard ── */}
-      <div className="ea-overview-dashboard">
-        <div className="ea-overview-col">
-          {/* Active Distributed Runs */}
-          <Panel title="Active workflow runs &amp; stage assembly"
-                 action={<Link to="/workflows/runs" className="ea-link-btn">All runs →</Link>}>
-            <div className="ea-table-wrap">
-              <table className="ea-table ea-table--dense ea-table--nowrap" data-test="wf-activity-active-runs">
-                <thead>
-                  <tr>
-                    <th scope="col">Workflow · run key</th>
-                    <th scope="col">Current stage</th>
-                    <th scope="col" className="ea-col-w-90">Ready</th>
-                    <th scope="col" className="ea-col-w-90">Blocked</th>
-                    <th scope="col" className="ea-col-w-110">Updated</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeRuns.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="ea-text-muted"
-                          style={{ textAlign: 'center', padding: 16 }}>
-                        No in-flight workflow runs right now. Completed runs are compiled into DHIS2 payloads in{' '}
-                        <Link to="/workflows/runs">All runs</Link> and <Link to="/data/queue">Sync queue</Link>.
-                      </td>
-                    </tr>
-                  ) : activeRuns.map((r) => (
-                    <tr key={r.runId}>
-                      <td>
-                        <Link to={`/workflows/monitoring/runs/${r.runId}`} className="ea-fw-medium">
-                          {r.workflowName}
-                        </Link>
-                        <div className="ea-text-muted ea-mono ea-text-xs">{r.businessKey}</div>
-                      </td>
-                      <td className="ea-text-xs">{r.nextStep}</td>
-                      <td className="ea-mono">{r.readySteps}</td>
-                      <td className="ea-mono ea-text-muted">{r.blockedSteps > 0 ? r.blockedSteps : '—'}</td>
-                      <td className="ea-text-muted" title={r.updatedAt}>{fmtAgo(r.updatedAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
+      {/* ── Band 3: Single-Focus Full-Width Tabbed Workspace ── */}
+      <nav className="ea-dash-tabs" role="tablist" aria-label="Workflow sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'templates'}
+          data-test="wf-tab-templates"
+          className={`ea-dash-tab${tab === 'templates' ? ' ea-dash-tab--active' : ''}`}
+          onClick={() => setTab('templates')}
+        >
+          Templates ({workflows.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'runs'}
+          data-test="wf-tab-runs"
+          className={`ea-dash-tab${tab === 'runs' ? ' ea-dash-tab--active' : ''}`}
+          onClick={() => setTab('runs')}
+        >
+          Active runs ({activeRuns.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'queues'}
+          data-test="wf-tab-queues"
+          className={`ea-dash-tab${tab === 'queues' ? ' ea-dash-tab--active' : ''}`}
+          onClick={() => setTab('queues')}
+        >
+          Queues ({queueTotal})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'tools'}
+          data-test="wf-tab-tools"
+          className={`ea-dash-tab${tab === 'tools' ? ' ea-dash-tab--active' : ''}`}
+          onClick={() => setTab('tools')}
+        >
+          Tools
+        </button>
+      </nav>
 
-          {/* Recent workflows — compact preview. The full catalogue lives
-           *  on /workflows/manage (Templates) so Overview doesn't duplicate
-           *  a table operators already see in two other places. */}
-          <Panel title="Recent workflows"
-                 action={<Link to="/workflows/manage" className="ea-link-btn">All workflows →</Link>}>
-            <div className="ea-table-wrap">
-              <table className="ea-table ea-table--dense ea-table--nowrap" data-test="wf-activity-recent">
-                <thead>
-                  <tr>
-                    <th scope="col">Workflow</th>
-                    <th scope="col" className="ea-col-w-100">Status</th>
-                    <th scope="col" className="ea-col-w-120">Updated</th>
+      {tab === 'templates' && (
+        <section className="ea-dash-section" data-test="wf-section-templates">
+          <div className="ea-dash-section-bar">
+            <span className="ea-text-muted ea-text-xs">
+              {c?.enabledWorkflows ?? 0} enabled · {workflows.length - (c?.enabledWorkflows ?? 0)} disabled
+            </span>
+            <Link to="/workflows/manage" className="ea-overview-link">Manage all →</Link>
+          </div>
+          {sortedWorkflows.length === 0 ? (
+            <p className="ea-dash-empty" data-test="wf-activity-recent">
+              No workflows defined. <Link to="/workflows/new">Create one →</Link>
+            </p>
+          ) : (
+            <table className="ea-dash-table" data-test="wf-activity-recent">
+              <thead>
+                <tr>
+                  <th style={{ width: '36%' }}>Workflow</th>
+                  <th style={{ width: '16%' }}>Target</th>
+                  <th style={{ width: '10%' }}>Steps</th>
+                  <th style={{ width: '14%' }}>Status</th>
+                  <th style={{ width: '14%' }}>Updated</th>
+                  <th style={{ width: '10%', textAlign: 'right' }} />
+                </tr>
+              </thead>
+              <tbody>
+                {sortedWorkflows.map((w) => (
+                  <tr key={w.workflowId} data-test={`wf-activity-row-${w.workflowId}`}>
+                    <td>
+                      <Link to={`/workflows/${w.workflowId}`} className="ea-fw-medium">
+                        {w.displayName}
+                      </Link>
+                    </td>
+                    <td>{w.boundMetadataKind === 'DATA_SET' ? 'Aggregate' : 'Program'}</td>
+                    <td className="ea-mono">{w.steps?.length ?? 0}</td>
+                    <td>
+                      <span className={`ea-dash-tone ea-dash-tone--${w.enabled ? 'success' : 'muted'}`}>
+                        <Dot tone={w.enabled ? 'success' : 'muted'} />
+                        {w.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </td>
+                    <td title={w.updatedAt ?? undefined}>
+                      {w.updatedAt ? fmtAgo(w.updatedAt) : '—'}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <Link to={`/workflows/${w.workflowId}`} className="ea-overview-link">
+                        Edit →
+                      </Link>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {[...workflows]
-                    .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
-                    .slice(0, 5)
-                    .map((w) => (
-                      <tr key={w.workflowId}
-                           data-test={`wf-activity-row-${w.workflowId}`}>
-                        <td className="ea-fw-medium">
-                          <Link to={`/workflows/${w.workflowId}`}>{w.displayName}</Link>
-                        </td>
-                        <td>
-                          <Status tone={w.enabled ? 'success' : 'muted'}>
-                            {w.enabled ? 'Enabled' : 'Disabled'}
-                          </Status>
-                        </td>
-                        <td className="ea-text-muted" title={w.updatedAt}>
-                          {w.updatedAt ? fmtAgo(w.updatedAt) : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  {workflows.length === 0 && (
-                    <tr>
-                      <td colSpan={3} className="ea-text-muted"
-                           style={{ textAlign: 'center', padding: 16 }}>
-                        No workflows defined. <Link to="/workflows/new">Create one →</Link>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
-        <div className="ea-overview-col">
-          {/* Operational Queues */}
-          <Panel title="Operational queues">
-            {pipelineTotal > 0 && (
-              <div style={{ marginBottom: 12 }}>
-                <div className="ea-overview-segbar" role="img"
-                     aria-label={`Compiled ${c?.completed24h ?? 0}, Ready ${c?.queueReady ?? 0}, Blocked ${c?.queueBlocked ?? 0}`}>
-                  {(c?.completed24h ?? 0) > 0 && (
-                    <div className="ea-overview-segbar-seg ea-overview-segbar-seg--success"
-                         style={{ width: `${((c?.completed24h ?? 0) / pipelineTotal) * 100}%` }}
-                         title={`Compiled (24h): ${c?.completed24h ?? 0}`} />
-                  )}
-                  {(c?.queueReady ?? 0) > 0 && (
-                    <div className="ea-overview-segbar-seg ea-overview-segbar-seg--primary"
-                         style={{ width: `${((c?.queueReady ?? 0) / pipelineTotal) * 100}%` }}
-                         title={`Ready: ${c?.queueReady ?? 0}`} />
-                  )}
-                  {(c?.queueBlocked ?? 0) > 0 && (
-                    <div className="ea-overview-segbar-seg ea-overview-segbar-seg--warning"
-                         style={{ width: `${((c?.queueBlocked ?? 0) / pipelineTotal) * 100}%` }}
-                         title={`Blocked: ${c?.queueBlocked ?? 0}`} />
-                  )}
-                </div>
-                <div className="ea-overview-summary-caption" style={{ marginTop: 6 }}>
-                  Compiled 24h {c?.completed24h ?? 0} · Ready {c?.queueReady ?? 0} · Blocked {c?.queueBlocked ?? 0}
-                </div>
-              </div>
-            )}
-            <div className="ea-table-wrap">
-              <table className="ea-table ea-table--dense ea-table--nowrap"
-                     data-test="wf-activity-queues">
-                <thead>
-                  <tr>
-                    <th scope="col" className="ea-col-w-32"></th>
-                    <th scope="col">Queue</th>
-                    <th scope="col" className="ea-col-w-70">Depth</th>
-                    <th scope="col" className="ea-col-w-120">Status</th>
+      {tab === 'runs' && (
+        <section className="ea-dash-section" data-test="wf-section-runs">
+          <div className="ea-dash-section-bar">
+            <span className="ea-text-muted ea-text-xs">
+              {activeRuns.length} in flight · {drafts.length} contribution{drafts.length === 1 ? '' : 's'}
+            </span>
+            <Link to="/workflows/runs" className="ea-overview-link">All runs →</Link>
+          </div>
+          {activeRuns.length === 0 ? (
+            <p className="ea-dash-empty" data-test="wf-activity-active-runs">
+              No active workflow runs. <Link to="/workflows/runs">View all runs →</Link>
+            </p>
+          ) : (
+            <table className="ea-dash-table" data-test="wf-activity-active-runs">
+              <thead>
+                <tr>
+                  <th style={{ width: '26%' }}>Workflow</th>
+                  <th style={{ width: '20%' }}>Run key</th>
+                  <th style={{ width: '22%' }}>Current stage</th>
+                  <th style={{ width: '9%' }}>Ready</th>
+                  <th style={{ width: '9%' }}>Blocked</th>
+                  <th style={{ width: '14%' }}>Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activeRuns.map((r) => (
+                  <tr key={r.runId}>
+                    <td>
+                      <Link to={`/workflows/monitoring/runs/${r.runId}`} className="ea-fw-medium">
+                        {r.workflowName}
+                      </Link>
+                    </td>
+                    <td className="ea-mono">{r.businessKey}</td>
+                    <td>{r.nextStep}</td>
+                    <td className="ea-mono">{r.readySteps}</td>
+                    <td className="ea-mono">{r.blockedSteps > 0 ? r.blockedSteps : '—'}</td>
+                    <td title={r.updatedAt}>{fmtAgo(r.updatedAt)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  <QueueRow icon="data-queue" label="Capture queue — ready"
-                             to="/workflows/monitoring"
-                             value={c?.queueReady ?? 0}
-                             status={c && c.queueReady > 0
-                               ? { tone: 'info', text: 'Awaiting operator' }
-                               : { tone: 'success', text: 'Drained' }} />
-                  <QueueRow icon="data-queue" label="Capture queue — blocked"
-                             to="/workflows/monitoring"
-                             value={c?.queueBlocked ?? 0}
-                             status={c && c.queueBlocked > 0
-                               ? { tone: 'muted', text: 'Waiting on step' }
-                               : { tone: 'success', text: 'Clear' }} />
-                  <QueueRow icon="attention" label="Approvals pending"
-                             to="/approvals"
-                             value={c?.approvals ?? 0}
-                             status={c && c.approvals > 0
-                               ? { tone: 'warning', text: 'Sign-off needed' }
-                               : { tone: 'success', text: 'Clear' }} />
-                  <QueueRow icon="activity" label="Referrals pending intake"
-                             to="/referral/inbox"
-                             value={c?.referrals ?? 0}
-                             status={c && c.referrals > 0
-                               ? { tone: 'warning', text: 'Patients waiting' }
-                               : { tone: 'success', text: 'Clear' }} />
-                </tbody>
-              </table>
-            </div>
-          </Panel>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
-          {/* Distributed Workflow Capabilities Quick Access */}
-          <Panel title="Distributed workflow tools">
-            <nav className="ea-overview-actions">
-              <Link to="/workflows/manage" className="ea-overview-action">
-                <span className="ea-overview-action-glyph" aria-hidden="true">
-                  <UiIcon icon="metadata" size={16} />
-                </span>
-                <span className="ea-overview-action-body">
-                  <span className="ea-overview-action-title">Workflow templates &amp; partitioning</span>
-                  <span className="ea-overview-action-sub">Bind DHIS2 Datasets/Programs into multi-role steps</span>
-                </span>
-              </Link>
-              <Link to="/workflows/peer-exchange" className="ea-overview-action">
-                <span className="ea-overview-action-glyph" aria-hidden="true">
-                  <UiIcon icon="peer" size={16} />
-                </span>
-                <span className="ea-overview-action-body">
-                  <span className="ea-overview-action-title">Peer definition exchange</span>
-                  <span className="ea-overview-action-sub">Share signed workflow templates across DER peers</span>
-                </span>
-              </Link>
-              <Link to="/workflows/import-inbox" className="ea-overview-action">
-                <span className="ea-overview-action-glyph" aria-hidden="true">
-                  <UiIcon icon="pull" size={16} />
-                </span>
-                <span className="ea-overview-action-body">
-                  <span className="ea-overview-action-title">Workflow import inbox</span>
-                  <span className="ea-overview-action-sub">Review &amp; adopt workflow bundles from peer sites</span>
-                </span>
-              </Link>
-              <Link to="/conflicts" className="ea-overview-action">
-                <span className="ea-overview-action-glyph" aria-hidden="true">
-                  <UiIcon icon="attention" size={16} />
-                </span>
-                <span className="ea-overview-action-body">
-                  <span className="ea-overview-action-title">Conflict resolution</span>
-                  <span className="ea-overview-action-sub">Resolve competing edits before DHIS2 sync</span>
-                </span>
-              </Link>
-            </nav>
-          </Panel>
-        </div>
-      </div>
+      {tab === 'queues' && (
+        <section className="ea-dash-section" data-test="wf-section-queues">
+          <div className="ea-dash-section-bar">
+            <span className="ea-text-muted ea-text-xs">
+              Compiled 24h {c?.completed24h ?? 0} · Ready {c?.queueReady ?? 0} · Blocked {c?.queueBlocked ?? 0}
+            </span>
+            <Link to="/workflows/monitoring" className="ea-overview-link">Live monitoring →</Link>
+          </div>
+          <table className="ea-dash-table" data-test="wf-activity-queues">
+            <thead>
+              <tr>
+                <th style={{ width: '42%' }}>Queue</th>
+                <th style={{ width: '14%' }}>Depth</th>
+                <th style={{ width: '30%' }}>Status</th>
+                <th style={{ width: '14%', textAlign: 'right' }} />
+              </tr>
+            </thead>
+            <tbody>
+              {queueItems.map((q) => (
+                <tr key={q.key}>
+                  <td>
+                    <Link to={q.to} className="ea-fw-medium">{q.label}</Link>
+                  </td>
+                  <td className="ea-mono" style={{ fontWeight: 600 }}>{q.value}</td>
+                  <td>
+                    <span className={`ea-dash-tone ea-dash-tone--${q.tone}`}>
+                      <Dot tone={q.tone === 'primary' ? 'muted' : q.tone} />
+                      {q.status}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <Link to={q.to} className="ea-overview-link">Open →</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {tab === 'tools' && (
+        <section className="ea-dash-section" data-test="wf-section-tools">
+          <table className="ea-dash-table" data-test="wf-activity-tools">
+            <thead>
+              <tr>
+                <th style={{ width: '28%' }}>Tool</th>
+                <th>Scope</th>
+                <th style={{ width: '12%', textAlign: 'right' }} />
+              </tr>
+            </thead>
+            <tbody>
+              {toolRows.map((tool) => (
+                <tr key={tool.key}>
+                  <td>
+                    <Link to={tool.to} className="ea-fw-medium">{tool.name}</Link>
+                  </td>
+                  <td>{tool.scope}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <Link to={tool.to} className="ea-overview-link">Open →</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }
 
-function QueueRow({ icon, label, to, value, status }: {
-  icon: 'data-queue' | 'attention' | 'activity';
+function KpiCell(props: {
   label: string;
+  value: string;
+  tone: Tone;
+  meta: string;
   to: string;
-  value: number;
-  status: { tone: 'success' | 'info' | 'warning' | 'danger' | 'muted'; text: string };
 }): JSX.Element {
   return (
-    <tr>
-      <td style={{ textAlign: 'center', color: 'var(--der-ink-500)' }} aria-hidden="true">
-        <UiIcon icon={icon} size={18} />
-      </td>
-      <td className="ea-fw-medium">
-        <Link to={to}>{label}</Link>
-      </td>
-      <td style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
-        {value}
-      </td>
-      <td>
-        <Status tone={status.tone}>{status.text}</Status>
-      </td>
-    </tr>
+    <Link to={props.to} className="ea-dash-kpi">
+      <span className="ea-dash-kpi-label">{props.label}</span>
+      <span className="ea-dash-kpi-value">
+        <Dot tone={props.tone === 'primary' ? 'muted' : props.tone} />
+        {props.value}
+      </span>
+      <span className="ea-dash-kpi-meta" title={props.meta}>{props.meta}</span>
+    </Link>
   );
 }
