@@ -1,9 +1,7 @@
 package org.der.android.ui.home
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,12 +17,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apartment
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,7 +26,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,7 +38,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.der.android.core.domain.Session
 import org.der.android.design.DerBanner
-import org.der.android.design.DerMetricTile
 import org.der.android.design.DerSectionHeader
 import org.der.android.design.DerStatus
 import org.der.android.design.DerStatusTone
@@ -150,15 +140,6 @@ private fun HomeContent(
                 )
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }, key = "status_strip") {
-                OperationalStatusStrip(
-                    summary = summary,
-                    onOpenDashboard = { onTile("dashboard") },
-                    onOpenSync = { onTile("sync") },
-                    onOpenPeers = { onTile("peers") },
-                )
-            }
-
             item(span = { GridItemSpan(maxLineSpan) }, key = "section_workspaces") {
                 DerSectionHeader(
                     title = "Workspaces",
@@ -202,8 +183,10 @@ private fun WelcomeHeader(
         ?: "Operator"
     val role = session?.roles?.firstOrNull()?.removePrefix("ROLE_")?.lowercase()
         ?.replaceFirstChar { it.uppercase() }
+    val subtitle = listOfNotNull(role, facilityName?.takeIf { it.isNotBlank() })
+        .joinToString(" · ")
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = "Welcome, $name",
             style = MaterialTheme.typography.headlineMedium,
@@ -211,84 +194,15 @@ private fun WelcomeHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (role != null) {
-                DerStatus(text = role, tone = DerStatusTone.Info)
-            }
-            if (!facilityName.isNullOrBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Apartment,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(13.dp),
-                        )
-                        Text(
-                            text = facilityName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
+        if (subtitle.isNotBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-    }
-}
-
-@Composable
-private fun OperationalStatusStrip(
-    summary: HomeViewModel.OperationalSummary,
-    onOpenDashboard: () -> Unit,
-    onOpenSync: () -> Unit,
-    onOpenPeers: () -> Unit,
-) {
-    val queued = summary.pendingCount + summary.failedCount
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        DerMetricTile(
-            label = "Edge",
-            value = if (summary.edgeOnline) "Online" else "Offline",
-            icon = if (summary.edgeOnline) Icons.Outlined.CloudDone else Icons.Outlined.CloudOff,
-            tone = if (summary.edgeOnline) DerStatusTone.Success else DerStatusTone.Danger,
-            onClick = onOpenDashboard,
-            modifier = Modifier.weight(1f),
-        )
-        DerMetricTile(
-            label = "Queue",
-            value = if (queued == 0) "Synced" else queued.toString(),
-            icon = Icons.Outlined.Sync,
-            tone = when {
-                summary.failedCount > 0 -> DerStatusTone.Danger
-                queued > 0 -> DerStatusTone.Warning
-                else -> DerStatusTone.Success
-            },
-            onClick = onOpenSync,
-            modifier = Modifier.weight(1f),
-        )
-        DerMetricTile(
-            label = "Peers",
-            value = summary.peerCount.toString(),
-            icon = Icons.Outlined.Hub,
-            tone = if (summary.peerCount > 0) DerStatusTone.Info else DerStatusTone.Muted,
-            onClick = onOpenPeers,
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 
@@ -322,40 +236,32 @@ private fun WorkspaceTileCard(
     badge: Pair<String, DerStatusTone>?,
     onClick: () -> Unit,
 ) {
-    val (iconBg, iconFg) = tileIconPalette(tile.id)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(4.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 126.dp),
+            .heightIn(min = 112.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .background(iconBg, RoundedCornerShape(11.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = tile.icon,
-                        contentDescription = null,
-                        tint = iconFg,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+                Icon(
+                    imageVector = tile.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
                 if (badge != null) {
                     DerStatus(text = badge.first, tone = badge.second)
                 }
@@ -377,22 +283,6 @@ private fun WorkspaceTileCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun tileIconPalette(tileId: String): Pair<Color, Color> {
-    val palette = DerTheme.colors
-    return when (tileId) {
-        "data-entry" -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        "capture" -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        "workflow" -> palette.infoSoft to palette.info
-        "dashboard" -> palette.infoSoft to palette.info
-        "approvals" -> palette.warningSoft to palette.warning
-        "peers" -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        "sync" -> palette.successSoft to palette.success
-        "devices" -> palette.neutralSoft to palette.neutral
-        else -> palette.neutralSoft to palette.neutral
     }
 }
 

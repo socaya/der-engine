@@ -46,17 +46,15 @@ fun DerStatus(
     showDot: Boolean = false,
 ) {
     val palette = DerTheme.colors
-    val (bg, fg, dot) = when (tone) {
-        DerStatusTone.Success -> Triple(palette.successSoft, palette.successInk, palette.success)
-        DerStatusTone.Info -> Triple(palette.infoSoft, palette.infoInk, palette.info)
-        DerStatusTone.Warning -> Triple(palette.warningSoft, palette.warningInk, palette.warning)
-        DerStatusTone.Danger -> Triple(palette.dangerSoft, palette.dangerInk, palette.danger)
-        DerStatusTone.Muted -> Triple(palette.neutralSoft, palette.neutralInk, palette.neutral)
+    val (fg, dot) = when (tone) {
+        DerStatusTone.Success -> palette.successInk to palette.success
+        DerStatusTone.Info -> palette.neutralInk to palette.info
+        DerStatusTone.Warning -> palette.warningInk to palette.warning
+        DerStatusTone.Danger -> palette.dangerInk to palette.danger
+        DerStatusTone.Muted -> palette.neutralInk to palette.neutral
     }
     Row(
-        modifier = modifier
-            .background(color = bg, shape = RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -93,27 +91,27 @@ fun <T> DerSegmentedControl(
 ) {
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val selectedBg = MaterialTheme.colorScheme.surface
-    val selectedFg = MaterialTheme.colorScheme.primary
+    val selectedFg = MaterialTheme.colorScheme.onSurface
     val unselectedFg = MaterialTheme.colorScheme.onSurfaceVariant
-    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(color = trackColor, shape = RoundedCornerShape(10.dp))
+            .background(color = trackColor, shape = RoundedCornerShape(4.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(3.dp),
                 color = if (isSelected) selectedBg else Color.Transparent,
                 border = if (isSelected) BorderStroke(1.dp, borderColor) else null,
                 modifier = Modifier
                     .weight(1f)
                     .height(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(3.dp))
                     .clickable { onSelect(value) },
             ) {
                 Box(
@@ -136,14 +134,14 @@ fun <T> DerSegmentedControl(
 
 /**
  * Institutional DER flat card — clean white/dark surface, 1dp quiet
- * hairline border, 12dp radius. Keeps every screen balanced and cohesive.
+ * hairline border, 4dp crisp enterprise radius.
  */
 @Composable
 fun DerCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 12.dp,
+    cornerRadius: Dp = 4.dp,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+    borderColor: Color = MaterialTheme.colorScheme.outline,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -164,9 +162,9 @@ fun DerClickableCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    cornerRadius: Dp = 12.dp,
+    cornerRadius: Dp = 4.dp,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+    borderColor: Color = MaterialTheme.colorScheme.outline,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {

@@ -37,15 +37,15 @@
 
   --der-primary:     var(--der-primary-500);
   --der-primary-ink: var(--der-primary-700);
-  --der-primary-soft:#edf4fc;
-  --der-primary-ring:rgba(20,94,168,0.20);
-  --der-primary-wash:#f0f6fd;
+  --der-primary-soft: var(--der-surface-raised);
+  --der-primary-ring:rgba(20,94,168,0.18);
+  --der-primary-wash: var(--der-surface-raised);
 
   /* ───────── Accent (Calm Clinical Seafoam-Teal) ───────── */
   --der-accent-400:  #4ec5d4;
   --der-accent-500:  #1f8a98;
   --der-accent-600:  #166d78;
-  --der-accent-soft: #e6f4f6;
+  --der-accent-soft: var(--der-surface-raised);
   --der-accent:      var(--der-accent-500);
   --der-accent-ink:  var(--der-accent-600);
 
@@ -81,23 +81,23 @@
   --der-border-strong:  #b6c2d2;
   --der-border-subtle:  #eaeff5;
 
-  /* ───────── Status (Calm Botanical / Muted Semantic Tones) ───────── */
+  /* ───────── Status (Clean Neutral Surfaces + Restrained Semantic Ink) ───────── */
   --der-success:      #1a8c57;
   --der-success-ink:  #126b42;
-  --der-success-soft: #e7f6ee;
+  --der-success-soft: var(--der-surface-raised);
   --der-warning:      #c87f16;
   --der-warning-ink:  #8f5708;
-  --der-warning-soft: #fdf3dc;
-  --der-warning-wash: #fef8eb;
+  --der-warning-soft: var(--der-surface-raised);
+  --der-warning-wash: var(--der-surface-raised);
   --der-danger:       #c03b33;
   --der-danger-ink:   #8e2420;
-  --der-danger-soft:  #fceae9;
+  --der-danger-soft:  var(--der-surface-raised);
   --der-info:         #1d5bb8;
   --der-info-ink:     #13448f;
-  --der-info-soft:    #e8f1fc;
+  --der-info-soft:    var(--der-surface-raised);
   --der-neutral:      #52627a;
   --der-neutral-ink:  #334561;
-  --der-neutral-soft: #edf1f7;
+  --der-neutral-soft: var(--der-surface-raised);
 
   /* ───────── Spacing (4px grid) ───────── */
   --sp-1: 4px;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, NoticeBox, Tag } from '@dhis2/ui';
+import { Button, NoticeBox } from '@dhis2/ui';
 import * as edgeApi from '../api/edgeApi';
 import type { CompatSnapshot, Dhis2PingSnapshot } from '../api/edgeApi';
 import { ErrorBlock, LoadingBlock } from '../components/ScreenStates';
@@ -12,10 +12,14 @@ export interface Dhis2StatusProps {
   readonly api?: Pick<typeof edgeApi, 'dhis2Ping' | 'dhis2Compat'>;
 }
 
-function statusTag(s: string): JSX.Element {
-  if (s === 'COMPATIBLE' || s === 'OK' || s === 'UP') return <Tag positive>{s}</Tag>;
-  if (s === 'DEGRADED' || s === 'WARNING') return <Tag neutral>{s}</Tag>;
-  return <Tag negative>{s}</Tag>;
+function statusText(s: string): JSX.Element {
+  if (s === 'COMPATIBLE' || s === 'OK' || s === 'UP') {
+    return <span className="der-pill der-pill--ok">{s}</span>;
+  }
+  if (s === 'DEGRADED' || s === 'WARNING') {
+    return <span className="der-pill der-pill--warn">{s}</span>;
+  }
+  return <span className="der-pill der-pill--danger">{s}</span>;
 }
 
 /**
@@ -119,8 +123,8 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
               </p>
             </div>
             {ping.reachable
-              ? <Tag positive dataTest="dhis2-ping-ok">Yes</Tag>
-              : <Tag negative dataTest="dhis2-ping-fail">No</Tag>}
+              ? <span className="der-pill der-pill--ok" data-test="dhis2-ping-ok">Reachable</span>
+              : <span className="der-pill der-pill--danger" data-test="dhis2-ping-fail">Unreachable</span>}
           </div>
 
           {ping.message && (
@@ -173,7 +177,7 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
                 API contract verification between DER Server and central DHIS2.
               </p>
             </div>
-            <span data-test="dhis2-compat-status">{statusTag(compat.status)}</span>
+            <span data-test="dhis2-compat-status">{statusText(compat.status)}</span>
           </div>
 
           {compat.message && (

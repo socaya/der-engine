@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Tag } from '@dhis2/ui';
 import { useAuth } from '../auth/AuthContext';
 import { useOrgUnitBinding } from '../orgunit/OrgUnitBindingContext';
 import { getStoredDeviceId, getStoredDeviceStatus } from '../device/DeviceEnrollment';
@@ -140,7 +139,7 @@ export function SessionDetails(): JSX.Element {
               <dt>Roles</dt>
               <dd data-test="session-roles">
                 {user.roles.map((r) => (
-                  <Tag key={r} className="der-role-tag">{r}</Tag>
+                  <span key={r} className="der-code-chip der-role-tag">{r}</span>
                 ))}
               </dd>
             </div>
@@ -155,9 +154,9 @@ export function SessionDetails(): JSX.Element {
                         ? <span data-test="session-device-status">
                             <ApprovalBadge status={deviceStatus} />
                           </span>
-                        : <Tag className="der-device-tag" data-test="session-device-status">
+                        : <span className="der-pill der-pill--neutral der-device-tag" data-test="session-device-status">
                             UNKNOWN
-                          </Tag>}
+                          </span>}
                       <button
                         type="button"
                         className="der-copy-btn"
@@ -178,7 +177,7 @@ export function SessionDetails(): JSX.Element {
             <ul className="der-role-list" aria-label="Role permissions summary">
               {user.roles.map((r) => (
                 <li key={r} className="der-role-list__item">
-                  <Tag className="der-role-tag">{r}</Tag>
+                  <span className="der-code-chip der-role-tag">{r}</span>
                   <span>{describeRole(r)}</span>
                 </li>
               ))}

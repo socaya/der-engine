@@ -19,13 +19,13 @@ object DerColors {
     val Primary700 = Color(0xFF0B3D70)
     val Primary800 = Color(0xFF082E54)
     val Primary900 = Color(0xFF051E38)
-    val PrimarySoft = Color(0xFFEDF4FC)
+    val PrimarySoft = Color(0xFFF8FAFC)
 
     // Accent (Calm Clinical Seafoam-Teal)
     val Accent400 = Color(0xFF4EC5D4)
     val Accent500 = Color(0xFF1F8A98)
     val Accent600 = Color(0xFF166D78)
-    val AccentSoft = Color(0xFFE6F4F6)
+    val AccentSoft = Color(0xFFF8FAFC)
 
     // Chrome (Calm Nordic Slate-Navy frame)
     val ChromeBg = Color(0xFF102A4C)
@@ -44,25 +44,25 @@ object DerColors {
     val Ink200 = Color(0xFFC6D0DE)
     val Ink100 = Color(0xFFE6EBF2)
 
-    // Semantics (Calm Botanical / Muted Semantic Tones)
+    // Semantics (Neutral Surfaces + Restrained Semantic Ink)
     val Success = Color(0xFF1A8C57)
-    val SuccessSoft = Color(0xFFE7F6EE)
+    val SuccessSoft = Color(0xFFF8FAFC)
     val SuccessInk = Color(0xFF126B42)
 
     val Warning = Color(0xFFC87F16)
-    val WarningSoft = Color(0xFFFDF3DC)
+    val WarningSoft = Color(0xFFF8FAFC)
     val WarningInk = Color(0xFF8F5708)
 
     val Danger = Color(0xFFC03B33)
-    val DangerSoft = Color(0xFFFCEAE9)
+    val DangerSoft = Color(0xFFF8FAFC)
     val DangerInk = Color(0xFF8E2420)
 
     val Info = Color(0xFF1D5BB8)
-    val InfoSoft = Color(0xFFE8F1FC)
+    val InfoSoft = Color(0xFFF8FAFC)
     val InfoInk = Color(0xFF13448F)
 
     val Neutral = Color(0xFF52627A)
-    val NeutralSoft = Color(0xFFEDF1F7)
+    val NeutralSoft = Color(0xFFF8FAFC)
     val NeutralInk = Color(0xFF334561)
 
     // Surfaces (Soft Alabaster Slate)

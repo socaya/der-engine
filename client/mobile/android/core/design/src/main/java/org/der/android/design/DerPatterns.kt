@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -152,18 +151,12 @@ fun DerSectionHeader(
             modifier = Modifier.weight(1f),
         )
         if (count != null) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-            ) {
-                Text(
-                    text = count.toString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
         trailing?.invoke()
     }
@@ -223,18 +216,18 @@ fun DerEmptyState(
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
+                    .size(44.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(4.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(26.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
                 )
             }
             Text(
@@ -273,17 +266,17 @@ fun DerBanner(
     onAction: (() -> Unit)? = null,
 ) {
     val palette = DerTheme.colors
-    val (bg, fg, accent, icon) = when (tone) {
-        DerStatusTone.Danger -> Quad(palette.dangerSoft, palette.dangerInk, palette.danger, Icons.Outlined.ErrorOutline)
-        DerStatusTone.Warning -> Quad(palette.warningSoft, palette.warningInk, palette.warning, Icons.Outlined.WarningAmber)
-        DerStatusTone.Success -> Quad(palette.successSoft, palette.successInk, palette.success, Icons.Outlined.Info)
-        DerStatusTone.Info -> Quad(palette.infoSoft, palette.infoInk, palette.info, Icons.Outlined.Info)
-        DerStatusTone.Muted -> Quad(palette.neutralSoft, palette.neutralInk, palette.neutral, Icons.Outlined.Info)
+    val (fg, accent, icon) = when (tone) {
+        DerStatusTone.Danger -> Triple(palette.dangerInk, palette.danger, Icons.Outlined.ErrorOutline)
+        DerStatusTone.Warning -> Triple(palette.warningInk, palette.warning, Icons.Outlined.WarningAmber)
+        DerStatusTone.Success -> Triple(palette.successInk, palette.success, Icons.Outlined.Info)
+        DerStatusTone.Info -> Triple(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant, Icons.Outlined.Info)
+        DerStatusTone.Muted -> Triple(MaterialTheme.colorScheme.onSurfaceVariant, palette.neutral, Icons.Outlined.Info)
     }
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = bg,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
+        shape = RoundedCornerShape(4.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -329,8 +322,6 @@ fun DerBanner(
         }
     }
 }
-
-private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
 /**
  * Properly weighted key/value row so long device IDs, URLs, or user-agents
@@ -409,7 +400,7 @@ fun DerSearchField(
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -431,39 +422,23 @@ fun DerMetricTile(
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val palette = DerTheme.colors
-    val (bg, fg) = when (tone) {
-        DerStatusTone.Success -> palette.successSoft to palette.success
-        DerStatusTone.Warning -> palette.warningSoft to palette.warning
-        DerStatusTone.Danger -> palette.dangerSoft to palette.danger
-        DerStatusTone.Info -> palette.infoSoft to palette.info
-        DerStatusTone.Muted -> palette.neutralSoft to palette.neutral
-    }
-
     val tileContent: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .background(bg, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = fg,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
@@ -475,7 +450,7 @@ fun DerMetricTile(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -495,9 +470,9 @@ fun DerMetricTile(
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(4.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = modifier,
         ) { tileContent() }
     } else {
@@ -535,7 +510,7 @@ fun DerStickyActionBar(
                 Button(
                     onClick = onPrimary,
                     enabled = enabled && !busy,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(4.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

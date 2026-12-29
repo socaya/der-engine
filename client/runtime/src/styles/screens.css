@@ -187,17 +187,17 @@
   outline: none;
 }
 
-/* ─── Quiet Inline Status Labels ──────────────────────────── */
+/* ─── Quiet Inline Status Text (no chip box or pastel fill) ─ */
 .der-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--der-border);
-  background: var(--der-surface-raised);
+  gap: 5px;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  background: transparent;
   color: var(--der-ink-700);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -205,8 +205,8 @@
 .der-pill--ok { color: var(--der-success-ink); }
 .der-pill--warn { color: var(--der-warning-ink); }
 .der-pill--danger { color: var(--der-danger-ink); }
-.der-pill--info { color: var(--der-ink-700); }
-.der-pill--neutral { color: var(--der-ink-600); }
+.der-pill--info { color: var(--der-ink-600); }
+.der-pill--neutral { color: var(--der-ink-500); }
 
 /* ─── Toolbar / Filter Controls (Recent Work) ─────────────── */
 .der-toolbar {
