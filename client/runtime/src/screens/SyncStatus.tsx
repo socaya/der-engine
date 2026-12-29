@@ -186,14 +186,14 @@ export function SyncStatus({ api = edgeApi }: SyncStatusProps = {}): JSX.Element
               No scheduled-job runs recorded yet.
             </EmptyBlock>
           ) : (
-            <DataTable>
+            <DataTable layout="fixed" width="100%">
               <DataTableHead>
                 <DataTableRow>
-                  <DataTableColumnHeader>Job</DataTableColumnHeader>
-                  <DataTableColumnHeader>Outcome</DataTableColumnHeader>
-                  <DataTableColumnHeader>Started</DataTableColumnHeader>
-                  <DataTableColumnHeader>Duration</DataTableColumnHeader>
-                  <DataTableColumnHeader>Triggered by</DataTableColumnHeader>
+                  <DataTableColumnHeader width="28%">Job</DataTableColumnHeader>
+                  <DataTableColumnHeader width="12%">Outcome</DataTableColumnHeader>
+                  <DataTableColumnHeader width="28%">Started</DataTableColumnHeader>
+                  <DataTableColumnHeader width="14%">Duration</DataTableColumnHeader>
+                  <DataTableColumnHeader width="18%">Triggered by</DataTableColumnHeader>
                 </DataTableRow>
               </DataTableHead>
               <DataTableBody>

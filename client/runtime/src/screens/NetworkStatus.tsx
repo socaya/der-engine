@@ -313,16 +313,16 @@ export function NetworkStatus(
               No peer appliances paired.
             </p>
           ) : (
-            <DataTable>
+            <DataTable layout="fixed" width="100%">
               <DataTableHead>
                 <DataTableRow>
-                  <DataTableColumnHeader>Peer node</DataTableColumnHeader>
-                  <DataTableColumnHeader>Site</DataTableColumnHeader>
-                  <DataTableColumnHeader>Endpoint</DataTableColumnHeader>
-                  <DataTableColumnHeader>Allowed IPs</DataTableColumnHeader>
-                  <DataTableColumnHeader>State</DataTableColumnHeader>
-                  <DataTableColumnHeader>Trust</DataTableColumnHeader>
-                  <DataTableColumnHeader>Last handshake</DataTableColumnHeader>
+                  <DataTableColumnHeader width="18%">Peer node</DataTableColumnHeader>
+                  <DataTableColumnHeader width="12%">Site</DataTableColumnHeader>
+                  <DataTableColumnHeader width="20%">Endpoint</DataTableColumnHeader>
+                  <DataTableColumnHeader width="16%">Allowed IPs</DataTableColumnHeader>
+                  <DataTableColumnHeader width="11%">State</DataTableColumnHeader>
+                  <DataTableColumnHeader width="11%">Trust</DataTableColumnHeader>
+                  <DataTableColumnHeader width="12%">Last handshake</DataTableColumnHeader>
                 </DataTableRow>
               </DataTableHead>
               <DataTableBody>
@@ -358,15 +358,15 @@ export function NetworkStatus(
               No facility mesh devices online.
             </p>
           ) : (
-            <DataTable>
+            <DataTable layout="fixed" width="100%">
               <DataTableHead>
                 <DataTableRow>
-                  <DataTableColumnHeader>Device</DataTableColumnHeader>
-                  <DataTableColumnHeader>Link</DataTableColumnHeader>
-                  <DataTableColumnHeader>IPv4</DataTableColumnHeader>
-                  <DataTableColumnHeader>Status</DataTableColumnHeader>
-                  <DataTableColumnHeader>Sync queue</DataTableColumnHeader>
-                  <DataTableColumnHeader>Last seen</DataTableColumnHeader>
+                  <DataTableColumnHeader width="22%">Device</DataTableColumnHeader>
+                  <DataTableColumnHeader width="12%">Link</DataTableColumnHeader>
+                  <DataTableColumnHeader width="18%">IPv4</DataTableColumnHeader>
+                  <DataTableColumnHeader width="14%">Status</DataTableColumnHeader>
+                  <DataTableColumnHeader width="16%">Sync queue</DataTableColumnHeader>
+                  <DataTableColumnHeader width="18%">Last seen</DataTableColumnHeader>
                 </DataTableRow>
               </DataTableHead>
               <DataTableBody>
@@ -407,14 +407,14 @@ export function NetworkStatus(
               The edge reports no network interfaces.
             </EmptyBlock>
           ) : (
-            <DataTable>
+            <DataTable layout="fixed" width="100%">
               <DataTableHead>
                 <DataTableRow>
-                  <DataTableColumnHeader>Name</DataTableColumnHeader>
-                  <DataTableColumnHeader>State</DataTableColumnHeader>
-                  <DataTableColumnHeader>Purpose</DataTableColumnHeader>
-                  <DataTableColumnHeader>IPv4</DataTableColumnHeader>
-                  <DataTableColumnHeader>MAC</DataTableColumnHeader>
+                  <DataTableColumnHeader width="14%">Name</DataTableColumnHeader>
+                  <DataTableColumnHeader width="12%">State</DataTableColumnHeader>
+                  <DataTableColumnHeader width="18%">Purpose</DataTableColumnHeader>
+                  <DataTableColumnHeader width="26%">IPv4</DataTableColumnHeader>
+                  <DataTableColumnHeader width="30%">MAC</DataTableColumnHeader>
                 </DataTableRow>
               </DataTableHead>
               <DataTableBody>

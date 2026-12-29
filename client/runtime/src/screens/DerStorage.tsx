@@ -292,10 +292,10 @@ export function DerStorage(): JSX.Element {
           <table data-test="der-storage-files">
             <thead>
               <tr>
-                <th style={{ textAlign: 'left' }}>Container file</th>
-                <th style={{ textAlign: 'left' }}>Store</th>
+                <th style={{ textAlign: 'left', width: '24%' }}>Container file</th>
+                <th style={{ textAlign: 'left', width: '18%' }}>Store</th>
                 <th style={{ textAlign: 'left' }}>Purpose</th>
-                <th style={{ textAlign: 'left' }}>Status</th>
+                <th style={{ textAlign: 'left', width: '100px' }}>Status</th>
               </tr>
             </thead>
             <tbody>

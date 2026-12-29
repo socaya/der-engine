@@ -1660,6 +1660,8 @@ const workflowCaptureStyles = `
 
 .wc-table {
   width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   background: transparent;
 }
@@ -1673,16 +1675,25 @@ const workflowCaptureStyles = `
   color: var(--der-ink-500, #64748b);
   padding: 7px 12px 7px 0;
   border-bottom: 1px solid var(--der-border-subtle, #e3e8ef);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .wc-table tbody td {
-  padding: 7px 14px 7px 0;
+  padding: 7px 12px 7px 0;
   font-size: 13.5px;
   color: var(--der-ink-800, #1f2f46);
   border-bottom: 1px solid var(--der-border-subtle, #e3e8ef);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: middle;
+}
+
+.wc-table thead th:last-child,
+.wc-table tbody td:last-child {
+  padding-right: 0;
 }
 
 .wc-table tbody tr:hover td {

@@ -272,15 +272,15 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
           )}
         </div>
 
-        <DataTable>
+        <DataTable layout="fixed" width="100%">
           <DataTableHead>
             <DataTableRow>
-              <DataTableColumnHeader>Observed</DataTableColumnHeader>
-              <DataTableColumnHeader>Category</DataTableColumnHeader>
-              <DataTableColumnHeader>Action</DataTableColumnHeader>
+              <DataTableColumnHeader width="128px">Observed</DataTableColumnHeader>
+              <DataTableColumnHeader width="118px">Category</DataTableColumnHeader>
+              <DataTableColumnHeader width="22%">Action</DataTableColumnHeader>
               <DataTableColumnHeader>Summary</DataTableColumnHeader>
-              <DataTableColumnHeader>Outcome</DataTableColumnHeader>
-              <DataTableColumnHeader />
+              <DataTableColumnHeader width="104px">Outcome</DataTableColumnHeader>
+              <DataTableColumnHeader width="78px" />
             </DataTableRow>
           </DataTableHead>
           <DataTableBody>

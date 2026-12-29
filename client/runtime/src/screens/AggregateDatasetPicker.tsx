@@ -117,13 +117,13 @@ export function AggregateDatasetPicker(
               No datasets match &ldquo;{query.trim()}&rdquo;.
             </EmptyBlock>
           ) : (
-            <DataTable>
+            <DataTable layout="fixed" width="100%">
               <DataTableHead>
                 <DataTableRow>
                   <DataTableColumnHeader>Dataset</DataTableColumnHeader>
-                  <DataTableColumnHeader>Period type</DataTableColumnHeader>
-                  <DataTableColumnHeader>Dataset ID</DataTableColumnHeader>
-                  <DataTableColumnHeader>Action</DataTableColumnHeader>
+                  <DataTableColumnHeader width="16%">Period type</DataTableColumnHeader>
+                  <DataTableColumnHeader width="18%">Dataset ID</DataTableColumnHeader>
+                  <DataTableColumnHeader width="90px">Action</DataTableColumnHeader>
                 </DataTableRow>
               </DataTableHead>
               <DataTableBody>

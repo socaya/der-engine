@@ -14,11 +14,13 @@
   gap: 12px;
   width: 100%;
   max-width: none;
+  box-sizing: border-box;
   margin: 0;
   padding: 2px 6px 20px;
   background: transparent;
   color: var(--der-ink-800);
   line-height: 1.5;
+  min-width: 0;
 }
 
 .der-pro-header {
@@ -266,9 +268,12 @@
   font-weight: 600;
 }
 
-/* ─── Seamless Full-Width Tables (Override @dhis2/ui box) ─── */
+/* ─── Seamless Full-Width Tables (Fit 100% Available Space) ─ */
 .der-pro-page table {
-  width: 100%;
+  width: 100% !important;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -286,6 +291,15 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 7px 12px 7px 0 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.der-pro-page thead th:last-child,
+.der-pro-page tbody td:last-child {
+  padding-right: 0 !important;
 }
 
 .der-pro-page tbody tr {
@@ -301,19 +315,22 @@
   border-left: none !important;
   border-right: none !important;
   border-bottom: 1px solid var(--der-border-subtle) !important;
-  padding: 7px 14px 7px 0 !important;
+  padding: 7px 12px 7px 0 !important;
   color: var(--der-ink-800);
-  white-space: nowrap;
-  vertical-align: middle;
-}
-
-.der-cell-ellipsis {
-  display: inline-block;
-  max-width: 380px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: bottom;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.der-cell-ellipsis {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .der-row-clickable {

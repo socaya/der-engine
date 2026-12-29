@@ -475,13 +475,13 @@ export function DevicePeers(): JSX.Element {
               No other devices enrolled on this appliance.
             </p>
           ) : (
-            <DataTable>
+            <DataTable layout="fixed" width="100%">
               <DataTableHead>
                 <DataTableRow>
-                  <DataTableColumnHeader>Device ID</DataTableColumnHeader>
-                  <DataTableColumnHeader>Enrolment</DataTableColumnHeader>
+                  <DataTableColumnHeader width="150px">Device ID</DataTableColumnHeader>
+                  <DataTableColumnHeader width="120px">Enrolment</DataTableColumnHeader>
                   <DataTableColumnHeader>Client / platform</DataTableColumnHeader>
-                  <DataTableColumnHeader>Connection</DataTableColumnHeader>
+                  <DataTableColumnHeader width="130px">Connection</DataTableColumnHeader>
                 </DataTableRow>
               </DataTableHead>
               <DataTableBody>
