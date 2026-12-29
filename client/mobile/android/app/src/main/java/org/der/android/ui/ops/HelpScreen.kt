@@ -26,7 +26,6 @@ import org.der.android.design.DerSubScreenScaffold
 fun HelpScreen(onBack: () -> Unit) {
     DerSubScreenScaffold(
         title = "Help",
-        subtitle = "Offline handheld guide",
         onBack = onBack,
     ) { padding ->
         LazyColumn(

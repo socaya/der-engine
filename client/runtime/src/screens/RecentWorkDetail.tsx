@@ -156,12 +156,7 @@ export function RecentWorkDetail({ api = edgeApi }: RecentWorkDetailProps = {}):
       <div className="der-grid-2">
         <section className="der-panel" data-test="recent-detail-overview">
           <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Overview</h2>
-              <p className="der-panel__subtitle">
-                Canonical metadata recorded by DER Server for this activity.
-              </p>
-            </div>
+            <h2 className="der-panel__title">Overview</h2>
           </div>
           <dl className="der-kv-list">
             <div className="der-kv-row">
@@ -206,12 +201,7 @@ export function RecentWorkDetail({ api = edgeApi }: RecentWorkDetailProps = {}):
 
         <section className="der-panel" data-test="recent-detail-context">
           <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Context &amp; attributes</h2>
-              <p className="der-panel__subtitle">
-                Captured fields, sync diagnostics, and request metadata attached to this entry.
-              </p>
-            </div>
+            <h2 className="der-panel__title">Context</h2>
           </div>
           {scalarDetails.length === 0 ? (
             <p style={{ margin: 0, color: 'var(--der-ink-500)' }}>
@@ -237,12 +227,7 @@ export function RecentWorkDetail({ api = edgeApi }: RecentWorkDetailProps = {}):
       {nestedDataValues.length > 0 && (
         <section className="der-panel" data-test="recent-detail-datavalues">
           <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Captured data values</h2>
-              <p className="der-panel__subtitle">
-                Individual field values stored with this tracker or event record.
-              </p>
-            </div>
+            <h2 className="der-panel__title">Data values</h2>
           </div>
           <dl className="der-kv-list">
             {nestedDataValues.map(([k, v]) => (

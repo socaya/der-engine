@@ -129,11 +129,6 @@ export function ConflictList(): JSX.Element {
         tone={totalOpen === 0 ? 'success' : 'warning'}
         title="Needs review"
         statusLabel={totalOpen === 0 ? 'All clear' : `${totalOpen} item${totalOpen === 1 ? '' : 's'} to review`}
-        subtitle={
-          <span>
-            Detected sync conflicts and competing edits awaiting resolution before Central DHIS2 synchronisation
-          </span>
-        }
         actions={
           <>
             <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"

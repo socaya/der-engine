@@ -168,7 +168,6 @@ export function CapDashboard(): JSX.Element {
         <div className="ea-form-section">
           <div className="ea-form-section-head">
             <h2>Quick navigation</h2>
-            <p>Jump into the modules operators use most often.</p>
           </div>
           <div className="ea-tile-grid">
             <LinkTile to="/" title="System overview" desc="Live edge status and components." />
@@ -195,7 +194,6 @@ export function CapSystemInformation(): JSX.Element {
     <div className="ea-screen" data-test="cap-sysinfo">
       <PageHeader
         title="System information"
-        subtitle="Build identity, runtime, storage and probe status for this edge."
       />
       <DefinitionCard title="Build" rows={[
         ['Service', si.service],
@@ -338,7 +336,6 @@ export function CapCentralConnection(): JSX.Element {
         <div className="ea-form-section">
           <div className="ea-form-section-head">
             <h2>Connection</h2>
-            <p>Base URL + optional service-account authentication to the central DHIS2.</p>
           </div>
           <div className="ea-form-grid">
             <label className="ea-field">
@@ -997,7 +994,7 @@ export function CapProgramRules(): JSX.Element {
   const tone: 'muted' | 'info' = totalRules === 0 ? 'muted' : 'info';
   const statusLabel = totalRules === 0
     ? 'No rules mirrored'
-    : `${rows.length} program · ${vrCount} validation`;
+    : `${totalRules} rule${totalRules === 1 ? '' : 's'} (${rows.length} program · ${vrCount} validation)`;
 
   return (
     <div className="ea-screen" data-test="cap-rules">
@@ -1005,7 +1002,6 @@ export function CapProgramRules(): JSX.Element {
         tone={tone}
         title="Program & validation rules"
         statusLabel={statusLabel}
-        subtitle={<span>Mirrored DHIS2 rules evaluated locally by DER during offline capture and workflow assembly. Click any rule to inspect its full definition.</span>}
         actions={
           <>
             <Link to="/dhis2/metadata-sync"
@@ -1901,8 +1897,6 @@ export function CapSyncSettings(): JSX.Element {
         statusLabel={isLive ? 'Connected' : 'Offline-first'}
         subtitle={
           <>
-            <span>Central DHIS2 connection + sync behaviour for this edge.</span>
-            <span>·</span>
             <span>{reliability}% uptime over last {totalCount} probe{totalCount === 1 ? '' : 's'}</span>
           </>
         }
@@ -2130,13 +2124,6 @@ export function CapSyncSchedule(): JSX.Element {
         tone="info"
         title="Schedule"
         statusLabel={`${cron.length} scheduled flow${cron.length === 1 ? '' : 's'}`}
-        subtitle={
-          <>
-            <span>Background flows that keep DER aligned with Central DHIS2.</span>
-            <span>·</span>
-            <span>Edit the cron expression per row, run any flow now, or jump to its history.</span>
-          </>
-        }
         actions={
           <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
                   disabled={status === 'saving'}
@@ -2544,8 +2531,6 @@ export function CapReferralHistory(): JSX.Element {
             : `${accepted} accepted · ${dismissed} dismissed`}
         subtitle={
           <>
-            <span>Every referral this edge has received.</span>
-            <span>·</span>
             <span>Accepted <strong>{accepted}</strong></span>
             <span>·</span>
             <span>Dismissed <strong>{dismissed}</strong></span>
@@ -2633,13 +2618,11 @@ function ReferralHistoryTable(
 export function CapDataOverview(): JSX.Element {
   return (
     <div className="ea-screen" data-test="cap-data-overview">
-      <PageHeader title="Local data"
-        subtitle="Data captured, drafted, or awaiting push on this edge." />
+      <PageHeader title="Local data" />
       <section className="ea-card ea-form-card">
         <div className="ea-form-section">
           <div className="ea-form-section-head">
             <h2>Capture surfaces</h2>
-            <p>Open DHIS2 Core apps that write back through this edge.</p>
           </div>
           <div className="ea-tile-grid">
             <ExternalTile href="/dhis-web-dataentry/index.html"
@@ -2864,11 +2847,6 @@ export function CapDrafts(): JSX.Element {
           : `${rows.length} draft${rows.length === 1 ? '' : 's'}${scheduledCount > 0 ? ` · ${scheduledCount} scheduled` : ''}`}
         subtitle={
           <>
-            <span>
-              Captures saved locally but not yet submitted. Publish individually,
-              schedule for later (E6), or batch-select up to 100 for one-click
-              drain (Phase 14.5b).
-            </span>
             {rows.length > 0 && (<>
               <span>·</span>
               <LocalVsCentralBadge state={null} size="xs" />
@@ -3528,7 +3506,6 @@ export function CapUserMappings(): JSX.Element {
         statusLabel={`${users.length} edge user${users.length === 1 ? '' : 's'}`}
         subtitle={
           <>
-            <span>Edge accounts and their mapping to DHIS2 central users.</span>
             {admins > 0 && (<>
               <span>·</span>
               <span>Admins <strong>{admins}</strong></span>
@@ -3829,9 +3806,6 @@ export function RoleEditorPage(): JSX.Element {
         statusLabel={existing
           ? (existing.builtin ? 'Built-in role' : `Custom role · ${existing.userCount} user${existing.userCount === 1 ? '' : 's'}`)
           : 'Draft'}
-        subtitle={existing
-          ? 'Edit this role’s description + authority grants.  Built-in roles keep their name.'
-          : 'Create a role bundling a subset of the authority catalogue.'}
         actions={
           <Link to="/access/roles"
                 className="ea-btn ea-btn--ghost ea-btn--sm"
@@ -4357,8 +4331,6 @@ export function CapSessions(): JSX.Element {
         statusLabel={sessions === 0 ? 'No active sessions' : `${sessions} active`}
         subtitle={
           <>
-            <span>Live sign-in sessions on this edge. Sessions auto-expire with the <code>DER_SESSION</code> cookie.</span>
-            <span>·</span>
             <span>Known users <strong>{users.length}</strong></span>
           </>
         }
@@ -4466,11 +4438,6 @@ export function CapCredentials(): JSX.Element {
         tone="info"
         title="Credentials"
         statusLabel="Password-only (MFA + SSO planned)"
-        subtitle={
-          <>
-            <span>How users prove who they are on this edge. Rotations + resets are admin-driven in this build.</span>
-          </>
-        }
         actions={
           <>
             <Link to="/access/sessions"
@@ -4610,8 +4577,6 @@ export function CapDeviceEnrolment(): JSX.Element {
           : `${pending.length} pending`}
         subtitle={
           <>
-            <span>Devices that have requested access and are awaiting ADMIN approval.</span>
-            <span>·</span>
             <span>Approved <strong>{approved.length}</strong></span>
             <span>·</span>
             <span>Total <strong>{rows.length}</strong></span>
@@ -4769,11 +4734,6 @@ export function CapOwnership(): JSX.Element {
         tone={unassigned > 0 ? 'warning' : 'success'}
         title="Device ownership"
         statusLabel={`${assigned}/${rows.length} assigned`}
-        subtitle={
-          <>
-            <span>Each device&apos;s assigned operator. Unassigned approved devices sign in but don&apos;t carry user attribution.</span>
-          </>
-        }
         actions={
           <Link to="/devices/enrolment"
                  className="ea-btn ea-btn--ghost ea-btn--sm"
@@ -4913,8 +4873,6 @@ export function CapConnections(): JSX.Element {
         statusLabel={`${active.length} approved · ${staleCount} stale`}
         subtitle={
           <>
-            <span>Approved devices sorted by most recent check-in. Stale = no activity in the last 24h.</span>
-            <span>·</span>
             <span>Fleet <strong>{rows.length}</strong></span>
           </>
         }

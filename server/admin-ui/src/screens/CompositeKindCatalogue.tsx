@@ -161,8 +161,7 @@ export function CompositeKindCatalogue(): JSX.Element {
   return (
     <div className="ea-screen" data-test="compkinds-screen">
       <PageHeader
-        title="Composite kind catalogue"
-        subtitle="Register DER_DOMAIN composite kinds and bind each to the DHIS2 program stages that drive their capture forms." />
+        title="Composite kind catalogue" />
 
       {(actionMsg || err) && (
         <div className={`ea-callout ea-callout--${err ? 'danger' : 'success'}`}

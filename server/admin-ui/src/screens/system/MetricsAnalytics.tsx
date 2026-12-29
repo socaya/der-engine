@@ -193,8 +193,6 @@ export function FacilityAnalytics(): JSX.Element {
         statusLabel={`${total.toLocaleString()} entries`}
         subtitle={
           <>
-            <span>Capture throughput for the bound organisation unit.</span>
-            <span>·</span>
             <span>Entity kinds <strong>{journal.length}</strong></span>
           </>
         }

@@ -108,7 +108,6 @@ export function Dhis2Overview(): JSX.Element {
         <div className="ea-form-section">
           <div className="ea-form-section-head">
             <h2>Central DHIS2 server</h2>
-            <p>Enter the server address and either a Personal Access Token (recommended) or service-account login.</p>
           </div>
           <div className="ea-form-grid">
             <label className="ea-field ea-grid-full">
@@ -169,7 +168,6 @@ export function Dhis2Overview(): JSX.Element {
             <div className="ea-form-section">
               <div className="ea-form-section-head">
                 <h2>Compatibility &amp; timeouts</h2>
-                <p>Control how DER validates the Central DHIS2 version before syncing.</p>
               </div>
               <div className="ea-form-grid">
                 <label className="ea-field">
@@ -221,7 +219,6 @@ export function Dhis2Overview(): JSX.Element {
             <div className="ea-form-section">
               <div className="ea-form-section-head">
                 <h2>Direct DHIS2 API proxy</h2>
-                <p>Optionally forward uncached read requests directly to Central DHIS2 when online.</p>
               </div>
               <div className="ea-form-grid">
                 <label className="ea-field">

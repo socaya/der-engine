@@ -67,12 +67,6 @@ export function Packaging(): JSX.Element {
             ? `v${summary.appVersion} · ${summary.artifactCount} artefact${summary.artifactCount === 1 ? '' : 's'} tracked`
             : 'Loading'
         }
-        subtitle={
-          <span>
-            Installable artefacts (Debian package and portable archive) and
-            reference hardware kits for site deployments.
-          </span>
-        }
         actions={
           <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
                   aria-label="Refresh packaging"

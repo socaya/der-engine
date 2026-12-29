@@ -114,9 +114,6 @@ export function WorkflowPeerExchange(): JSX.Element {
         tone="info"
         title="Peer handoff"
         statusLabel={`${handoffs.length} active handoff${handoffs.length === 1 ? '' : 's'}`}
-        subtitle={
-          <span>Workflow records routed between peer devices · Manage peer registrations under Devices &amp; Network</span>
-        }
         actions={
           <>
             <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"

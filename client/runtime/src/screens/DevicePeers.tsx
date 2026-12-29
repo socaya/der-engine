@@ -34,6 +34,8 @@ import {
   type ReplicateOutcome,
 } from '../p2p';
 
+type PeersTab = 'peers' | 'sessions' | 'pair' | 'continuity';
+
 function p2pStatusClass(status: P2PConnectionStatus): string {
   switch (status) {
     case 'connected':
@@ -82,15 +84,6 @@ function formatDeviceStatus(status: string): string {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
-/**
- * Device Peers screen (`/peers`) — multi-session P2P mesh edition.
- * Full-width, soft borderless editorial layout exposing:
- *   1. Incoming offers (pending WebRTC sessions waiting to be answered)
- *   2. Active sessions (live peer channels with Ping, Flush, Sync metadata,
- *      Push workflow, and Close controls)
- *   3. Offline continuity & zero-server manual pairing (offer/answer codes)
- *   4. Enrolled peer devices table with single-click Connect
- */
 export function DevicePeers(): JSX.Element {
   const localDevice = useMemo(() => getStoredDeviceId(), []);
   const {
@@ -99,6 +92,7 @@ export function DevicePeers(): JSX.Element {
   } = useP2PMesh(localDevice);
   const { offers, refresh: refreshOffers } = usePendingOffers(localDevice, 2000);
 
+  const [tab, setTab] = useState<PeersTab>('peers');
   const [devices, setDevices] = useState<EnrolledDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -107,7 +101,6 @@ export function DevicePeers(): JSX.Element {
     useState<Record<string, ReplicateOutcome[]>>({});
   const [flushingIds, setFlushingIds] = useState<Set<string>>(new Set());
 
-  // Zero-server offline pairing state (manual code exchange when DER Server is OFF).
   const [offlineMode, setOfflineMode] = useState<'closed' | 'initiate' | 'respond'>('closed');
   const [offlineSessionId, setOfflineSessionId] = useState<string | null>(null);
   const [offlineOfferCode, setOfflineOfferCode] = useState('');
@@ -301,6 +294,7 @@ export function DevicePeers(): JSX.Element {
     setActionError(null);
     try {
       await connect(peer.deviceId, 'data');
+      setTab('sessions');
       return;
     } catch (ex) {
       const relay = signalRelayRef.current;
@@ -314,6 +308,7 @@ export function DevicePeers(): JSX.Element {
       }
       try {
         await mesh.connectToViaRelay(peer.deviceId, intermediary, relay, 'data');
+        setTab('sessions');
       } catch (relayEx) {
         setActionError(
           `P-sig connect to ${peer.deviceId.slice(0, 8)}… failed: ${(relayEx as Error).message}`);
@@ -326,6 +321,7 @@ export function DevicePeers(): JSX.Element {
     try {
       await accept(offer);
       refreshOffers();
+      setTab('sessions');
     } catch (ex) {
       setActionError(
         `Accept ${offer.sessionId.slice(0, 8)}… failed: ${(ex as Error).message}`);
@@ -372,15 +368,10 @@ export function DevicePeers(): JSX.Element {
         <header className="der-pro-header">
           <div className="der-pro-header__text">
             <h1 className="der-pro-header__title">Device peers</h1>
-            <p className="der-pro-header__sub">
-              Direct device-to-device mesh for offline data exchange and workflow handoffs.
-            </p>
           </div>
         </header>
         <NoticeBox warning title="No device enrolled">
-          This browser isn&apos;t enrolled as a DER device yet, so it cannot
-          open peer-to-peer sessions. Complete device enrolment first from
-          Session details.
+          Enrol this device first before opening peer sessions.
         </NoticeBox>
       </div>
     );
@@ -393,21 +384,17 @@ export function DevicePeers(): JSX.Element {
           <div className="der-pro-header__title-row">
             <h1 className="der-pro-header__title">Device peers</h1>
             <span className={`der-pill ${sessions.length > 0 ? 'der-pill--ok' : 'der-pill--neutral'}`}>
-              {sessions.length} live session{sessions.length === 1 ? '' : 's'} · {queueCount} queued
+              {sessions.length} live · {queueCount} queued
             </span>
           </div>
-          <p className="der-pro-header__sub">
-            Connect directly to nearby enrolled DER devices over local Wi-Fi or LAN to
-            exchange offline submissions, cached metadata, and distributed workflow handoffs.
-          </p>
         </div>
         <div className="der-pro-header__actions">
           <Button small secondary onClick={() => { void loadDevices(); }} loading={loading}>
-            Refresh peers
+            Refresh
           </Button>
           {sessions.length > 0 && (
             <Button small destructive onClick={closeAll}>
-              Close all sessions
+              Close all
             </Button>
           )}
         </div>
@@ -419,169 +406,253 @@ export function DevicePeers(): JSX.Element {
 
       {offers.length > 0 && (
         <section className="der-panel">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Incoming connection offers</h2>
-              <p className="der-panel__subtitle">
-                Nearby enrolled devices requesting a direct peer channel.
-              </p>
+          {offers.map((o) => (
+            <div
+              key={o.sessionId}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 16,
+                padding: '8px 0',
+                borderBottom: '1px solid var(--der-border-subtle)',
+              }}
+            >
+              <span style={{ fontSize: 14 }}>
+                Incoming offer from <span className="der-code-chip">{o.initiatorDevice.slice(0, 8)}…</span> ({o.kind})
+              </span>
+              <Button small primary onClick={() => { void handleAccept(o); }}>
+                Accept
+              </Button>
             </div>
-          </div>
-          <div className="der-kv-list">
-            {offers.map((o) => (
-              <div
-                key={o.sessionId}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 16,
-                  padding: '10px 0',
-                  borderBottom: '1px solid var(--der-border-subtle)',
-                }}
-              >
-                <span style={{ fontSize: 14 }}>
-                  <span className="der-code-chip">{o.initiatorDevice.slice(0, 8)}…</span>
-                  {' wants to open a '}
-                  <strong>{o.kind}</strong>
-                  {' channel.'}
-                </span>
-                <Button small primary onClick={() => { void handleAccept(o); }}>
-                  Accept
-                </Button>
-              </div>
-            ))}
-          </div>
+          ))}
         </section>
       )}
 
-      {sessions.length > 0 && (
+      <nav className="der-tabs" role="tablist" aria-label="Device peers sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'peers'}
+          className={`der-tab${tab === 'peers' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('peers')}
+        >
+          Enrolled peers ({peers.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'sessions'}
+          className={`der-tab${tab === 'sessions' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('sessions')}
+        >
+          Active sessions ({sessions.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'pair'}
+          className={`der-tab${tab === 'pair' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('pair')}
+        >
+          Pair offline
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'continuity'}
+          className={`der-tab${tab === 'continuity' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('continuity')}
+        >
+          Continuity
+        </button>
+      </nav>
+
+      {tab === 'peers' && (
         <section className="der-panel">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Active peer sessions</h2>
-              <p className="der-panel__subtitle">
-                Live WebRTC data channels. Queued captures auto-flush once connected.
-              </p>
-            </div>
-          </div>
+          {peers.length === 0 && !loading ? (
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--der-ink-500)' }}>
+              No other devices enrolled on this appliance.
+            </p>
+          ) : (
+            <DataTable>
+              <DataTableHead>
+                <DataTableRow>
+                  <DataTableColumnHeader>Device ID</DataTableColumnHeader>
+                  <DataTableColumnHeader>Enrolment</DataTableColumnHeader>
+                  <DataTableColumnHeader>Client / platform</DataTableColumnHeader>
+                  <DataTableColumnHeader>Connection</DataTableColumnHeader>
+                </DataTableRow>
+              </DataTableHead>
+              <DataTableBody>
+                {peers.map((p) => {
+                  const active = activeByRemote.get(p.deviceId);
+                  return (
+                    <DataTableRow key={p.deviceId}>
+                      <DataTableCell>
+                        <span className="der-code-chip" title={p.deviceId}>
+                          {p.deviceId.slice(0, 8)}…
+                        </span>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <span className={`der-pill ${deviceStatusClass(p.status)}`}>
+                          {formatDeviceStatus(p.status)}
+                        </span>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <span className="der-cell-ellipsis" title={p.userAgent ?? ''}>
+                          {p.userAgent || '—'}
+                        </span>
+                      </DataTableCell>
+                      <DataTableCell>
+                        {active ? (
+                          <span className={`der-pill ${p2pStatusClass(active.status)}`}>
+                            {formatP2PStatus(active.status)}
+                          </span>
+                        ) : (
+                          <Button
+                            small
+                            secondary
+                            disabled={p.status !== 'APPROVED'}
+                            onClick={() => { void handleConnect(p); }}
+                          >
+                            Connect
+                          </Button>
+                        )}
+                      </DataTableCell>
+                    </DataTableRow>
+                  );
+                })}
+              </DataTableBody>
+            </DataTable>
+          )}
+        </section>
+      )}
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {sessions.map((s) => {
-              const isFlushing = flushingIds.has(s.sessionId);
-              const results = flushResults[s.sessionId];
-              const wfResults = Object.entries(pushResults)
-                .filter(([k]) => k.startsWith(`${s.sessionId}:`));
-              const metaRes = metadataResults[s.sessionId];
+      {tab === 'sessions' && (
+        <section className="der-panel">
+          {sessions.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--der-ink-500)' }}>
+              No active peer sessions.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {sessions.map((s) => {
+                const isFlushing = flushingIds.has(s.sessionId);
+                const results = flushResults[s.sessionId];
+                const wfResults = Object.entries(pushResults)
+                  .filter(([k]) => k.startsWith(`${s.sessionId}:`));
+                const metaRes = metadataResults[s.sessionId];
 
-              return (
-                <div
-                  key={s.sessionId}
-                  style={{
-                    padding: '14px 0',
-                    borderBottom: '1px solid var(--der-border-subtle)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
-                >
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 16,
-                    flexWrap: 'wrap',
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                      <span className="der-code-chip" style={{ fontWeight: 600 }}>
-                        {s.remoteDevice.slice(0, 8)}…
-                      </span>
-                      <span className={`der-pill ${p2pStatusClass(s.status)}`}>
-                        {formatP2PStatus(s.status)}
-                      </span>
-                      <span style={{ fontSize: 13, color: 'var(--der-ink-500)' }}>
-                        Role: {s.role} · Channel: {s.kind}
-                      </span>
-                    </div>
+                return (
+                  <div
+                    key={s.sessionId}
+                    style={{
+                      padding: '14px 0',
+                      borderBottom: '1px solid var(--der-border-subtle)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 16,
+                      flexWrap: 'wrap',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                        <span className="der-code-chip" style={{ fontWeight: 600 }}>
+                          {s.remoteDevice.slice(0, 8)}…
+                        </span>
+                        <span className={`der-pill ${p2pStatusClass(s.status)}`}>
+                          {formatP2PStatus(s.status)}
+                        </span>
+                        <span style={{ fontSize: 13, color: 'var(--der-ink-500)' }}>
+                          {s.role} · {s.kind}
+                        </span>
+                      </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <Button
-                        small
-                        secondary
-                        disabled={s.status !== 'connected'}
-                        onClick={() => handlePing(s.sessionId)}
-                      >
-                        Ping
-                      </Button>
-                      <Button
-                        small
-                        primary
-                        loading={isFlushing}
-                        disabled={s.status !== 'connected' || queueCount === 0}
-                        onClick={() => { void runFlush(s.sessionId); }}
-                      >
-                        Flush {queueCount}
-                      </Button>
-                      <Button
-                        small
-                        secondary
-                        loading={syncingMeta.has(s.sessionId)}
-                        disabled={s.status !== 'connected'}
-                        onClick={() => { void handleSyncMetadata(s.sessionId); }}
-                      >
-                        Sync metadata
-                      </Button>
-                      {workflows.length > 0 && (
-                        <select
-                          className="der-peer-workflow-picker"
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <Button
+                          small
+                          secondary
                           disabled={s.status !== 'connected'}
-                          value=""
-                          aria-label="Push workflow to peer"
-                          onChange={(ev) => {
-                            const workflowId = ev.target.value;
-                            if (!workflowId) return;
-                            void handlePushWorkflow(s.sessionId, workflowId);
-                            ev.target.value = '';
-                          }}
+                          onClick={() => handlePing(s.sessionId)}
                         >
-                          <option value="">Push workflow…</option>
-                          {workflows.map((w) => (
-                            <option key={w.workflowId} value={w.workflowId}>
-                              {w.displayName}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <Button small destructive onClick={() => close(s.sessionId)}>
-                        Close
-                      </Button>
+                          Ping
+                        </Button>
+                        <Button
+                          small
+                          primary
+                          loading={isFlushing}
+                          disabled={s.status !== 'connected' || queueCount === 0}
+                          onClick={() => { void runFlush(s.sessionId); }}
+                        >
+                          Flush {queueCount}
+                        </Button>
+                        <Button
+                          small
+                          secondary
+                          loading={syncingMeta.has(s.sessionId)}
+                          disabled={s.status !== 'connected'}
+                          onClick={() => { void handleSyncMetadata(s.sessionId); }}
+                        >
+                          Sync metadata
+                        </Button>
+                        {workflows.length > 0 && (
+                          <select
+                            className="der-peer-workflow-picker"
+                            disabled={s.status !== 'connected'}
+                            value=""
+                            aria-label="Push workflow to peer"
+                            onChange={(ev) => {
+                              const workflowId = ev.target.value;
+                              if (!workflowId) return;
+                              void handlePushWorkflow(s.sessionId, workflowId);
+                              ev.target.value = '';
+                            }}
+                          >
+                            <option value="">Push workflow…</option>
+                            {workflows.map((w) => (
+                              <option key={w.workflowId} value={w.workflowId}>
+                                {w.displayName}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <Button small destructive onClick={() => close(s.sessionId)}>
+                          Close
+                        </Button>
+                      </div>
                     </div>
+
+                    {results && (
+                      <div style={{ fontSize: 13, color: 'var(--der-ink-600)' }}>
+                        Flush: {results.filter((r) => r.kind === 'sent').length} sent,{' '}
+                        {results.filter((r) => r.kind === 'failed').length} failed
+                      </div>
+                    )}
+
+                    {wfResults.map(([k, r]) => (
+                      <div key={k} style={{ fontSize: 13, color: 'var(--der-ink-600)' }}>
+                        Workflow <span className="der-code-chip">{r.workflowId.slice(0, 8)}…</span> → {r.status}
+                        {r.error && <span>: {r.error}</span>}
+                      </div>
+                    ))}
+
+                    {metaRes && (
+                      <div style={{ fontSize: 13, color: 'var(--der-ink-600)' }}>
+                        Metadata → {metaRes.status} ({metaRes.resources} resources, {metaRes.items} items)
+                        {metaRes.error && <span>: {metaRes.error}</span>}
+                      </div>
+                    )}
                   </div>
-
-                  {results && (
-                    <div style={{ fontSize: 13, color: 'var(--der-ink-600)' }}>
-                      Queue flush: sent {results.filter((r) => r.kind === 'sent').length},
-                      {' '}failed {results.filter((r) => r.kind === 'failed').length}
-                    </div>
-                  )}
-
-                  {wfResults.map(([k, r]) => (
-                    <div key={k} style={{ fontSize: 13, color: 'var(--der-ink-600)' }}>
-                      Workflow <span className="der-code-chip">{r.workflowId.slice(0, 8)}…</span> → {r.status}
-                      {r.error && <span>: {r.error}</span>}
-                    </div>
-                  ))}
-
-                  {metaRes && (
-                    <div style={{ fontSize: 13, color: 'var(--der-ink-600)' }}>
-                      Metadata sync → {metaRes.status} ({metaRes.resources} resources, {metaRes.items} items)
-                      {metaRes.error && <span>: {metaRes.error}</span>}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
           {lastMessage && (
             <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--der-ink-500)' }}>
@@ -597,19 +668,8 @@ export function DevicePeers(): JSX.Element {
         </section>
       )}
 
-      <div className="der-grid-2">
-        <ContinuityCard />
-
+      {tab === 'pair' && (
         <section className="der-panel">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Pair offline (no DER server)</h2>
-              <p className="der-panel__subtitle">
-                Exchange a short offer and answer code over local Wi-Fi when the DER Server is unreachable.
-              </p>
-            </div>
-          </div>
-
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Button
               small
@@ -656,14 +716,9 @@ export function DevicePeers(): JSX.Element {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 4 }}>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--der-ink-800)' }}>
-                  1. Share this offer code with the peer device
+                  1. Offer code
                 </div>
-                <textarea
-                  readOnly
-                  rows={3}
-                  value={offlineOfferCode}
-                  style={pairingTextarea}
-                />
+                <textarea readOnly rows={3} value={offlineOfferCode} style={pairingTextarea} />
                 <div style={{ marginTop: 6 }}>
                   <Button
                     small
@@ -678,12 +733,12 @@ export function DevicePeers(): JSX.Element {
               </div>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--der-ink-800)' }}>
-                  2. Paste the answer code returned by the peer device
+                  2. Peer answer code
                 </div>
                 <textarea
                   rows={3}
                   value={offlineInput}
-                  placeholder="Paste DER1:... answer code here"
+                  placeholder="Paste DER1:... answer code"
                   onChange={(e) => setOfflineInput(e.target.value)}
                   style={pairingTextarea}
                 />
@@ -697,7 +752,7 @@ export function DevicePeers(): JSX.Element {
                       setActionError(null);
                       try {
                         mesh.completeManualOffer(offlineSessionId, offlineInput);
-                        setOfflineMsg('Answer applied — connecting directly over LAN…');
+                        setOfflineMsg('Answer applied — connecting over LAN…');
                         setOfflineMode('closed');
                       } catch (ex) {
                         setActionError(ex instanceof Error ? ex.message : 'Invalid answer code');
@@ -718,12 +773,12 @@ export function DevicePeers(): JSX.Element {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 4 }}>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--der-ink-800)' }}>
-                  1. Paste the offer code from the initiator device
+                  1. Peer offer code
                 </div>
                 <textarea
                   rows={3}
                   value={offlineInput}
-                  placeholder="Paste DER1:... offer code here"
+                  placeholder="Paste DER1:... offer code"
                   onChange={(e) => setOfflineInput(e.target.value)}
                   style={pairingTextarea}
                 />
@@ -740,7 +795,7 @@ export function DevicePeers(): JSX.Element {
                       try {
                         const res = await mesh.acceptManualOffer(offlineInput);
                         setOfflineAnswerCode(res.answerCode);
-                        setOfflineMsg('Answer code ready — share it back to the initiator device.');
+                        setOfflineMsg('Answer code generated.');
                       } catch (ex) {
                         setActionError(ex instanceof Error ? ex.message : 'Invalid offer code');
                       } finally {
@@ -758,14 +813,9 @@ export function DevicePeers(): JSX.Element {
               {offlineAnswerCode && (
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--der-ink-800)' }}>
-                    2. Send this answer code back to the initiator device
+                    2. Answer code
                   </div>
-                  <textarea
-                    readOnly
-                    rows={3}
-                    value={offlineAnswerCode}
-                    style={pairingTextarea}
-                  />
+                  <textarea readOnly rows={3} value={offlineAnswerCode} style={pairingTextarea} />
                   <div style={{ marginTop: 6 }}>
                     <Button
                       small
@@ -788,76 +838,9 @@ export function DevicePeers(): JSX.Element {
             </p>
           )}
         </section>
-      </div>
+      )}
 
-      <section className="der-panel">
-        <div className="der-panel__head">
-          <div>
-            <h2 className="der-panel__title">Enrolled peer devices</h2>
-            <p className="der-panel__subtitle">
-              Other devices registered on this DER edge appliance (this device:{' '}
-              <span className="der-code-chip">{localDevice.slice(0, 8)}…</span>).
-            </p>
-          </div>
-        </div>
-
-        {peers.length === 0 && !loading ? (
-          <p style={{ margin: 0, fontSize: 14, color: 'var(--der-ink-500)' }}>
-            No other devices enrolled on this appliance yet.
-          </p>
-        ) : (
-          <DataTable>
-            <DataTableHead>
-              <DataTableRow>
-                <DataTableColumnHeader>Device ID</DataTableColumnHeader>
-                <DataTableColumnHeader>Enrolment</DataTableColumnHeader>
-                <DataTableColumnHeader>Client / platform</DataTableColumnHeader>
-                <DataTableColumnHeader>Connection</DataTableColumnHeader>
-              </DataTableRow>
-            </DataTableHead>
-            <DataTableBody>
-              {peers.map((p) => {
-                const active = activeByRemote.get(p.deviceId);
-                return (
-                  <DataTableRow key={p.deviceId}>
-                    <DataTableCell>
-                      <span className="der-code-chip" title={p.deviceId}>
-                        {p.deviceId.slice(0, 8)}…
-                      </span>
-                    </DataTableCell>
-                    <DataTableCell>
-                      <span className={`der-pill ${deviceStatusClass(p.status)}`}>
-                        {formatDeviceStatus(p.status)}
-                      </span>
-                    </DataTableCell>
-                    <DataTableCell>
-                      <span className="der-cell-ellipsis" title={p.userAgent ?? ''}>
-                        {p.userAgent || '—'}
-                      </span>
-                    </DataTableCell>
-                    <DataTableCell>
-                      {active ? (
-                        <span className={`der-pill ${p2pStatusClass(active.status)}`}>
-                          {formatP2PStatus(active.status)}
-                        </span>
-                      ) : (
-                        <Button
-                          small
-                          secondary
-                          disabled={p.status !== 'APPROVED'}
-                          onClick={() => { void handleConnect(p); }}
-                        >
-                          Connect
-                        </Button>
-                      )}
-                    </DataTableCell>
-                  </DataTableRow>
-                );
-              })}
-            </DataTableBody>
-          </DataTable>
-        )}
-      </section>
+      {tab === 'continuity' && <ContinuityCard />}
     </div>
   );
 }

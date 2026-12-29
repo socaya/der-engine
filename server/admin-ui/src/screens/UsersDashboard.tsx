@@ -79,7 +79,6 @@ export function UsersDashboard(): JSX.Element {
           : `${users.length} provisioned`}
         subtitle={
           <>
-            <span>Operators and administrators provisioned on this edge.</span>
             {admins > 0 && (<>
               <span>·</span>
               <span>Admins <strong>{admins}</strong></span>

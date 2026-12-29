@@ -60,8 +60,6 @@ export function UserScope(): JSX.Element {
         statusLabel={`${active}/${total} active`}
         subtitle={
           <>
-            <span>Every user on this edge, their roles, and how recently their permissions were refreshed.</span>
-            <span>·</span>
             <span>Admins <strong>{admins}</strong></span>
             {stale > 0 && (<>
               <span>·</span>

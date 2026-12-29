@@ -77,9 +77,6 @@ export function SystemOverview(): JSX.Element {
         <div className="ea-dash-hero-left">
           <div className="ea-dash-hero-eyebrow">Overview</div>
           <h1 className="ea-dash-hero-title">System Overview</h1>
-          <p className="ea-dash-hero-sub">
-            Monitor the health, status and performance of your DER environment.
-          </p>
           <div className="ea-dash-hero-meta">
             <span className="ea-dash-hero-meta-item">{fmtDate(si.timestamp)}</span>
           </div>

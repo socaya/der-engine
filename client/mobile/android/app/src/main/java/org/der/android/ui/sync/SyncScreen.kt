@@ -70,7 +70,6 @@ fun SyncScreen(
 
     DerSubScreenScaffold(
         title = "Sync",
-        subtitle = "Local capture journal & activity",
         onBack = onBack,
         actions = {
             if (tab == SyncTab.ACTIVITY) {

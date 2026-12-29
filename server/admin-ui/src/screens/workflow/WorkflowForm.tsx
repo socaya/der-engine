@@ -486,8 +486,6 @@ export function WorkflowForm({ api = edgeApi }:
           <div className="ea-form-section" id="wf-step-settings">
             <div className="ea-form-section-head">
               <h2>Settings</h2>
-              <p>Name, status and the default role/device for steps you
-                 don&apos;t explicitly route elsewhere.</p>
             </div>
             <div className="ea-form-grid">
               <label className="ea-field">
@@ -541,8 +539,6 @@ export function WorkflowForm({ api = edgeApi }:
           <div className="ea-form-section" id="wf-step-target">
             <div className="ea-form-section-head">
               <h2>DHIS2 target</h2>
-              <p>What this workflow captures. Pick a type, then the dataset
-                 or program to bind.</p>
             </div>
             <div className="ea-form-grid">
               <label className="ea-field">
@@ -593,10 +589,6 @@ export function WorkflowForm({ api = edgeApi }:
             <div className="ea-form-section" id="wf-step-service">
               <div className="ea-form-section-head">
                 <h2>Service points</h2>
-                <p>Tick each service point the workflow should cover.
-                   Set the role expected to capture it and the device
-                   that should see it in <em>My queue</em>. Use ↑ / ↓
-                   to put the steps in the order they happen.</p>
               </div>
               {breakables == null ? (
                 <LoadingBlock testId="wf-form-breakables-loading" />
@@ -627,10 +619,6 @@ export function WorkflowForm({ api = edgeApi }:
             <div className="ea-form-section" id="wf-step-handover">
               <div className="ea-form-section-head">
                 <h2>Handover</h2>
-                <p>How work flows between the ticked service points.
-                   Each step opens once the one immediately above
-                   completes — reorder with the ↑ / ↓ controls in the
-                   Service points table.</p>
               </div>
               <HandoverFlowPreview rows={includedRows} devices={devices} />
             </div>
@@ -640,10 +628,6 @@ export function WorkflowForm({ api = edgeApi }:
             <div className="ea-form-section">
               <div className="ea-form-section-head">
                 <h2>Metadata pin</h2>
-                <p>Freeze this workflow to a specific metadata snapshot
-                   so upstream DHIS2 changes can&apos;t break it in the
-                   field. Leave on <em>Follow live mirror</em> to track
-                   the current snapshot.</p>
               </div>
               <div className="ea-form-grid">
                 <label className="ea-field">

@@ -409,8 +409,6 @@ function MetadataHealthSummary(
       title="Metadata"
       subtitle={(
         <>
-          <span>Read-only mirror of every DHIS2 metadata resource on this edge.</span>
-          <span>·</span>
           <span><strong>{totalMirror.toLocaleString()}</strong> items across {resourceCount} resources</span>
           <span>·</span>
           <span style={{ color: toneColor(syncTone) }}>{syncLabel}</span>

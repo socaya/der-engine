@@ -104,9 +104,6 @@ export function Dashboard(): JSX.Element {
         <div className="ea-dash-hero-left">
           <div className="ea-dash-hero-eyebrow">Welcome back,</div>
           <h1 className="ea-dash-hero-title">DER Server</h1>
-          <p className="ea-dash-hero-sub">
-            DHIS2 Edge Runtime for resilient data capture, synchronisation and analytics.
-          </p>
           <div className="ea-dash-hero-meta">
             <span className={'ea-chip ea-chip--' + (isDerUp(h.status) ? 'success' : 'danger')}>
               {isDerUp(h.status) ? 'Operational' : h.status}

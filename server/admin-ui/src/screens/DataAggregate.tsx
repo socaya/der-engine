@@ -130,13 +130,7 @@ export function DataAggregate(): JSX.Element {
         tone="info"
         title="Aggregate data"
         statusLabel={totalLabel}
-        subtitle={
-          <>
-            <span>Captured locally first — synced to DHIS2 Central
-              by the sync worker.</span>
-            {' '}<LastPulledChip entityType="AGGREGATE" />
-          </>
-        }
+        subtitle={<LastPulledChip entityType="AGGREGATE" />}
         actions={
           <>
             <a href="/dhis-web-dataentry/index.html"

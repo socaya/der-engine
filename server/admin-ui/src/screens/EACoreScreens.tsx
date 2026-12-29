@@ -1491,7 +1491,6 @@ export function EACaptureWorkflowList({ api = edgeApi }:
           : `${enabled} of ${workflows.length} enabled`}
         subtitle={
           <>
-            <span>Partition DHIS2 DataSets and Programs into multi-user, offline-first stages that compile back into DHIS2-compliant payloads.</span>
             {approvalGated > 0 && (
               <>
                 <span>·</span>

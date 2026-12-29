@@ -71,7 +71,6 @@ export function SnapshotDiff({ api = edgeApi, aOverride, bOverride }:
         <div className="ea-form-section">
           <div className="ea-form-section-head">
             <h2>Headline counters</h2>
-            <p>Per-resource row totals in each snapshot + the delta.</p>
           </div>
           <table className="ea-table ea-table--dense ea-table--nowrap" data-test="diff-counters">
             <thead>
@@ -104,7 +103,6 @@ export function SnapshotDiff({ api = edgeApi, aOverride, bOverride }:
         <div className="ea-form-section">
           <div className="ea-form-section-head">
             <h2>Per-UID changes</h2>
-            <p>Pick a resource to see which entities were added, removed, or changed.</p>
           </div>
           <div className="ea-form-grid">
             <label className="ea-field">

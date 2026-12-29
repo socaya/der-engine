@@ -40,8 +40,6 @@ export function ReferralInbox(): JSX.Element {
         statusLabel={pending > 0 ? `${pending} pending` : rows.length === 0 ? 'Inbox empty' : 'All handled'}
         subtitle={
           <>
-            <span>Referrals from the central hub awaiting local handling.</span>
-            <span>·</span>
             <span>Total <strong>{rows.length}</strong></span>
             {accepted > 0 && (<><span>·</span><span>Accepted <strong>{accepted}</strong></span></>)}
           </>

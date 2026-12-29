@@ -653,7 +653,6 @@ export function DerAnalyticsMetrics(): JSX.Element {
         statusLabel={`${readyCount} active`}
         subtitle={
           <>
-            <span>Local facility indicators and materialized metric values.</span>
             {quality?.freshnessAt && (
               <>
                 <span>·</span>

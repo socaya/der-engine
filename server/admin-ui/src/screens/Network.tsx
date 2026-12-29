@@ -104,8 +104,6 @@ export function NetworkOverview(): JSX.Element {
         statusLabel={overallLabel}
         subtitle={
           <>
-            <span>Trusted local network for this edge.</span>
-            <span>·</span>
             <span>Operating mode <strong>{overallLabel}</strong></span>
           </>
         }
@@ -1273,13 +1271,6 @@ export function NetworkPeers(): JSX.Element {
         tone="muted"
         title="Peers"
         statusLabel={peers == null ? 'Loading' : `${peers.length} configured`}
-        subtitle={
-          <>
-            <span>Optional secure peer links (WireGuard / Wi-Fi Direct).</span>
-            <span>·</span>
-            <span>Peer connectivity does not imply peer-to-peer data sync — DER remains the shared authority.</span>
-          </>
-        }
         actions={
           <>
             <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"
@@ -1485,13 +1476,6 @@ export function NetworkSecurity(): JSX.Element {
         tone="success"
         title="Network security"
         statusLabel="Client isolation on"
-        subtitle={
-          <>
-            <span>Firewall policy and admission controls on the DER local network.</span>
-            <span>·</span>
-            <span>Per spec §14 — client-to-client traffic is denied by default.</span>
-          </>
-        }
         actions={
           <>
             <button type="button" className="ea-btn ea-btn--primary ea-btn--sm"

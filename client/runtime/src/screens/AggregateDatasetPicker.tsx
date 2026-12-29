@@ -20,11 +20,6 @@ interface DatasetItem extends MetadataListItem {
   readonly periodType?: string;
 }
 
-/**
- * DC-06 — Aggregate entry dataset picker (`/aggregate/datasets`).
- * Full-width, soft editorial layout enumerating the DER mirror's aggregate
- * datasets so the operator can open an offline-capable reporting grid.
- */
 export function AggregateDatasetPicker(
   { api = edgeApi }: AggregateDatasetPickerProps = {},
 ): JSX.Element {
@@ -89,10 +84,6 @@ export function AggregateDatasetPicker(
               {datasets.length} dataset{datasets.length === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="der-pro-header__sub">
-            Select a mirrored DHIS2 dataset to open the reporting entry grid. Entries are
-            saved locally on the edge first and synchronised to central DHIS2 automatically.
-          </p>
         </div>
       </header>
 
@@ -100,7 +91,7 @@ export function AggregateDatasetPicker(
 
       {datasets.length === 0 ? (
         <EmptyBlock title="No datasets available" testId="aggregate-datasets-empty">
-          Run a metadata sync from the DER Admin Console to populate datasets.
+          Run a metadata sync to populate datasets.
         </EmptyBlock>
       ) : (
         <section className="der-panel">
@@ -110,14 +101,14 @@ export function AggregateDatasetPicker(
                 type="search"
                 className="der-search-input"
                 data-test="aggregate-datasets-filter"
-                placeholder="Filter by dataset name, period type, or ID…"
+                placeholder="Filter datasets…"
                 aria-label="Filter datasets"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
             <span style={{ fontSize: 13, color: 'var(--der-ink-500)' }}>
-              Showing {filtered.length} of {datasets.length}
+              {filtered.length} of {datasets.length}
             </span>
           </div>
 

@@ -60,9 +60,6 @@ export function ConflictHistory(): JSX.Element {
         tone="success"
         title="Resolved &amp; synced"
         statusLabel={`${rows.length} resolved${syncedCount > 0 ? ` · ${syncedCount} synced` : ''}`}
-        subtitle={
-          <span>Audit trail of detected conflicts, resolution decisions, and Central DHIS2 synchronisation status</span>
-        }
         actions={
           <>
             <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"

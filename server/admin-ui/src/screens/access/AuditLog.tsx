@@ -149,8 +149,6 @@ export function AuditEvents(): JSX.Element {
         statusLabel={`${(sysRows ?? []).length} events`}
         subtitle={
           <>
-            <span>Audit stream for every security-relevant event handled by this edge.</span>
-            <span>·</span>
             <span>Success <strong>{success}</strong></span>
             {failure > 0 && (<><span>·</span><span>Failures <strong style={{ color: 'var(--der-danger-ink)' }}>{failure}</strong></span></>)}
           </>
@@ -301,8 +299,7 @@ export function SecurityAuditTrail(): JSX.Element {
           : `${events.length} row${events.length === 1 ? '' : 's'} · page ${prevCursors.length + 1}`}
         subtitle={
           <>
-            <span>Tamper-evident security event history</span>
-            {activeFilterCount > 0 && (<><span>·</span>
+            {activeFilterCount > 0 && (<>
               <span>{activeFilterCount} filter{activeFilterCount === 1 ? '' : 's'} active</span>
             </>)}
           </>

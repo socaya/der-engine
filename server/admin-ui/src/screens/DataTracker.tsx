@@ -147,14 +147,7 @@ export function DataTracker(): JSX.Element {
         tone="info"
         title="Tracker"
         statusLabel={statusLabel}
-        subtitle={
-          <>
-            <span>Captured locally first — TEIs, enrolments and
-              tracker-stage events, synced to DHIS2 Central by the
-              sync worker.</span>
-            {' '}<LastPulledChip entityType="TRACKER" />
-          </>
-        }
+        subtitle={<LastPulledChip entityType="TRACKER" />}
         actions={
           <>
             <a href="/dhis-web-tracker-capture/index.html"

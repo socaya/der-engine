@@ -56,7 +56,6 @@ export function DeviceMessaging(): JSX.Element {
         statusLabel={stats ? `${stats.messagesTotal} messages` : 'Loading…'}
         subtitle={
           <>
-            <span>Local device-to-device messaging for offline handoffs, live updates, and peer relay.</span>
             {stats && (<>
               <span>·</span>
               <span>Devices subscribed <strong>{stats.devicesSubscribed}</strong></span>

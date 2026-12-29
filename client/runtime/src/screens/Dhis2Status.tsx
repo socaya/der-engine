@@ -12,6 +12,8 @@ export interface Dhis2StatusProps {
   readonly api?: Pick<typeof edgeApi, 'dhis2Ping' | 'dhis2Compat'>;
 }
 
+type Dhis2Tab = 'reachability' | 'compat';
+
 function statusText(s: string): JSX.Element {
   if (s === 'COMPATIBLE' || s === 'OK' || s === 'UP') {
     return <span className="der-pill der-pill--ok">{s}</span>;
@@ -22,17 +24,12 @@ function statusText(s: string): JSX.Element {
   return <span className="der-pill der-pill--danger">{s}</span>;
 }
 
-/**
- * Device-client Module → DHIS2 status.
- * Production operator dashboard onto central DHIS2 reachability, latency,
- * version parity, and compatibility status (read-only; connection settings
- * stay in the Admin Console).
- */
 export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Element {
   const [ping, setPing] = useState<Dhis2PingSnapshot | null>(null);
   const [compat, setCompat] = useState<CompatSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [tab, setTab] = useState<Dhis2Tab>('reachability');
 
   const load = useCallback(async (isRefresh = false): Promise<void> => {
     if (isRefresh) setRefreshing(true);
@@ -96,10 +93,6 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
               {ping.reachable ? 'Online' : 'Offline'}
             </span>
           </div>
-          <p className="der-pro-header__sub">
-            Live reachability, round-trip latency, and version compatibility for the central
-            DHIS2 instance paired with this edge appliance.
-          </p>
         </div>
         <div className="der-pro-header__actions">
           <Button
@@ -113,20 +106,31 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
         </div>
       </header>
 
-      <div className="der-grid-2">
-        <section className="der-panel" data-test="dhis2-status-ping">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Central reachability</h2>
-              <p className="der-panel__subtitle">
-                Live probe from DER Server to the configured central DHIS2 endpoint.
-              </p>
-            </div>
-            {ping.reachable
-              ? <span className="der-pill der-pill--ok" data-test="dhis2-ping-ok">Reachable</span>
-              : <span className="der-pill der-pill--danger" data-test="dhis2-ping-fail">Unreachable</span>}
-          </div>
+      <nav className="der-tabs" role="tablist" aria-label="DHIS2 status sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'reachability'}
+          data-test="dhis2-tab-reachability"
+          className={`der-tab${tab === 'reachability' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('reachability')}
+        >
+          Reachability
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'compat'}
+          data-test="dhis2-tab-compat"
+          className={`der-tab${tab === 'compat' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('compat')}
+        >
+          Compatibility
+        </button>
+      </nav>
 
+      {tab === 'reachability' && (
+        <section className="der-panel" data-test="dhis2-status-ping">
           {ping.message && (
             <NoticeBox
               warning={ping.reachable}
@@ -139,8 +143,12 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
 
           <dl className="der-kv-list">
             <div className="der-kv-row">
-              <dt>Reachable</dt>
-              <dd>{ping.reachable ? 'Connected to central DHIS2' : 'Unable to reach central DHIS2'}</dd>
+              <dt>Status</dt>
+              <dd>
+                {ping.reachable
+                  ? <span className="der-pill der-pill--ok" data-test="dhis2-ping-ok">Reachable</span>
+                  : <span className="der-pill der-pill--danger" data-test="dhis2-ping-fail">Unreachable</span>}
+              </dd>
             </div>
             <div className="der-kv-row">
               <dt>Observed version</dt>
@@ -163,23 +171,14 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
               <dt>Probed at</dt>
               <dd>
                 <span>{formatReadableDateTime(ping.probedAt)}</span>
-                <span className="der-kv-sub">{ping.probedAt}</span>
               </dd>
             </div>
           </dl>
         </section>
+      )}
 
+      {tab === 'compat' && (
         <section className="der-panel" data-test="dhis2-status-compat">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Compatibility profile</h2>
-              <p className="der-panel__subtitle">
-                API contract verification between DER Server and central DHIS2.
-              </p>
-            </div>
-            <span data-test="dhis2-compat-status">{statusText(compat.status)}</span>
-          </div>
-
           {compat.message && (
             <NoticeBox
               warning={compatWarn}
@@ -191,6 +190,10 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
           )}
 
           <dl className="der-kv-list">
+            <div className="der-kv-row">
+              <dt>Status</dt>
+              <dd data-test="dhis2-compat-status">{statusText(compat.status)}</dd>
+            </div>
             <div className="der-kv-row">
               <dt>Pinned version</dt>
               <dd data-test="dhis2-compat-pin">
@@ -217,13 +220,7 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
             </div>
           </dl>
         </section>
-      </div>
-
-      <p className="der-pro-note">
-        <strong>Read-only operator view:</strong> Central connection URL, credentials, and
-        compatibility profile refreshes are managed by facility administrators in the Admin
-        Console (<code>/admin</code>).
-      </p>
+      )}
     </div>
   );
 }

@@ -132,9 +132,6 @@ export function WorkflowQueue({ api = edgeApi }:
         tone={tone}
         title="Working lists"
         statusLabel={statusLabel}
-        subtitle={
-          <span>Live handover queue across devices · Moves automatically as upstream stages complete</span>
-        }
         actions={
           <>
             <Link to="/workflows"

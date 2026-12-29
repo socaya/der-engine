@@ -4,7 +4,6 @@ import { useAuth } from '../auth/AuthContext';
 import { useOrgUnitBinding } from '../orgunit/OrgUnitBindingContext';
 import { getStoredDeviceId, getStoredDeviceStatus } from '../device/DeviceEnrollment';
 import { ApprovalBadge } from '../components/ApprovalBadge';
-import { describeRole } from './screenFormatters';
 
 const THEME_KEY = 'der.pref.theme';
 const DENSITY_KEY = 'der.pref.density';
@@ -13,37 +12,19 @@ const TIME_FORMAT_KEY = 'der.pref.timeFormat';
 type ThemeChoice = 'system' | 'light' | 'dark';
 type DensityChoice = 'comfortable' | 'compact';
 type TimeFormatChoice = 'local' | 'iso';
+type PrefTab = 'appearance' | 'account';
 
-const THEME_OPTIONS: ReadonlyArray<{
-  value: ThemeChoice;
-  title: string;
-  desc: string;
-}> = [
-  {
-    value: 'system',
-    title: 'System',
-    desc: 'Automatically matches your device or operating system appearance.',
-  },
-  {
-    value: 'light',
-    title: 'Light',
-    desc: 'High-contrast alabaster surfaces designed for bright clinic environments.',
-  },
-  {
-    value: 'dark',
-    title: 'Dark',
-    desc: 'Reduced-glare palette suited for low-light night shifts and wards.',
-  },
+const THEME_OPTIONS: ReadonlyArray<{ value: ThemeChoice; title: string }> = [
+  { value: 'system', title: 'System' },
+  { value: 'light', title: 'Light' },
+  { value: 'dark', title: 'Dark' },
 ];
 
-/**
- * Operator-facing account preferences — visual theme selection, local
- * readability/density controls, and clear account/device identity context.
- */
 export function AccountPreferences(): JSX.Element {
   const { state } = useAuth();
   const binding = useOrgUnitBinding();
 
+  const [tab, setTab] = useState<PrefTab>('appearance');
   const [theme, setTheme] = useState<ThemeChoice>(() => {
     if (typeof window === 'undefined') return 'system';
     const stored = window.localStorage.getItem(THEME_KEY);
@@ -103,14 +84,10 @@ export function AccountPreferences(): JSX.Element {
             </h1>
             {savedBanner && (
               <span className="der-pill der-pill--ok" data-test="account-preferences-saved">
-                Saved to this device
+                Saved
               </span>
             )}
           </div>
-          <p className="der-pro-header__sub">
-            Personalise appearance and display density on this device, and review your
-            active facility identity.
-          </p>
         </div>
         <div className="der-pro-header__actions">
           <Link to="/session" className="der-copy-btn">Session details</Link>
@@ -118,17 +95,31 @@ export function AccountPreferences(): JSX.Element {
         </div>
       </header>
 
-      <section className="der-panel" data-test="account-preferences-appearance">
-        <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Appearance &amp; display</h2>
-              <p className="der-panel__subtitle">
-                Preferences apply immediately and are saved locally in this browser.
-              </p>
-            </div>
-            <span className="der-pill der-pill--info">Device local</span>
-          </div>
+      <nav className="der-tabs" role="tablist" aria-label="Preferences sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'appearance'}
+          data-test="preferences-tab-appearance"
+          className={`der-tab${tab === 'appearance' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('appearance')}
+        >
+          Appearance
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'account'}
+          data-test="preferences-tab-account"
+          className={`der-tab${tab === 'account' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('account')}
+        >
+          Account
+        </button>
+      </nav>
 
+      {tab === 'appearance' && (
+        <section className="der-panel" data-test="account-preferences-appearance">
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend style={{ marginBottom: 10, fontSize: 13.5, fontWeight: 600, color: 'var(--der-ink-700)' }}>
               Theme
@@ -159,75 +150,61 @@ export function AccountPreferences(): JSX.Element {
                       />
                       <span>{opt.title}</span>
                     </div>
-                    <span className="der-theme-option__desc">{opt.desc}</span>
                   </label>
                 );
               })}
             </div>
           </fieldset>
 
-          <div className="der-grid-2">
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--der-ink-700)', marginBottom: 8 }}>
-                Interface density
-              </div>
-              <div className="der-seg-group" role="group" aria-label="Interface density">
-                <button
-                  type="button"
-                  className={`der-seg-btn ${density === 'comfortable' ? 'der-seg-btn--active' : ''}`}
-                  onClick={() => { setDensity('comfortable'); markSaved(); }}
-                >
-                  Comfortable
-                </button>
-                <button
-                  type="button"
-                  className={`der-seg-btn ${density === 'compact' ? 'der-seg-btn--active' : ''}`}
-                  onClick={() => { setDensity('compact'); markSaved(); }}
-                >
-                  Compact
-                </button>
-              </div>
-              <span className="der-kv-sub">
-                Comfortable spacing is recommended for touch tablets; compact fits more rows on desktop.
-              </span>
+          <dl className="der-kv-list">
+            <div className="der-kv-row">
+              <dt>Density</dt>
+              <dd>
+                <div className="der-seg-group" role="group" aria-label="Interface density">
+                  <button
+                    type="button"
+                    className={`der-seg-btn ${density === 'comfortable' ? 'der-seg-btn--active' : ''}`}
+                    onClick={() => { setDensity('comfortable'); markSaved(); }}
+                  >
+                    Comfortable
+                  </button>
+                  <button
+                    type="button"
+                    className={`der-seg-btn ${density === 'compact' ? 'der-seg-btn--active' : ''}`}
+                    onClick={() => { setDensity('compact'); markSaved(); }}
+                  >
+                    Compact
+                  </button>
+                </div>
+              </dd>
             </div>
-
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--der-ink-700)', marginBottom: 8 }}>
-                Timestamp display
-              </div>
-              <div className="der-seg-group" role="group" aria-label="Timestamp display">
-                <button
-                  type="button"
-                  className={`der-seg-btn ${timeFormat === 'local' ? 'der-seg-btn--active' : ''}`}
-                  onClick={() => { setTimeFormat('local'); markSaved(); }}
-                >
-                  Local &amp; relative
-                </button>
-                <button
-                  type="button"
-                  className={`der-seg-btn ${timeFormat === 'iso' ? 'der-seg-btn--active' : ''}`}
-                  onClick={() => { setTimeFormat('iso'); markSaved(); }}
-                >
-                  ISO-8601 (UTC)
-                </button>
-              </div>
-              <span className="der-kv-sub">
-                Stored locally on this device.
-              </span>
+            <div className="der-kv-row">
+              <dt>Timestamps</dt>
+              <dd>
+                <div className="der-seg-group" role="group" aria-label="Timestamp display">
+                  <button
+                    type="button"
+                    className={`der-seg-btn ${timeFormat === 'local' ? 'der-seg-btn--active' : ''}`}
+                    onClick={() => { setTimeFormat('local'); markSaved(); }}
+                  >
+                    Local
+                  </button>
+                  <button
+                    type="button"
+                    className={`der-seg-btn ${timeFormat === 'iso' ? 'der-seg-btn--active' : ''}`}
+                    onClick={() => { setTimeFormat('iso'); markSaved(); }}
+                  >
+                    ISO-8601 (UTC)
+                  </button>
+                </div>
+              </dd>
             </div>
-          </div>
-      </section>
+          </dl>
+        </section>
+      )}
 
-      <section className="der-panel" data-test="account-preferences-identity">
-        <div className="der-panel__head">
-          <div>
-            <h2 className="der-panel__title">Account &amp; facility context</h2>
-            <p className="der-panel__subtitle">
-              Read-only snapshot of your authenticated identity and device binding.
-            </p>
-          </div>
-        </div>
+      {tab === 'account' && (
+        <section className="der-panel" data-test="account-preferences-identity">
           <dl className="der-kv-list">
             <div className="der-kv-row">
               <dt>Signed in as</dt>
@@ -239,39 +216,30 @@ export function AccountPreferences(): JSX.Element {
               <dt>Roles</dt>
               <dd data-test="account-preferences-roles">
                 {user?.roles.join(' · ') ?? '—'}
-                {user && user.roles.length > 0 && (
-                  <span className="der-kv-sub">
-                    {user.roles.map((r) => `${r}: ${describeRole(r)}`).join(' ')}
-                  </span>
-                )}
               </dd>
             </div>
             <div className="der-kv-row">
-              <dt>Bound organisation</dt>
+              <dt>Facility</dt>
               <dd data-test="account-preferences-ou">
                 {bound ? (bound.orgUnitDisplayName ?? bound.orgUnitId) : 'Not bound'}
               </dd>
             </div>
             <div className="der-kv-row">
-              <dt>This device</dt>
+              <dt>Device</dt>
               <dd data-test="account-preferences-device">
-                {deviceId
-                  ? <>
-                      <code className="der-code-chip">{deviceId.slice(0, 8)}</code>
-                      {deviceStatus && <ApprovalBadge status={deviceStatus} />}
-                    </>
-                  : <span>not enrolled yet (sign in enrols automatically)</span>}
+                {deviceId ? (
+                  <>
+                    <code className="der-code-chip">{deviceId.slice(0, 8)}</code>
+                    {deviceStatus && <ApprovalBadge status={deviceStatus} />}
+                  </>
+                ) : (
+                  <span>Not enrolled</span>
+                )}
               </dd>
             </div>
           </dl>
-      </section>
-
-      <p className="der-pro-note" data-test="account-preferences-notice">
-        <strong>Where are language and timezone?</strong> Language, timezone, and DHIS2-side
-        user profile settings are managed centrally or through the Admin Console so they
-        remain consistent across all facility devices. Ask a facility administrator if you
-        need them changed.
-      </p>
+        </section>
+      )}
     </div>
   );
 }

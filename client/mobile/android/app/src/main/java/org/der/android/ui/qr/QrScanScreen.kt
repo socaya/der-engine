@@ -74,7 +74,6 @@ fun QrScanScreen(
 
     DerSubScreenScaffold(
         title = "Scan DER QR",
-        subtitle = "Point at the admin-UI setup code",
         onBack = onCancel,
     ) { padding ->
         Column(

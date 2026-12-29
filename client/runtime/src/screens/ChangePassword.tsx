@@ -23,7 +23,7 @@ function evaluateStrength(pw: string, policy: edgeApi.PasswordPolicy): {
   label: string;
   tone: 'weak' | 'fair' | 'good' | 'strong';
 } {
-  if (!pw) return { score: 0, label: 'Enter a new password', tone: 'weak' };
+  if (!pw) return { score: 0, label: '—', tone: 'weak' };
   let pts = 0;
   if (pw.length >= policy.minLength) pts++;
   if (pw.length >= Math.max(12, policy.minLength + 4)) pts++;
@@ -36,10 +36,6 @@ function evaluateStrength(pw: string, policy: edgeApi.PasswordPolicy): {
   return { score: 4, label: 'Strong', tone: 'strong' };
 }
 
-/**
- * Production Change Password screen with live policy requirement checklist,
- * password strength indicator, show/hide toggles, and clear edge-credential guidance.
- */
 export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX.Element {
   const [policy, setPolicy] = useState<edgeApi.PasswordPolicy | null>(null);
   const [policyError, setPolicyError] = useState<string | null>(null);
@@ -79,8 +75,7 @@ export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX
 
   if (policyError) {
     return (
-      <ErrorBlock title="Password policy unavailable"
-                  testId="change-password-policy-error">
+      <ErrorBlock title="Password policy unavailable" testId="change-password-policy-error">
         {policyError}
       </ErrorBlock>
     );
@@ -91,27 +86,27 @@ export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX
   const checks: PolicyCheck[] = [
     {
       id: 'length',
-      label: `Between ${policy.minLength} and ${policy.maxLength} characters`,
+      label: `${policy.minLength}–${policy.maxLength} characters`,
       met: next.length >= policy.minLength && next.length <= policy.maxLength,
     },
     ...(policy.requiresUpper ? [{
       id: 'upper',
-      label: 'At least one uppercase letter (A–Z)',
+      label: 'Uppercase letter (A–Z)',
       met: /[A-Z]/.test(next),
     }] : []),
     ...(policy.requiresDigit ? [{
       id: 'digit',
-      label: 'At least one number (0–9)',
+      label: 'Number (0–9)',
       met: /\d/.test(next),
     }] : []),
     ...(policy.requiresSpecial ? [{
       id: 'special',
-      label: 'At least one special character (!@#$…)',
+      label: 'Special character',
       met: /[^A-Za-z0-9]/.test(next),
     }] : []),
     {
       id: 'match',
-      label: 'Confirmation matches new password',
+      label: 'Passwords match',
       met: confirm.length > 0 && confirm === next,
     },
   ];
@@ -125,158 +120,114 @@ export function ChangePassword({ api = edgeApi }: ChangePasswordProps = {}): JSX
           <h1 className="der-pro-header__title" data-test="change-password-heading">
             Change password
           </h1>
-          <p className="der-pro-header__sub">
-            Update your local edge sign-in password. Your new password takes effect immediately
-            for both online and offline authentication on this appliance.
-          </p>
         </div>
         <div className="der-pro-header__actions">
-          <Link to="/session" className="der-copy-btn">Back to Session details</Link>
+          <button
+            type="button"
+            className="der-copy-btn"
+            onClick={() => setShowPasswords((v) => !v)}
+          >
+            {showPasswords ? 'Hide passwords' : 'Show passwords'}
+          </button>
+          <Link to="/session" className="der-copy-btn">Session details</Link>
         </div>
       </header>
 
-      <div className="der-grid-2">
-        <section className="der-panel" data-test="change-password-card">
-          <div className="der-panel__head">
-              <div>
-                <h2 className="der-panel__title">Update credentials</h2>
-                <p className="der-panel__subtitle">
-                  Enter your current password and choose a strong replacement.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="der-pw-toggle"
-                onClick={() => setShowPasswords((v) => !v)}
-              >
-                {showPasswords ? 'Hide passwords' : 'Show passwords'}
-              </button>
+      <section className="der-panel" data-test="change-password-card" style={{ maxWidth: 520 }}>
+        {done && (
+          <NoticeBox valid title="Password updated" dataTest="change-password-done">
+            Your password has been updated.
+          </NoticeBox>
+        )}
+        {errorMsg && (
+          <NoticeBox error title="Could not change password" dataTest="change-password-error">
+            {errorMsg}
+          </NoticeBox>
+        )}
+
+        <div className="der-pw-field-wrap">
+          <InputField
+            label="Current password"
+            type={inputType}
+            value={current}
+            dataTest="change-password-current"
+            onChange={({ value }) => { setCurrent(value ?? ''); setDone(false); }}
+          />
+        </div>
+
+        <div className="der-pw-field-wrap">
+          <InputField
+            label="New password"
+            type={inputType}
+            value={next}
+            dataTest="change-password-new"
+            onChange={({ value }) => { setNext(value ?? ''); setDone(false); }}
+          />
+        </div>
+
+        {next.length > 0 && (
+          <div className="der-strength" aria-live="polite">
+            <div className="der-strength__head">
+              <span>Strength</span>
+              <span>{strength.label}</span>
             </div>
-
-            {done && (
-              <NoticeBox valid title="Password updated"
-                         dataTest="change-password-done">
-                Your password has been updated. Use the new password the next time you sign in.
-              </NoticeBox>
-            )}
-            {errorMsg && (
-              <NoticeBox error title="Could not change password"
-                         dataTest="change-password-error">
-                {errorMsg}
-              </NoticeBox>
-            )}
-
-            <div className="der-pw-field-wrap">
-              <InputField
-                label="Current password"
-                type={inputType}
-                value={current}
-                dataTest="change-password-current"
-                onChange={({ value }) => { setCurrent(value ?? ''); setDone(false); }}
-              />
-            </div>
-
-            <div className="der-pw-field-wrap">
-              <InputField
-                label="New password"
-                type={inputType}
-                value={next}
-                helpText={describePolicy(policy)}
-                dataTest="change-password-new"
-                onChange={({ value }) => { setNext(value ?? ''); setDone(false); }}
-              />
-            </div>
-
-            <div className="der-strength" aria-live="polite">
-              <div className="der-strength__head">
-                <span>Password strength</span>
-                <span>{strength.label}</span>
-              </div>
-              <div className="der-strength__bars">
-                {[1, 2, 3, 4].map((bar) => (
-                  <div
-                    key={bar}
-                    className={`der-strength__bar ${bar <= strength.score ? `der-strength__bar--${strength.tone}` : ''}`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="der-pw-field-wrap">
-              <InputField
-                label="Confirm new password"
-                type={inputType}
-                value={confirm}
-                error={mismatch}
-                validationText={mismatch ? 'Passwords do not match.' : undefined}
-                dataTest="change-password-confirm"
-                onChange={({ value }) => setConfirm(value ?? '')}
-              />
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 4 }}>
-              <Button
-                primary
-                disabled={!canSubmit}
-                dataTest="change-password-submit"
-                onClick={() => { void submit(); }}
-              >
-                {saving ? 'Updating…' : 'Update password'}
-              </Button>
-              {(current || next || confirm) && (
-                <Button
-                  secondary
-                  disabled={saving}
-                  onClick={() => { setCurrent(''); setNext(''); setConfirm(''); setErrorMsg(null); }}
-                >
-                  Clear
-                </Button>
-              )}
-            </div>
-        </section>
-
-        <section className="der-panel">
-          <div className="der-panel__head">
-              <div>
-                <h2 className="der-panel__title">Password requirements</h2>
-                <p className="der-panel__subtitle">
-                  Live policy loaded from this DER appliance.
-                </p>
-              </div>
-              <span className="der-pill der-pill--neutral">
-                {checks.filter((c) => c.met).length} / {checks.length} met
-              </span>
-            </div>
-
-            <ul className="der-checklist" aria-label="Password policy checklist">
-              {checks.map((c) => (
-                <li
-                  key={c.id}
-                  className={`der-checklist__item ${c.met ? 'der-checklist__item--met' : ''}`}
-                >
-                  <span className="der-checklist__icon" aria-hidden="true">
-                    {c.met ? '✓' : '○'}
-                  </span>
-                  <span>{c.label}</span>
-                </li>
+            <div className="der-strength__bars">
+              {[1, 2, 3, 4].map((bar) => (
+                <div
+                  key={bar}
+                  className={`der-strength__bar ${bar <= strength.score ? `der-strength__bar--${strength.tone}` : ''}`}
+                />
               ))}
-            </ul>
+            </div>
+          </div>
+        )}
 
-            <p className="der-pro-note">
-              <strong>Edge credential security:</strong> Passwords are hashed locally using
-              Argon2id and never stored in plaintext. If you ever lose access while offline,
-              contact a facility administrator for assisted account recovery.
-            </p>
-        </section>
-      </div>
+        <div className="der-pw-field-wrap">
+          <InputField
+            label="Confirm new password"
+            type={inputType}
+            value={confirm}
+            error={mismatch}
+            validationText={mismatch ? 'Passwords do not match.' : undefined}
+            dataTest="change-password-confirm"
+            onChange={({ value }) => setConfirm(value ?? '')}
+          />
+        </div>
+
+        <ul className="der-checklist" aria-label="Password requirements">
+          {checks.map((c) => (
+            <li
+              key={c.id}
+              className={`der-checklist__item ${c.met ? 'der-checklist__item--met' : ''}`}
+            >
+              <span className="der-checklist__icon" aria-hidden="true">
+                {c.met ? '✓' : '○'}
+              </span>
+              <span>{c.label}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 4 }}>
+          <Button
+            primary
+            disabled={!canSubmit}
+            dataTest="change-password-submit"
+            onClick={() => { void submit(); }}
+          >
+            {saving ? 'Updating…' : 'Update password'}
+          </Button>
+          {(current || next || confirm) && (
+            <Button
+              secondary
+              disabled={saving}
+              onClick={() => { setCurrent(''); setNext(''); setConfirm(''); setErrorMsg(null); }}
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+      </section>
     </div>
   );
-}
-
-function describePolicy(p: edgeApi.PasswordPolicy): string {
-  const bits: string[] = [`${p.minLength}–${p.maxLength} characters`];
-  if (p.requiresDigit) bits.push('at least one digit');
-  if (p.requiresUpper) bits.push('at least one uppercase letter');
-  if (p.requiresSpecial) bits.push('at least one special character');
-  return bits.join(' · ');
 }

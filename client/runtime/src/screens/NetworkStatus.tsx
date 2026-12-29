@@ -27,6 +27,8 @@ export interface NetworkStatusProps {
   > & Partial<Pick<typeof edgeApi, 'listNetworkPeers' | 'networkMesh'>>;
 }
 
+type NetTab = 'summary' | 'ap' | 'peers' | 'devices' | 'interfaces';
+
 function pickString(v: unknown): string {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
@@ -74,12 +76,6 @@ function stateTone(stateText: string): 'ok' | 'warn' | 'danger' | 'neutral' {
   return 'neutral';
 }
 
-/**
- * Device-client Module → Network status.
- * Full-width soft editorial view of the edge appliance's WAN/LAN posture,
- * facility Wi-Fi access point, network interfaces, peer edge appliances,
- * connected facility devices, and active P2P links.
- */
 export function NetworkStatus(
   { api = edgeApi }: NetworkStatusProps = {},
 ): JSX.Element {
@@ -90,6 +86,7 @@ export function NetworkStatus(
   const [mesh, setMesh] = useState<NetworkMeshSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [tab, setTab] = useState<NetTab>('summary');
 
   const load = useCallback(async (isRefresh = false): Promise<void> => {
     if (isRefresh) setRefreshing(true);
@@ -104,7 +101,6 @@ export function NetworkStatus(
       setIfaces(iResp.interfaces);
       setAp(a);
 
-      // Peer & mesh topology details are loaded alongside without blocking core status
       const [peerRes, meshRes] = await Promise.allSettled([
         api.listNetworkPeers ? api.listNetworkPeers() : Promise.resolve({ peers: [] }),
         api.networkMesh ? api.networkMesh() : Promise.resolve(null),
@@ -180,11 +176,7 @@ export function NetworkStatus(
   );
 
   const upCount = ifaces.filter((i) => stateTone(pickString(i.state)) === 'ok').length;
-  const apRunning = (ap as Record<string, unknown>).running;
   const meshDevices = mesh?.devices ?? [];
-  const p2pConnections = (mesh?.connections ?? []).filter(
-    (c) => (c.type ?? '').toLowerCase() === 'p2p',
-  );
   const effectivePeers = peers.length > 0 ? peers : (mesh?.peers ?? []);
 
   return (
@@ -194,22 +186,12 @@ export function NetworkStatus(
           <div className="der-pro-header__title-row">
             <h1 className="der-pro-header__title" data-test="network-status-heading">Network</h1>
             <span className="der-pill der-pill--neutral">
-              {upCount} / {ifaces.length} interfaces up
+              {upCount}/{ifaces.length} interfaces up
             </span>
-            {mesh?.summary && (
-              <span className="der-pill der-pill--neutral">
-                {mesh.summary.devicesOnline ?? 0} / {mesh.summary.devices ?? 0} devices online
-              </span>
-            )}
           </div>
-          <p className="der-pro-header__sub">
-            Live view of the edge appliance&apos;s network posture — WAN/LAN uplinks, local
-            facility Wi-Fi access point, physical interfaces, peer edge nodes, and facility
-            mesh devices.
-          </p>
         </div>
         <div className="der-pro-header__actions">
-          <Link to="/peers" className="der-copy-btn">Open Device Peers →</Link>
+          <Link to="/peers" className="der-copy-btn">Device Peers</Link>
           <Button
             secondary
             small
@@ -221,16 +203,61 @@ export function NetworkStatus(
         </div>
       </header>
 
-      <div className="der-grid-2">
+      <nav className="der-tabs" role="tablist" aria-label="Network sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'summary'}
+          data-test="network-tab-summary"
+          className={`der-tab${tab === 'summary' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('summary')}
+        >
+          Summary
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'ap'}
+          data-test="network-tab-ap"
+          className={`der-tab${tab === 'ap' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('ap')}
+        >
+          Wi-Fi AP
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'peers'}
+          data-test="network-tab-peers"
+          className={`der-tab${tab === 'peers' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('peers')}
+        >
+          Peer network ({effectivePeers.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'devices'}
+          data-test="network-tab-devices"
+          className={`der-tab${tab === 'devices' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('devices')}
+        >
+          Mesh devices ({meshDevices.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'interfaces'}
+          data-test="network-tab-interfaces"
+          className={`der-tab${tab === 'interfaces' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('interfaces')}
+        >
+          Interfaces ({ifaces.length})
+        </button>
+      </nav>
+
+      {tab === 'summary' && (
         <section className="der-panel" data-test="network-status-summary">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Network summary</h2>
-              <p className="der-panel__subtitle">
-                Current connectivity and routing indicators reported by the edge host.
-              </p>
-            </div>
-          </div>
           {statusEntries.length === 0 ? (
             <p data-test="network-status-empty" style={{ margin: 0, color: 'var(--der-ink-500)' }}>
               No network summary available.
@@ -258,21 +285,10 @@ export function NetworkStatus(
             </dl>
           )}
         </section>
+      )}
 
+      {tab === 'ap' && (
         <section className="der-panel" data-test="network-status-ap">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">Facility Wi-Fi access point</h2>
-              <p className="der-panel__subtitle">
-                Local wireless hotspot used by clinic tablets and workstations.
-              </p>
-            </div>
-            {typeof apRunning === 'boolean' && (
-              <span className={`der-pill ${apRunning ? 'der-pill--ok' : 'der-pill--danger'}`}>
-                {apRunning ? 'Running' : 'Stopped'}
-              </span>
-            )}
-          </div>
           {apEntries.length === 0 ? (
             <p data-test="network-ap-empty" style={{ margin: 0, color: 'var(--der-ink-500)' }}>
               Access-point not configured.
@@ -288,185 +304,150 @@ export function NetworkStatus(
             </dl>
           )}
         </section>
-      </div>
+      )}
 
-      <section className="der-panel" data-test="network-status-peers">
-        <div className="der-panel__head">
-          <div>
-            <h2 className="der-panel__title">Peer edge network</h2>
-            <p className="der-panel__subtitle">
-              Paired DER peer appliances and encrypted WireGuard/mesh tunnels.
+      {tab === 'peers' && (
+        <section className="der-panel" data-test="network-status-peers">
+          {effectivePeers.length === 0 ? (
+            <p data-test="network-peers-empty" style={{ margin: 0, color: 'var(--der-ink-500)' }}>
+              No peer appliances paired.
             </p>
-          </div>
-          <span className="der-pill der-pill--neutral">
-            {effectivePeers.length} {effectivePeers.length === 1 ? 'peer' : 'peers'}
-          </span>
-        </div>
-        {effectivePeers.length === 0 ? (
-          <p data-test="network-peers-empty" style={{ margin: 0, color: 'var(--der-ink-500)' }}>
-            No remote peer DER appliances paired yet. Configure site-to-site peers in the Admin
-            Console or use <Link to="/peers">Device Peers</Link> for direct clinic device handoffs.
-          </p>
-        ) : (
-          <DataTable>
-            <DataTableHead>
-              <DataTableRow>
-                <DataTableColumnHeader>Peer node</DataTableColumnHeader>
-                <DataTableColumnHeader>Site</DataTableColumnHeader>
-                <DataTableColumnHeader>Endpoint</DataTableColumnHeader>
-                <DataTableColumnHeader>Allowed IPs</DataTableColumnHeader>
-                <DataTableColumnHeader>State</DataTableColumnHeader>
-                <DataTableColumnHeader>Trust</DataTableColumnHeader>
-                <DataTableColumnHeader>Last handshake</DataTableColumnHeader>
-              </DataTableRow>
-            </DataTableHead>
-            <DataTableBody>
-              {effectivePeers.map((p) => {
-                const label = pickString(p.nodeId ?? (p as Record<string, unknown>).name ?? p.id);
-                const stateText = pickString(p.state ?? (p as Record<string, unknown>).status);
-                const trustText = pickString(p.trust);
-                const hs = p.lastHandshake ? (formatRelativeTime(p.lastHandshake) || p.lastHandshake) : '—';
-                return (
-                  <DataTableRow key={p.id} dataTest={`network-peer-${p.id}`}>
-                    <DataTableCell><strong>{label}</strong></DataTableCell>
-                    <DataTableCell>{pickString(p.siteId)}</DataTableCell>
-                    <DataTableCell><code className="der-code-chip">{pickString(p.endpoint)}</code></DataTableCell>
-                    <DataTableCell><code className="der-code-chip">{pickString(p.allowedIps)}</code></DataTableCell>
-                    <DataTableCell>
-                      <span className={`der-pill der-pill--${stateTone(stateText)}`}>{stateText}</span>
-                    </DataTableCell>
-                    <DataTableCell>{trustText}</DataTableCell>
-                    <DataTableCell>{hs}</DataTableCell>
-                  </DataTableRow>
-                );
-              })}
-            </DataTableBody>
-          </DataTable>
-        )}
-      </section>
+          ) : (
+            <DataTable>
+              <DataTableHead>
+                <DataTableRow>
+                  <DataTableColumnHeader>Peer node</DataTableColumnHeader>
+                  <DataTableColumnHeader>Site</DataTableColumnHeader>
+                  <DataTableColumnHeader>Endpoint</DataTableColumnHeader>
+                  <DataTableColumnHeader>Allowed IPs</DataTableColumnHeader>
+                  <DataTableColumnHeader>State</DataTableColumnHeader>
+                  <DataTableColumnHeader>Trust</DataTableColumnHeader>
+                  <DataTableColumnHeader>Last handshake</DataTableColumnHeader>
+                </DataTableRow>
+              </DataTableHead>
+              <DataTableBody>
+                {effectivePeers.map((p) => {
+                  const label = pickString(p.nodeId ?? (p as Record<string, unknown>).name ?? p.id);
+                  const stateText = pickString(p.state ?? (p as Record<string, unknown>).status);
+                  const trustText = pickString(p.trust);
+                  const hs = p.lastHandshake ? (formatRelativeTime(p.lastHandshake) || p.lastHandshake) : '—';
+                  return (
+                    <DataTableRow key={p.id} dataTest={`network-peer-${p.id}`}>
+                      <DataTableCell><strong>{label}</strong></DataTableCell>
+                      <DataTableCell>{pickString(p.siteId)}</DataTableCell>
+                      <DataTableCell><code className="der-code-chip">{pickString(p.endpoint)}</code></DataTableCell>
+                      <DataTableCell><code className="der-code-chip">{pickString(p.allowedIps)}</code></DataTableCell>
+                      <DataTableCell>
+                        <span className={`der-pill der-pill--${stateTone(stateText)}`}>{stateText}</span>
+                      </DataTableCell>
+                      <DataTableCell>{trustText}</DataTableCell>
+                      <DataTableCell>{hs}</DataTableCell>
+                    </DataTableRow>
+                  );
+                })}
+              </DataTableBody>
+            </DataTable>
+          )}
+        </section>
+      )}
 
-      <section className="der-panel" data-test="network-status-mesh-devices">
-        <div className="der-panel__head">
-          <div>
-            <h2 className="der-panel__title">Facility mesh devices &amp; P2P links</h2>
-            <p className="der-panel__subtitle">
-              Approved tablets and workstations active on this facility&apos;s local DER network.
+      {tab === 'devices' && (
+        <section className="der-panel" data-test="network-status-mesh-devices">
+          {meshDevices.length === 0 ? (
+            <p data-test="network-mesh-devices-empty" style={{ margin: 0, color: 'var(--der-ink-500)' }}>
+              No facility mesh devices online.
             </p>
-          </div>
-          <span className="der-pill der-pill--neutral">
-            {meshDevices.length} {meshDevices.length === 1 ? 'device' : 'devices'}
-            {p2pConnections.length > 0 ? ` · ${p2pConnections.length} P2P links` : ''}
-          </span>
-        </div>
-        {meshDevices.length === 0 ? (
-          <p data-test="network-mesh-devices-empty" style={{ margin: 0, color: 'var(--der-ink-500)' }}>
-            No approved facility devices reported on the local mesh yet.
-          </p>
-        ) : (
-          <DataTable>
-            <DataTableHead>
-              <DataTableRow>
-                <DataTableColumnHeader>Device</DataTableColumnHeader>
-                <DataTableColumnHeader>Link</DataTableColumnHeader>
-                <DataTableColumnHeader>IPv4</DataTableColumnHeader>
-                <DataTableColumnHeader>Status</DataTableColumnHeader>
-                <DataTableColumnHeader>Sync queue</DataTableColumnHeader>
-                <DataTableColumnHeader>Last seen</DataTableColumnHeader>
-              </DataTableRow>
-            </DataTableHead>
-            <DataTableBody>
-              {meshDevices.map((d) => {
-                const st = pickString(d.status);
-                const syncState = d.sync?.state ?? 'synced';
-                const pending = d.sync?.pending ?? 0;
-                const seen = d.lastSeen ? (formatRelativeTime(d.lastSeen) || d.lastSeen) : '—';
-                return (
-                  <DataTableRow key={d.id} dataTest={`network-mesh-device-${d.id}`}>
-                    <DataTableCell>
-                      <strong>{pickString(d.name ?? d.id)}</strong>
-                    </DataTableCell>
-                    <DataTableCell>{pickString(d.link ?? d.formFactor)}</DataTableCell>
-                    <DataTableCell><code className="der-code-chip">{pickString(d.ip)}</code></DataTableCell>
-                    <DataTableCell>
-                      <span className={`der-pill der-pill--${stateTone(st)}`}>{st}</span>
-                    </DataTableCell>
-                    <DataTableCell>
-                      <span className={`der-pill der-pill--${stateTone(syncState)}`}>
-                        {pending > 0 ? `${pending} pending` : syncState}
-                      </span>
-                    </DataTableCell>
-                    <DataTableCell>{seen}</DataTableCell>
-                  </DataTableRow>
-                );
-              })}
-            </DataTableBody>
-          </DataTable>
-        )}
-      </section>
+          ) : (
+            <DataTable>
+              <DataTableHead>
+                <DataTableRow>
+                  <DataTableColumnHeader>Device</DataTableColumnHeader>
+                  <DataTableColumnHeader>Link</DataTableColumnHeader>
+                  <DataTableColumnHeader>IPv4</DataTableColumnHeader>
+                  <DataTableColumnHeader>Status</DataTableColumnHeader>
+                  <DataTableColumnHeader>Sync queue</DataTableColumnHeader>
+                  <DataTableColumnHeader>Last seen</DataTableColumnHeader>
+                </DataTableRow>
+              </DataTableHead>
+              <DataTableBody>
+                {meshDevices.map((d) => {
+                  const st = pickString(d.status);
+                  const syncState = d.sync?.state ?? 'synced';
+                  const pending = d.sync?.pending ?? 0;
+                  const seen = d.lastSeen ? (formatRelativeTime(d.lastSeen) || d.lastSeen) : '—';
+                  return (
+                    <DataTableRow key={d.id} dataTest={`network-mesh-device-${d.id}`}>
+                      <DataTableCell>
+                        <strong>{pickString(d.name ?? d.id)}</strong>
+                      </DataTableCell>
+                      <DataTableCell>{pickString(d.link ?? d.formFactor)}</DataTableCell>
+                      <DataTableCell><code className="der-code-chip">{pickString(d.ip)}</code></DataTableCell>
+                      <DataTableCell>
+                        <span className={`der-pill der-pill--${stateTone(st)}`}>{st}</span>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <span className={`der-pill der-pill--${stateTone(syncState)}`}>
+                          {pending > 0 ? `${pending} pending` : syncState}
+                        </span>
+                      </DataTableCell>
+                      <DataTableCell>{seen}</DataTableCell>
+                    </DataTableRow>
+                  );
+                })}
+              </DataTableBody>
+            </DataTable>
+          )}
+        </section>
+      )}
 
-      <section className="der-panel" data-test="network-status-ifaces">
-        <div className="der-panel__head">
-          <div>
-            <h2 className="der-panel__title">Network interfaces</h2>
-            <p className="der-panel__subtitle">
-              Physical Ethernet, Wi-Fi, and VPN adapters detected on the edge appliance.
-            </p>
-          </div>
-          <span className="der-pill der-pill--neutral">
-            {ifaces.length} {ifaces.length === 1 ? 'adapter' : 'adapters'}
-          </span>
-        </div>
-        {ifaces.length === 0 ? (
-          <EmptyBlock title="No interfaces" testId="network-ifaces-empty">
-            The edge reports no network interfaces.
-          </EmptyBlock>
-        ) : (
-          <DataTable>
-            <DataTableHead>
-              <DataTableRow>
-                <DataTableColumnHeader>Name</DataTableColumnHeader>
-                <DataTableColumnHeader>State</DataTableColumnHeader>
-                <DataTableColumnHeader>Purpose</DataTableColumnHeader>
-                <DataTableColumnHeader>IPv4</DataTableColumnHeader>
-                <DataTableColumnHeader>MAC</DataTableColumnHeader>
-              </DataTableRow>
-            </DataTableHead>
-            <DataTableBody>
-              {ifaces.map((i) => {
-                const stateText = pickString(i.state);
-                const purposeText = pickString(i.purpose);
-                const ipv4Text = pickString(i.ipv4);
-                const macText = pickString(i.mac);
-                return (
-                  <DataTableRow key={i.name} dataTest={`network-iface-${i.name}`}>
-                    <DataTableCell>
-                      <code className="der-code-chip">{i.name}</code>
-                    </DataTableCell>
-                    <DataTableCell>
-                      {stateText === '—'
-                        ? '—'
-                        : <span className={`der-pill der-pill--${stateTone(stateText)}`}>{stateText}</span>}
-                    </DataTableCell>
-                    <DataTableCell>{purposeText}</DataTableCell>
-                    <DataTableCell>
-                      {ipv4Text === '—' ? '—' : <code className="der-code-chip">{ipv4Text}</code>}
-                    </DataTableCell>
-                    <DataTableCell>
-                      {macText === '—' ? '—' : <code className="der-code-chip">{macText}</code>}
-                    </DataTableCell>
-                  </DataTableRow>
-                );
-              })}
-            </DataTableBody>
-          </DataTable>
-        )}
-      </section>
-
-      <p className="der-pro-note">
-        <strong>Read-only operator view:</strong> Interface configuration, Wi-Fi passphrase
-        rotation, firewall rules, and site-to-site peer mesh administration are managed in the
-        Admin Console (<code>/admin</code>).
-      </p>
+      {tab === 'interfaces' && (
+        <section className="der-panel" data-test="network-status-ifaces">
+          {ifaces.length === 0 ? (
+            <EmptyBlock title="No interfaces" testId="network-ifaces-empty">
+              The edge reports no network interfaces.
+            </EmptyBlock>
+          ) : (
+            <DataTable>
+              <DataTableHead>
+                <DataTableRow>
+                  <DataTableColumnHeader>Name</DataTableColumnHeader>
+                  <DataTableColumnHeader>State</DataTableColumnHeader>
+                  <DataTableColumnHeader>Purpose</DataTableColumnHeader>
+                  <DataTableColumnHeader>IPv4</DataTableColumnHeader>
+                  <DataTableColumnHeader>MAC</DataTableColumnHeader>
+                </DataTableRow>
+              </DataTableHead>
+              <DataTableBody>
+                {ifaces.map((i) => {
+                  const stateText = pickString(i.state);
+                  const purposeText = pickString(i.purpose);
+                  const ipv4Text = pickString(i.ipv4);
+                  const macText = pickString(i.mac);
+                  return (
+                    <DataTableRow key={i.name} dataTest={`network-iface-${i.name}`}>
+                      <DataTableCell>
+                        <code className="der-code-chip">{i.name}</code>
+                      </DataTableCell>
+                      <DataTableCell>
+                        {stateText === '—'
+                          ? '—'
+                          : <span className={`der-pill der-pill--${stateTone(stateText)}`}>{stateText}</span>}
+                      </DataTableCell>
+                      <DataTableCell>{purposeText}</DataTableCell>
+                      <DataTableCell>
+                        {ipv4Text === '—' ? '—' : <code className="der-code-chip">{ipv4Text}</code>}
+                      </DataTableCell>
+                      <DataTableCell>
+                        {macText === '—' ? '—' : <code className="der-code-chip">{macText}</code>}
+                      </DataTableCell>
+                    </DataTableRow>
+                  );
+                })}
+              </DataTableBody>
+            </DataTable>
+          )}
+        </section>
+      )}
     </div>
   );
 }

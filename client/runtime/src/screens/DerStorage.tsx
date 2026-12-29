@@ -12,20 +12,13 @@ import {
 import { importVaultEntries, parseVaultJson } from '../offline/vault';
 import { enqueue, listAll } from '../offline/queue';
 
-/**
- * DER Storage Module screen (`/storage`).
- *
- * Full-width, soft editorial layout unifying:
- *   - DER Storage Vault (`.dervault` / `.derwal` files in OS Folder + OPFS)
- *   - Offline Capture Outbox (aggregate, event, tracker, peer handoffs)
- *   - DHIS2 P2P / Offline Metadata Vault
- *   - App Shell & API Continuity Cache
- *   - Browser & App SDK API (`window.derStorage`, `@der/app-sdk` `useStorage()`)
- */
+type StorageTab = 'overview' | 'containers';
+
 export function DerStorage(): JSX.Element {
   const [report, setReport] = useState<DerStorageReport | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [tab, setTab] = useState<StorageTab>('overview');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -49,9 +42,9 @@ export function DerStorage(): JSX.Element {
     try {
       const { status, hydrated } = await derStorage.configure();
       const restored = hydrated.queueRestored > 0
-        ? ` Restored ${hydrated.queueRestored} pending record(s) from vault.`
+        ? ` Restored ${hydrated.queueRestored} pending record(s).`
         : '';
-      setNotice(`DER Storage Vault linked to "${status.folderName ?? 'selected folder'}".${restored}`);
+      setNotice(`Linked to "${status.folderName ?? 'selected folder'}".${restored}`);
       await refresh();
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
@@ -67,7 +60,7 @@ export function DerStorage(): JSX.Element {
     setNotice(null);
     try {
       await derStorage.unlink();
-      setNotice('Unlinked OS vault folder (existing .dervault files on disk were preserved).');
+      setNotice('Unlinked OS vault folder.');
       await refresh();
     } finally {
       setBusy(null);
@@ -80,12 +73,11 @@ export function DerStorage(): JSX.Element {
     try {
       const res = await derStorage.hydrate();
       setNotice(
-        `Hydrated from DER Vault: ${res.queueRestored} outbox record(s) restored`
-        + ` (${res.queueSkipped} already queued).`,
+        `Restored ${res.queueRestored} record(s) (${res.queueSkipped} already queued).`,
       );
       await refresh();
     } catch (err) {
-      setNotice(`Hydration failed: ${(err as Error).message}`);
+      setNotice(`Restore failed: ${(err as Error).message}`);
     } finally {
       setBusy(null);
     }
@@ -93,7 +85,7 @@ export function DerStorage(): JSX.Element {
 
   const onExport = useCallback(async (): Promise<void> => {
     const count = await derStorage.queue.exportFile();
-    setNotice(`Exported ${count} outbox record(s) to a DER-only .dervault file.`);
+    setNotice(`Exported ${count} record(s) to .dervault.`);
   }, []);
 
   const onImportFile = useCallback(async (file: File): Promise<void> => {
@@ -102,7 +94,7 @@ export function DerStorage(): JSX.Element {
       const incoming = parseVaultJson(text);
       const existing = await listAll();
       const res = await importVaultEntries(incoming, existing, enqueue);
-      setNotice(`Imported ${res.restored} record(s) from ${file.name} (${res.skipped} duplicate(s) skipped).`);
+      setNotice(`Imported ${res.restored} record(s) from ${file.name} (${res.skipped} skipped).`);
       await refresh();
     } catch (err) {
       setNotice(`Import failed: ${(err as Error).message}`);
@@ -128,11 +120,6 @@ export function DerStorage(): JSX.Element {
             <h1 className="der-pro-header__title">{DER_STORAGE_BRAND}</h1>
             <span className={`der-pill ${tierClass}`}>{tierLabel}</span>
           </div>
-          <p className="der-pro-header__sub">
-            Local offline storage engine for DER Client. Persists pending captures,
-            cached DHIS2 metadata, device identity, and app shells so field work survives
-            server outages and browser storage clears.
-          </p>
         </div>
 
         <div className="der-pro-header__actions" data-test="der-storage-controls">
@@ -158,7 +145,7 @@ export function DerStorage(): JSX.Element {
                 disabled={busy !== null}
                 onClick={() => { void onHydrate(); }}
               >
-                {busy === 'hydrate' ? 'Restoring…' : 'Restore from vault'}
+                {busy === 'hydrate' ? 'Restoring…' : 'Restore'}
               </Button>
               <Button
                 secondary
@@ -167,7 +154,7 @@ export function DerStorage(): JSX.Element {
                 disabled={busy !== null}
                 onClick={() => { void onUnlink(); }}
               >
-                Unlink folder
+                Unlink
               </Button>
             </>
           )}
@@ -178,7 +165,7 @@ export function DerStorage(): JSX.Element {
             disabled={!report || report.outbox.total === 0}
             onClick={() => { void onExport(); }}
           >
-            Export .dervault
+            Export
           </Button>
           <Button
             secondary
@@ -186,7 +173,7 @@ export function DerStorage(): JSX.Element {
             dataTest="storage-import-vault"
             onClick={() => fileInputRef.current?.click()}
           >
-            Import .dervault
+            Import
           </Button>
           <input
             ref={fileInputRef}
@@ -203,128 +190,105 @@ export function DerStorage(): JSX.Element {
       </header>
 
       {notice && (
-        <p
-          data-test="storage-notice"
-          style={{
-            margin: 0,
-            fontSize: 14,
-            fontWeight: 500,
-            color: 'var(--der-ink-900)',
-          }}
-        >
+        <p data-test="storage-notice" style={{ margin: 0, fontSize: 14, color: 'var(--der-ink-900)' }}>
           {notice}
         </p>
       )}
 
-      {report && (
-        <div className="der-grid-2" data-test="der-storage-summary">
-          <section className="der-panel">
-            <div className="der-panel__head">
-              <div>
-                <h2 className="der-panel__title">Vault &amp; browser persistence</h2>
-                <p className="der-panel__subtitle">
-                  Where offline containers are stored and whether the browser protects them.
-                </p>
-              </div>
-            </div>
-            <dl className="der-kv-list">
-              <div className="der-kv-row">
-                <dt>Storage tier</dt>
-                <dd>
-                  <span className={`der-pill ${tierClass}`}>{tierLabel}</span>
-                  <span className="der-kv-sub">
-                    {report.vault.linked
-                      ? `All .dervault containers write directly to disk in "${report.vault.folderName}".`
-                      : 'Link a local OS folder so .dervault backups survive browser storage wipes.'}
-                  </span>
-                </dd>
-              </div>
-              <div className="der-kv-row">
-                <dt>Browser persistence</dt>
-                <dd>
-                  <span className={`der-pill ${report.browser.persistent ? 'der-pill--ok' : 'der-pill--warn'}`}>
-                    {report.browser.persistent ? 'Granted' : 'Best-effort'}
-                  </span>
-                </dd>
-              </div>
-              <div className="der-kv-row">
-                <dt>Browser quota</dt>
-                <dd>
-                  {report.browser.quota > 0
-                    ? `${Math.round(report.browser.usage / 1024).toLocaleString()} KB of ${Math.round(report.browser.quota / 1_048_576).toLocaleString()} MB used`
-                    : 'Quota not reported'}
-                </dd>
-              </div>
-              <div className="der-kv-row">
-                <dt>Container format</dt>
-                <dd>
-                  <span className="der-code-chip">
-                    {DER_STORAGE_APP_ID} · {DER_STORAGE_CONTAINER_MAGIC}* · {DER_STORAGE_MIME}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-          </section>
+      <nav className="der-tabs" role="tablist" aria-label="DER Storage sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'overview'}
+          className={`der-tab${tab === 'overview' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('overview')}
+        >
+          Overview
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'containers'}
+          className={`der-tab${tab === 'containers' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('containers')}
+        >
+          Vault containers ({report?.files.length ?? 0})
+        </button>
+      </nav>
 
-          <section className="der-panel">
-            <div className="der-panel__head">
-              <div>
-                <h2 className="der-panel__title">Offline stores &amp; continuity</h2>
-                <p className="der-panel__subtitle">
-                  Pending submissions, cached DHIS2 metadata, and app-shell mirrors on this device.
-                </p>
-              </div>
+      {report && tab === 'overview' && (
+        <section className="der-panel" data-test="der-storage-summary">
+          <dl className="der-kv-list">
+            <div className="der-kv-row">
+              <dt>Storage tier</dt>
+              <dd>
+                <span className={`der-pill ${tierClass}`}>{tierLabel}</span>
+              </dd>
             </div>
-            <dl className="der-kv-list">
-              <div className="der-kv-row">
-                <dt>Offline outbox</dt>
-                <dd>
-                  <strong>{report.outbox.total.toLocaleString()}</strong>
-                  <Link to="/queue" className="der-row-link">
-                    Open offline queue →
-                  </Link>
-                  <span className="der-kv-sub">
-                    Aggregate {report.outbox.aggregate} · Event {report.outbox.event} · Tracker {report.outbox.tracker} · Peer {report.outbox.peerHandoff}
+            <div className="der-kv-row">
+              <dt>Browser persistence</dt>
+              <dd>
+                <span className={`der-pill ${report.browser.persistent ? 'der-pill--ok' : 'der-pill--warn'}`}>
+                  {report.browser.persistent ? 'Granted' : 'Best-effort'}
+                </span>
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Browser quota</dt>
+              <dd>
+                {report.browser.quota > 0
+                  ? `${Math.round(report.browser.usage / 1024).toLocaleString()} KB / ${Math.round(report.browser.quota / 1_048_576).toLocaleString()} MB`
+                  : '—'}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Offline outbox</dt>
+              <dd>
+                <strong>{report.outbox.total.toLocaleString()}</strong>
+                <span style={{ color: 'var(--der-ink-500)', fontSize: 13 }}>
+                  (Agg {report.outbox.aggregate} · Event {report.outbox.event} · Tracker {report.outbox.tracker} · Peer {report.outbox.peerHandoff})
+                </span>
+                <Link to="/queue" className="der-row-link">
+                  Open queue →
+                </Link>
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Cached metadata</dt>
+              <dd>
+                <strong>{report.metadata.itemCount.toLocaleString()}</strong> items
+                {report.metadata.snapshotId !== null && (
+                  <span style={{ color: 'var(--der-ink-500)', fontSize: 13 }}>
+                    (Snapshot #{report.metadata.snapshotId} · {report.metadata.resourceCount} types)
                   </span>
-                </dd>
-              </div>
-              <div className="der-kv-row">
-                <dt>P2P / offline metadata</dt>
-                <dd>
-                  <strong>{report.metadata.itemCount.toLocaleString()}</strong> items
-                  <span className="der-kv-sub">
-                    {report.metadata.snapshotId !== null
-                      ? `Snapshot #${report.metadata.snapshotId} · ${report.metadata.resourceCount} resource type(s)`
-                      : 'No metadata cached in vault yet'}
-                  </span>
-                </dd>
-              </div>
-              <div className="der-kv-row">
-                <dt>Continuity cache</dt>
-                <dd>
-                  <strong>
-                    {(report.continuity.dbeShellCacheEntries + report.continuity.dbeApiMirrorEntries).toLocaleString()}
-                  </strong> entries
-                  <span className="der-kv-sub">
-                    Shell &amp; apps {report.continuity.dbeShellCacheEntries.toLocaleString()} · API mirror {report.continuity.dbeApiMirrorEntries.toLocaleString()}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-          </section>
-        </div>
+                )}
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Continuity cache</dt>
+              <dd>
+                <strong>
+                  {(report.continuity.dbeShellCacheEntries + report.continuity.dbeApiMirrorEntries).toLocaleString()}
+                </strong> entries
+                <span style={{ color: 'var(--der-ink-500)', fontSize: 13 }}>
+                  (Shell {report.continuity.dbeShellCacheEntries.toLocaleString()} · API mirror {report.continuity.dbeApiMirrorEntries.toLocaleString()})
+                </span>
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Container spec</dt>
+              <dd>
+                <span className="der-code-chip">
+                  {DER_STORAGE_APP_ID} · {DER_STORAGE_CONTAINER_MAGIC}* · {DER_STORAGE_MIME}
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </section>
       )}
 
-      {report && (
+      {report && tab === 'containers' && (
         <section className="der-panel">
-          <div className="der-panel__head">
-            <div>
-              <h2 className="der-panel__title">DER Vault containers</h2>
-              <p className="der-panel__subtitle">
-                Dedicated container files maintained by DER Storage for offline recovery.
-              </p>
-            </div>
-          </div>
           <table data-test="der-storage-files">
             <thead>
               <tr>
@@ -351,24 +315,6 @@ export function DerStorage(): JSX.Element {
           </table>
         </section>
       )}
-
-      <details className="der-pro-note" data-test="der-storage-api-info">
-        <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--der-ink-700)' }}>
-          Developer reference: Browser &amp; App SDK API (window.derStorage)
-        </summary>
-        <div style={{ marginTop: 10 }}>
-          DER Client and DER-dispatched apps access this storage module via{' '}
-          <span className="der-code-chip">window.derStorage</span> or{' '}
-          <span className="der-code-chip">useStorage()</span> from{' '}
-          <span className="der-code-chip">@der/app-sdk</span>:
-          <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-            <li><span className="der-code-chip">await window.derStorage.report()</span> — full posture across Vault, Outbox, Metadata, and Cache</li>
-            <li><span className="der-code-chip">await window.derStorage.configure()</span> — link OS Vault folder and hydrate existing <code>.dervault</code> files</li>
-            <li><span className="der-code-chip">await window.derStorage.set(namespace, key, value)</span> / <span className="der-code-chip">get(namespace, key)</span> — DER-only namespaced KV store</li>
-            <li><span className="der-code-chip">await window.derStorage.metadata.read()</span> / <span className="der-code-chip">queue.list()</span> / <span className="der-code-chip">session.read()</span> / <span className="der-code-chip">device.read()</span></li>
-          </ul>
-        </div>
-      </details>
     </div>
   );
 }

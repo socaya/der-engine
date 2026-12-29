@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NetworkStatus } from './NetworkStatus';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -22,12 +22,16 @@ function stubApi(overrides: Record<string, unknown> = {}): never {
 }
 
 describe('NetworkStatus', () => {
-  it('renders status + AP + interfaces', async () => {
+  it('renders status, AP, and interfaces across focused tabs', async () => {
     renderWithProviders(<NetworkStatus api={stubApi()} />);
     await waitFor(() =>
       expect(screen.getByTestId('network-status-heading')).toBeInTheDocument());
     expect(screen.getByTestId('network-status-mode')).toHaveTextContent('edge-only');
+
+    fireEvent.click(screen.getByTestId('network-tab-ap'));
     expect(screen.getByTestId('network-ap-ssid')).toHaveTextContent('DER-EDGE');
+
+    fireEvent.click(screen.getByTestId('network-tab-interfaces'));
     expect(screen.getByTestId('network-iface-eth0')).toHaveTextContent('192.168.1.5');
     expect(screen.getByTestId('network-iface-wlan0')).toHaveTextContent('ap');
   });
@@ -39,10 +43,12 @@ describe('NetworkStatus', () => {
       })} />,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('network-ifaces-empty')).toBeInTheDocument());
+      expect(screen.getByTestId('network-tab-interfaces')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('network-tab-interfaces'));
+    expect(screen.getByTestId('network-ifaces-empty')).toBeInTheDocument();
   });
 
-  it('empty summary + empty AP when server returns {} ', async () => {
+  it('empty summary + empty AP when server returns {}', async () => {
     renderWithProviders(
       <NetworkStatus api={stubApi({
         networkStatus: vi.fn().mockResolvedValue({}),
@@ -51,6 +57,7 @@ describe('NetworkStatus', () => {
     );
     await waitFor(() =>
       expect(screen.getByTestId('network-status-empty')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('network-tab-ap'));
     expect(screen.getByTestId('network-ap-empty')).toBeInTheDocument();
   });
 
@@ -99,9 +106,9 @@ describe('NetworkStatus', () => {
       })} />,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('network-iface-eth0')).toBeInTheDocument());
+      expect(screen.getByTestId('network-tab-interfaces')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('network-tab-interfaces'));
     const cells = screen.getByTestId('network-iface-eth0').querySelectorAll('td');
-    // name=eth0, state=—, purpose=—, ipv4=—, mac=aa
     expect(cells[1].textContent).toBe('—');
     expect(cells[2].textContent).toBe('—');
     expect(cells[3].textContent).toBe('—');
@@ -139,9 +146,14 @@ describe('NetworkStatus', () => {
       })} />,
     );
     await waitFor(() =>
+      expect(screen.getByTestId('network-tab-peers')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('network-tab-peers'));
+    await waitFor(() =>
       expect(screen.getByTestId('network-peer-peer-1')).toBeInTheDocument());
     expect(screen.getByTestId('network-peer-peer-1')).toHaveTextContent('kampala-hub');
     expect(screen.getByTestId('network-peer-peer-1')).toHaveTextContent('10.88.0.1:51820');
+
+    fireEvent.click(screen.getByTestId('network-tab-devices'));
     expect(screen.getByTestId('network-mesh-device-dev-1')).toHaveTextContent('Ward Tablet 01');
   });
 });

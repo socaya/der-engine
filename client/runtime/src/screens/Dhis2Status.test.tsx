@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dhis2Status } from './Dhis2Status';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -15,7 +15,7 @@ const compat = {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('Dhis2Status', () => {
-  it('renders ping + compat details', async () => {
+  it('renders ping and compat details across tabs', async () => {
     const api = {
       dhis2Ping: vi.fn().mockResolvedValue(ping),
       dhis2Compat: vi.fn().mockResolvedValue(compat),
@@ -26,10 +26,12 @@ describe('Dhis2Status', () => {
     expect(screen.getByTestId('dhis2-ping-ok')).toBeInTheDocument();
     expect(screen.getByTestId('dhis2-ping-version')).toHaveTextContent('2.44');
     expect(screen.getByTestId('dhis2-ping-latency')).toHaveTextContent('42');
+
+    fireEvent.click(screen.getByTestId('dhis2-tab-compat'));
     expect(screen.getByTestId('dhis2-compat-status')).toHaveTextContent('COMPATIBLE');
   });
 
-  it('shows the Not-reachable tag when ping.reachable=false', async () => {
+  it('shows Unreachable when ping.reachable=false', async () => {
     const api = {
       dhis2Ping: vi.fn().mockResolvedValue({
         ...ping, reachable: false, message: 'timeout',
@@ -40,17 +42,20 @@ describe('Dhis2Status', () => {
     await waitFor(() =>
       expect(screen.getByTestId('dhis2-ping-fail')).toBeInTheDocument());
     expect(screen.getByTestId('dhis2-ping-message')).toHaveTextContent('timeout');
+    fireEvent.click(screen.getByTestId('dhis2-tab-compat'));
     expect(screen.getByTestId('dhis2-compat-status')).toHaveTextContent('DEGRADED');
   });
 
-  it('shows NEGATIVE tag for incompatible status', async () => {
+  it('shows diagnostic message for incompatible status', async () => {
     const api = {
       dhis2Ping: vi.fn().mockResolvedValue(ping),
       dhis2Compat: vi.fn().mockResolvedValue({ ...compat, status: 'INCOMPATIBLE', message: 'bad' }),
     };
     renderWithProviders(<Dhis2Status api={api as never} />);
     await waitFor(() =>
-      expect(screen.getByTestId('dhis2-compat-message')).toHaveTextContent('bad'));
+      expect(screen.getByTestId('dhis2-tab-compat')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('dhis2-tab-compat'));
+    expect(screen.getByTestId('dhis2-compat-message')).toHaveTextContent('bad');
   });
 
   it('error state when the fetch rejects', async () => {

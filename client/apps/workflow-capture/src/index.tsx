@@ -290,6 +290,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
   const api = useDerApi();
 
   const [tab, setTab] = useState<'tasks' | 'workflows'>('tasks');
+  const [runTab, setRunTab] = useState<'form' | 'steps' | 'previous'>('form');
   const [workflows, setWorkflows] = useState<WorkflowDef[]>([]);
   const [workflowId, setWorkflowId] = useState('');
   const [queueRows, setQueueRows] = useState<QueueRow[]>([]);
@@ -382,6 +383,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
 
   const openRunWorkspace = useCallback(async (runSummary: RunRow): Promise<void> => {
     setActiveRun(runSummary);
+    setRunTab('form');
     setLoadingRun(true);
     setForm(null);
     setPrefill(null);
@@ -617,7 +619,6 @@ export default function WorkflowCaptureApp(): JSX.Element {
     }
   };
 
-  const selectedWorkflow = workflowById.get(workflowId) ?? null;
   const selectedStartWorkflow = workflowById.get(startWorkflowId || workflowId) ?? null;
 
   const filteredRuns = useMemo(() => {
@@ -659,25 +660,18 @@ export default function WorkflowCaptureApp(): JSX.Element {
               title={online.isOnline ? 'Connected to DER edge' : `Offline — ${online.queuedCount} queued`}
             >
               {online.isOnline
-                ? 'Edge connected'
-                : `Offline · ${online.queuedCount} queued`}
+                ? 'Online'
+                : `Offline (${online.queuedCount} queued)`}
             </span>
           </div>
-          <p className="wc-header__sub">
-            Collaborate across facility roles and devices on multi-step DHIS2 reports and
-            patient cases. Completed steps save locally on the edge and sync to central DHIS2
-            once the workflow finishes.
-          </p>
           <div className="wc-meta-line">
-            <span>Operator: <strong>{auth.displayName || auth.username}</strong></span>
+            <span>{auth.displayName || auth.username}</span>
             <span>·</span>
-            <span>
-              Facility: <strong>{ou.bound ? (ou.orgUnitDisplayName || ou.orgUnitUid) : 'Not bound'}</strong>
-            </span>
+            <span>{ou.bound ? (ou.orgUnitDisplayName || ou.orgUnitUid) : 'Facility not bound'}</span>
             {device.deviceId && (
               <>
                 <span>·</span>
-                <span>Device: <code className="wc-mono">{device.deviceId.slice(0, 8)}…</code></span>
+                <code className="wc-mono">{device.deviceId.slice(0, 8)}…</code>
               </>
             )}
           </div>
@@ -748,12 +742,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
       {startOpen && !activeRun && (
         <section className="wc-panel" data-test="wc-start-panel">
           <div className="wc-panel__head">
-            <div>
-              <h2 className="wc-panel__title">Start a new workflow run</h2>
-              <p className="wc-panel__subtitle">
-                Choose the workflow and give this case or reporting period a clear reference.
-              </p>
-            </div>
+            <h2 className="wc-panel__title">Start new workflow</h2>
           </div>
           <form onSubmit={handleStartRun} className="wc-form-grid">
             <label className="wc-field">
@@ -803,7 +792,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
                 )}
               </div>
               <span className="wc-field__hint">
-                Uniquely identifies this report or patient case across all team members.
+                Unique case or reporting period ID.
               </span>
             </label>
 
@@ -830,19 +819,8 @@ export default function WorkflowCaptureApp(): JSX.Element {
       {/* ─── EMPTY STATE: No workflows configured on the edge ─── */}
       {!loadingList && workflows.length === 0 && !activeRun && (
         <section className="wc-panel">
-          <div className="wc-panel__head">
-            <div>
-              <h2 className="wc-panel__title">No active workflows yet</h2>
-              <p className="wc-panel__subtitle">
-                Distributed workflows are configured by a facility administrator in the DER Admin Console.
-              </p>
-            </div>
-          </div>
-          <p style={{ margin: 0, fontSize: 14.5, color: 'var(--der-ink-600)', maxWidth: 720 }}>
-            Once an administrator creates and enables a workflow (for example, assigning
-            triage capture to a clerk, clinical observations to a clinician, and sign-off to a
-            data manager), it will appear here automatically so your team can start cases and
-            complete assigned steps online or offline.
+          <p style={{ margin: 0, fontSize: 14.5, color: 'var(--der-ink-600)' }}>
+            No active workflows configured. Enable a workflow in the Admin Console to begin.
           </p>
         </section>
       )}
@@ -904,26 +882,9 @@ export default function WorkflowCaptureApp(): JSX.Element {
 
           {tab === 'tasks' ? (
             <section className="wc-panel">
-              <div className="wc-panel__head">
-                <div>
-                  <h2 className="wc-panel__title">Steps assigned to your role</h2>
-                  <p className="wc-panel__subtitle">
-                    Tasks across all enabled workflows that need your input now or are waiting on an earlier step.
-                  </p>
-                </div>
-              </div>
-
               {queueRows.length === 0 ? (
                 <p style={{ margin: 0, fontSize: 14.5, color: 'var(--der-ink-500)' }}>
-                  You have no pending workflow steps right now. Switch to{' '}
-                  <button
-                    type="button"
-                    className="wc-link-btn"
-                    onClick={() => setTab('workflows')}
-                  >
-                    All workflows
-                  </button>{' '}
-                  or start a new workflow above.
+                  No pending tasks.
                 </p>
               ) : (
                 <div className="wc-table-wrap">
@@ -1003,107 +964,65 @@ export default function WorkflowCaptureApp(): JSX.Element {
               )}
             </section>
           ) : (
-            <>
-              {/* ─── Selected Workflow Pipeline Summary ─── */}
-              {selectedWorkflow && (
-                <section className="wc-panel">
-                  <div className="wc-panel__head">
-                    <div>
-                      <h2 className="wc-panel__title">{selectedWorkflow.displayName}</h2>
-                      <p className="wc-panel__subtitle">
-                        {formatBindingKind(selectedWorkflow.boundMetadataKind)} · Version {selectedWorkflow.version}
-                        {selectedWorkflow.requiresApproval ? ' · Requires approval before sync' : ''}
-                      </p>
-                    </div>
-                  </div>
-                  {(selectedWorkflow.steps?.length ?? 0) > 0 && (
-                    <ol className="wc-pipeline">
-                      {[...(selectedWorkflow.steps ?? [])]
-                        .sort((a, b) => a.ordinal - b.ordinal)
-                        .map((s) => (
-                          <li key={s.stepId} className="wc-pipeline__step">
-                            <span className="wc-pipeline__num">{s.ordinal}.</span>
-                            <span className="wc-pipeline__name">{s.displayName}</span>
-                            <span className="wc-pipeline__role">{formatRole(s.ownerRole)}</span>
-                          </li>
-                        ))}
-                    </ol>
-                  )}
-                </section>
-              )}
-
-              {/* ─── Workflow Runs Table ─── */}
-              <section className="wc-panel">
-                <div className="wc-panel__head">
-                  <div>
-                    <h2 className="wc-panel__title">
-                      Cases &amp; reports ({filteredRuns.length})
-                    </h2>
-                    <p className="wc-panel__subtitle">
-                      Open any case to inspect earlier contributions, complete your assigned step, or track synchronisation.
-                    </p>
-                  </div>
+            <section className="wc-panel">
+              {filteredRuns.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 14.5, color: 'var(--der-ink-500)' }}>
+                  {runs.length === 0
+                    ? 'No runs for this workflow yet.'
+                    : 'No runs match this filter.'}
+                </p>
+              ) : (
+                <div className="wc-table-wrap">
+                  <table className="wc-table">
+                    <thead>
+                      <tr>
+                        <th>Case / reference</th>
+                        <th>Current step</th>
+                        <th>Status</th>
+                        <th>Last updated</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredRuns.map((r) => {
+                        const st = formatRunState(r.state);
+                        return (
+                          <tr key={r.runId}>
+                            <td>
+                              <button
+                                type="button"
+                                className="wc-link-btn wc-link-btn--strong"
+                                onClick={() => { void openRunWorkspace(r); }}
+                              >
+                                {r.businessKey}
+                              </button>
+                            </td>
+                            <td>
+                              {r.state === 'COMPLETED'
+                                ? 'Finished'
+                                : resolveStepName(r.workflowId, r.currentStepId)}
+                            </td>
+                            <td>
+                              <span className={`wc-tone ${st.tone}`}>{st.label}</span>
+                            </td>
+                            <td className="wc-muted">{formatTime(r.updatedAt)}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="wc-link-btn"
+                                onClick={() => { void openRunWorkspace(r); }}
+                              >
+                                Open →
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-
-                {filteredRuns.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: 14.5, color: 'var(--der-ink-500)' }}>
-                    {runs.length === 0
-                      ? 'No runs have been started for this workflow yet. Click "Start new workflow" to create the first one.'
-                      : 'No runs match the selected status filter.'}
-                  </p>
-                ) : (
-                  <div className="wc-table-wrap">
-                    <table className="wc-table">
-                      <thead>
-                        <tr>
-                          <th>Case / reference</th>
-                          <th>Current step</th>
-                          <th>Status</th>
-                          <th>Last updated</th>
-                          <th>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredRuns.map((r) => {
-                          const st = formatRunState(r.state);
-                          return (
-                            <tr key={r.runId}>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="wc-link-btn wc-link-btn--strong"
-                                  onClick={() => { void openRunWorkspace(r); }}
-                                >
-                                  {r.businessKey}
-                                </button>
-                              </td>
-                              <td>
-                                {r.state === 'COMPLETED'
-                                  ? 'All steps finished'
-                                  : resolveStepName(r.workflowId, r.currentStepId)}
-                              </td>
-                              <td>
-                                <span className={`wc-tone ${st.tone}`}>{st.label}</span>
-                              </td>
-                              <td className="wc-muted">{formatTime(r.updatedAt)}</td>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="wc-link-btn"
-                                  onClick={() => { void openRunWorkspace(r); }}
-                                >
-                                  Open →
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-            </>
+              )}
+            </section>
           )}
         </>
       )}
@@ -1143,17 +1062,43 @@ export default function WorkflowCaptureApp(): JSX.Element {
             </div>
           </div>
 
-          {/* Step progress strip */}
-          {activeSteps.length > 0 && (
+          {/* Focused Run Workspace Tabs (one content view at a time) */}
+          <nav className="wc-tabs" role="tablist" aria-label="Run workspace sections">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={runTab === 'form'}
+              className={`wc-tab${runTab === 'form' ? ' wc-tab--active' : ''}`}
+              onClick={() => setRunTab('form')}
+            >
+              {isTerminal ? 'Recorded values' : (currentStep ? `Step ${currentStep.ordinal}: ${currentStep.displayName}` : 'Current step')}
+            </button>
+            {activeSteps.length > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={runTab === 'steps'}
+                className={`wc-tab${runTab === 'steps' ? ' wc-tab--active' : ''}`}
+                onClick={() => setRunTab('steps')}
+              >
+                Steps ({activeSteps.length})
+              </button>
+            )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={runTab === 'previous'}
+              className={`wc-tab${runTab === 'previous' ? ' wc-tab--active' : ''}`}
+              onClick={() => setRunTab('previous')}
+            >
+              Previous entries
+            </button>
+          </nav>
+
+          {loadingRun ? (
+            <p className="wc-muted">Loading…</p>
+          ) : runTab === 'steps' ? (
             <section className="wc-panel">
-              <div className="wc-panel__head">
-                <div>
-                  <h3 className="wc-panel__title">Workflow steps</h3>
-                  <p className="wc-panel__subtitle">
-                    Progress across each role in this distributed workflow.
-                  </p>
-                </div>
-              </div>
               <div className="wc-table-wrap">
                 <table className="wc-table">
                   <thead>
@@ -1191,228 +1136,185 @@ export default function WorkflowCaptureApp(): JSX.Element {
                 </table>
               </div>
             </section>
-          )}
-
-          {loadingRun ? (
-            <p className="wc-muted">Loading workflow form and previous contributions…</p>
-          ) : (
-            <div className="wc-grid-2">
-              {/* Left / Main: Current step capture form */}
-              <section className="wc-panel">
-                <div className="wc-panel__head">
-                  <div>
-                    <h3 className="wc-panel__title">
-                      {isTerminal
-                        ? 'Recorded values'
-                        : currentStep
-                          ? `Step ${currentStep.ordinal}: ${currentStep.displayName}`
-                          : form?.displayName || 'Current step'}
-                    </h3>
-                    <p className="wc-panel__subtitle">
-                      {form
-                        ? `${form.displayName} · ${formatBindingKind(form.bindingKind)}`
-                        : 'Complete this step to hand off to the next role.'}
-                    </p>
-                  </div>
+          ) : runTab === 'previous' ? (
+            <section className="wc-panel">
+              {form && form.upstreamContext.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                  {form.upstreamContext.map((step) => (
+                    <div key={step.stepId}>
+                      <h4 className="wc-section-title">{step.stepDisplayName}</h4>
+                      <dl className="wc-kv-list">
+                        {step.fields.map((f) => (
+                          <div key={f.fieldRef} className="wc-kv-row">
+                            <dt>{fieldLabel(f)}</dt>
+                            <dd>{prefill?.cells[f.fieldRef] || '—'}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))}
                 </div>
-
-                {/* Ownership / Device Revocation guidance */}
-                {form && !form.ownership.isMyStep && !isTerminal && (
-                  <p className="wc-inline-alert wc-inline-alert--warn">
-                    {form.ownership.blockingReason === 'DEVICE_REVOKED'
-                      ? 'This step is assigned to a revoked device and needs an administrator to reassign it before entries can be edited.'
-                      : `Read-only — this step belongs to ${formatRole(form.ownership.ownerRole)}${form.ownership.ownerDeviceId ? ` on device ${form.ownership.ownerDeviceId.slice(0, 8)}…` : ''}.`}
-                  </p>
-                )}
-
-                {/* Run-level validation issues */}
-                {validationIssues.length > 0 && (
-                  <div className="wc-issues" data-test="wc-validation-issues">
-                    <div className="wc-issues__title">
-                      Validation checks ({validationIssues.length})
+              ) : prefill && Object.keys(prefill.cells).length > 0 ? (
+                <dl className="wc-kv-list">
+                  {Object.entries(prefill.cells).map(([k, v]) => (
+                    <div key={k} className="wc-kv-row">
+                      <dt><code className="wc-mono">{k}</code></dt>
+                      <dd>{v || '—'}</dd>
                     </div>
-                    <ul className="wc-issues__list">
-                      {validationIssues.map((iss) => (
-                        <li
-                          key={iss.issueId}
-                          className={iss.severity === 'ERROR' ? 'wc-tone--danger' : 'wc-tone--warn'}
-                        >
-                          <strong>{iss.severity === 'ERROR' ? 'Error' : 'Notice'}:</strong> {iss.message}
-                        </li>
-                      ))}
-                    </ul>
+                  ))}
+                </dl>
+              ) : (
+                <p className="wc-muted" style={{ margin: 0, fontSize: 14 }}>
+                  No earlier entries recorded.
+                </p>
+              )}
+            </section>
+          ) : (
+            <section className="wc-panel" style={{ maxWidth: 720 }}>
+              {/* Ownership / Device Revocation guidance */}
+              {form && !form.ownership.isMyStep && !isTerminal && (
+                <p className="wc-inline-alert wc-inline-alert--warn">
+                  {form.ownership.blockingReason === 'DEVICE_REVOKED'
+                    ? 'Assigned device revoked — needs reassignment.'
+                    : `Read-only — assigned to ${formatRole(form.ownership.ownerRole)}${form.ownership.ownerDeviceId ? ` (${form.ownership.ownerDeviceId.slice(0, 8)}…)` : ''}.`}
+                </p>
+              )}
+
+              {/* Run-level validation issues */}
+              {validationIssues.length > 0 && (
+                <div className="wc-issues" data-test="wc-validation-issues">
+                  <div className="wc-issues__title">
+                    Validation ({validationIssues.length})
                   </div>
-                )}
-
-                <form onSubmit={handleSubmitStep} className="wc-form-grid">
-                  {form && form.sections.length > 0 ? (
-                    form.sections.map((sec, idx) => (
-                      <div key={sec.sectionUid ?? `sec-${idx}`} className="wc-section-block">
-                        {sec.displayName && (
-                          <h4 className="wc-section-title">{sec.displayName}</h4>
-                        )}
-                        <div className="wc-fields-stack">
-                          {sec.fields.map((f) => {
-                            const val = fieldValues[f.fieldRef] ?? '';
-                            const disabled = !canEditStep || f.requirement === 'READONLY';
-                            const issue = issueByField.get(f.fieldRef);
-                            const opts = f.optionSetUid ? optionSets[f.optionSetUid] : undefined;
-
-                            return (
-                              <label key={f.fieldRef} className="wc-field">
-                                <span className="wc-field__label">
-                                  {fieldLabel(f)}
-                                  {f.requirement === 'REQUIRED' && (
-                                    <span className="wc-tone--danger" aria-hidden="true"> *</span>
-                                  )}
-                                  {f.requirement === 'READONLY' && (
-                                    <span className="wc-muted"> (read-only)</span>
-                                  )}
-                                </span>
-
-                                {renderFieldControl(
-                                  f,
-                                  val,
-                                  disabled,
-                                  opts,
-                                  (next) => setFieldValues((prev) => ({ ...prev, [f.fieldRef]: next })),
-                                )}
-
-                                {issue && (
-                                  <span
-                                    className={`wc-field__hint ${issue.severity === 'ERROR' ? 'wc-tone--danger' : 'wc-tone--warn'}`}
-                                  >
-                                    {issue.message}
-                                  </span>
-                                )}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    !isTerminal && (
-                      <label className="wc-field">
-                        <span className="wc-field__label">Step sign-off / review note (optional)</span>
-                        <textarea
-                          className="wc-input wc-textarea"
-                          rows={3}
-                          disabled={!canEditStep}
-                          value={signOffNote}
-                          onChange={(e) => setSignOffNote(e.target.value)}
-                          placeholder="Add any clinical review or handoff remarks for the next role…"
-                        />
-                        <span className="wc-field__hint">
-                          This step has no extra data-entry fields — review the prior contributions and submit to hand off.
-                        </span>
-                      </label>
-                    )
-                  )}
-
-                  {!isTerminal && (
-                    <div className="wc-form-actions">
-                      <button
-                        type="submit"
-                        className="wc-btn wc-btn--primary"
-                        disabled={!canEditStep || submitting}
+                  <ul className="wc-issues__list">
+                    {validationIssues.map((iss) => (
+                      <li
+                        key={iss.issueId}
+                        className={iss.severity === 'ERROR' ? 'wc-tone--danger' : 'wc-tone--warn'}
                       >
-                        {submitting
-                          ? 'Submitting…'
-                          : activeSteps.length > 0
-                              && currentStep
-                              && currentStep.ordinal === activeSteps[activeSteps.length - 1].ordinal
-                            ? 'Complete workflow & queue for DHIS2'
-                            : 'Submit step & hand off'}
-                      </button>
-                      {typeof api.rejectWorkflowRun === 'function' && (
-                        <button
-                          type="button"
-                          className="wc-btn wc-btn--ghost-danger"
-                          disabled={submitting}
-                          onClick={() => setRejectOpen((v) => !v)}
-                        >
-                          {rejectOpen ? 'Cancel rejection' : 'Reject case…'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </form>
+                        <strong>{iss.severity === 'ERROR' ? 'Error' : 'Notice'}:</strong> {iss.message}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-                {rejectOpen && !isTerminal && (
-                  <div className="wc-reject-box">
+              <form onSubmit={handleSubmitStep} className="wc-form-grid">
+                {form && form.sections.length > 0 ? (
+                  form.sections.map((sec, idx) => (
+                    <div key={sec.sectionUid ?? `sec-${idx}`} className="wc-section-block">
+                      {sec.displayName && (
+                        <h4 className="wc-section-title">{sec.displayName}</h4>
+                      )}
+                      <div className="wc-fields-stack">
+                        {sec.fields.map((f) => {
+                          const val = fieldValues[f.fieldRef] ?? '';
+                          const disabled = !canEditStep || f.requirement === 'READONLY';
+                          const issue = issueByField.get(f.fieldRef);
+                          const opts = f.optionSetUid ? optionSets[f.optionSetUid] : undefined;
+
+                          return (
+                            <label key={f.fieldRef} className="wc-field">
+                              <span className="wc-field__label">
+                                {fieldLabel(f)}
+                                {f.requirement === 'REQUIRED' && (
+                                  <span className="wc-tone--danger" aria-hidden="true"> *</span>
+                                )}
+                                {f.requirement === 'READONLY' && (
+                                  <span className="wc-muted"> (read-only)</span>
+                                )}
+                              </span>
+
+                              {renderFieldControl(
+                                f,
+                                val,
+                                disabled,
+                                opts,
+                                (next) => setFieldValues((prev) => ({ ...prev, [f.fieldRef]: next })),
+                              )}
+
+                              {issue && (
+                                <span
+                                  className={`wc-field__hint ${issue.severity === 'ERROR' ? 'wc-tone--danger' : 'wc-tone--warn'}`}
+                                >
+                                  {issue.message}
+                                </span>
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  !isTerminal && (
                     <label className="wc-field">
-                      <span className="wc-field__label">Reason for rejecting this workflow run</span>
-                      <input
-                        className="wc-input"
-                        value={rejectReason}
-                        onChange={(e) => setRejectReason(e.target.value)}
-                        placeholder="Explain why this submission is rejected…"
+                      <span className="wc-field__label">Review note (optional)</span>
+                      <textarea
+                        className="wc-input wc-textarea"
+                        rows={3}
+                        disabled={!canEditStep}
+                        value={signOffNote}
+                        onChange={(e) => setSignOffNote(e.target.value)}
+                        placeholder="Optional handoff note…"
                       />
                     </label>
-                    <div className="wc-form-actions">
+                  )
+                )}
+
+                {!isTerminal && (
+                  <div className="wc-form-actions">
+                    <button
+                      type="submit"
+                      className="wc-btn wc-btn--primary"
+                      disabled={!canEditStep || submitting}
+                    >
+                      {submitting
+                        ? 'Submitting…'
+                        : activeSteps.length > 0
+                            && currentStep
+                            && currentStep.ordinal === activeSteps[activeSteps.length - 1].ordinal
+                          ? 'Complete workflow'
+                          : 'Submit & hand off'}
+                    </button>
+                    {typeof api.rejectWorkflowRun === 'function' && (
                       <button
                         type="button"
-                        className="wc-btn wc-btn--danger"
-                        disabled={!rejectReason.trim() || submitting}
-                        onClick={() => { void handleReject(); }}
+                        className="wc-btn wc-btn--ghost-danger"
+                        disabled={submitting}
+                        onClick={() => setRejectOpen((v) => !v)}
                       >
-                        Confirm rejection
+                        {rejectOpen ? 'Cancel' : 'Reject'}
                       </button>
-                    </div>
+                    )}
                   </div>
                 )}
-              </section>
+              </form>
 
-              {/* Right: Previous steps' contributions (upstream context) & saved values */}
-              <section className="wc-panel">
-                <div className="wc-panel__head">
-                  <div>
-                    <h3 className="wc-panel__title">Previous contributions</h3>
-                    <p className="wc-panel__subtitle">
-                      Values already captured by earlier steps in this workflow (read-only).
-                    </p>
+              {rejectOpen && !isTerminal && (
+                <div className="wc-reject-box">
+                  <label className="wc-field">
+                    <span className="wc-field__label">Rejection reason</span>
+                    <input
+                      className="wc-input"
+                      value={rejectReason}
+                      onChange={(e) => setRejectReason(e.target.value)}
+                      placeholder="Reason for rejecting…"
+                    />
+                  </label>
+                  <div className="wc-form-actions">
+                    <button
+                      type="button"
+                      className="wc-btn wc-btn--danger"
+                      disabled={!rejectReason.trim() || submitting}
+                      onClick={() => { void handleReject(); }}
+                    >
+                      Confirm rejection
+                    </button>
                   </div>
                 </div>
-
-                {form && form.upstreamContext.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                    {form.upstreamContext.map((step) => (
-                      <div key={step.stepId}>
-                        <h4 className="wc-section-title">{step.stepDisplayName}</h4>
-                        <dl className="wc-kv-list">
-                          {step.fields.map((f) => (
-                            <div key={f.fieldRef} className="wc-kv-row">
-                              <dt>{fieldLabel(f)}</dt>
-                              <dd>{prefill?.cells[f.fieldRef] || '—'}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </div>
-                    ))}
-                  </div>
-                ) : prefill && Object.keys(prefill.cells).length > 0 ? (
-                  <dl className="wc-kv-list">
-                    {Object.entries(prefill.cells).map(([k, v]) => (
-                      <div key={k} className="wc-kv-row">
-                        <dt><code className="wc-mono">{k}</code></dt>
-                        <dd>{v || '—'}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : (
-                  <p className="wc-muted" style={{ margin: 0, fontSize: 14 }}>
-                    No values have been recorded by earlier steps yet.
-                  </p>
-                )}
-
-                <p className="wc-note">
-                  <strong>Offline-first handoff.</strong> Completing a step writes to the
-                  local DER edge immediately (or your offline queue if disconnected). Once all
-                  steps finish, DER compiles the DHIS2 submission and syncs it automatically.
-                </p>
-              </section>
-            </div>
+              )}
+            </section>
           )}
         </div>
       )}
@@ -1614,6 +1516,36 @@ const workflowCaptureStyles = `
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.wc-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--der-border-subtle, #e3e8ef);
+  overflow-x: auto;
+}
+
+.wc-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 2px;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--der-ink-500, #64748b);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wc-tab:hover { color: var(--der-ink-900, #0f1c2e); }
+
+.wc-tab--active {
+  color: var(--der-ink-900, #0f1c2e);
+  font-weight: 600;
+  border-bottom-color: var(--der-ink-900, #0f1c2e);
 }
 
 .wc-toolbar {

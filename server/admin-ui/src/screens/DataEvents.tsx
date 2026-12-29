@@ -123,14 +123,7 @@ export function DataEvents(): JSX.Element {
         title="Events"
         statusLabel={`${rows.length.toLocaleString()} row${
           rows.length === 1 ? '' : 's'} locally`}
-        subtitle={
-          <>
-            <span>Captured locally first — synced to DHIS2 Central
-              by the sync worker. Includes single-events and
-              tracker-program events.</span>
-            {' '}<LastPulledChip entityType="EVENT" />
-          </>
-        }
+        subtitle={<LastPulledChip entityType="EVENT" />}
         actions={
           <>
             <a href="/dhis-web-event-capture/index.html"

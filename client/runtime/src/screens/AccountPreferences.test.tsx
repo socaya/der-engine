@@ -18,6 +18,8 @@ describe('AccountPreferences', () => {
     renderWithProviders(<AccountPreferences />, {
       authApi: { session: vi.fn().mockResolvedValue(user), signIn: vi.fn(), signOut: vi.fn() },
     });
+    await waitFor(() => expect(screen.getByTestId('preferences-tab-account')).toBeInTheDocument());
+    await userEvent.click(screen.getByTestId('preferences-tab-account'));
     await waitFor(() => expect(screen.getByTestId('account-preferences-name'))
       .toHaveTextContent('Alice (alice)'));
     expect(screen.getByTestId('account-preferences-roles'))
@@ -43,6 +45,8 @@ describe('AccountPreferences', () => {
     renderWithProviders(<AccountPreferences />, {
       authApi: { session: vi.fn().mockResolvedValue(user), signIn: vi.fn(), signOut: vi.fn() },
     });
+    await waitFor(() => expect(screen.getByTestId('preferences-tab-account')).toBeInTheDocument());
+    await userEvent.click(screen.getByTestId('preferences-tab-account'));
     await waitFor(() => expect(screen.getByTestId('approval-badge-approved'))
       .toBeInTheDocument());
   });

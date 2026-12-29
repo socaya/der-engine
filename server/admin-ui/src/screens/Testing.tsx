@@ -74,12 +74,6 @@ export function Testing(): JSX.Element {
             ? `${s.last24hPass}/${s.last24hRuns} passed in last 24 h · ${s.totalRuns} total`
             : 'Loading'
         }
-        subtitle={
-          <span>
-            Admin-triggered chaos, load, soak and golden-deploy runs. Every
-            run is kept in the testing history.
-          </span>
-        }
         actions={
           <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
                   aria-label="Refresh testing history"

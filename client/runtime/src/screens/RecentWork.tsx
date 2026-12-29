@@ -194,10 +194,6 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
               {counts.all} {counts.all === 1 ? 'record' : 'records'}
             </span>
           </div>
-          <p className="der-pro-header__sub">
-            Your recent data submissions, tracker events, workflow runs, app activity, and
-            account events on this edge appliance. Select any row to inspect full details.
-          </p>
         </div>
         <div className="der-pro-header__actions">
           <div className="der-seg-group" role="group" aria-label="Number of entries">

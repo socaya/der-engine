@@ -214,7 +214,6 @@ export function SyncPolicyScreen(
         statusLabel={statusLabel}
         subtitle={
           <>
-            <span>Controls outbound pushes (Local DER → Central DHIS2) and inbound pulls (Central DHIS2 → Local DER).</span>
             {global && (
               <>
                 <span>·</span>

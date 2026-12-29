@@ -216,7 +216,6 @@ export function SiteConfig(): JSX.Element {
         statusLabel={`${entries.length} settings`}
         subtitle={
           <>
-            <span>Site-level connectivity policies, limits, local URL and time-zone.</span>
             {data.updatedAt && (<>
               <span>·</span>
               <span>Last changed <strong>
@@ -371,7 +370,6 @@ export function ConfigEditor(): JSX.Element {
         statusLabel={`${entries.length} keys`}
         subtitle={
           <>
-            <span>Runtime-tunable DER settings with per-change audit trail.</span>
             {dirty.length > 0 && (<>
               <span>·</span>
               <span>
@@ -536,8 +534,6 @@ export function OperationalReport(): JSX.Element {
         }
         subtitle={
           <>
-            <span>Local-vs-central reconciliation across captured records.</span>
-            <span>·</span>
             <span>Generated <strong>
               {fmtAgo(report.generatedAt)}
             </strong></span>
@@ -723,12 +719,6 @@ export function SupportBundle(): JSX.Element {
         statusLabel={lastExport ? 'Ready' : 'Not yet exported'}
         subtitle={
           <>
-            <span>
-              Sanitised diagnostics bundle for sharing with DER support.
-              Includes build metadata, a snapshot of pending journal
-              operations, and the current users roster.
-            </span>
-            <span>·</span>
             <span>
               <strong>No PHI / operational
               data</strong> is included — only operator identities and

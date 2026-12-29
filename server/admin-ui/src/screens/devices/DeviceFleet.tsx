@@ -41,8 +41,6 @@ export function DeviceFleet(): JSX.Element {
         statusLabel={`${rows.length} enrolled`}
         subtitle={
           <>
-            <span>Edge devices registered against this DER instance.</span>
-            <span>·</span>
             <span>Approved <strong>{approved}</strong></span>
             {pending > 0 && (<><span>·</span><span>Pending <strong>{pending}</strong></span></>)}
             {suspended > 0 && (<><span>·</span><span>Suspended / revoked <strong style={{ color: 'var(--der-danger-ink)' }}>{suspended}</strong></span></>)}

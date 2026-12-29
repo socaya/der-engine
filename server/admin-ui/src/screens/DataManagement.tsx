@@ -102,7 +102,6 @@ export function DataManagement(): JSX.Element {
           : `${totalRecords.toLocaleString()} captured`}
         subtitle={
           <>
-            <span>Data captured locally and tracked by DER.</span>
             {totalPending > 0 && (<>
               <span>·</span>
               <span>Waiting to synchronise <strong>{totalPending.toLocaleString()}</strong></span>

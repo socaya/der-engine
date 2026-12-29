@@ -69,6 +69,40 @@
   flex-wrap: wrap;
 }
 
+/* ─── Clean Underline Tabs (Single-Focus Views) ───────────── */
+.der-tabs {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--der-border-subtle);
+  overflow-x: auto;
+}
+
+.der-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 2px;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--der-ink-500);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.der-tab:hover {
+  color: var(--der-ink-900);
+}
+
+.der-tab--active {
+  color: var(--der-ink-900);
+  font-weight: 600;
+  border-bottom-color: var(--der-ink-900);
+}
+
 /* ─── Seamless Borderless Sections (About / Help Rhythm) ──── */
 .der-grid-2 {
   display: grid;

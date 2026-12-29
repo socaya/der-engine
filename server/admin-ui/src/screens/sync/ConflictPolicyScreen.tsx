@@ -119,9 +119,6 @@ export function ConflictPolicyScreen(): JSX.Element {
         tone="success"
         title="Resolution policy"
         statusLabel={`${manualCount} manual · ${DOMAINS.length - manualCount} automated`}
-        subtitle={
-          <span>Configure how DER resolves detected conflicts per DHIS2 data domain and re-synchronises resolved records</span>
-        }
         actions={
           <>
             <Link to="/conflicts" className="ea-btn ea-btn--ghost ea-btn--sm">

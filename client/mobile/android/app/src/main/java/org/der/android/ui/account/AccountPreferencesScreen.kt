@@ -92,25 +92,21 @@ fun AccountPreferencesScreen(
                     LinkItem(
                         icon = Icons.Outlined.Key,
                         title = "Change password",
-                        subtitle = "Rotate your DER sign-in password",
                         onClick = onChangePassword,
                     ),
                     LinkItem(
                         icon = Icons.Outlined.Palette,
                         title = "Appearance & language",
-                        subtitle = "Theme (system, light, dark) and locale",
                         onClick = onOpenAppearance,
                     ),
                     LinkItem(
                         icon = Icons.Outlined.Fingerprint,
                         title = "Device security",
-                        subtitle = "Biometric unlock preference",
                         onClick = onOpenSecurity,
                     ),
                     LinkItem(
                         icon = Icons.Outlined.Info,
                         title = "About DER",
-                        subtitle = "App, server, and device build info",
                         onClick = onOpenAbout,
                     ),
                 ),
@@ -122,37 +118,31 @@ fun AccountPreferencesScreen(
                     LinkItem(
                         icon = Icons.Outlined.Hub,
                         title = "Network status",
-                        subtitle = "Local LAN, DNS, and internet reachability",
                         onClick = onOpenNetworkStatus,
                     ),
                     LinkItem(
                         icon = Icons.Outlined.CloudDone,
                         title = "DHIS2 status",
-                        subtitle = "Central DHIS2 reachability and version",
                         onClick = onOpenDhis2Status,
                     ),
                     LinkItem(
                         icon = Icons.Outlined.Storage,
                         title = "DER Storage",
-                        subtitle = "Local capture journal and disk usage",
                         onClick = onOpenStorage,
                     ),
                     LinkItem(
                         icon = Icons.Outlined.Schedule,
                         title = "Session details",
-                        subtitle = "Current and active sign-ins",
                         onClick = onOpenSessionDetails,
                     ),
                     LinkItem(
                         icon = Icons.Outlined.CalendarMonth,
                         title = "Scheduled events",
-                        subtitle = "Upcoming DHIS2 event-stage visits",
                         onClick = onOpenScheduledEvents,
                     ),
                     LinkItem(
                         icon = Icons.AutoMirrored.Outlined.Help,
                         title = "Help",
-                        subtitle = "Offline guide to DER on this handheld",
                         onClick = onOpenHelp,
                     ),
                 ),
@@ -166,7 +156,6 @@ fun AccountPreferencesScreen(
 private data class LinkItem(
     val icon: ImageVector,
     val title: String,
-    val subtitle: String,
     val onClick: () -> Unit,
 )
 
@@ -199,23 +188,12 @@ private fun GroupedLinksCard(items: List<LinkItem>) {
                             modifier = Modifier.size(19.dp),
                         )
                     }
-                    Column(
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = item.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    )
                     Icon(
                         imageVector = Icons.Outlined.ChevronRight,
                         contentDescription = null,

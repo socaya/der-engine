@@ -48,7 +48,6 @@ fun WebAppViewerScreen(
 
     DerSubScreenScaffold(
         title = label,
-        subtitle = "Edge web app",
         onBack = onBack,
         actions = {
             IconButton(onClick = { webView?.reload() }, enabled = webView != null) {

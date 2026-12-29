@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SyncStatus } from './SyncStatus';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -39,24 +39,30 @@ function stubApi(overrides: Record<string, unknown> = {}): never {
 }
 
 describe('SyncStatus', () => {
-  it('renders worker + drift + jobs', async () => {
+  it('renders jobs, worker, and drift across focused tabs', async () => {
     renderWithProviders(<SyncStatus api={stubApi()} />);
     await waitFor(() =>
       expect(screen.getByTestId('sync-status-heading')).toBeInTheDocument());
+    expect(screen.getByTestId('sync-job-1')).toHaveTextContent('metadata-sync');
+
+    fireEvent.click(screen.getByTestId('sync-tab-worker'));
     expect(screen.getByTestId('sync-worker-enabled')).toBeInTheDocument();
     expect(screen.getByTestId('sync-worker-backlog-PENDING')).toHaveTextContent('2');
+
+    fireEvent.click(screen.getByTestId('sync-tab-drift'));
     expect(screen.getByTestId('sync-drift-captured')).toHaveTextContent('2026-11-05T09:00:00Z');
-    expect(screen.getByTestId('sync-job-1')).toHaveTextContent('metadata-sync');
   });
 
-  it('shows paused tag when the worker is disabled', async () => {
+  it('shows paused state when the worker is disabled', async () => {
     renderWithProviders(
       <SyncStatus api={stubApi({
         journalWorkerHealth: vi.fn().mockResolvedValue({ ...worker, enabled: false, lastTick: null }),
       })} />,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('sync-worker-paused')).toBeInTheDocument());
+      expect(screen.getByTestId('sync-tab-worker')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('sync-tab-worker'));
+    expect(screen.getByTestId('sync-worker-paused')).toBeInTheDocument();
     expect(screen.getByTestId('sync-worker-tick')).toHaveTextContent('—');
   });
 
@@ -67,7 +73,9 @@ describe('SyncStatus', () => {
       })} />,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('sync-drift-none')).toHaveTextContent('no snaps'));
+      expect(screen.getByTestId('sync-tab-drift')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('sync-tab-drift'));
+    expect(screen.getByTestId('sync-drift-none')).toHaveTextContent('no snaps');
   });
 
   it('shows no-drift message even without a server-side message', async () => {
@@ -77,7 +85,9 @@ describe('SyncStatus', () => {
       })} />,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('sync-drift-none')).toBeInTheDocument());
+      expect(screen.getByTestId('sync-tab-drift')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('sync-tab-drift'));
+    expect(screen.getByTestId('sync-drift-none')).toBeInTheDocument();
   });
 
   it('shows empty state when no jobs have run', async () => {
@@ -88,7 +98,7 @@ describe('SyncStatus', () => {
       expect(screen.getByTestId('sync-jobs-empty')).toBeInTheDocument());
   });
 
-  it('renders every outcome tag', async () => {
+  it('renders every outcome status', async () => {
     const jobs: SyncJobRun[] = [
       { ...job, runId: 1, outcome: 'SUCCESS' },
       { ...job, runId: 2, outcome: 'FAILED' },
@@ -105,7 +115,6 @@ describe('SyncStatus', () => {
     expect(screen.getByText('Failed')).toBeInTheDocument();
     expect(screen.getAllByText('Running').length).toBeGreaterThan(0);
     expect(screen.getByText('Skipped')).toBeInTheDocument();
-    // null durationMs → "—"
     expect(screen.getByTestId('sync-job-3')).toHaveTextContent('—');
   });
 

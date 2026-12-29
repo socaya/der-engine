@@ -75,7 +75,6 @@ export function SyncHistory(): JSX.Element {
         tone="muted"
         title="Sync history"
         statusLabel={`${jobs.length} run${jobs.length === 1 ? '' : 's'}`}
-        subtitle={<span>Outbound pushes (Local DER → Central DHIS2) and inbound pulls (Central DHIS2 → Local DER, including setup imports).</span>}
       />
 
       <OuPicker ctx={ctx} />

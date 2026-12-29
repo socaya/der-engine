@@ -150,8 +150,7 @@ export function BackupList(): JSX.Element {
         statusLabel={succ === 0 ? 'No completed backups' : `${succ} ready`}
         subtitle={
           <>
-            <span>Create, download, verify, and restore local DER database backups.</span>
-            {pend > 0 && (<><span>·</span><span>In progress <strong>{pend}</strong></span></>)}
+            {pend > 0 && (<><span>In progress <strong>{pend}</strong></span></>)}
             {fail > 0 && (<><span>·</span><span>Failed <strong style={{ color: 'var(--der-danger-ink)' }}>{fail}</strong></span></>)}
           </>
         }
@@ -628,7 +627,6 @@ export function RestoreList(): JSX.Element {
         tone="muted"
         title="Restore"
         statusLabel={`${rows.length} on record`}
-        subtitle={<span>Restore the local DER database from a verified backup run, uploaded archive, or remote URI.</span>}
         actions={
           <button type="button" className="ea-btn ea-btn--ghost ea-btn--sm"
                   data-test="restore-refresh"
