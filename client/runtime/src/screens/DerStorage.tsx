@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ScreenCard, StatusPill } from '../shell/ScreenCard';
+import { Button } from '@dhis2/ui';
 import {
   DER_STORAGE_APP_ID,
   DER_STORAGE_BRAND,
@@ -15,7 +15,7 @@ import { enqueue, listAll } from '../offline/queue';
 /**
  * DER Storage Module screen (`/storage`).
  *
- * Dedicated, DER-exclusive storage management surface unifying:
+ * Full-width, soft editorial layout unifying:
  *   - DER Storage Vault (`.dervault` / `.derwal` files in OS Folder + OPFS)
  *   - Offline Capture Outbox (aggregate, event, tracker, peer handoffs)
  *   - DHIS2 P2P / Offline Metadata Vault
@@ -109,280 +109,266 @@ export function DerStorage(): JSX.Element {
     }
   }, [refresh]);
 
-  const tierTone = report?.vault.linked
-    ? 'success'
+  const tierClass = report?.vault.linked
+    ? 'der-pill--ok'
     : report?.vault.opfsAvailable
-      ? 'warning'
-      : 'neutral';
+      ? 'der-pill--warn'
+      : 'der-pill--neutral';
   const tierLabel = report?.vault.linked
-    ? `OS Vault: ${report.vault.folderName}`
+    ? `OS Vault (${report.vault.folderName})`
     : report?.vault.opfsAvailable
       ? 'OPFS Vault'
       : 'Memory fallback';
 
   return (
-    <ScreenCard
-      title={DER_STORAGE_BRAND}
-      actions={
-        <StatusPill tone={tierTone}>{tierLabel}</StatusPill>
-      }
-    >
-      <p style={{ marginTop: 0, color: 'var(--der-ink-500)', fontSize: 'var(--fs-md)' }}>
-        Dedicated offline storage engine built exclusively for DER Client
-        (<code>{DER_STORAGE_APP_ID}</code> · container <code>{DER_STORAGE_CONTAINER_MAGIC}*</code> ·
-        MIME <code>{DER_STORAGE_MIME}</code>). Persists offline captures, P2P metadata,
-        device identity, session state, and app caches so field data survives server
-        outages and browser storage clears.
-      </p>
-
-      {/* ── Vault Controls ── */}
-      <div style={panel} data-test="der-storage-controls">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <div>
-            <strong style={{ fontSize: 'var(--fs-md)', color: 'var(--der-ink-900)' }}>DER Storage Vault configuration</strong>
-            <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--der-ink-500)', marginTop: 3 }}>
-              {report?.vault.linked
-                ? `Active OS folder "${report.vault.folderName}" — all .dervault files write directly to disk.`
-                : 'Link a local OS folder so all .dervault files survive browser storage wipes.'}
-            </div>
+    <div className="der-pro-page">
+      <header className="der-pro-header">
+        <div className="der-pro-header__text">
+          <div className="der-pro-header__title-row">
+            <h1 className="der-pro-header__title">{DER_STORAGE_BRAND}</h1>
+            <span className={`der-pill ${tierClass}`}>{tierLabel}</span>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {report?.vault.supported && (
-              <button type="button" style={primaryBtn}
-                      data-test="storage-configure-vault"
-                      disabled={busy !== null}
-                      onClick={() => { void onConfigure(); }}>
-                {busy === 'configure'
-                  ? 'Configuring…'
-                  : report.vault.linked ? 'Change vault folder' : 'Configure vault folder'}
-              </button>
-            )}
-            {report?.vault.linked && (
-              <>
-                <button type="button" style={secondaryBtn}
-                        data-test="storage-hydrate-vault"
-                        disabled={busy !== null}
-                        onClick={() => { void onHydrate(); }}>
-                  {busy === 'hydrate' ? 'Restoring…' : 'Restore from vault'}
-                </button>
-                <button type="button" style={secondaryBtn}
-                        data-test="storage-unlink-vault"
-                        disabled={busy !== null}
-                        onClick={() => { void onUnlink(); }}>
-                  Unlink folder
-                </button>
-              </>
-            )}
-            <button type="button" style={secondaryBtn}
-                    data-test="storage-export-vault"
-                    disabled={!report || report.outbox.total === 0}
-                    onClick={() => { void onExport(); }}>
-              Export .dervault
-            </button>
-            <button type="button" style={secondaryBtn}
-                    data-test="storage-import-vault"
-                    onClick={() => fileInputRef.current?.click()}>
-              Import .dervault
-            </button>
-            <input ref={fileInputRef}
-                   type="file"
-                   accept=".dervault,application/vnd.der.vault"
-                   style={{ display: 'none' }}
-                   onChange={(e) => {
-                     const f = e.target.files?.[0];
-                     if (f) void onImportFile(f);
-                     e.target.value = '';
-                   }} />
-          </div>
+          <p className="der-pro-header__sub">
+            Local offline storage engine for DER Client. Persists pending captures,
+            cached DHIS2 metadata, device identity, and app shells so field work survives
+            server outages and browser storage clears.
+          </p>
         </div>
-        {notice && (
-          <div style={{ marginTop: 10, fontSize: 'var(--fs-sm)', color: 'var(--der-primary-ink)' }} data-test="storage-notice">
-            {notice}
-          </div>
-        )}
-      </div>
 
-      {/* ── Storage Subsystems Summary ── */}
+        <div className="der-pro-header__actions" data-test="der-storage-controls">
+          {report?.vault.supported && (
+            <Button
+              primary
+              small
+              dataTest="storage-configure-vault"
+              disabled={busy !== null}
+              onClick={() => { void onConfigure(); }}
+            >
+              {busy === 'configure'
+                ? 'Configuring…'
+                : report.vault.linked ? 'Change vault folder' : 'Configure vault folder'}
+            </Button>
+          )}
+          {report?.vault.linked && (
+            <>
+              <Button
+                secondary
+                small
+                dataTest="storage-hydrate-vault"
+                disabled={busy !== null}
+                onClick={() => { void onHydrate(); }}
+              >
+                {busy === 'hydrate' ? 'Restoring…' : 'Restore from vault'}
+              </Button>
+              <Button
+                secondary
+                small
+                dataTest="storage-unlink-vault"
+                disabled={busy !== null}
+                onClick={() => { void onUnlink(); }}
+              >
+                Unlink folder
+              </Button>
+            </>
+          )}
+          <Button
+            secondary
+            small
+            dataTest="storage-export-vault"
+            disabled={!report || report.outbox.total === 0}
+            onClick={() => { void onExport(); }}
+          >
+            Export .dervault
+          </Button>
+          <Button
+            secondary
+            small
+            dataTest="storage-import-vault"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Import .dervault
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".dervault,application/vnd.der.vault"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onImportFile(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+      </header>
+
+      {notice && (
+        <p
+          data-test="storage-notice"
+          style={{
+            margin: 0,
+            fontSize: 14,
+            fontWeight: 500,
+            color: 'var(--der-ink-900)',
+          }}
+        >
+          {notice}
+        </p>
+      )}
+
       {report && (
-        <div style={grid} data-test="der-storage-summary">
-          <div style={statBox}>
-            <div style={statLabel}>Offline outbox</div>
-            <div style={statValue}>{report.outbox.total}</div>
-            <div style={statMeta}>
-              Agg {report.outbox.aggregate} · Event {report.outbox.event} · Tracker {report.outbox.tracker} · Peer {report.outbox.peerHandoff}
+        <div className="der-grid-2" data-test="der-storage-summary">
+          <section className="der-panel">
+            <div className="der-panel__head">
+              <div>
+                <h2 className="der-panel__title">Vault &amp; browser persistence</h2>
+                <p className="der-panel__subtitle">
+                  Where offline containers are stored and whether the browser protects them.
+                </p>
+              </div>
             </div>
-            <div style={{ marginTop: 6 }}>
-              <Link to="/queue" style={inlineLink}>Open offline queue →</Link>
-            </div>
-          </div>
+            <dl className="der-kv-list">
+              <div className="der-kv-row">
+                <dt>Storage tier</dt>
+                <dd>
+                  <span className={`der-pill ${tierClass}`}>{tierLabel}</span>
+                  <span className="der-kv-sub">
+                    {report.vault.linked
+                      ? `All .dervault containers write directly to disk in "${report.vault.folderName}".`
+                      : 'Link a local OS folder so .dervault backups survive browser storage wipes.'}
+                  </span>
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Browser persistence</dt>
+                <dd>
+                  <span className={`der-pill ${report.browser.persistent ? 'der-pill--ok' : 'der-pill--warn'}`}>
+                    {report.browser.persistent ? 'Granted' : 'Best-effort'}
+                  </span>
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Browser quota</dt>
+                <dd>
+                  {report.browser.quota > 0
+                    ? `${Math.round(report.browser.usage / 1024).toLocaleString()} KB of ${Math.round(report.browser.quota / 1_048_576).toLocaleString()} MB used`
+                    : 'Quota not reported'}
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Container format</dt>
+                <dd>
+                  <span className="der-code-chip">
+                    {DER_STORAGE_APP_ID} · {DER_STORAGE_CONTAINER_MAGIC}* · {DER_STORAGE_MIME}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+          </section>
 
-          <div style={statBox}>
-            <div style={statLabel}>P2P / Offline metadata</div>
-            <div style={statValue}>{report.metadata.itemCount.toLocaleString()}</div>
-            <div style={statMeta}>
-              {report.metadata.snapshotId !== null
-                ? `Snapshot #${report.metadata.snapshotId} · ${report.metadata.resourceCount} resource type(s)`
-                : 'No metadata cached in vault yet'}
+          <section className="der-panel">
+            <div className="der-panel__head">
+              <div>
+                <h2 className="der-panel__title">Offline stores &amp; continuity</h2>
+                <p className="der-panel__subtitle">
+                  Pending submissions, cached DHIS2 metadata, and app-shell mirrors on this device.
+                </p>
+              </div>
             </div>
-          </div>
-
-          <div style={statBox}>
-            <div style={statLabel}>App &amp; API continuity cache</div>
-            <div style={statValue}>
-              {(report.continuity.dbeShellCacheEntries + report.continuity.dbeApiMirrorEntries).toLocaleString()}
-            </div>
-            <div style={statMeta}>
-              Shell/apps {report.continuity.dbeShellCacheEntries} · API mirror {report.continuity.dbeApiMirrorEntries}
-            </div>
-          </div>
-
-          <div style={statBox}>
-            <div style={statLabel}>Browser persistence</div>
-            <div style={statValue}>{report.browser.persistent ? 'Granted' : 'Best-effort'}</div>
-            <div style={statMeta}>
-              {report.browser.quota > 0
-                ? `${Math.round(report.browser.usage / 1024)} KB of ${Math.round(report.browser.quota / 1_048_576)} MB`
-                : 'Quota not reported'}
-            </div>
-          </div>
+            <dl className="der-kv-list">
+              <div className="der-kv-row">
+                <dt>Offline outbox</dt>
+                <dd>
+                  <strong>{report.outbox.total.toLocaleString()}</strong>
+                  <Link to="/queue" className="der-row-link">
+                    Open offline queue →
+                  </Link>
+                  <span className="der-kv-sub">
+                    Aggregate {report.outbox.aggregate} · Event {report.outbox.event} · Tracker {report.outbox.tracker} · Peer {report.outbox.peerHandoff}
+                  </span>
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>P2P / offline metadata</dt>
+                <dd>
+                  <strong>{report.metadata.itemCount.toLocaleString()}</strong> items
+                  <span className="der-kv-sub">
+                    {report.metadata.snapshotId !== null
+                      ? `Snapshot #${report.metadata.snapshotId} · ${report.metadata.resourceCount} resource type(s)`
+                      : 'No metadata cached in vault yet'}
+                  </span>
+                </dd>
+              </div>
+              <div className="der-kv-row">
+                <dt>Continuity cache</dt>
+                <dd>
+                  <strong>
+                    {(report.continuity.dbeShellCacheEntries + report.continuity.dbeApiMirrorEntries).toLocaleString()}
+                  </strong> entries
+                  <span className="der-kv-sub">
+                    Shell &amp; apps {report.continuity.dbeShellCacheEntries.toLocaleString()} · API mirror {report.continuity.dbeApiMirrorEntries.toLocaleString()}
+                  </span>
+                </dd>
+              </div>
+            </dl>
+          </section>
         </div>
       )}
 
-      {/* ── Vault Files Inventory ── */}
       {report && (
-        <>
-          <h3 style={sectionHeading}>DER Vault containers</h3>
-          <table style={table} data-test="der-storage-files">
+        <section className="der-panel">
+          <div className="der-panel__head">
+            <div>
+              <h2 className="der-panel__title">DER Vault containers</h2>
+              <p className="der-panel__subtitle">
+                Dedicated container files maintained by DER Storage for offline recovery.
+              </p>
+            </div>
+          </div>
+          <table data-test="der-storage-files">
             <thead>
               <tr>
-                <th style={th}>Container file</th>
-                <th style={th}>Store</th>
-                <th style={th}>Purpose</th>
-                <th style={th}>Status</th>
+                <th style={{ textAlign: 'left' }}>Container file</th>
+                <th style={{ textAlign: 'left' }}>Store</th>
+                <th style={{ textAlign: 'left' }}>Purpose</th>
+                <th style={{ textAlign: 'left' }}>Status</th>
               </tr>
             </thead>
             <tbody>
               {report.files.map((f) => (
                 <tr key={f.filename}>
-                  <td style={td}><code>{f.filename}</code></td>
-                  <td style={td}>{f.label}</td>
-                  <td style={td}>{f.purpose}</td>
-                  <td style={td}>
-                    <StatusPill tone={f.present ? 'success' : 'neutral'}>
-                      {f.present ? 'active' : 'empty'}
-                    </StatusPill>
+                  <td><span className="der-code-chip">{f.filename}</span></td>
+                  <td>{f.label}</td>
+                  <td style={{ whiteSpace: 'normal', color: 'var(--der-ink-600)' }}>{f.purpose}</td>
+                  <td>
+                    <span className={`der-pill ${f.present ? 'der-pill--ok' : 'der-pill--neutral'}`}>
+                      {f.present ? 'Active' : 'Empty'}
+                    </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </>
+        </section>
       )}
 
-      {/* ── Browser & App SDK API ── */}
-      <h3 style={sectionHeading}>Browser &amp; App SDK API</h3>
-      <div style={panel} data-test="der-storage-api-info">
-        <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--der-ink-700)', lineHeight: 1.6 }}>
-          DER Client and DER-dispatched apps access this module exclusively via
-          {' '}<code>window.derStorage</code> (or <code>useStorage()</code> from <code>@der/app-sdk</code>):
-          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-            <li><code>await window.derStorage.report()</code> — full storage posture across Vault, Outbox, Metadata, and Cache</li>
-            <li><code>await window.derStorage.configure()</code> — link OS Vault folder and hydrate existing <code>.dervault</code> files</li>
-            <li><code>await window.derStorage.set(namespace, key, value)</code> / <code>get(namespace, key)</code> — DER-only namespaced KV store</li>
-            <li><code>await window.derStorage.metadata.read()</code> / <code>queue.list()</code> / <code>session.read()</code> / <code>device.read()</code></li>
+      <details className="der-pro-note" data-test="der-storage-api-info">
+        <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--der-ink-700)' }}>
+          Developer reference: Browser &amp; App SDK API (window.derStorage)
+        </summary>
+        <div style={{ marginTop: 10 }}>
+          DER Client and DER-dispatched apps access this storage module via{' '}
+          <span className="der-code-chip">window.derStorage</span> or{' '}
+          <span className="der-code-chip">useStorage()</span> from{' '}
+          <span className="der-code-chip">@der/app-sdk</span>:
+          <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+            <li><span className="der-code-chip">await window.derStorage.report()</span> — full posture across Vault, Outbox, Metadata, and Cache</li>
+            <li><span className="der-code-chip">await window.derStorage.configure()</span> — link OS Vault folder and hydrate existing <code>.dervault</code> files</li>
+            <li><span className="der-code-chip">await window.derStorage.set(namespace, key, value)</span> / <span className="der-code-chip">get(namespace, key)</span> — DER-only namespaced KV store</li>
+            <li><span className="der-code-chip">await window.derStorage.metadata.read()</span> / <span className="der-code-chip">queue.list()</span> / <span className="der-code-chip">session.read()</span> / <span className="der-code-chip">device.read()</span></li>
           </ul>
         </div>
-      </div>
-    </ScreenCard>
+      </details>
+    </div>
   );
 }
-
-const panel = {
-  padding: '14px 16px',
-  background: 'var(--der-surface-raised)',
-  border: '1px solid var(--der-border-subtle)',
-  borderRadius: 'var(--r-md)',
-  marginBottom: 18,
-} as const;
-
-const grid = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-  gap: 14,
-  marginBottom: 20,
-} as const;
-
-const statBox = {
-  padding: '14px 16px',
-  background: 'var(--der-surface)',
-  border: '1px solid var(--der-border-subtle)',
-  borderRadius: 'var(--r-md)',
-} as const;
-
-const statLabel = {
-  fontSize: 'var(--fs-xs)',
-  fontWeight: 600,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.04em',
-  color: 'var(--der-ink-500)',
-} as const;
-
-const statValue = {
-  fontSize: 'var(--fs-xl)',
-  fontWeight: 700,
-  color: 'var(--der-ink-900)',
-  marginTop: 6,
-} as const;
-
-const statMeta = {
-  fontSize: 'var(--fs-xs)',
-  color: 'var(--der-ink-500)',
-  marginTop: 4,
-} as const;
-
-const sectionHeading = {
-  margin: '20px 0 10px',
-  fontSize: 'var(--fs-md)',
-  fontWeight: 600,
-  color: 'var(--der-ink-900)',
-} as const;
-
-const primaryBtn = {
-  padding: '8px 16px', minHeight: 38, border: '1px solid var(--der-primary-ink)',
-  background: 'var(--der-primary)', color: '#fff',
-  borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-sm)', fontWeight: 500, cursor: 'pointer',
-} as const;
-
-const secondaryBtn = {
-  padding: '7px 14px', minHeight: 36, border: '1px solid var(--der-border)',
-  background: 'var(--der-surface)', color: 'var(--der-ink-900)',
-  borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-sm)', fontWeight: 500, cursor: 'pointer',
-} as const;
-
-const inlineLink = {
-  color: 'var(--der-primary)',
-  fontSize: 'var(--fs-sm)',
-  textDecoration: 'none',
-  fontWeight: 600,
-} as const;
-
-const table = {
-  width: '100%', borderCollapse: 'collapse' as const,
-  fontSize: 'var(--fs-md)', marginBottom: 10,
-};
-
-const th = {
-  textAlign: 'left' as const,
-  padding: '10px 12px',
-  borderBottom: '1px solid var(--der-border)',
-  color: 'var(--der-ink-500)', fontWeight: 600,
-  letterSpacing: '0.03em', textTransform: 'uppercase' as const,
-  fontSize: 'var(--fs-xs)',
-};
-
-const td = {
-  padding: '10px 12px',
-  borderBottom: '1px solid var(--der-border-subtle)',
-  verticalAlign: 'middle' as const,
-  color: 'var(--der-ink-900)',
-};

@@ -1436,6 +1436,23 @@ async function captureRequest<T>(method: string, path: string, body?: unknown): 
 
 /* ───── capture workflow listing (for picker) ────────────────────── */
 
+export interface CaptureWorkflowStepSummary {
+  stepId: string;
+  ordinal: number;
+  displayName: string;
+  ownerRole: string;
+  ownerDeviceId: string | null;
+  stepKind: string;
+  sectionKind: string;
+  sectionRef: string | null;
+}
+
+export interface CaptureWorkflowDependencySummary {
+  stepId: string;
+  dependsOnStepId: string;
+  kind: string;
+}
+
 export interface CaptureWorkflowSummary {
   workflowId: string;
   displayName: string;
@@ -1443,11 +1460,103 @@ export interface CaptureWorkflowSummary {
   boundMetadataId: string | null;
   enabled: boolean;
   version: number;
+  requiresApproval?: boolean;
+  steps?: CaptureWorkflowStepSummary[];
+  dependencies?: CaptureWorkflowDependencySummary[];
+}
+
+export interface WorkflowQueueRow {
+  runId: string;
+  workflowId: string;
+  workflowName: string;
+  businessKey: string;
+  stepId: string;
+  stepOrdinal: number;
+  stepName: string;
+  ownerRole: string;
+  ownerDeviceId: string | null;
+  readiness: 'READY' | 'BLOCKED' | 'IN_PROGRESS' | 'COMPLETE';
+  runCreatedAt: string;
+  runUpdatedAt: string;
+  validationErrorCount: number;
+}
+
+export interface WorkflowContributeResponse {
+  run: CaptureRunSummary;
+  completed: boolean;
+  readiness: Record<string, 'BLOCKED' | 'READY' | 'IN_PROGRESS' | 'COMPLETE'>;
+  offlineQueued?: boolean;
 }
 
 export function listCaptureWorkflows():
     Promise<{ workflows: CaptureWorkflowSummary[] }> {
   return request('GET', '/edge-api/v1/workflows');
+}
+
+export function listWorkflowQueue(opts?: {
+  deviceId?: string;
+  allDevices?: boolean;
+}): Promise<{
+  rows: WorkflowQueueRow[];
+  appliedDeviceId: string | null;
+  deviceScopeSource: string;
+}> {
+  const q = new URLSearchParams();
+  if (opts?.deviceId) q.set('deviceId', opts.deviceId);
+  if (opts?.allDevices) q.set('allDevices', 'true');
+  const qs = q.toString();
+  return request('GET', qs ? `/edge-api/v1/workflows/queue?${qs}` : '/edge-api/v1/workflows/queue');
+}
+
+export function getWorkflowRunReadiness(runId: string): Promise<{
+  readiness: Record<string, 'BLOCKED' | 'READY' | 'IN_PROGRESS' | 'COMPLETE'>;
+}> {
+  return request('GET', `/edge-api/v1/workflows/runs/${encodeURIComponent(runId)}/readiness`);
+}
+
+export async function contributeWorkflowStep(
+  runId: string,
+  stepId: string,
+  payloadJson: string,
+  deviceId?: string | null,
+): Promise<WorkflowContributeResponse> {
+  const url = `/edge-api/v1/workflows/runs/${encodeURIComponent(runId)}/steps/${encodeURIComponent(stepId)}/contribute`;
+  const body = { payload: payloadJson, deviceId: deviceId ?? null };
+  try {
+    return await captureRequest('POST', url, body);
+  } catch (err) {
+    if (err instanceof EdgeApiError && err.code === 'EDGE_UNREACHABLE') {
+      const { enqueue } = await import('../offline/queue');
+      await enqueue({ kind: 'tracker', url, body });
+      return {
+        run: {
+          runId,
+          workflowId: '',
+          workflowVersion: 1,
+          businessKey: '',
+          currentStepId: stepId,
+          state: 'OPEN',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+        completed: false,
+        readiness: { [stepId]: 'COMPLETE' },
+        offlineQueued: true,
+      };
+    }
+    throw err;
+  }
+}
+
+export function rejectWorkflowRun(
+  runId: string,
+  reason: string,
+): Promise<CaptureRunSummary> {
+  return captureRequest(
+    'POST',
+    `/edge-api/v1/workflows/runs/${encodeURIComponent(runId)}/reject`,
+    { reason },
+  );
 }
 
 /* ───── run-scoped (ADR-0036 D-CAP-2) ────────────────────────────── */

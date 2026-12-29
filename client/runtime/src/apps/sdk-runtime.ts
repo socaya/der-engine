@@ -57,6 +57,11 @@ function useDerApi(): {
   getCaptureRunForm: typeof edgeApi.getCaptureRunForm;
   getCaptureRunData: typeof edgeApi.getCaptureRunData;
   advanceCaptureRun: typeof edgeApi.advanceCaptureRun;
+  listWorkflowQueue: typeof edgeApi.listWorkflowQueue;
+  getWorkflowRunReadiness: typeof edgeApi.getWorkflowRunReadiness;
+  contributeWorkflowStep: typeof edgeApi.contributeWorkflowStep;
+  rejectWorkflowRun: typeof edgeApi.rejectWorkflowRun;
+  runValidation: typeof edgeApi.runValidation;
   // Capture app (unified) — program + stage pickers surface.
   listPrograms: typeof edgeApi.listPrograms;
   listCaptureProgramStages: typeof edgeApi.listCaptureProgramStages;
@@ -121,6 +126,11 @@ function useDerApi(): {
     getCaptureRunForm: edgeApi.getCaptureRunForm,
     getCaptureRunData: edgeApi.getCaptureRunData,
     advanceCaptureRun: edgeApi.advanceCaptureRun,
+    listWorkflowQueue: edgeApi.listWorkflowQueue,
+    getWorkflowRunReadiness: edgeApi.getWorkflowRunReadiness,
+    contributeWorkflowStep: edgeApi.contributeWorkflowStep,
+    rejectWorkflowRun: edgeApi.rejectWorkflowRun,
+    runValidation: edgeApi.runValidation,
     listPrograms: edgeApi.listPrograms,
     listCaptureProgramStages: edgeApi.listCaptureProgramStages,
     getCaptureStageForm: edgeApi.getCaptureStageForm,

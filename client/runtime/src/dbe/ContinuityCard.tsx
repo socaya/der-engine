@@ -1,94 +1,124 @@
-import { Card, Tag } from '@dhis2/ui';
-
 import { useContinuity } from './continuity';
 
+function levelClass(level: string): string {
+  switch (level) {
+    case 'healthy': return 'der-pill--ok';
+    case 'degraded': return 'der-pill--warn';
+    case 'offline': return 'der-pill--danger';
+    default: return 'der-pill--neutral';
+  }
+}
+
+function formatLevel(level: string): string {
+  return level.charAt(0).toUpperCase() + level.slice(1);
+}
+
 /**
- * Detailed breakdown of the DBE continuity envelope. Renders on the
- * Peers screen beneath the mesh sessions card so operators have one
- * place to understand "am I offline-safe right now?".
- *
- * <p>Layout: a dl grid with one row per metric. Keeps the component
- * accessible + prints nicely when operators screenshot a problem.</p>
+ * Detailed breakdown of the DBE continuity envelope. Renders as a
+ * seamless borderless panel on the Device Peers screen so operators
+ * have one clear place to see offline readiness.
  */
 export function ContinuityCard(): JSX.Element | null {
   const snap = useContinuity();
   if (!snap) return null;
 
-  const persistTag = snap.storage.persistent
-    ? <Tag className="der-continuity-ok">Persistent</Tag>
-    : <Tag className="der-continuity-warn">Best-effort</Tag>;
-  const serverTag = snap.serverReachable
-    ? <Tag className="der-continuity-ok">Reachable</Tag>
-    : <Tag className="der-continuity-warn">Unreachable</Tag>;
   const pressurePct = Math.round(snap.storage.pressureRatio * 100);
 
   return (
-    <Card>
-      <div className="der-continuity-head">
-        <h2>Continuity</h2>
-        <Tag className={`der-continuity-level der-continuity-${snap.level}`}>
-          {snap.level}
-        </Tag>
+    <section className="der-panel" data-test="continuity-panel">
+      <div className="der-panel__head">
+        <div>
+          <h2 className="der-panel__title">Offline continuity</h2>
+          <p className="der-panel__subtitle">
+            Local cache, vault durability, and server reachability on this browser.
+          </p>
+        </div>
+        <span className={`der-pill ${levelClass(snap.level)}`}>
+          {formatLevel(snap.level)}
+        </span>
       </div>
-      <dl className="der-continuity-grid">
-        <dt>DER server</dt>
-        <dd>
-          {serverTag}
-          {snap.lastServerOkAt && (
-            <span className="der-continuity-muted">
-              &nbsp;last ok {new Date(snap.lastServerOkAt).toLocaleTimeString()}
+
+      <dl className="der-kv-list">
+        <div className="der-kv-row">
+          <dt>DER server</dt>
+          <dd>
+            <span className={`der-pill ${snap.serverReachable ? 'der-pill--ok' : 'der-pill--warn'}`}>
+              {snap.serverReachable ? 'Reachable' : 'Unreachable'}
             </span>
-          )}
-        </dd>
+            {snap.lastServerOkAt && (
+              <span style={{ fontSize: 13, color: 'var(--der-ink-500)' }}>
+                Last ok {new Date(snap.lastServerOkAt).toLocaleTimeString()}
+              </span>
+            )}
+          </dd>
+        </div>
 
-        <dt>Queued submissions</dt>
-        <dd>{snap.queued}</dd>
+        <div className="der-kv-row">
+          <dt>Queued submissions</dt>
+          <dd>{snap.queued.toLocaleString()}</dd>
+        </div>
 
-        <dt>DER Storage Vault</dt>
-        <dd>
-          {snap.vault.linked
-            ? <Tag className="der-continuity-ok">OS Vault ({snap.vault.folderName})</Tag>
-            : snap.vault.opfsAvailable
-              ? <Tag className="der-continuity-warn">OPFS Vault</Tag>
-              : <Tag className="der-continuity-warn">Unconfigured</Tag>}
-        </dd>
+        <div className="der-kv-row">
+          <dt>DER Storage Vault</dt>
+          <dd>
+            {snap.vault.linked ? (
+              <span className="der-pill der-pill--ok">
+                OS Vault ({snap.vault.folderName})
+              </span>
+            ) : snap.vault.opfsAvailable ? (
+              <span className="der-pill der-pill--warn">OPFS Vault</span>
+            ) : (
+              <span className="der-pill der-pill--neutral">Unconfigured</span>
+            )}
+          </dd>
+        </div>
 
-        <dt>Persistent storage</dt>
-        <dd>
-          {persistTag}
-          {snap.storage.quota > 0 && (
-            <span className="der-continuity-muted">
-              &nbsp;{pressurePct}% of {Math.round(snap.storage.quota / 1_048_576)} MB
+        <div className="der-kv-row">
+          <dt>Persistent storage</dt>
+          <dd>
+            <span className={`der-pill ${snap.storage.persistent ? 'der-pill--ok' : 'der-pill--warn'}`}>
+              {snap.storage.persistent ? 'Persistent' : 'Best-effort'}
             </span>
-          )}
-        </dd>
+            {snap.storage.quota > 0 && (
+              <span style={{ fontSize: 13, color: 'var(--der-ink-500)' }}>
+                {pressurePct}% of {Math.round(snap.storage.quota / 1_048_576)} MB
+              </span>
+            )}
+          </dd>
+        </div>
 
-        <dt>App-shell cache</dt>
-        <dd>{snap.dbeShellCacheEntries.toLocaleString()} entries</dd>
+        <div className="der-kv-row">
+          <dt>Local caches</dt>
+          <dd>
+            {snap.dbeShellCacheEntries.toLocaleString()} app-shell ·{' '}
+            {snap.dbeApiMirrorEntries.toLocaleString()} API mirror
+          </dd>
+        </div>
 
-        <dt>API mirror cache</dt>
-        <dd>{snap.dbeApiMirrorEntries.toLocaleString()} entries</dd>
-
-        <dt>Last prefetch</dt>
-        <dd>
-          {snap.prefetchLastRunAt
-            ? <>
+        <div className="der-kv-row">
+          <dt>Last prefetch</dt>
+          <dd>
+            {snap.prefetchLastRunAt ? (
+              <>
                 {new Date(snap.prefetchLastRunAt).toLocaleTimeString()}
-                <span className="der-continuity-muted">
-                  &nbsp;({snap.prefetchLastCached} cached)
+                <span style={{ fontSize: 13, color: 'var(--der-ink-500)' }}>
+                  ({snap.prefetchLastCached} cached)
                 </span>
               </>
-            : <span className="der-continuity-muted">never</span>}
-        </dd>
+            ) : (
+              <span style={{ color: 'var(--der-ink-500)' }}>Never</span>
+            )}
+          </dd>
+        </div>
       </dl>
+
       {snap.level === 'offline' && (
-        <p className="der-continuity-footer">
-          DER server is unreachable and the local cache is empty —
-          this browser can&apos;t render DHIS2 apps right now. Reconnect
-          to a network with DER reachability, or open an installed
-          DHIS2 app while online at least once to prime the cache.
+        <p className="der-pro-note">
+          DER server is unreachable and the local cache is empty — this browser
+          cannot render DHIS2 apps right now. Reconnect to a network with DER
+          reachability, or open an installed app while online at least once to prime the cache.
         </p>
       )}
-    </Card>
+    </section>
   );
 }

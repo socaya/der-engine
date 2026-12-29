@@ -1,26 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  DataTable, DataTableBody, DataTableCell, DataTableColumnHeader, DataTableHead, DataTableRow,
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableColumnHeader,
+  DataTableHead,
+  DataTableRow,
 } from '@dhis2/ui';
 import * as edgeApi from '../api/edgeApi';
 import type { MetadataListItem } from '../api/edgeApi';
-import { ScreenCard, StatusPill } from '../shell/ScreenCard';
 import { EmptyBlock, ErrorBlock, LoadingBlock, OfflineBanner } from '../components/ScreenStates';
 
 export interface AggregateDatasetPickerProps {
   readonly api?: Pick<typeof edgeApi, 'metadataList' | 'health'>;
 }
 
+interface DatasetItem extends MetadataListItem {
+  readonly periodType?: string;
+}
+
 /**
- * DC-06 — Aggregate entry dataset picker. Enumerates the DER mirror's
- * aggregate datasets so the operator can start a reporting pass. Honours
- * the required UI states per `docs/ui/screens/DC-06.md`.
+ * DC-06 — Aggregate entry dataset picker (`/aggregate/datasets`).
+ * Full-width, soft editorial layout enumerating the DER mirror's aggregate
+ * datasets so the operator can open an offline-capable reporting grid.
  */
 export function AggregateDatasetPicker(
   { api = edgeApi }: AggregateDatasetPickerProps = {},
 ): JSX.Element {
-  const [datasets, setDatasets] = useState<MetadataListItem[] | null>(null);
+  const [datasets, setDatasets] = useState<DatasetItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [query, setQuery] = useState('');
@@ -34,10 +42,8 @@ export function AggregateDatasetPicker(
           setOffline(true);
         }
         const resp = await api.metadataList('dataSets');
-        if (cancelled) {
-          return;
-        }
-        const items = (resp.dataSets ?? resp.items ?? []) as MetadataListItem[];
+        if (cancelled) return;
+        const items = (resp.dataSets ?? resp.items ?? []) as DatasetItem[];
         setDatasets(items);
       } catch (err) {
         if (!cancelled) {
@@ -45,9 +51,7 @@ export function AggregateDatasetPicker(
         }
       }
     })().catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [api]);
 
   const filtered = useMemo(() => {
@@ -56,90 +60,114 @@ export function AggregateDatasetPicker(
     if (!needle) return datasets;
     return datasets.filter((ds) =>
       ds.displayName.toLowerCase().includes(needle)
-      || ds.id.toLowerCase().includes(needle));
+      || ds.id.toLowerCase().includes(needle)
+      || (ds.periodType ?? '').toLowerCase().includes(needle));
   }, [datasets, query]);
 
   if (error) {
     return (
-      <ErrorBlock title="Could not load datasets" testId="aggregate-datasets-error">
-        {error}
-      </ErrorBlock>
+      <div className="der-pro-page">
+        <ErrorBlock title="Could not load datasets" testId="aggregate-datasets-error">
+          {error}
+        </ErrorBlock>
+      </div>
     );
   }
   if (datasets === null) {
     return <LoadingBlock testId="aggregate-datasets-loading" />;
   }
+
   return (
-    <div className="der-aggregate-datasets">
-      <ScreenCard
-        title={<span data-test="aggregate-datasets-heading">Aggregate reporting</span>}
-        actions={
-          <StatusPill tone={offline ? 'warning' : 'info'}>
-            {datasets.length} dataset{datasets.length === 1 ? '' : 's'}
-          </StatusPill>
-        }
-      >
-        <p style={{ marginTop: 0, color: 'var(--der-ink-500)' }}>
-          Select a dataset to open the entry grid.
-        </p>
-        {offline && <OfflineBanner testId="aggregate-datasets-offline" />}
-        {datasets.length === 0 ? (
-          <EmptyBlock
-            title="No datasets available"
-            testId="aggregate-datasets-empty"
-          >
-            Run a metadata sync (admin) to populate datasets.
-          </EmptyBlock>
-        ) : (
-          <>
-            <div className="der-picker-toolbar">
+    <div className="der-pro-page">
+      <header className="der-pro-header">
+        <div className="der-pro-header__text">
+          <div className="der-pro-header__title-row">
+            <h1 className="der-pro-header__title" data-test="aggregate-datasets-heading">
+              Aggregate reporting
+            </h1>
+            <span className={`der-pill ${offline ? 'der-pill--warn' : 'der-pill--info'}`}>
+              {datasets.length} dataset{datasets.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <p className="der-pro-header__sub">
+            Select a mirrored DHIS2 dataset to open the reporting entry grid. Entries are
+            saved locally on the edge first and synchronised to central DHIS2 automatically.
+          </p>
+        </div>
+      </header>
+
+      {offline && <OfflineBanner testId="aggregate-datasets-offline" />}
+
+      {datasets.length === 0 ? (
+        <EmptyBlock title="No datasets available" testId="aggregate-datasets-empty">
+          Run a metadata sync from the DER Admin Console to populate datasets.
+        </EmptyBlock>
+      ) : (
+        <section className="der-panel">
+          <div className="der-toolbar">
+            <div className="der-toolbar__left">
               <input
                 type="search"
-                className="der-picker-filter"
+                className="der-search-input"
                 data-test="aggregate-datasets-filter"
-                placeholder="Filter datasets…"
+                placeholder="Filter by dataset name, period type, or ID…"
                 aria-label="Filter datasets"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            {filtered.length === 0 ? (
-              <EmptyBlock
-                title="No matching datasets"
-                testId="aggregate-datasets-no-match"
-              >
-                No datasets match &ldquo;{query.trim()}&rdquo;.
-              </EmptyBlock>
-            ) : (
-              <DataTable>
-                <DataTableHead>
-                  <DataTableRow>
-                    <DataTableColumnHeader>Dataset</DataTableColumnHeader>
-                    <DataTableColumnHeader>Action</DataTableColumnHeader>
+            <span style={{ fontSize: 13, color: 'var(--der-ink-500)' }}>
+              Showing {filtered.length} of {datasets.length}
+            </span>
+          </div>
+
+          {filtered.length === 0 ? (
+            <EmptyBlock title="No matching datasets" testId="aggregate-datasets-no-match">
+              No datasets match &ldquo;{query.trim()}&rdquo;.
+            </EmptyBlock>
+          ) : (
+            <DataTable>
+              <DataTableHead>
+                <DataTableRow>
+                  <DataTableColumnHeader>Dataset</DataTableColumnHeader>
+                  <DataTableColumnHeader>Period type</DataTableColumnHeader>
+                  <DataTableColumnHeader>Dataset ID</DataTableColumnHeader>
+                  <DataTableColumnHeader>Action</DataTableColumnHeader>
+                </DataTableRow>
+              </DataTableHead>
+              <DataTableBody>
+                {filtered.map((ds) => (
+                  <DataTableRow key={ds.id}>
+                    <DataTableCell>
+                      <Link
+                        to={`/aggregate/entry?dataSet=${ds.id}`}
+                        className="der-row-link"
+                        style={{ color: 'var(--der-ink-900)', fontWeight: 500 }}
+                        data-test={`aggregate-dataset-${ds.id}`}
+                      >
+                        {ds.displayName}
+                      </Link>
+                    </DataTableCell>
+                    <DataTableCell>{ds.periodType ?? '—'}</DataTableCell>
+                    <DataTableCell>
+                      <span className="der-code-chip">{ds.id}</span>
+                    </DataTableCell>
+                    <DataTableCell>
+                      <Link
+                        to={`/aggregate/entry?dataSet=${ds.id}`}
+                        className="der-row-link"
+                        data-test={`aggregate-dataset-open-${ds.id}`}
+                      >
+                        Open →
+                      </Link>
+                    </DataTableCell>
                   </DataTableRow>
-                </DataTableHead>
-                <DataTableBody>
-                  {filtered.map((ds) => (
-                    <DataTableRow key={ds.id}>
-                      <DataTableCell>
-                        <span data-test={`aggregate-dataset-${ds.id}`}>{ds.displayName}</span>
-                      </DataTableCell>
-                      <DataTableCell>
-                        <Link
-                          to={`/aggregate/entry?dataSet=${ds.id}`}
-                          data-test={`aggregate-dataset-open-${ds.id}`}
-                        >
-                          Open
-                        </Link>
-                      </DataTableCell>
-                    </DataTableRow>
-                  ))}
-                </DataTableBody>
-              </DataTable>
-            )}
-          </>
-        )}
-      </ScreenCard>
+                ))}
+              </DataTableBody>
+            </DataTable>
+          )}
+        </section>
+      )}
     </div>
   );
 }
