@@ -48,7 +48,7 @@ fun AboutDerScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            DerCard(cornerRadius = 14.dp, modifier = Modifier.fillMaxWidth()) {
+            DerCard(cornerRadius = 0.dp, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

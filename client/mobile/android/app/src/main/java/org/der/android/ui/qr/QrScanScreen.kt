@@ -98,12 +98,12 @@ fun QrScanScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(16.dp)),
+                        .clip(RoundedCornerShape(0.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     CameraPreviewWithScanner(onDecoded = onDecoded)
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(0.dp),
                         color = Color.Transparent,
                         border = BorderStroke(2.5.dp, Color.White.copy(alpha = 0.85f)),
                         modifier = Modifier.size(220.dp),
@@ -118,7 +118,7 @@ fun QrScanScreen(
             }
             OutlinedButton(
                 onClick = onCancel,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp),

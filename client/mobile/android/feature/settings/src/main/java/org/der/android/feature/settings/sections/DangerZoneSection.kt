@@ -34,7 +34,7 @@ fun DangerZoneSection(
                 containerColor = MaterialTheme.colorScheme.error,
                 contentColor = MaterialTheme.colorScheme.onError,
             ),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(0.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(

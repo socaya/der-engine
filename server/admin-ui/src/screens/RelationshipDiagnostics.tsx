@@ -140,7 +140,7 @@ export function RelationshipDiagnostics(): JSX.Element {
                 disabled={loading}
                 style={{ padding: '6px 14px', fontSize: 13,
                   background: 'var(--der-primary)', color: '#fff',
-                  border: 0, borderRadius: 3, cursor: 'pointer' }}>
+                  border: 0, borderRadius: 0, cursor: 'pointer' }}>
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </header>
@@ -221,7 +221,7 @@ export function RelationshipDiagnostics(): JSX.Element {
       </Panel>
 
       {(actionMsg || actionErr) && (
-        <div style={{ padding: '10px 14px', borderRadius: 4,
+        <div style={{ padding: '10px 14px', borderRadius: 0,
           background: actionErr ? 'var(--der-danger-soft)' : 'var(--der-success-soft)',
           color: actionErr ? 'var(--der-danger-ink)' : 'var(--der-success-ink)',
           fontSize: 13 }}
@@ -494,7 +494,7 @@ function BulkBar({ count, actions, busy, onApply, onClear }: {
            gap: 10, padding: '8px 12px', marginBottom: 10,
            background: '#eef4fa',
            border: '1px solid #cde0f3',
-           borderRadius: 4, fontSize: 13 }}>
+           borderRadius: 0, fontSize: 13 }}>
       <strong>{count} selected</strong>
       <span style={{ flex: 1 }} />
       {actions.map((a) => {
@@ -507,7 +507,7 @@ function BulkBar({ count, actions, busy, onApply, onClear }: {
                   style={{ padding: '4px 12px', fontSize: 13,
                     border: '1px solid var(--der-primary)',
                     background: thisBusy ? '#cde0f3' : '#fff',
-                    color: 'var(--der-primary)', borderRadius: 3,
+                    color: 'var(--der-primary)', borderRadius: 0,
                     cursor: anyBusy ? 'default' : 'pointer' }}>
             {thisBusy ? '…' : a.label}
           </button>
@@ -553,7 +553,7 @@ function ActionButton({ kind, uid, busy, onClick }: {
             style={{ padding: '3px 10px', fontSize: 12,
               border: '1px solid #d9dde6',
               background: isBusy ? '#f8f9fb' : '#fff',
-              color: '#101a32', borderRadius: 3,
+              color: '#101a32', borderRadius: 0,
               cursor: busy === null ? 'pointer' : 'default' }}>
       {isBusy ? '…' : label}
     </button>
@@ -565,7 +565,7 @@ function StatCard({ label, value, hint }: {
 }): JSX.Element {
   return (
     <div style={{ background: '#f8f9fb',
-      border: '1px solid #ebeef3', borderRadius: 4,
+      border: '1px solid #ebeef3', borderRadius: 0,
       padding: '12px 14px' }}>
       <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 600,
         letterSpacing: '0.04em', textTransform: 'uppercase',

@@ -316,7 +316,7 @@ function TeiUidMigrationPanel(
                          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                          fontSize: 13,
                          border: '1px solid var(--der-border-soft, #cbd5e1)',
-                         borderRadius: 4 }} />
+                         borderRadius: 0 }} />
       </label>
       {err && (
         <div className="ea-callout ea-callout--danger"
@@ -454,7 +454,7 @@ function CentralValuePanel(
                            textTransform: 'uppercase' }}>Local</div>
             <pre className="ea-mono" style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.4,
                                                 background: 'var(--der-canvas, #f8fafc)',
-                                                padding: 10, borderRadius: 6,
+                                                padding: 10, borderRadius: 0,
                                                 border: '1px solid var(--der-border)',
                                                 whiteSpace: 'pre-wrap',
                                                 wordBreak: 'break-word',
@@ -469,7 +469,7 @@ function CentralValuePanel(
                              textTransform: 'uppercase' }}>Central</div>
               <pre className="ea-mono" style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.4,
                                                   background: 'var(--der-canvas, #f8fafc)',
-                                                  padding: 10, borderRadius: 6,
+                                                  padding: 10, borderRadius: 0,
                                                   border: '1px solid var(--der-border)',
                                                   whiteSpace: 'pre-wrap',
                                                   wordBreak: 'break-word',

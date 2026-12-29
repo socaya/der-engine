@@ -414,7 +414,7 @@ export function OutOfScopeBanner(
            padding: '14px 16px', marginBottom: 14,
            background: 'var(--der-warning-wash, #fef8eb)',
            border: '1px solid var(--der-warning-ink, #8f5708)',
-           borderRadius: 'var(--r-md, 8px)', fontSize: 'var(--fs-sm)',
+           borderRadius: 0, fontSize: 'var(--fs-sm)',
            lineHeight: 1.5,
            color: 'var(--der-ink-900)',
          }}>
@@ -877,11 +877,11 @@ export function DrawerTabs({ tabs, active, onChange }: {
             {t.badge !== undefined && t.badge !== '' && (
               <span style={{
                 marginLeft: 6,
-                background: isActive ? 'var(--der-primary)' : 'var(--der-ink-100)',
-                color: isActive ? 'white' : 'var(--der-ink-700)',
-                fontSize: 'var(--fs-2xs)', fontWeight: 700, padding: '2px 8px', borderRadius: 999,
-                minWidth: 20, textAlign: 'center', display: 'inline-block',
-              }}>{t.badge}</span>
+                background: 'transparent',
+                color: isActive ? 'var(--der-ink-900)' : 'var(--der-ink-500)',
+                fontSize: 'var(--fs-xs)', fontWeight: 600, padding: 0, borderRadius: 0,
+                display: 'inline-block', fontVariantNumeric: 'tabular-nums',
+              }}>({t.badge})</span>
             )}
           </button>
         );

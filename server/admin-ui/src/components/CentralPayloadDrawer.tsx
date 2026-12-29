@@ -167,7 +167,7 @@ export function CentralPayloadDrawer(
                  data-test="central-payload-body"
                  style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.5,
                            background: 'var(--der-canvas, #f4f6f9)',
-                           padding: 14, borderRadius: 'var(--r-sm, 6px)',
+                           padding: 14, borderRadius: 0,
                            border: '1px solid var(--der-border)',
                            whiteSpace: 'pre-wrap',
                            wordBreak: 'break-word' }}>

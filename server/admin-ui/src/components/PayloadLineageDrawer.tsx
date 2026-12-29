@@ -173,7 +173,7 @@ export function PayloadLineageDrawer(
                    data-test="payload-lineage-body"
                    style={{ fontSize: 'var(--fs-xs)', lineHeight: 1.5,
                              background: 'var(--der-canvas, #f4f6f9)',
-                             padding: 14, borderRadius: 'var(--r-sm, 6px)',
+                             padding: 14, borderRadius: 0,
                              border: '1px solid var(--der-border)',
                              whiteSpace: 'pre-wrap',
                              wordBreak: 'break-word' }}>
@@ -368,7 +368,7 @@ function ResponseCell(
                      padding: 10,
                      background: 'var(--der-canvas, #f4f6f9)',
                      border: '1px solid var(--der-border)',
-                     borderRadius: 'var(--r-xs, 4px)',
+                     borderRadius: 0,
                      fontSize: 'var(--fs-xs)', lineHeight: 1.5,
                      whiteSpace: 'pre-wrap',
                      wordBreak: 'break-word',

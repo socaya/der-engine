@@ -567,7 +567,7 @@ function ResponseSummary({ parsed, raw, isError }: {
       {showRaw && (
         <pre className="ea-mono"
              style={{
-               marginTop: 8, padding: 12, borderRadius: 'var(--r-sm, 6px)',
+               marginTop: 8, padding: 12, borderRadius: 0,
                background: 'var(--der-surface-raised)', fontSize: 'var(--fs-xs)', lineHeight: 1.55,
                maxHeight: 320, overflow: 'auto',
                color: isError ? 'var(--der-danger-ink)' : 'var(--der-ink-700)',

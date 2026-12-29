@@ -194,7 +194,7 @@ private fun PickerOptionCard(
     DerClickableCard(
         onClick = onClick,
         enabled = enabled,
-        cornerRadius = 14.dp,
+        cornerRadius = 0.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -204,7 +204,7 @@ private fun PickerOptionCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(0.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -289,7 +289,7 @@ private fun PinEntryStep(
         OutlinedButton(
             onClick = onBack,
             enabled = !state.saving,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(0.dp),
             modifier = Modifier.weight(1f).height(48.dp),
         ) {
             Text("Back")
@@ -297,7 +297,7 @@ private fun PinEntryStep(
         Button(
             onClick = onSubmit,
             enabled = entered.length == DeviceAuthSetupViewModel.PIN_LENGTH && !state.saving,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(0.dp),
             modifier = Modifier.weight(1f).height(48.dp),
         ) {
             Text(

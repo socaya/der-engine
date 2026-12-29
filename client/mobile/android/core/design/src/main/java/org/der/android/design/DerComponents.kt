@@ -98,20 +98,20 @@ fun <T> DerSegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(color = trackColor, shape = RoundedCornerShape(4.dp))
+            .background(color = trackColor, shape = RoundedCornerShape(0.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
             Surface(
-                shape = RoundedCornerShape(3.dp),
+                shape = RoundedCornerShape(0.dp),
                 color = if (isSelected) selectedBg else Color.Transparent,
                 border = if (isSelected) BorderStroke(1.dp, borderColor) else null,
                 modifier = Modifier
                     .weight(1f)
                     .height(36.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .clickable { onSelect(value) },
             ) {
                 Box(
@@ -139,7 +139,7 @@ fun <T> DerSegmentedControl(
 @Composable
 fun DerCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 4.dp,
+    cornerRadius: Dp = 0.dp,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = MaterialTheme.colorScheme.outline,
     content: @Composable () -> Unit,
@@ -162,7 +162,7 @@ fun DerClickableCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    cornerRadius: Dp = 4.dp,
+    cornerRadius: Dp = 0.dp,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = MaterialTheme.colorScheme.outline,
     contentPadding: PaddingValues = PaddingValues(16.dp),
@@ -210,7 +210,7 @@ fun DerBrandMark(
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
     }
     Surface(
-        shape = RoundedCornerShape(size * 0.26f),
+        shape = RoundedCornerShape(0.dp),
         color = bg,
         border = border,
         modifier = modifier.size(size),

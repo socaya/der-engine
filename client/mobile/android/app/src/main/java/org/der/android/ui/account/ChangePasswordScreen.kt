@@ -131,7 +131,7 @@ fun ChangePasswordScreen(
                     Button(
                         enabled = state.canSubmit,
                         onClick = viewModel::submit,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(0.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),

@@ -122,7 +122,7 @@ export function TopologyCanvas(props: Props): JSX.Element {
 
   return (
     <div style={{ background: 'var(--der-raised)', border: '1px solid var(--der-border)',
-                   borderRadius: 6, overflow: 'hidden' }}>
+                   borderRadius: 0, overflow: 'hidden' }}>
       <svg viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
            role="img"
            aria-label="Facility mesh topology"

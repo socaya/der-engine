@@ -122,7 +122,7 @@ fun DerOrgUnitField(
 @Composable
 private fun LockedOrgUnitRow(label: String, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         modifier = modifier.fillMaxWidth(),

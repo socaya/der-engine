@@ -133,7 +133,7 @@ private fun LockedPanel(remainingMs: Long, onSignOut: () -> Unit) {
     val unit = if (minutes == 1L) "minute" else "minutes"
     val palette = DerTheme.colors
 
-    DerCard(cornerRadius = 16.dp, modifier = Modifier.fillMaxWidth()) {
+    DerCard(cornerRadius = 0.dp, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -169,7 +169,7 @@ private fun LockedPanel(remainingMs: Long, onSignOut: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             OutlinedButton(
                 onClick = onSignOut,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier.fillMaxWidth().height(46.dp),
             ) {
                 Text("Sign out instead")
@@ -184,7 +184,7 @@ private fun BiometricOnlyPanel(
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    DerCard(cornerRadius = 16.dp, modifier = Modifier.fillMaxWidth()) {
+    DerCard(cornerRadius = 0.dp, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -217,14 +217,14 @@ private fun BiometricOnlyPanel(
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = onRetry,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
                 Text("Unlock with biometric", fontWeight = FontWeight.SemiBold)
             }
             OutlinedButton(
                 onClick = onSignOut,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier.fillMaxWidth().height(46.dp),
             ) {
                 Text("Sign out instead")
@@ -298,7 +298,7 @@ private fun PinPanel(
     Button(
         onClick = onSubmit,
         enabled = pin.length == 6,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(0.dp),
         modifier = Modifier.fillMaxWidth().height(48.dp),
     ) {
         Text("Unlock", fontWeight = FontWeight.SemiBold)

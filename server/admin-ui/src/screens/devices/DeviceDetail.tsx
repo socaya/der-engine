@@ -161,7 +161,7 @@ function DeviceRelatedActivity(
                             padding: 12, textDecoration: 'none',
                             color: 'var(--der-ink-900)',
                             border: '1px solid var(--der-border)',
-                            borderRadius: 6, background: 'var(--der-raised)' }}>
+                            borderRadius: 0, background: 'var(--der-raised)' }}>
               <UiIcon icon={l.icon} size={18} />
               <span style={{ display: 'block' }}>
                 <strong style={{ display: 'block', fontSize: 13 }}>{l.label}</strong>
@@ -216,7 +216,7 @@ function DeviceProfileEditor(
                placeholder="e.g. Registration, Triage Tablet"
                onChange={(e) => setDisplayName(e.target.value)}
                style={{ padding: '6px 8px', border: '1px solid var(--der-border)',
-                         borderRadius: 4, maxWidth: 320 }} />
+                         borderRadius: 0, maxWidth: 320 }} />
         <label htmlFor="dev-form-factor" style={{ color: 'var(--der-ink-500)' }}>
           Form factor
         </label>
@@ -224,7 +224,7 @@ function DeviceProfileEditor(
                 data-test="select-form-factor"
                 onChange={(e) => setFormFactor(e.target.value as edgeApi.DeviceFormFactor)}
                 style={{ padding: '6px 8px', border: '1px solid var(--der-border)',
-                          borderRadius: 4, maxWidth: 320 }}>
+                          borderRadius: 0, maxWidth: 320 }}>
           <option value="UNKNOWN">Unknown</option>
           <option value="WORKSTATION">Workstation</option>
           <option value="LAPTOP">Laptop</option>

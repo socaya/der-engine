@@ -1317,24 +1317,19 @@ function WorkflowFormSteps(
     { id: 'wf-step-handover', label: 'Handover' },
   ];
 
-  const toneBg = (s: 'done' | 'active' | 'pending'): string =>
-    s === 'done'   ? 'var(--der-success-soft, #e7f6ee)'
-  : s === 'active' ? 'var(--der-primary-wash, #e4ecf5)'
-                   : 'var(--der-surface-muted, #edf1f7)';
   const toneFg = (s: 'done' | 'active' | 'pending'): string =>
     s === 'done'   ? 'var(--der-success-ink, #126b42)'
-  : s === 'active' ? 'var(--der-primary-ink, #13448f)'
+  : s === 'active' ? 'var(--der-ink-900, #111d2e)'
                    : 'var(--der-ink-500, #52627a)';
-  const toneBorder = (s: 'done' | 'active' | 'pending'): string =>
-    s === 'done'   ? 'var(--der-success-ink, #126b42)'
-  : s === 'active' ? 'var(--der-primary-ink, #13448f)'
-                   : 'var(--der-border, #d7dfe9)';
 
   return (
     <nav aria-label="Workflow setup progress"
          data-test="wf-form-progress"
-         style={{ display: 'flex', flexWrap: 'wrap', gap: 8,
-                   padding: '10px 0 14px' }}>
+         style={{
+           display: 'flex', flexWrap: 'wrap', gap: 18,
+           padding: '4px 0 0', marginBottom: 8,
+           borderBottom: '1px solid var(--der-border-subtle, #eaeff5)',
+         }}>
       {steps.map((step, i) => {
         const state = states[i];
         const glyph = state === 'done' ? '✓' : state === 'active' ? '•' : '○';
@@ -1349,15 +1344,18 @@ function WorkflowFormSteps(
                       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
                   style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 8,
-                    padding: '6px 12px',
-                    fontSize: 12.5, fontWeight: state === 'active' ? 700 : 600,
-                    lineHeight: 1,
-                    background: toneBg(state), color: toneFg(state),
-                    border: `1px solid ${toneBorder(state)}`,
-                    borderRadius: 999, cursor: 'pointer',
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '6px 2px', marginBottom: -1,
+                    fontSize: 13, fontWeight: state === 'active' ? 600 : 500,
+                    lineHeight: 1.2,
+                    background: 'transparent', color: toneFg(state),
+                    border: 0,
+                    borderBottom: state === 'active'
+                      ? '2px solid var(--der-ink-900, #111d2e)'
+                      : '2px solid transparent',
+                    borderRadius: 0, cursor: 'pointer',
                   }}>
-            <span style={{ fontSize: 11, opacity: 0.75,
+            <span style={{ fontSize: 11.5, opacity: 0.75,
                             fontVariantNumeric: 'tabular-nums' }}>
               Step {i + 1}
             </span>

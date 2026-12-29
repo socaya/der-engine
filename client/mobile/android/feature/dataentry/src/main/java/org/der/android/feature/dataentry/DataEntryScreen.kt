@@ -167,7 +167,7 @@ private fun DataSetRow(ds: DataSetSummary, onClick: () -> Unit) {
                     .size(40.dp)
                     .background(
                         MaterialTheme.colorScheme.primaryContainer,
-                        RoundedCornerShape(10.dp),
+                        RoundedCornerShape(0.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {

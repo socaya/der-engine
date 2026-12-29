@@ -122,7 +122,7 @@ fun TrackerSearchScreen(
                         Button(
                             onClick = viewModel::search,
                             enabled = !state.loading && state.orgUnit.isNotBlank(),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth().height(46.dp),
                         ) {
                             if (state.loading) {
@@ -145,7 +145,7 @@ fun TrackerSearchScreen(
                         ) {
                             OutlinedButton(
                                 onClick = onScanBarcode,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(0.dp),
                                 modifier = Modifier.weight(1f).height(44.dp),
                             ) {
                                 Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -154,7 +154,7 @@ fun TrackerSearchScreen(
                             }
                             OutlinedButton(
                                 onClick = onEnrolNewPatient,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(0.dp),
                                 modifier = Modifier.weight(1f).height(44.dp),
                             ) {
                                 Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))

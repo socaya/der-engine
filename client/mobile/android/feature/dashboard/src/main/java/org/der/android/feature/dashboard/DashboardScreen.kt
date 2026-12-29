@@ -153,7 +153,7 @@ fun DashboardScreen(
                     }
                     Button(
                         onClick = viewModel::drainNow,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(0.dp),
                     ) {
                         Text("Drain now")
                     }
@@ -314,7 +314,7 @@ private fun ActivityChart(days: List<DashboardViewModel.Day>) {
                                     } else {
                                         MaterialTheme.colorScheme.primary
                                     },
-                                    shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
+                                    shape = RoundedCornerShape(0.dp),
                                 ),
                         )
                     }

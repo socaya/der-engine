@@ -110,7 +110,7 @@ fun EventListScreen(
                         Button(
                             enabled = !state.loading && state.orgUnit.isNotBlank(),
                             onClick = viewModel::refresh,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth().height(44.dp),
                         ) {
                             Text(
@@ -235,7 +235,7 @@ private fun EventRowCard(
                 FilledTonalButton(
                     onClick = onComplete,
                     enabled = !busyCompleting,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(0.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(

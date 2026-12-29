@@ -134,7 +134,7 @@ private fun PeerRow(peer: PeersViewModel.PeerRow) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(iconBg, RoundedCornerShape(10.dp)),
+                    .background(iconBg, RoundedCornerShape(0.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

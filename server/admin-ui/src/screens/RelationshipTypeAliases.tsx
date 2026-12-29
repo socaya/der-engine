@@ -115,13 +115,13 @@ export function RelationshipTypeAliases(): JSX.Element {
                 disabled={loading}
                 style={{ padding: '6px 14px', fontSize: 13,
                   background: 'var(--der-primary)', color: '#fff',
-                  border: 0, borderRadius: 3, cursor: 'pointer' }}>
+                  border: 0, borderRadius: 0, cursor: 'pointer' }}>
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </header>
 
       {(actionMsg || err) && (
-        <div style={{ padding: '10px 14px', borderRadius: 4,
+        <div style={{ padding: '10px 14px', borderRadius: 0,
           background: err ? 'var(--der-danger-soft)' : 'var(--der-success-soft)',
           color: err ? 'var(--der-danger-ink)' : 'var(--der-success-ink)',
           fontSize: 13 }}
@@ -195,7 +195,7 @@ export function RelationshipTypeAliases(): JSX.Element {
                              style={{ width: '100%', fontSize: 13,
                                padding: '4px 8px',
                                border: '1px solid #d9dde6',
-                               borderRadius: 3 }} />
+                               borderRadius: 0 }} />
                     </td>
                     <td style={{ padding: '8px 10px' }}>
                       <input type="text"
@@ -209,7 +209,7 @@ export function RelationshipTypeAliases(): JSX.Element {
                              style={{ width: '100%', fontSize: 13,
                                padding: '4px 8px',
                                border: '1px solid #d9dde6',
-                               borderRadius: 3 }} />
+                               borderRadius: 0 }} />
                     </td>
                     <td style={{ padding: '8px 10px',
                       whiteSpace: 'nowrap' }}>
@@ -225,7 +225,7 @@ export function RelationshipTypeAliases(): JSX.Element {
                                 background: dirty ? 'var(--der-primary)'
                                   : '#f8f9fb',
                                 color: dirty ? '#fff' : '#9097a8',
-                                borderRadius: 3,
+                                borderRadius: 0,
                                 cursor: dirty
                                   ? 'pointer' : 'default' }}>
                         {savingBusy ? '…' : 'Save'}
@@ -243,7 +243,7 @@ export function RelationshipTypeAliases(): JSX.Element {
                                 background: '#fff',
                                 color: hasOverride
                                   ? '#101a32' : '#9097a8',
-                                borderRadius: 3,
+                                borderRadius: 0,
                                 cursor: hasOverride
                                   ? 'pointer' : 'default' }}>
                         {clearBusy ? '…' : 'Clear'}

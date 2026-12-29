@@ -852,7 +852,7 @@ const pairingTextarea = {
   marginTop: 6,
   padding: '8px 10px',
   border: '1px solid var(--der-border-subtle)',
-  borderRadius: 4,
+  borderRadius: 0,
   background: 'rgba(255, 255, 255, 0.72)',
   color: 'var(--der-ink-900)',
   resize: 'vertical' as const,

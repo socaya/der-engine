@@ -3486,7 +3486,7 @@ const SEARCH: React.CSSProperties = {
   height: 36,
   padding: '0 14px',
   border: '1px solid var(--der-border)',
-  borderRadius: 4,
+  borderRadius: 0,
   background: 'var(--der-surface)',
   fontSize: 14,
   color: 'var(--der-ink-900)',
@@ -3526,7 +3526,7 @@ const RAIL_GROUP_BTN: React.CSSProperties = {
   cursor: 'pointer',
   fontFamily: 'inherit',
   textAlign: 'left',
-  borderRadius: 4,
+  borderRadius: 0,
 };
 const RAIL_GROUP_LABEL: React.CSSProperties = {
   fontSize: 13,
@@ -3557,7 +3557,7 @@ const RAIL_BTN: React.CSSProperties = {
   fontFamily: 'inherit',
   cursor: 'pointer',
   lineHeight: 1.4,
-  borderRadius: 2,
+  borderRadius: 0,
 };
 
 const RAIL_BTN_ACTIVE: React.CSSProperties = {
@@ -3571,7 +3571,7 @@ const RAIL_BTN_ACTIVE: React.CSSProperties = {
 const CONTENT: React.CSSProperties = {
   background: 'var(--der-surface)',
   border: '1px solid var(--der-border-subtle)',
-  borderRadius: 6,
+  borderRadius: 0,
   padding: '32px 48px 24px',
   overflowY: 'auto',
   minHeight: 0,
@@ -3679,7 +3679,7 @@ const PAGER_BTN: React.CSSProperties = {
   width: '100%',
   background: 'var(--der-surface)',
   border: '1px solid var(--der-border-subtle)',
-  borderRadius: 6,
+  borderRadius: 0,
   color: 'var(--der-ink-900)',
   cursor: 'pointer',
   fontFamily: 'inherit',

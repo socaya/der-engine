@@ -112,7 +112,7 @@ import{useCallback as we,useEffect as Pe,useMemo as P,useState as u}from"react";
 .wc-seg-group {
   display: inline-flex;
   border: 1px solid var(--der-border-subtle, #dce3ec);
-  border-radius: 4px;
+  border-radius: 0;
   overflow: hidden;
   background: transparent;
 }
@@ -285,7 +285,7 @@ import{useCallback as we,useEffect as Pe,useMemo as P,useState as u}from"react";
   appearance: none;
   padding: 8px 16px;
   min-height: 36px;
-  border-radius: 4px;
+  border-radius: 0;
   font-size: 13.5px;
   font-weight: 500;
   font-family: inherit;
@@ -412,7 +412,7 @@ import{useCallback as we,useEffect as Pe,useMemo as P,useState as u}from"react";
   min-height: 38px;
   padding: 7px 11px;
   border: 1px solid var(--der-border-subtle, #cbd5e1);
-  border-radius: 4px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.78);
   color: var(--der-ink-900, #0f1c2e);
   font-size: 14px;

@@ -755,7 +755,7 @@ export function TrackerRelationshipWizardPage(
                    data-test="tr-rel-wiz-new-target-panel"
                    style={{ background: 'var(--der-surface-subtle)',
                      border: '1px solid var(--der-border-soft)',
-                     borderRadius: 4, padding: '14px 16px',
+                     borderRadius: 0, padding: '14px 16px',
                      marginTop: 10 }}>
                 <strong style={{ fontSize: 14 }}>New {label}</strong>
                 {createMsg && (
@@ -859,7 +859,7 @@ export function TrackerRelationshipWizardPage(
                    data-test="tr-rel-wiz-new-event-panel"
                    style={{ background: 'var(--der-surface-subtle)',
                      border: '1px solid var(--der-border-soft)',
-                     borderRadius: 4, padding: '14px 16px',
+                     borderRadius: 0, padding: '14px 16px',
                      marginTop: 10 }}>
                 <strong style={{ fontSize: 14 }}>New event</strong>
                 <div style={{ marginTop: 4, fontSize: 'var(--fs-sm)',

@@ -139,7 +139,7 @@ export const DER_PDF_STYLES = `
   /* Status pill — reads on a paper copy. */
   .der-pdf-pill {
     display: inline-block;
-    padding: 1px 8px; border-radius: 10px;
+    padding: 1px 8px; border-radius: 0;
     font-size: 9pt; font-weight: 500;
     letter-spacing: 0.02em;
   }

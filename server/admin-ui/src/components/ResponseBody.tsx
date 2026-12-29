@@ -51,7 +51,7 @@ export function ResponseBody(
         overflowX: 'hidden',
         background: '#f7f8fa',
         border: '1px solid #e0e4eb',
-        borderRadius: 4,
+        borderRadius: 0,
       }}
     >
       {pretty}

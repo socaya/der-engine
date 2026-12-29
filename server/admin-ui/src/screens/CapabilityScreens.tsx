@@ -1312,7 +1312,7 @@ function RuleDefinitionDrawer({
           <pre className="ea-mono" style={{ fontSize: 'var(--fs-xs)', marginTop: 8, padding: 10,
                                             background: 'var(--der-canvas, #f8fafc)',
                                             border: '1px solid var(--der-border)',
-                                            borderRadius: 6, whiteSpace: 'pre-wrap' }}>
+                                            borderRadius: 0, whiteSpace: 'pre-wrap' }}>
             {JSON.stringify(rule, null, 2)}
           </pre>
         </details>
@@ -3147,7 +3147,7 @@ function DraftPreviewModal({ draft, onClose }:
            onClick={(e) => e.stopPropagation()}
            style={{ background: 'var(--der-surface, #fff)',
                     border: '1px solid var(--der-border, #d4dae2)',
-                    borderRadius: 8,
+                    borderRadius: 0,
                     padding: 24, maxWidth: 720, width: '90%',
                     maxHeight: '85vh', overflow: 'auto',
                     boxShadow: 'var(--el-3, 0 10px 30px rgba(15,28,46,0.18))' }}>
@@ -3180,7 +3180,7 @@ function DraftPreviewModal({ draft, onClose }:
         <pre data-test="draft-preview-payload"
              style={{ maxHeight: 400, overflow: 'auto',
                       background: 'var(--der-ink-50, #f5f7fa)',
-                      padding: 12, borderRadius: 6,
+                      padding: 12, borderRadius: 0,
                       fontSize: 12, lineHeight: 1.5,
                       border: '1px solid var(--der-border, #e5e9ee)',
                       margin: 0 }}>
@@ -3227,7 +3227,7 @@ function DraftScheduleModal({ draft, onCancel, onConfirm }:
            onClick={(e) => e.stopPropagation()}
            style={{ background: 'var(--der-surface, #fff)',
                     border: '1px solid var(--der-border, #d4dae2)',
-                    borderRadius: 8,
+                    borderRadius: 0,
                     padding: 24, maxWidth: 480, width: '90%',
                     boxShadow: 'var(--el-3, 0 10px 30px rgba(15,28,46,0.18))' }}>
         <header style={{ display: 'flex', justifyContent: 'space-between',

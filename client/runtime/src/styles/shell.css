@@ -88,7 +88,7 @@ body {
   align-items: center;
   margin-left: 12px;
   padding: 3px 11px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.14);
   color: var(--der-chrome-fg);
   font-size: var(--fs-xs);
@@ -110,7 +110,7 @@ body {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 0;
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -151,7 +151,7 @@ body {
   border: 0;
   padding: 7px 12px;
   min-height: 36px;
-  border-radius: var(--der-radius-sm);
+  border-radius: 0;
   font-size: var(--fs-sm);
   cursor: pointer;
   display: inline-flex;
@@ -182,7 +182,7 @@ body {
   align-items: center;
   justify-content: center;
   margin-inline-start: 4px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   border: 0;
@@ -273,7 +273,7 @@ body {
   inset-inline-end: 12px;
   background: var(--der-surface);
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-md);
+  border-radius: 0;
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100vh - var(--der-topbar-h) - 16px);
   display: flex;
@@ -293,7 +293,7 @@ body {
   height: 38px;
   padding: 0 12px;
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-sm);
+  border-radius: 0;
   background: var(--der-surface);
   color: var(--der-ink-900);
   font-size: var(--fs-md);
@@ -317,7 +317,7 @@ body {
   cursor: pointer;
   font-size: 14px;
   padding: 6px 10px;
-  border-radius: var(--der-radius-sm);
+  border-radius: 0;
 }
 
 .der-launcher__close:hover,
@@ -342,7 +342,7 @@ body {
   width: 96px;
   margin: 8px;
   padding: 8px 4px;
-  border-radius: 12px;
+  border-radius: 0;
   text-align: center;
   text-decoration: none;
   color: var(--der-ink-900);
@@ -416,7 +416,7 @@ body {
   background: var(--der-surface);
   color: var(--der-ink-900);
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-md);
+  border-radius: 0;
   z-index: 1000;
   padding: 4px 0;
 }
@@ -432,7 +432,7 @@ body {
 .der-user-menu__avatar {
   width: 40px;
   height: 40px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--der-brand-500);
   color: #ffffff;
   display: inline-flex;
@@ -555,7 +555,7 @@ body {
 .der-card {
   background: var(--der-surface);
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-md);
+  border-radius: 0;
   padding: 18px 20px;
   box-shadow: none;
 }
@@ -640,7 +640,7 @@ body {
   gap: 8px;
   padding: 10px 18px;
   min-height: 40px;
-  border-radius: var(--der-radius-md);
+  border-radius: 0;
   text-decoration: none;
   font-weight: 600;
   font-size: var(--fs-md);
@@ -692,7 +692,7 @@ body {
   height: 38px;
   padding: 0 12px;
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-sm);
+  border-radius: 0;
   background: var(--der-surface);
   color: var(--der-ink-900);
   font-size: var(--fs-md);
@@ -770,7 +770,7 @@ body {
 .der-signin__card {
   background: var(--der-surface);
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-md);
+  border-radius: 0;
   max-width: 400px;
   width: 100%;
   padding: 24px;
@@ -961,7 +961,7 @@ body {
 .der-screen-card {
   background: var(--der-surface);
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-lg);
+  border-radius: 0;
   margin: 8px 0;
   box-shadow: var(--der-shadow-sm);
 }
@@ -1039,7 +1039,7 @@ body {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 0;
   font-size: var(--fs-xs);
   line-height: 1.4;
   font-weight: 600;
@@ -1092,7 +1092,7 @@ body {
 .der-apphost--error {
   padding: 16px 20px;
   border: 1px solid var(--der-border);
-  border-radius: var(--der-radius-md);
+  border-radius: 0;
   background: var(--der-surface);
 }
 .der-apphost--error h2 {

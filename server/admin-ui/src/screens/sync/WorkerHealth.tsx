@@ -207,7 +207,7 @@ function WorkerTunePanel(
                  data-test="worker-tune-batch"
                  style={{ width: '100%', padding: '6px 8px',
                            border: '1px solid var(--der-border-soft, #cbd5e1)',
-                           borderRadius: 4 }} />
+                           borderRadius: 0 }} />
         </label>
         <label>
           <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
@@ -218,7 +218,7 @@ function WorkerTunePanel(
                  data-test="worker-tune-base"
                  style={{ width: '100%', padding: '6px 8px',
                            border: '1px solid var(--der-border-soft, #cbd5e1)',
-                           borderRadius: 4 }} />
+                           borderRadius: 0 }} />
         </label>
         <label>
           <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
@@ -229,7 +229,7 @@ function WorkerTunePanel(
                  data-test="worker-tune-cap"
                  style={{ width: '100%', padding: '6px 8px',
                            border: '1px solid var(--der-border-soft, #cbd5e1)',
-                           borderRadius: 4 }} />
+                           borderRadius: 0 }} />
         </label>
       </div>
       {err && (

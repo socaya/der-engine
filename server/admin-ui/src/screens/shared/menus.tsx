@@ -65,7 +65,7 @@ export function RelatedMenu(
              zIndex: 50, minWidth: 250,
              background: 'var(--der-surface, #fff)',
              border: '1px solid var(--der-border)',
-             borderRadius: 'var(--r-md, 8px)',
+             borderRadius: 0,
              boxShadow: 'var(--el-2)',
              padding: 6,
            }}>
@@ -80,7 +80,7 @@ export function RelatedMenu(
             color: it.disabled ? 'var(--der-ink-300)'
                  : 'var(--der-ink-900)',
             textDecoration: 'none',
-            borderRadius: 'var(--r-xs, 4px)',
+            borderRadius: 0,
           };
           const content = (
             <>
@@ -269,7 +269,7 @@ export function RowMenu({ items, label = 'Actions' }: {
         }}
         style={{
           listStyle: 'none', cursor: 'pointer', userSelect: 'none',
-          width: 24, height: 24, borderRadius: 4,
+          width: 24, height: 24, borderRadius: 0,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           color: 'var(--der-ink-500)',
           border: '1px solid var(--der-border-subtle)',

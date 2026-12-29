@@ -278,13 +278,13 @@ private fun ApprovalCard(
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(0.dp),
                     modifier = Modifier.weight(1f),
                 ) { Text("Reject") }
                 Button(
                     onClick = onApprove,
                     enabled = !busy,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(0.dp),
                     modifier = Modifier.weight(1f),
                 ) { Text(if (busy) "Working…" else "Approve") }
             }
@@ -337,13 +337,13 @@ private fun ReferralCard(
                 OutlinedButton(
                     onClick = onDismiss,
                     enabled = !busy,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(0.dp),
                     modifier = Modifier.weight(1f),
                 ) { Text("Dismiss") }
                 Button(
                     onClick = onAccept,
                     enabled = !busy,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(0.dp),
                     modifier = Modifier.weight(1f),
                 ) { Text(if (busy) "Working…" else "Accept") }
             }

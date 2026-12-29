@@ -113,7 +113,7 @@ export function CronFieldPicker(
             style={{ fontSize: 'var(--fs-sm)', color: 'var(--der-ink-500)',
                       padding: '6px 10px',
                       background: 'var(--der-surface-subtle)',
-                      borderRadius: 'var(--r-xs)' }}>
+                      borderRadius: 0 }}>
         {composed}
       </code>
     </div>
@@ -134,7 +134,7 @@ function FieldEditor(
          style={{
            padding: 8,
            border: '1px solid var(--der-border-soft, #e2e6ef)',
-           borderRadius: 6,
+           borderRadius: 0,
            background: 'var(--der-surface, #fff)',
          }}>
       <div style={{ display: 'flex', alignItems: 'center',

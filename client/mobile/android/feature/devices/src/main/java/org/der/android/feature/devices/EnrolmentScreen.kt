@@ -128,7 +128,7 @@ private fun StatusPill(
 ) {
     val palette = DerTheme.colors
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(0.dp),
         color = palette.successSoft,
         contentColor = palette.successInk,
         modifier = modifier,
@@ -172,7 +172,7 @@ private fun EnrolmentCard(
     }
 
     DerCard(
-        cornerRadius = 16.dp,
+        cornerRadius = 0.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -212,7 +212,7 @@ private fun EnrolmentCard(
             )
             enrolment?.deviceId?.let { id ->
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(0.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Text(
@@ -228,7 +228,7 @@ private fun EnrolmentCard(
             Button(
                 onClick = onRefresh,
                 enabled = !checking,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -247,7 +247,7 @@ private fun EnrolmentCard(
             }
             OutlinedButton(
                 onClick = onSignOut,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp),

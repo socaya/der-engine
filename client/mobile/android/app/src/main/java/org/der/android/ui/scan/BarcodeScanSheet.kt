@@ -89,7 +89,7 @@ fun BarcodeScanSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(1.15f)
-                            .clip(RoundedCornerShape(14.dp)),
+                            .clip(RoundedCornerShape(0.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         CameraPreview(onDecoded = {
@@ -97,7 +97,7 @@ fun BarcodeScanSheet(
                             onDismiss()
                         })
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(0.dp),
                             color = Color.Transparent,
                             border = BorderStroke(2.dp, Color.White.copy(alpha = 0.85f)),
                             modifier = Modifier.size(width = 240.dp, height = 140.dp),
@@ -113,7 +113,7 @@ fun BarcodeScanSheet(
             }
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp),
@@ -146,7 +146,7 @@ private fun Permissioned(content: @Composable (Boolean) -> Unit) {
         )
         Button(
             onClick = { launcher.launch(Manifest.permission.CAMERA) },
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(0.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(46.dp),

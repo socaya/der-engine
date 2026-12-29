@@ -946,7 +946,7 @@ export function TrackerRelationshipsSection(
                    style={{ gridColumn: '1 / -1',
                      background: 'var(--der-surface-subtle)',
                      border: '1px solid var(--der-border-soft)',
-                     borderRadius: 4, padding: '14px 16px',
+                     borderRadius: 0, padding: '14px 16px',
                      marginTop: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center',
                   marginBottom: 12 }}>
@@ -1104,7 +1104,7 @@ export function TrackerRelationshipsSection(
                    style={{ gridColumn: '1 / -1',
                      background: 'var(--der-surface-subtle)',
                      border: '1px solid var(--der-border-soft)',
-                     borderRadius: 4, padding: '14px 16px',
+                     borderRadius: 0, padding: '14px 16px',
                      marginTop: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center',
                   marginBottom: 12 }}>

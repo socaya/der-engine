@@ -334,7 +334,7 @@ private fun QueueRowCard(
     Surface(
         onClick = onClick,
         enabled = row.isActionable,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         modifier = Modifier.fillMaxWidth(),
@@ -413,7 +413,7 @@ private fun QueueRowCard(
                     if (row.isActionable) {
                         FilledTonalButton(
                             onClick = onClick,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(0.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         ) {
                             Icon(

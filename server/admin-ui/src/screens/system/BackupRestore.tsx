@@ -280,7 +280,7 @@ export function BackupList(): JSX.Element {
 
       {/* Technical / DBA details tucked into a clean expandable accordion */}
       <details data-test="backup-advanced-details"
-               style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)', borderRadius: 8, padding: '10px 14px' }}>
+               style={{ background: 'var(--der-surface)', border: '1px solid var(--der-border)', borderRadius: 0, padding: '10px 14px' }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13, color: 'var(--der-ink-700)' }}>
           Advanced recovery details (Point-in-time WAL &amp; integrity check log)
         </summary>

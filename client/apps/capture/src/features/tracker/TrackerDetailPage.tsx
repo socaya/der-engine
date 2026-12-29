@@ -931,7 +931,7 @@ export function TrackerDetailPage(
                           )}
                           <code style={{ marginLeft: 10,
                             background: 'var(--der-surface-subtle)',
-                            padding: '2px 6px', borderRadius: 3,
+                            padding: '2px 6px', borderRadius: 0,
                             fontSize: 13,
                             color: 'var(--der-text-muted)' }}>
                             {e.eventUid.slice(0, 8)}…
@@ -1888,7 +1888,7 @@ function renderNotesPdfHtml(
         font-size: 10pt; font-weight: 700;
         color: #0a4a92;
         background: #e6f0fa;
-        border-radius: 999px;
+        border-radius: 0;
         padding: 2px 0;
         line-height: 1.2;
       }

@@ -1560,7 +1560,7 @@ const workflowCaptureStyles = `
 .wc-seg-group {
   display: inline-flex;
   border: 1px solid var(--der-border-subtle, #dce3ec);
-  border-radius: 4px;
+  border-radius: 0;
   overflow: hidden;
   background: transparent;
 }
@@ -1733,7 +1733,7 @@ const workflowCaptureStyles = `
   appearance: none;
   padding: 8px 16px;
   min-height: 36px;
-  border-radius: 4px;
+  border-radius: 0;
   font-size: 13.5px;
   font-weight: 500;
   font-family: inherit;
@@ -1860,7 +1860,7 @@ const workflowCaptureStyles = `
   min-height: 38px;
   padding: 7px 11px;
   border: 1px solid var(--der-border-subtle, #cbd5e1);
-  border-radius: 4px;
+  border-radius: 0;
   background: rgba(255, 255, 255, 0.78);
   color: var(--der-ink-900, #0f1c2e);
   font-size: 14px;

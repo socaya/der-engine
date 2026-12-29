@@ -253,12 +253,12 @@ export const CAPTURE_STYLES = `
   margin: 10px 14px 0 14px; color: var(--der-text-muted); font-size: var(--fs-sm);
 }
 .cap-sub__code {
-  background: var(--der-surface-subtle); padding: 1px 6px; border-radius: var(--r-xs);
+  background: var(--der-surface-subtle); padding: 1px 6px; border-radius: 0;
   font-size: var(--fs-sm); margin-inline: 4px;
 }
 
 .cap-strip {
-  margin: 10px 14px 0 14px; padding: 8px 12px; border-radius: var(--r-xs);
+  margin: 10px 14px 0 14px; padding: 8px 12px; border-radius: 0;
   font-size: var(--fs-sm);
 }
 .cap-strip--ok  { background: var(--der-success-subtle); color: var(--der-success);
@@ -573,7 +573,7 @@ export const CAPTURE_STYLES = `
 }
 .cap-section-head__inline-ctl {
   padding: 5px 10px;
-  border: 1px solid var(--der-ink-300); border-radius: 3px;
+  border: 1px solid var(--der-ink-300); border-radius: 0;
   font-size: 14px; line-height: 1.3;
   background: var(--der-surface); color: var(--der-text);
   font-family: inherit;
@@ -612,7 +612,7 @@ export const CAPTURE_STYLES = `
   color: var(--der-text);
   background: var(--der-surface);
   border: 1px solid var(--der-border);
-  border-radius: 3px;
+  border-radius: 0;
   padding: 2px 22px 2px 6px;
   max-width: 24ch;
 }
@@ -630,7 +630,7 @@ export const CAPTURE_STYLES = `
 .cap-section-head__meta-item > code {
   font-size: 13px; color: var(--der-text);
   background: var(--der-surface-subtle);
-  padding: 2px 6px; border-radius: 3px;
+  padding: 2px 6px; border-radius: 0;
   font-family: ui-monospace, Menlo, monospace;
 }
 
@@ -721,7 +721,7 @@ export const CAPTURE_STYLES = `
   /* UX-D §8 touch targets: desktop baseline 36px; tablet (coarse
    * pointer) override lifts to 44px via @media below. */
   padding: 8px 12px; min-height: 36px;
-  border: 1px solid var(--der-ink-300); border-radius: 3px;
+  border: 1px solid var(--der-ink-300); border-radius: 0;
   font-size: 15px; line-height: 1.4;
   background: var(--der-surface);
   color: var(--der-text); font-family: inherit;
@@ -765,7 +765,7 @@ export const CAPTURE_STYLES = `
 .cap-toggle__track {
   position: relative; display: inline-block;
   width: 36px; height: 20px;
-  background: var(--der-border-strong); border-radius: 10px;
+  background: var(--der-border-strong); border-radius: 0;
   transition: background 120ms;
 }
 .cap-toggle__dot {
@@ -793,7 +793,7 @@ export const CAPTURE_STYLES = `
 .cap-slider__range:disabled { cursor: not-allowed; }
 .cap-slider__value {
   width: 80px; padding: 6px 10px;
-  border: 1px solid var(--der-ink-300); border-radius: 3px;
+  border: 1px solid var(--der-ink-300); border-radius: 0;
   font-size: 15px; background: var(--der-surface); color: var(--der-text);
   font-family: inherit;
 }
@@ -922,7 +922,7 @@ export const CAPTURE_STYLES = `
 }
 .cap-action-bar__state strong { color: var(--der-text); }
 .cap-btn {
-  padding: 7px 18px; border-radius: 3px; font-size: 14px;
+  padding: 7px 18px; border-radius: 0; font-size: 14px;
   font-weight: 500; cursor: pointer; border: 1px solid transparent;
   background: var(--der-surface);
 }
@@ -1016,7 +1016,7 @@ export const CAPTURE_STYLES = `
 .cap-table--comfortable .cap-table__cell { padding: 12px 14px; font-size: 15px; }
 .cap-density-btn {
   padding: 5px 12px; border: 1px solid var(--der-border);
-  border-radius: 10px; background: var(--der-surface);
+  border-radius: 0; background: var(--der-surface);
   color: var(--der-text); font-size: 13px; cursor: pointer;
 }
 .cap-density-btn:hover { background: var(--der-surface-subtle); }
@@ -1045,12 +1045,12 @@ export const CAPTURE_STYLES = `
 .cap-pager__pagesize {
   padding: 3px 8px; font-size: 13px;
   background: var(--der-surface); color: var(--der-text);
-  border: 1px solid var(--der-border); border-radius: 3px;
+  border: 1px solid var(--der-border); border-radius: 0;
 }
 .cap-pager__btn {
   padding: 4px 12px; font-size: 13px; min-width: 32px;
   background: var(--der-surface); border: 1px solid var(--der-border);
-  border-radius: 3px; cursor: pointer; color: var(--der-text);
+  border-radius: 0; cursor: pointer; color: var(--der-text);
 }
 .cap-pager__btn:disabled {
   color: var(--der-text-faint); cursor: not-allowed;
@@ -1660,7 +1660,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   margin: 0; padding: 4px 0; list-style: none;
   background: var(--der-surface);
   border: 1px solid var(--der-border);
-  border-radius: 3px;
+  border-radius: 0;
   min-width: 180px;
   box-shadow: 0 4px 12px rgba(23, 38, 60, 0.12);
   z-index: 1000;
@@ -1815,7 +1815,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 }
 .cap-rel-table__details-grid code {
   background: var(--der-surface);
-  padding: 1px 6px; border-radius: 2px;
+  padding: 1px 6px; border-radius: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
   font-size: 12px; color: var(--der-text-muted);
@@ -1841,7 +1841,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   padding: 10px 12px;
   background: var(--der-surface);
   border: 1px solid var(--der-border-soft);
-  border-radius: 6px;
+  border-radius: 0;
   transition: background 100ms, border-color 100ms;
 }
 .cap-rel-card:hover {
@@ -1889,7 +1889,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 }
 .cap-rel-card__menu-trigger {
   background: transparent; border: 0;
-  width: 28px; height: 28px; border-radius: 4px;
+  width: 28px; height: 28px; border-radius: 0;
   font-size: 18px; line-height: 1;
   color: var(--der-text-muted);
   cursor: pointer;
@@ -1903,7 +1903,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   margin-top: 4px;
   background: var(--der-surface);
   border: 1px solid var(--der-border-soft);
-  border-radius: 6px;
+  border-radius: 0;
   box-shadow: 0 4px 16px rgba(16, 26, 50, 0.08);
   padding: 4px 0;
   min-width: 200px;
@@ -1984,7 +1984,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 .cap-rel-wiz__step {
   display: flex; align-items: center; gap: 8px;
   padding: 4px 10px 4px 4px;
-  border-radius: 20px;
+  border-radius: 0;
   color: var(--der-text-muted);
   font-size: 13px;
 }
@@ -2018,7 +2018,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 .cap-rel-wiz__typeitem {
   width: 100%; text-align: left; cursor: pointer;
   background: transparent; border: 1px solid var(--der-border-soft);
-  border-radius: 6px; padding: 12px 14px;
+  border-radius: 0; padding: 12px 14px;
   display: flex; flex-direction: column; gap: 4px;
   font-family: inherit; color: var(--der-text);
   transition: border-color 100ms, background 100ms;
@@ -2041,7 +2041,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   gap: 10px 18px; margin: 0;
   background: var(--der-surface-subtle);
   border: 1px solid var(--der-border-soft);
-  border-radius: 6px; padding: 14px 16px;
+  border-radius: 0; padding: 14px 16px;
   max-width: 640px;
 }
 .cap-rel-wiz__review > div {
@@ -2068,7 +2068,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
  * secondary information. */
 .cap-rel-sync {
   display: inline-block;
-  padding: 1px 8px; border-radius: 10px;
+  padding: 1px 8px; border-radius: 0;
   font-size: 13px; font-weight: 500;
   letter-spacing: 0.02em;
   vertical-align: baseline;
@@ -2123,7 +2123,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 .cap-identity-strip code {
   font-size: 13px; color: var(--der-text);
   background: var(--der-surface-subtle);
-  padding: 2px 6px; border-radius: 3px;
+  padding: 2px 6px; border-radius: 0;
   font-family: ui-monospace, Menlo, monospace;
 }
 
@@ -2138,7 +2138,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   padding: 7px 10px;
   background: var(--der-surface-subtle);
   border: 1px solid var(--der-border-soft);
-  border-radius: 3px;
+  border-radius: 0;
   color: var(--der-text); font-size: 15px;
   line-height: 1.3; word-break: break-word;
 }
@@ -2172,7 +2172,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   padding: 14px 16px;
   background: var(--der-surface-subtle);
   border: 1px solid var(--der-border-soft);
-  border-radius: 4px;
+  border-radius: 0;
   /* Compose grid can carry many inputs; keep it bounded to the
    * pane width so no column pushes the form outside the dashboard
    * content area. */
@@ -2197,7 +2197,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   margin-top: 8px; padding: 10px 12px;
   background: var(--der-surface);
   border: 1px solid var(--der-border-soft);
-  border-radius: 3px;
+  border-radius: 0;
 }
 .cap-rel-target-preview__title {
   display: block; font-size: var(--fs-xs);
@@ -2342,7 +2342,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 }
 .cap-profile-pane__cell-flag {
   display: inline-block; margin-left: 8px;
-  padding: 2px 7px; border-radius: 10px;
+  padding: 2px 7px; border-radius: 0;
   background: var(--der-surface-subtle);
   color: var(--der-text-muted);
   font-size: var(--fs-xs); font-weight: 600;
@@ -2374,7 +2374,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   color: var(--der-text); font-family: ui-monospace,
     SFMono-Regular, Menlo, Consolas, monospace;
   background: var(--der-surface-subtle);
-  padding: 1px 6px; border-radius: 3px;
+  padding: 1px 6px; border-radius: 0;
   font-size: 13px;
 }
 .cap-profile-pane__meta-value:not(code) {
@@ -2388,7 +2388,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
 .cap-chip--muted,
 .cap-chip--neutral {
   display: inline-flex; align-items: center;
-  padding: 2px 9px; border-radius: 10px;
+  padding: 2px 9px; border-radius: 0;
   font-size: 13px; font-weight: 500; letter-spacing: 0.02em;
 }
 .cap-chip--ok {
@@ -2424,7 +2424,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
    * section-nav tab shape so the active item reads as docked to
    * the left rail, not a floating pill. */
   border-left: 3px solid transparent;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0;
   cursor: pointer; font-family: inherit;
   font-size: 14px; color: var(--der-text);
   text-align: left;
@@ -2700,7 +2700,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   min-width: 260px;
   background: var(--der-surface);
   border: 1px solid var(--der-border-soft);
-  border-radius: 10px;
+  border-radius: 0;
   box-shadow:
     0 1px 2px rgba(15, 25, 50, 0.04),
     0 10px 28px rgba(15, 25, 50, 0.12);
@@ -2729,7 +2729,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   width: 28px; height: 28px;
   border: 0; background: transparent;
   color: var(--der-text-muted);
-  border-radius: 6px; cursor: pointer;
+  border-radius: 0; cursor: pointer;
   font-size: 18px; line-height: 1;
   transition: background 120ms, color 120ms;
 }
@@ -2760,7 +2760,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   height: 30px; min-width: 30px;
   font-size: 13px;
   color: var(--der-text);
-  border-radius: 7px;
+  border-radius: 0;
   cursor: pointer;
   transition: background 100ms, color 100ms, box-shadow 100ms;
 }
@@ -2807,7 +2807,7 @@ body.cap-sheet__resizing * { cursor: col-resize !important;
   font-size: 12px;
   color: var(--der-primary);
   padding: 4px 6px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 .der-dp__linklike:hover {
   background: var(--der-surface-subtle);

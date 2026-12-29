@@ -164,7 +164,7 @@ private fun Content(
                                 .size(40.dp)
                                 .background(
                                     MaterialTheme.colorScheme.primaryContainer,
-                                    RoundedCornerShape(10.dp),
+                                    RoundedCornerShape(0.dp),
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -254,7 +254,7 @@ private fun Content(
                         OutlinedButton(
                             onClick = onScanQr,
                             enabled = !state.saving,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp),
@@ -270,7 +270,7 @@ private fun Content(
                         Button(
                             onClick = onSubmit,
                             enabled = !state.saving && state.urlInput.isNotBlank(),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp),
@@ -315,7 +315,7 @@ private fun DiscoveredServerCard(
                         .size(36.dp)
                         .background(
                             MaterialTheme.colorScheme.primaryContainer,
-                            RoundedCornerShape(9.dp),
+                            RoundedCornerShape(0.dp),
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -348,7 +348,7 @@ private fun DiscoveredServerCard(
                 if (server.httpIpUrl() != null) {
                     FilledTonalButton(
                         onClick = onUseHttpIp,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         Text("Use HTTP (${server.host})")
@@ -357,7 +357,7 @@ private fun DiscoveredServerCard(
                 if (server.httpHostUrl() != null) {
                     OutlinedButton(
                         onClick = onUseHttpHost,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         Text("Use hostname")
@@ -366,7 +366,7 @@ private fun DiscoveredServerCard(
                 if (server.httpsIpUrl() != null || server.httpsHostUrl() != null) {
                     OutlinedButton(
                         onClick = onUseHttps,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     ) {
                         Text("Use HTTPS")

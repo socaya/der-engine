@@ -1896,14 +1896,14 @@ export function EACaptureWorkflowDesigner({ api = edgeApi, workflowId }:
         </details>
       )}
       <fieldset style={{ border: '1px solid var(--der-border)',
-                           borderRadius: 6, padding: 10, marginTop: 10 }}>
+                           borderRadius: 0, padding: 10, marginTop: 10 }}>
         <legend style={{ padding: '0 6px', fontSize: 13 }}>
           Steps · {steps.length}
         </legend>
         <StepsEditor steps={steps} devices={devices} onChange={setSteps} />
       </fieldset>
       <fieldset style={{ border: '1px solid var(--der-border)',
-                           borderRadius: 6, padding: 10, marginTop: 10 }}>
+                           borderRadius: 0, padding: 10, marginTop: 10 }}>
         <legend style={{ padding: '0 6px', fontSize: 13 }}>
           Dependencies · {dependencies.length}
         </legend>
@@ -1915,7 +1915,7 @@ export function EACaptureWorkflowDesigner({ api = edgeApi, workflowId }:
         <div className="ea-alert ea-alert--danger"
              data-test="cwf02-validation"
              style={{ marginTop: 10, padding: 8, border: '1px solid var(--der-danger-ink)',
-                       borderRadius: 4, fontSize: 13 }}>
+                       borderRadius: 0, fontSize: 13 }}>
           <strong>Please fix before saving:</strong>
           <ul style={{ margin: '4px 0 0 18px' }}>
             {validationErrors.map((e, i) => (

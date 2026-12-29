@@ -78,7 +78,7 @@ export function StepsEditor({ steps, devices, onChange }: Props): JSX.Element {
         <section key={i} className="ea-cwf-step-card"
                  data-test={`cwf02-step-${i}`}
                  style={{ border: '1px solid var(--der-border, #ddd)',
-                           borderRadius: 6, padding: 10, marginBottom: 10 }}>
+                           borderRadius: 0, padding: 10, marginBottom: 10 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center',
                          justifyContent: 'space-between' }}>
             <strong style={{ fontSize: 14 }}>Step {s.ordinal}</strong>

@@ -471,7 +471,7 @@ function PullTrackerFromCentralDialog(
          }}>
       <div style={{
              background: 'var(--der-raised)',
-             borderRadius: 8, padding: 18, width: 'min(560px, 92vw)',
+             borderRadius: 0, padding: 18, width: 'min(560px, 92vw)',
              boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
              border: '1px solid var(--der-border)',
            }}>
@@ -514,7 +514,7 @@ function PullTrackerFromCentralDialog(
                style={{ marginTop: 12, padding: 10,
                          background: 'var(--der-primary-wash, #eff6ff)',
                          border: '1px solid var(--der-primary-ink, #2563eb)',
-                         borderRadius: 6, fontSize: 13 }}>
+                         borderRadius: 0, fontSize: 13 }}>
             <div>Imported{' '}
               <strong>{result.teis.toLocaleString()}</strong> TEIs,{' '}
               <strong>{result.enrolments.toLocaleString()}</strong> enrolments,{' '}

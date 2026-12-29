@@ -297,7 +297,7 @@ export function DomainCompositeActions(
              data-test="tr-composite-form"
              style={{ background: 'var(--der-surface-subtle)',
                border: '1px solid var(--der-border-soft)',
-               borderRadius: 4, padding: '14px 16px',
+               borderRadius: 0, padding: '14px 16px',
                marginTop: 10 }}>
           <strong style={{ fontSize: 14 }}>
             New {composing.displayName}
@@ -382,7 +382,7 @@ export function DomainCompositeActions(
                        data-test={'tr-composite-item-row-' + i}
                        style={{ border:
                          '1px solid var(--der-border-soft)',
-                         borderRadius: 4,
+                         borderRadius: 0,
                          padding: '10px 12px',
                          marginBottom: 10,
                          background: 'var(--der-surface)' }}>

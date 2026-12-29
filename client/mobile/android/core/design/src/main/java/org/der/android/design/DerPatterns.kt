@@ -219,7 +219,7 @@ fun DerEmptyState(
                     .size(44.dp)
                     .background(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(4.dp),
+                        shape = RoundedCornerShape(0.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -274,7 +274,7 @@ fun DerBanner(
         DerStatusTone.Muted -> Triple(MaterialTheme.colorScheme.onSurfaceVariant, palette.neutral, Icons.Outlined.Info)
     }
     Surface(
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier.fillMaxWidth(),
@@ -400,7 +400,7 @@ fun DerSearchField(
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(0.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -470,7 +470,7 @@ fun DerMetricTile(
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(4.dp),
+            shape = RoundedCornerShape(0.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = modifier,
@@ -510,7 +510,7 @@ fun DerStickyActionBar(
                 Button(
                     onClick = onPrimary,
                     enabled = enabled && !busy,
-                    shape = RoundedCornerShape(4.dp),
+                    shape = RoundedCornerShape(0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

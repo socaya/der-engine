@@ -50,20 +50,20 @@ fun ServerUrlSection(
             Button(
                 enabled = !saving && draftUrl != serverUrl,
                 onClick = onSave,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier.weight(1f),
             ) { Text(if (saving) "Saving…" else "Save") }
             OutlinedButton(
                 onClick = onReset,
                 enabled = !saving,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier.weight(1f),
             ) { Text("Reset default") }
         }
         onScanQr?.let { scan ->
             OutlinedButton(
                 onClick = scan,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))

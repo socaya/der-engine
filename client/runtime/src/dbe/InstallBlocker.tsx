@@ -236,7 +236,7 @@ export function InstallBlocker(): JSX.Element | null {
             marginBottom: 14,
             background: '#f4f7fa',
             border: '1px solid #d7dde5',
-            borderRadius: 4,
+            borderRadius: 0,
             fontSize: 13,
             color: '#212934',
           }} data-test="setup-vault-section">

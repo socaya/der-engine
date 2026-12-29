@@ -178,7 +178,7 @@ private fun PendingPane(
                     Spacer(Modifier.size(10.dp))
                     Button(
                         onClick = onDrainNow,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(0.dp),
                     ) {
                         Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(6.dp))
@@ -396,7 +396,7 @@ private fun DraftRow(
                 if (status != "SENT") {
                     OutlinedButton(
                         onClick = onRetry,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         modifier = Modifier.weight(1f),
                     ) { Text("Retry") }
                     TextButton(

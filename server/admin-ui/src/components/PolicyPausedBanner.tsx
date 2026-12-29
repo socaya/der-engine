@@ -53,7 +53,7 @@ export function PolicyPausedBanner(): JSX.Element | null {
            marginBottom: 10,
            background: 'rgba(214, 138, 26, 0.08)',
            borderLeft: '4px solid var(--der-warning, #d68a1a)',
-           borderRadius: 4,
+           borderRadius: 0,
            fontSize: 13,
          }}>
       <span>

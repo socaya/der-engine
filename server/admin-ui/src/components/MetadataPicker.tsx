@@ -109,7 +109,7 @@ export function MetadataPicker(
                marginTop: 2, zIndex: 1100,
                background: 'var(--der-raised)',
                border: '1px solid var(--der-border)',
-               borderRadius: 6, maxHeight: 240, overflow: 'auto',
+               borderRadius: 0, maxHeight: 240, overflow: 'auto',
                boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
              }}>
           {items === null && (

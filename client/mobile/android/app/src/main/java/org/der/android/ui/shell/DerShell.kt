@@ -351,11 +351,11 @@ private fun LiveStatusPill(
         else -> "Online"
     }
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(0.dp),
         color = bg,
         border = BorderStroke(1.dp, dot.copy(alpha = 0.25f)),
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(0.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         Row(

@@ -177,7 +177,7 @@ private fun GroupedLinksCard(items: List<LinkItem>) {
                             .size(36.dp)
                             .background(
                                 MaterialTheme.colorScheme.primaryContainer,
-                                RoundedCornerShape(9.dp),
+                                RoundedCornerShape(0.dp),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -226,7 +226,7 @@ private fun IdentityCard(
         .joinToString("") { it.first().uppercase() }
         .ifBlank { "U" }
 
-    DerCard(cornerRadius = 14.dp, modifier = Modifier.fillMaxWidth()) {
+    DerCard(cornerRadius = 0.dp, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

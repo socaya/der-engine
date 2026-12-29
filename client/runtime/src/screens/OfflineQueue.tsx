@@ -270,7 +270,7 @@ const vaultBox = {
   padding: '14px 16px',
   background: 'var(--der-surface-raised)',
   border: '1px solid var(--der-border-subtle)',
-  borderRadius: 'var(--r-md)',
+  borderRadius: 0,
   marginBottom: 16,
 } as const;
 
@@ -282,13 +282,13 @@ const actionsRow = {
 const primaryBtn = {
   padding: '8px 16px', minHeight: 38, border: '1px solid var(--der-primary-ink)',
   background: 'var(--der-primary)', color: '#fff',
-  borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-md)', fontWeight: 500, cursor: 'pointer',
+  borderRadius: 0, fontSize: 'var(--fs-md)', fontWeight: 500, cursor: 'pointer',
 } as const;
 
 const secondaryBtn = {
   padding: '7px 14px', minHeight: 36, border: '1px solid var(--der-border)',
   background: 'var(--der-surface)', color: 'var(--der-ink-900)',
-  borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-sm)', fontWeight: 500, cursor: 'pointer',
+  borderRadius: 0, fontSize: 'var(--fs-sm)', fontWeight: 500, cursor: 'pointer',
 } as const;
 
 const linkBtn = {
@@ -300,7 +300,7 @@ const linkBtn = {
 const emptyState = {
   marginTop: 24, padding: '32px 16px', textAlign: 'center' as const,
   color: 'var(--der-ink-500)', fontSize: 'var(--fs-md)',
-  background: 'var(--der-surface)', border: '1px dashed var(--der-border)', borderRadius: 'var(--r-md)',
+  background: 'var(--der-surface)', border: '1px dashed var(--der-border)', borderRadius: 0,
 };
 
 const table = {

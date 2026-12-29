@@ -16,7 +16,7 @@ const BACKDROP: React.CSSProperties = {
   zIndex: 100,
 };
 const PANEL: React.CSSProperties = {
-  background: 'var(--der-surface, #fff)', borderRadius: 'var(--r-md, 8px)',
+  background: 'var(--der-surface, #fff)', borderRadius: 0,
   boxShadow: '0 20px 48px rgba(15, 23, 42, 0.25)',
   width: 'min(560px, 92vw)', maxHeight: '86vh',
   display: 'flex', flexDirection: 'column',
@@ -33,7 +33,7 @@ const FOOT: React.CSSProperties = {
   display: 'flex', justifyContent: 'flex-end', gap: 8,
 };
 const CALLOUT_WARN: React.CSSProperties = {
-  padding: '10px 12px', borderRadius: 'var(--r-md, 8px)',
+  padding: '10px 12px', borderRadius: 0,
   background: 'var(--der-warning-wash, #fef8eb)',
   border: '1px solid var(--der-warning-ink, #8f5708)',
   color: 'var(--der-ink-900)', fontSize: 'var(--fs-sm)',

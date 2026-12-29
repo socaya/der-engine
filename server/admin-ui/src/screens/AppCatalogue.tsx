@@ -403,7 +403,7 @@ export function AppCatalogue(): JSX.Element {
           <form
             onSubmit={onInstall}
             data-test="install-form"
-            style={{ border: '1px solid #d7dde5', borderRadius: 6,
+            style={{ border: '1px solid #d7dde5', borderRadius: 0,
                      padding: 12, marginBottom: 16 }}
           >
             <div>
@@ -699,7 +699,7 @@ export function AppCatalogue(): JSX.Element {
             onSubmit={onUpgrade}
             data-test="upgrade-form"
             style={{ marginTop: 16, border: '1px solid var(--der-border)',
-                     borderRadius: 6, padding: 12 }}
+                     borderRadius: 0, padding: 12 }}
           >
             <div style={{ fontWeight: 600, marginBottom: 8 }}>
               Upgrade {upgradeFor}

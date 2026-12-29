@@ -162,7 +162,7 @@ function AssocCard(
          data-test={`ou-assoc-card-${resource}`}
          style={{
            border: '1px solid var(--der-border-soft, #e2e6ef)',
-           borderRadius: 6,
+           borderRadius: 0,
            padding: 10,
            background: 'var(--der-surface, #fff)',
          }}>

@@ -109,14 +109,14 @@
   --sp-7: 32px;
   --sp-8: 48px;
 
-  /* ───────── Radius (Crisp Enterprise Institutional) ───────── */
-  --r-xs:   2px;
-  --r-sm:   3px;
-  --r-md:   4px;   /* default controls & cards */
-  --r-lg:   4px;   /* panels, modals */
-  --r-xl:   4px;
-  --r-2xl:  6px;
-  --r-pill: 999px;
+  /* ───────── Radius (Flat Crisp Institutional — Zero Border Radius) ───────── */
+  --r-xs:   0px;
+  --r-sm:   0px;
+  --r-md:   0px;
+  --r-lg:   0px;
+  --r-xl:   0px;
+  --r-2xl:  0px;
+  --r-pill: 0px;
 
   /* ───────── Typography (De-compressed, High-Legibility Scale) ───────── */
   --der-font-base: 'Inter', -apple-system, BlinkMacSystemFont,

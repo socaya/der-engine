@@ -334,7 +334,7 @@ function renderCapability(v: unknown): JSX.Element {
     return (
       <pre style={{
         margin: 0, padding: '6px 8px', fontSize: 'var(--fs-xs)', lineHeight: 1.4,
-        background: 'var(--der-raised)', borderRadius: 4,
+        background: 'var(--der-raised)', borderRadius: 0,
         maxHeight: 240, overflow: 'auto', fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace',
       }}>
         {JSON.stringify(v, null, 2)}

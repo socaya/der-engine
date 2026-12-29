@@ -579,7 +579,7 @@ function MetadataDetailTabs({ sel, tab, setTab }: {
                                      background: 'var(--der-canvas, #f8fafc)',
                                      padding: '4px 8px',
                                      border: '1px solid var(--der-border-subtle)',
-                                     borderRadius: 4 }}>
+                                     borderRadius: 0 }}>
                         {r.expression || '(empty)'}
                       </pre>
                     </td>

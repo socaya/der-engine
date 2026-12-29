@@ -250,7 +250,7 @@ private fun DeviceRow(
                         Button(
                             enabled = !busy,
                             onClick = onApprove,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.weight(1f),
                         ) { Text(if (busy) "Working…" else "Approve") }
                         OutlinedButton(
@@ -259,7 +259,7 @@ private fun DeviceRow(
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.error,
                             ),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.weight(1f),
                         ) { Text("Revoke") }
                     }
@@ -267,7 +267,7 @@ private fun DeviceRow(
                         OutlinedButton(
                             enabled = !busy,
                             onClick = onSuspend,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.weight(1f),
                         ) { Text(if (busy) "Working…" else "Suspend") }
                         TextButton(
@@ -280,7 +280,7 @@ private fun DeviceRow(
                         Button(
                             enabled = !busy,
                             onClick = onApprove,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(if (busy) "Working…" else "Re-approve") }
                     }

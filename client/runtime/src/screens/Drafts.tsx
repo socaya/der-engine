@@ -82,7 +82,7 @@ export function Drafts({ api = edgeApi }: DraftsProps = {}): JSX.Element {
                           data-test={`draft-resume-${d.draftId}`}
                           style={{
                             display: 'inline-flex', alignItems: 'center',
-                            padding: '4px 10px', borderRadius: 4,
+                            padding: '4px 10px', borderRadius: 0,
                             background: 'var(--dhis2-primary, #2c6693)',
                             color: '#fff', fontWeight: 600, fontSize: 13,
                             textDecoration: 'none',

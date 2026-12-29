@@ -421,7 +421,7 @@ const BODY: React.CSSProperties = {
 const CONTENT: React.CSSProperties = {
   background: 'var(--der-surface)',
   border: '1px solid var(--der-border-subtle)',
-  borderRadius: 6,
+  borderRadius: 0,
   padding: '32px 48px 24px',
   overflowY: 'auto',
   minHeight: 0,

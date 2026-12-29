@@ -47,7 +47,7 @@ export function ScopedFilterChip(
            gap: 10, marginBottom: 12, padding: '10px 14px',
            border: '1px solid var(--der-primary-ink, #0b3d70)',
            background: 'var(--der-primary-wash, #f0f6fd)',
-           borderRadius: 'var(--r-md, 8px)', fontSize: 'var(--fs-sm)',
+           borderRadius: 0, fontSize: 'var(--fs-sm)',
            color: 'var(--der-ink-900)',
          }}>
       <span style={{ fontWeight: 600 }}>Scope:</span>

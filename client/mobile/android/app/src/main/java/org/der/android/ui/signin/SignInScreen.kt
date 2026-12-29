@@ -148,7 +148,7 @@ private fun SignInContent(
                 if (state.serverHost.isNotBlank()) {
                     Spacer(Modifier.height(2.dp))
                     Surface(
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(0.dp),
                         color = Color.White.copy(alpha = 0.12f),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
                     ) {
@@ -217,7 +217,7 @@ private fun SignInCard(
 ) {
     val focusManager = LocalFocusManager.current
     DerCard(
-        cornerRadius = 16.dp,
+        cornerRadius = 0.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -315,7 +315,7 @@ private fun SignInCard(
             Button(
                 enabled = state.canSubmit,
                 onClick = onSubmit,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),

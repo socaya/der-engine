@@ -174,7 +174,7 @@ private fun AppTile(entry: AppEntry, onClick: () -> Unit) {
     val isWeb = entry.kind is AppEntry.Kind.Web
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(0.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         modifier = Modifier
@@ -198,7 +198,7 @@ private fun AppTile(entry: AppEntry, onClick: () -> Unit) {
                         .background(
                             color = if (isWeb) MaterialTheme.colorScheme.secondaryContainer
                             else MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(0.dp),
                         ),
                     contentAlignment = Alignment.Center,
                 ) {

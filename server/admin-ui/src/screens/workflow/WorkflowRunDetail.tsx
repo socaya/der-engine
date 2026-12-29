@@ -152,7 +152,7 @@ export function WorkflowRunDetail(): JSX.Element {
              style={{ display: 'flex', alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: 12, padding: '12px 16px', marginBottom: 12,
-                      borderRadius: 'var(--r-md, 8px)',
+                      borderRadius: 0,
                       background: 'var(--der-warning-wash, #fef8eb)',
                       border: '1px solid var(--der-warning-ink, #8f5708)',
                       color: 'var(--der-ink-900)',
