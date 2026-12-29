@@ -7,6 +7,7 @@ import { DerHome } from './screens/DerHome';
 import { SessionDetails } from './screens/SessionDetails';
 import { DevicePeers } from './screens/DevicePeers';
 import { RecentWork } from './screens/RecentWork';
+import { RecentWorkDetail } from './screens/RecentWorkDetail';
 import { EdgeConnectionError } from './screens/EdgeConnectionError';
 import { OrgUnitBindingProvider } from './orgunit/OrgUnitBindingContext';
 import { DerShell } from './shell/DerShell';
@@ -127,6 +128,14 @@ function InnerRoutes(): JSX.Element {
             element={
               <RequireAuth>
                 <RecentWork />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/recent/:id"
+            element={
+              <RequireAuth>
+                <RecentWorkDetail />
               </RequireAuth>
             }
           />

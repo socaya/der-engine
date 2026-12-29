@@ -556,15 +556,89 @@ export function networkEnrolQr(): Promise<EnrolQr> {
   return request('GET', '/edge-api/v1/network/ap/qr');
 }
 
+export interface NetworkPeer {
+  id: string;
+  nodeId?: string | null;
+  siteId?: string | null;
+  endpoint?: string | null;
+  allowedIps?: string | null;
+  state?: string | null;
+  trust?: string | null;
+  lastHandshake?: string | null;
+  [k: string]: unknown;
+}
+
+export function listNetworkPeers(): Promise<{ peers: NetworkPeer[] }> {
+  return request('GET', '/edge-api/v1/network/peers');
+}
+
+export interface NetworkMeshDevice {
+  id: string;
+  name?: string | null;
+  formFactor?: string | null;
+  status?: string | null;
+  lastSeen?: string | null;
+  ip?: string | null;
+  mac?: string | null;
+  link?: string | null;
+  owner?: string | null;
+  sync?: { state?: string; pending?: number } | null;
+  [k: string]: unknown;
+}
+
+export interface NetworkMeshConnection {
+  source?: string | null;
+  target?: string | null;
+  type?: string | null;
+  linkType?: string | null;
+  status?: string | null;
+  lastSeenAt?: string | null;
+  [k: string]: unknown;
+}
+
+export interface NetworkMeshSnapshot {
+  site?: { id?: string; name?: string } | null;
+  wan?: { status?: string; state?: string; centralDhis2Available?: boolean; internetAvailable?: boolean; lastProbeAt?: string | null } | null;
+  der?: { id?: string; name?: string; status?: string; fingerprint?: string | null; ipAddress?: string | null; hostname?: string | null; centralBridge?: boolean } | null;
+  devices?: NetworkMeshDevice[];
+  peers?: NetworkPeer[];
+  connections?: NetworkMeshConnection[];
+  summary?: {
+    devices?: number;
+    devicesOnline?: number;
+    devicesDegraded?: number;
+    devicesOffline?: number;
+    syncQueueTotal?: number;
+    peers?: number;
+    peersConnected?: number;
+    wanStatus?: string;
+  } | null;
+}
+
+export function networkMesh(): Promise<NetworkMeshSnapshot> {
+  return request<NetworkMeshSnapshot>('GET', '/edge-api/v1/network/mesh');
+}
+
 export interface ActivityEntry {
+  id?: string;
   auditId: number;
+  source?: string;
+  category?: string;
   eventType: string;
+  title?: string;
+  summary?: string;
+  targetRef?: string;
   outcome: string;
   observedAt: string;
+  details?: Record<string, unknown>;
 }
 
 export function recentActivity(limit = 20): Promise<{ entries: ActivityEntry[] }> {
   return request<{ entries: ActivityEntry[] }>('GET', `/edge-api/v1/activity/recent?limit=${limit}`);
+}
+
+export function recentActivityDetail(id: string): Promise<{ entry: ActivityEntry }> {
+  return request<{ entry: ActivityEntry }>('GET', `/edge-api/v1/activity/${encodeURIComponent(id)}`);
 }
 
 // Phase 06 Release 1 — DC-06..17 helpers.

@@ -106,4 +106,42 @@ describe('NetworkStatus', () => {
     expect(cells[2].textContent).toBe('—');
     expect(cells[3].textContent).toBe('—');
   });
+
+  it('renders peer edge network nodes and facility mesh devices when present', async () => {
+    renderWithProviders(
+      <NetworkStatus api={stubApi({
+        listNetworkPeers: vi.fn().mockResolvedValue({
+          peers: [{
+            id: 'peer-1',
+            nodeId: 'kampala-hub',
+            siteId: 'ug-central',
+            endpoint: '10.88.0.1:51820',
+            allowedIps: '10.88.0.0/24',
+            state: 'CONNECTED',
+            trust: 'TRUSTED',
+            lastHandshake: '2026-10-22T09:59:00Z',
+          }],
+        }),
+        networkMesh: vi.fn().mockResolvedValue({
+          der: { ipAddress: '192.168.50.1', fingerprint: 'sha256:abcd1234' },
+          devices: [{
+            id: 'dev-1',
+            name: 'Ward Tablet 01',
+            link: 'wifi',
+            ip: '192.168.50.22',
+            status: 'online',
+            sync: { state: 'synced', pending: 0 },
+            lastSeen: '2026-10-22T09:59:30Z',
+          }],
+          connections: [],
+          summary: { devices: 1, devicesOnline: 1, peers: 1, peersConnected: 1 },
+        }),
+      })} />,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('network-peer-peer-1')).toBeInTheDocument());
+    expect(screen.getByTestId('network-peer-peer-1')).toHaveTextContent('kampala-hub');
+    expect(screen.getByTestId('network-peer-peer-1')).toHaveTextContent('10.88.0.1:51820');
+    expect(screen.getByTestId('network-mesh-device-dev-1')).toHaveTextContent('Ward Tablet 01');
+  });
 });

@@ -266,8 +266,53 @@
   border-left: none !important;
   border-right: none !important;
   border-bottom: 1px solid var(--der-border-subtle) !important;
-  padding: 12px 12px 12px 0 !important;
+  padding: 11px 16px 11px 0 !important;
   color: var(--der-ink-800);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.der-cell-ellipsis {
+  display: inline-block;
+  max-width: 380px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.der-row-clickable {
+  cursor: pointer;
+}
+
+.der-row-link {
+  color: var(--der-brand-500);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.der-row-link:hover {
+  text-decoration: underline;
+}
+
+.der-breadcrumb-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--der-ink-500);
+}
+
+.der-breadcrumb-inline a {
+  color: var(--der-ink-500);
+  text-decoration: none;
+}
+
+.der-breadcrumb-inline a:hover {
+  color: var(--der-ink-900);
+  text-decoration: underline;
 }
 
 /* ─── Toolbar & Filter Controls (Recent Work) ─────────────── */

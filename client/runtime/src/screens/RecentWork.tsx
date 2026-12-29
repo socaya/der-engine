@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Button,
   CircularLoader,
@@ -15,32 +16,84 @@ import type { ActivityEntry } from '../api/edgeApi';
 import {
   formatEventType,
   formatReadableDateTime,
-  formatRelativeTime,
 } from './screenFormatters';
 
 export interface RecentWorkProps {
   readonly api?: Pick<typeof edgeApi, 'recentActivity'>;
 }
 
-type OutcomeFilter = 'all' | 'success' | 'issues';
+type CategoryFilter = 'all' | 'work' | 'account' | 'issues';
 
-function isSuccessOutcome(outcome: string): boolean {
-  const up = outcome.toUpperCase();
-  return up === 'SUCCESS' || up === 'OK' || up === 'ALLOWED';
+function entryIdFor(e: ActivityEntry): string {
+  return e.id && e.id.trim().length > 0 ? e.id : `audit:${e.auditId}`;
 }
 
-function outcomePillClass(outcome: string): string {
+function entryCategoryFor(e: ActivityEntry): string {
+  if (e.category && e.category.trim().length > 0) return e.category;
+  const up = e.eventType.toUpperCase();
+  if (up.includes('WORKFLOW') || up.includes('APP')) return 'Apps';
+  if (up.includes('AGGREGATE') || up.includes('EVENT') || up.includes('TRACKER') || up.includes('ENROLLMENT')) {
+    return 'Data capture';
+  }
+  return 'Account';
+}
+
+function entryTitleFor(e: ActivityEntry): string {
+  return e.title && e.title.trim().length > 0 ? e.title : formatEventType(e.eventType);
+}
+
+function entrySummaryFor(e: ActivityEntry): string {
+  if (e.summary && e.summary.trim().length > 0) return e.summary;
+  if (e.targetRef && e.targetRef.trim().length > 0) return e.targetRef;
+  return e.eventType;
+}
+
+function isIssueOutcome(outcome: string): boolean {
   const up = outcome.toUpperCase();
-  if (up === 'SUCCESS' || up === 'OK' || up === 'ALLOWED') return 'der-pill der-pill--ok';
-  if (up === 'DENIED' || up === 'FAILURE' || up === 'FAILED' || up === 'ERROR') {
+  return up === 'DENIED' || up === 'FAILURE' || up === 'FAILED'
+    || up === 'ERROR' || up === 'REJECTED' || up === 'REVIEW';
+}
+
+function isWorkEntry(e: ActivityEntry): boolean {
+  const src = (e.source ?? '').toUpperCase();
+  if (src === 'JOURNAL' || src === 'WORKFLOW' || src === 'TRACKER') return true;
+  const cat = entryCategoryFor(e).toLowerCase();
+  return cat.includes('data') || cat.includes('workflow') || cat.includes('tracker');
+}
+
+function outcomeClass(outcome: string): string {
+  const up = outcome.toUpperCase();
+  if (up === 'SUCCESS' || up === 'OK' || up === 'ALLOWED' || up === 'SYNCED' || up === 'COMPLETED') {
+    return 'der-pill der-pill--ok';
+  }
+  if (up === 'PENDING' || up === 'OPEN' || up === 'AWAITING' || up === 'ACTIVE' || up === 'REVIEW') {
+    return 'der-pill der-pill--warn';
+  }
+  if (up === 'DENIED' || up === 'FAILURE' || up === 'FAILED' || up === 'ERROR' || up === 'REJECTED') {
     return 'der-pill der-pill--danger';
   }
   return 'der-pill der-pill--neutral';
 }
 
+function formatCompactTime(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return iso;
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(parsed));
+  } catch {
+    return formatReadableDateTime(iso);
+  }
+}
+
 /**
- * DC-04 Recent work — production operator activity timeline with KPI summary,
- * plain-language event descriptions, live search, outcome filters, and refresh.
+ * DC-04 Recent work — full-width single-line operational activity feed
+ * covering data capture, sync submissions, workflows, tracker events,
+ * app launches, and account/security actions, with a dedicated detail page.
  */
 export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element {
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null);
@@ -48,7 +101,7 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
   const [limit, setLimit] = useState<number>(20);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
-  const [outcomeFilter, setOutcomeFilter] = useState<OutcomeFilter>('all');
+  const [filter, setFilter] = useState<CategoryFilter>('all');
 
   const load = useCallback(async (requestedLimit: number, isRefresh = false): Promise<void> => {
     if (isRefresh) setRefreshing(true);
@@ -84,28 +137,34 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
     };
   }, [api, limit]);
 
-  const stats = useMemo(() => {
+  const counts = useMemo(() => {
     const list = entries ?? [];
-    const succeeded = list.filter((e) => isSuccessOutcome(e.outcome)).length;
-    const issues = list.length - succeeded;
-    const latest = list.length > 0 ? list[0].observedAt : null;
-    return { total: list.length, succeeded, issues, latest };
+    const work = list.filter(isWorkEntry).length;
+    const issues = list.filter((e) => isIssueOutcome(e.outcome)).length;
+    return {
+      all: list.length,
+      work,
+      account: list.length - work,
+      issues,
+    };
   }, [entries]);
 
   const visibleEntries = useMemo(() => {
     const list = entries ?? [];
     const q = search.trim().toLowerCase();
     return list.filter((e) => {
-      if (outcomeFilter === 'success' && !isSuccessOutcome(e.outcome)) return false;
-      if (outcomeFilter === 'issues' && isSuccessOutcome(e.outcome)) return false;
+      if (filter === 'work' && !isWorkEntry(e)) return false;
+      if (filter === 'account' && isWorkEntry(e)) return false;
+      if (filter === 'issues' && !isIssueOutcome(e.outcome)) return false;
       if (!q) return true;
-      const friendly = formatEventType(e.eventType).toLowerCase();
-      return friendly.includes(q)
+      return entryTitleFor(e).toLowerCase().includes(q)
+        || entrySummaryFor(e).toLowerCase().includes(q)
+        || entryCategoryFor(e).toLowerCase().includes(q)
         || e.eventType.toLowerCase().includes(q)
         || e.outcome.toLowerCase().includes(q)
-        || String(e.auditId).includes(q);
+        || entryIdFor(e).toLowerCase().includes(q);
     });
-  }, [entries, outcomeFilter, search]);
+  }, [entries, filter, search]);
 
   if (error) {
     return (
@@ -131,13 +190,13 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
         <div className="der-pro-header__text">
           <div className="der-pro-header__title-row">
             <h1 className="der-pro-header__title" data-test="recent-heading">Recent work</h1>
-            <span className="der-pill der-pill--info">
-              {stats.total} {stats.total === 1 ? 'event' : 'events'}
+            <span className="der-pill der-pill--neutral">
+              {counts.all} {counts.all === 1 ? 'record' : 'records'}
             </span>
           </div>
           <p className="der-pro-header__sub">
-            Your personal audit trail of sign-ins, submissions, and account actions recorded
-            on this DER edge appliance.
+            Your recent data submissions, tracker events, workflow runs, app activity, and
+            account events on this edge appliance. Select any row to inspect full details.
           </p>
         </div>
         <div className="der-pro-header__actions">
@@ -166,105 +225,126 @@ export function RecentWork({ api = edgeApi }: RecentWorkProps = {}): JSX.Element
 
       <section className="der-panel">
         <div className="der-toolbar">
-            <div className="der-toolbar__left">
-              <input
-                type="search"
-                className="der-search-input"
-                placeholder="Search by action, outcome, or audit ID…"
-                value={search}
-                aria-label="Filter recent work"
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <div className="der-seg-group" role="group" aria-label="Filter by outcome">
-                <button
-                  type="button"
-                  className={`der-seg-btn ${outcomeFilter === 'all' ? 'der-seg-btn--active' : ''}`}
-                  onClick={() => setOutcomeFilter('all')}
-                >
-                  All ({stats.total})
-                </button>
-                <button
-                  type="button"
-                  className={`der-seg-btn ${outcomeFilter === 'success' ? 'der-seg-btn--active' : ''}`}
-                  onClick={() => setOutcomeFilter('success')}
-                >
-                  Succeeded ({stats.succeeded})
-                </button>
-                <button
-                  type="button"
-                  className={`der-seg-btn ${outcomeFilter === 'issues' ? 'der-seg-btn--active' : ''}`}
-                  onClick={() => setOutcomeFilter('issues')}
-                >
-                  Issues ({stats.issues})
-                </button>
-              </div>
-            </div>
-            {(search || outcomeFilter !== 'all') && (
+          <div className="der-toolbar__left">
+            <input
+              type="search"
+              className="der-search-input"
+              placeholder="Search actions, datasets, workflows, outcomes…"
+              value={search}
+              aria-label="Filter recent work"
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="der-seg-group" role="group" aria-label="Filter by category">
               <button
                 type="button"
-                className="der-copy-btn"
-                onClick={() => { setSearch(''); setOutcomeFilter('all'); }}
+                className={`der-seg-btn ${filter === 'all' ? 'der-seg-btn--active' : ''}`}
+                onClick={() => setFilter('all')}
               >
-                Clear filters
+                All ({counts.all})
               </button>
-            )}
+              <button
+                type="button"
+                className={`der-seg-btn ${filter === 'work' ? 'der-seg-btn--active' : ''}`}
+                onClick={() => setFilter('work')}
+              >
+                Data &amp; workflows ({counts.work})
+              </button>
+              <button
+                type="button"
+                className={`der-seg-btn ${filter === 'account' ? 'der-seg-btn--active' : ''}`}
+                onClick={() => setFilter('account')}
+              >
+                Account &amp; apps ({counts.account})
+              </button>
+              <button
+                type="button"
+                className={`der-seg-btn ${filter === 'issues' ? 'der-seg-btn--active' : ''}`}
+                onClick={() => setFilter('issues')}
+              >
+                Issues ({counts.issues})
+              </button>
+            </div>
           </div>
+          {(search || filter !== 'all') && (
+            <button
+              type="button"
+              className="der-copy-btn"
+              onClick={() => { setSearch(''); setFilter('all'); }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
 
-          <DataTable>
-            <DataTableHead>
+        <DataTable>
+          <DataTableHead>
+            <DataTableRow>
+              <DataTableColumnHeader>Observed</DataTableColumnHeader>
+              <DataTableColumnHeader>Category</DataTableColumnHeader>
+              <DataTableColumnHeader>Action</DataTableColumnHeader>
+              <DataTableColumnHeader>Summary</DataTableColumnHeader>
+              <DataTableColumnHeader>Outcome</DataTableColumnHeader>
+              <DataTableColumnHeader />
+            </DataTableRow>
+          </DataTableHead>
+          <DataTableBody>
+            {entries.length === 0 ? (
               <DataTableRow>
-                <DataTableColumnHeader>Audit ID</DataTableColumnHeader>
-                <DataTableColumnHeader>Action</DataTableColumnHeader>
-                <DataTableColumnHeader>Outcome</DataTableColumnHeader>
-                <DataTableColumnHeader>Observed at</DataTableColumnHeader>
+                <DataTableCell colSpan="6">No activity recorded yet.</DataTableCell>
               </DataTableRow>
-            </DataTableHead>
-            <DataTableBody>
-              {entries.length === 0 ? (
-                <DataTableRow>
-                  <DataTableCell colSpan="4">No activity recorded yet.</DataTableCell>
-                </DataTableRow>
-              ) : visibleEntries.length === 0 ? (
-                <DataTableRow>
-                  <DataTableCell colSpan="4">
-                    No activity entries match your current filter.
-                  </DataTableCell>
-                </DataTableRow>
-              ) : (
-                visibleEntries.map((e) => {
-                  const rel = formatRelativeTime(e.observedAt);
-                  return (
-                    <DataTableRow key={e.auditId} dataTest={`recent-row-${e.auditId}`}>
-                      <DataTableCell>
-                        <code className="der-code-chip">#{e.auditId}</code>
-                      </DataTableCell>
-                      <DataTableCell>
-                        <div className="der-event-label">
-                          <span className="der-event-label__primary">
-                            {formatEventType(e.eventType)}
-                          </span>
-                          <span className="der-event-label__code">{e.eventType}</span>
-                        </div>
-                      </DataTableCell>
-                      <DataTableCell>
-                        <span className={outcomePillClass(e.outcome)}>{e.outcome}</span>
-                      </DataTableCell>
-                      <DataTableCell>
-                        <div className="der-event-label">
-                          <span className="der-event-label__primary">
-                            {formatReadableDateTime(e.observedAt)}
-                          </span>
-                          <span className="der-event-label__code">
-                            {rel ? `${rel} · ` : ''}{e.observedAt}
-                          </span>
-                        </div>
-                      </DataTableCell>
-                    </DataTableRow>
-                  );
-                })
-              )}
-            </DataTableBody>
-          </DataTable>
+            ) : visibleEntries.length === 0 ? (
+              <DataTableRow>
+                <DataTableCell colSpan="6">
+                  No activity entries match your current filter.
+                </DataTableCell>
+              </DataTableRow>
+            ) : (
+              visibleEntries.map((e) => {
+                const id = entryIdFor(e);
+                const detailPath = `/recent/${encodeURIComponent(id)}`;
+                const rowKey = e.auditId > 0 ? `recent-row-${e.auditId}` : `recent-row-${id}`;
+                const summary = entrySummaryFor(e);
+                return (
+                  <DataTableRow key={id} dataTest={rowKey}>
+                    <DataTableCell>
+                      <span title={`${formatReadableDateTime(e.observedAt)} (${e.observedAt})`}>
+                        {formatCompactTime(e.observedAt)}
+                      </span>
+                    </DataTableCell>
+                    <DataTableCell>{entryCategoryFor(e)}</DataTableCell>
+                    <DataTableCell>
+                      <Link
+                        to={detailPath}
+                        state={{ entry: e }}
+                        style={{ color: 'var(--der-ink-900)', textDecoration: 'none', fontWeight: 600 }}
+                      >
+                        {entryTitleFor(e)}
+                      </Link>
+                    </DataTableCell>
+                    <DataTableCell>
+                      <span className="der-cell-ellipsis" title={summary}>
+                        {summary}
+                      </span>
+                    </DataTableCell>
+                    <DataTableCell>
+                      <span className={outcomeClass(e.outcome)}>{e.outcome}</span>
+                    </DataTableCell>
+                    <DataTableCell align="right">
+                      <Link
+                        to={detailPath}
+                        state={{ entry: e }}
+                        className="der-row-link"
+                        data-test={`recent-detail-link-${id}`}
+                      >
+                        Details →
+                      </Link>
+                    </DataTableCell>
+                  </DataTableRow>
+                );
+              })
+            )}
+          </DataTableBody>
+        </DataTable>
       </section>
     </div>
   );
