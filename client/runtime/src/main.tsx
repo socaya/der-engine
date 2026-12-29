@@ -11,6 +11,7 @@ import { startPrefetchLoop } from './dbe/prefetch';
 import { captureInstallPrompt } from './dbe/pwaInstall';
 import './styles/tokens.css';
 import './styles/shell.css';
+import './styles/screens.css';
 import './styles.css';
 
 /*

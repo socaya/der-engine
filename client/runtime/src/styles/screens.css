@@ -1,0 +1,725 @@
+/*
+ * DER Client — Production UI system for operator account, activity,
+ * DHIS2 status, and network diagnostic screens.
+ *
+ * Consumes exclusively canonical DER design tokens from sdk/src/tokens.css
+ * (cobalt primary, seafoam-teal accent, alabaster-slate surfaces, WCAG AA ink).
+ */
+
+/* ─── Page Container & Header ─────────────────────────────── */
+.der-pro-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  padding-bottom: var(--sp-7);
+}
+
+.der-pro-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--der-border-subtle);
+}
+
+.der-pro-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.der-pro-header__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.der-pro-header__title {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-tight);
+  font-weight: 600;
+  color: var(--der-ink-900);
+  letter-spacing: -0.015em;
+}
+
+.der-pro-header__sub {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-base);
+  color: var(--der-ink-500);
+  max-width: 680px;
+}
+
+.der-pro-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* ─── Status Hero Banner ──────────────────────────────────── */
+.der-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--der-border);
+  background: var(--der-surface);
+  box-shadow: var(--el-1);
+}
+
+.der-status-banner--ok {
+  background: var(--der-success-soft);
+  border-color: rgba(26, 140, 87, 0.28);
+}
+
+.der-status-banner--warn {
+  background: var(--der-warning-soft);
+  border-color: rgba(200, 127, 22, 0.30);
+}
+
+.der-status-banner--danger {
+  background: var(--der-danger-soft);
+  border-color: rgba(192, 59, 51, 0.28);
+}
+
+.der-status-banner--info {
+  background: var(--der-primary-soft);
+  border-color: var(--der-primary-200);
+}
+
+.der-status-banner__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.der-status-banner__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--der-neutral);
+}
+
+.der-status-banner--ok .der-status-banner__dot {
+  background: var(--der-success);
+  box-shadow: 0 0 0 4px rgba(26, 140, 87, 0.16);
+}
+
+.der-status-banner--warn .der-status-banner__dot {
+  background: var(--der-warning);
+  box-shadow: 0 0 0 4px rgba(200, 127, 22, 0.18);
+}
+
+.der-status-banner--danger .der-status-banner__dot {
+  background: var(--der-danger);
+  box-shadow: 0 0 0 4px rgba(192, 59, 51, 0.16);
+}
+
+.der-status-banner__title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--der-ink-900);
+}
+
+.der-status-banner__desc {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--der-ink-700);
+}
+
+/* ─── Identity Hero Strip (Session & Preferences) ─────────── */
+.der-identity-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding: var(--sp-5);
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--der-chrome-bg) 0%, var(--der-primary-700) 100%);
+  color: var(--der-chrome-fg);
+  box-shadow: var(--el-2);
+}
+
+.der-identity-hero__left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.der-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
+.der-identity-hero__name {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.der-identity-hero__meta {
+  margin: 3px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--der-chrome-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.der-identity-hero__links {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.der-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-decoration: none;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  transition: background var(--t-fast) var(--ease);
+}
+
+.der-hero-link:hover,
+.der-hero-link:focus-visible {
+  background: rgba(255, 255, 255, 0.22);
+  outline: none;
+}
+
+/* ─── KPI Metric Strip ────────────────────────────────────── */
+.der-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-4);
+}
+
+.der-kpi-card {
+  background: var(--der-surface);
+  border: 1px solid var(--der-border);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-5);
+  box-shadow: var(--el-1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 3px solid var(--der-primary);
+}
+
+.der-kpi-card--ok { border-top-color: var(--der-success); }
+.der-kpi-card--warn { border-top-color: var(--der-warning); }
+.der-kpi-card--danger { border-top-color: var(--der-danger); }
+.der-kpi-card--accent { border-top-color: var(--der-accent); }
+.der-kpi-card--neutral { border-top-color: var(--der-neutral); }
+
+.der-kpi-card__label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--der-ink-500);
+}
+
+.der-kpi-card__value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--der-ink-900);
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.der-kpi-card__hint {
+  font-size: var(--fs-xs);
+  color: var(--der-ink-500);
+  line-height: 1.4;
+}
+
+/* ─── Two-Column Section Grid & Panel Cards ───────────────── */
+.der-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.der-panel {
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.der-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--der-border-subtle);
+}
+
+.der-panel__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--der-ink-900);
+}
+
+.der-panel__subtitle {
+  margin: 3px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--der-ink-500);
+}
+
+/* ─── Clean Key-Value Definition Grid ─────────────────────── */
+.der-kv-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.der-kv-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 180px) minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--der-border-subtle);
+}
+
+.der-kv-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.der-kv-row:first-child {
+  padding-top: 0;
+}
+
+.der-kv-row dt {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--der-ink-500);
+}
+
+.der-kv-row dd {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--der-ink-900);
+  word-break: break-word;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.der-kv-sub {
+  display: block;
+  width: 100%;
+  font-size: var(--fs-xs);
+  color: var(--der-ink-500);
+  margin-top: 2px;
+}
+
+.der-code-chip {
+  font-family: var(--der-font-mono);
+  font-size: var(--fs-sm);
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: var(--der-surface-muted);
+  border: 1px solid var(--der-border-subtle);
+  color: var(--der-ink-800);
+}
+
+.der-copy-btn {
+  appearance: none;
+  background: var(--der-surface);
+  border: 1px solid var(--der-border);
+  border-radius: var(--r-sm);
+  color: var(--der-ink-700);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.der-copy-btn:hover,
+.der-copy-btn:focus-visible {
+  background: var(--der-primary-soft);
+  border-color: var(--der-primary-300);
+  color: var(--der-primary-ink);
+  outline: none;
+}
+
+/* ─── Semantic Inline Pills ───────────────────────────────── */
+.der-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.der-pill--ok { background: var(--der-success-soft); color: var(--der-success-ink); }
+.der-pill--warn { background: var(--der-warning-soft); color: var(--der-warning-ink); }
+.der-pill--danger { background: var(--der-danger-soft); color: var(--der-danger-ink); }
+.der-pill--info { background: var(--der-info-soft); color: var(--der-info-ink); }
+.der-pill--neutral { background: var(--der-neutral-soft); color: var(--der-neutral-ink); }
+
+/* ─── Toolbar / Filter Pills (Recent Work) ────────────────── */
+.der-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.der-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  flex: 1 1 320px;
+}
+
+.der-search-input {
+  flex: 1 1 220px;
+  max-width: 340px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--der-border);
+  border-radius: var(--r-md);
+  background: var(--der-surface);
+  color: var(--der-ink-900);
+  font-size: var(--fs-sm);
+}
+
+.der-search-input:focus-visible {
+  border-color: var(--der-primary);
+  box-shadow: var(--der-shadow-focus);
+  outline: none;
+}
+
+.der-seg-group {
+  display: inline-flex;
+  border: 1px solid var(--der-border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--der-surface-raised);
+}
+
+.der-seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--der-ink-600);
+  cursor: pointer;
+  border-right: 1px solid var(--der-border-subtle);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.der-seg-btn:last-child { border-right: none; }
+
+.der-seg-btn--active {
+  background: var(--der-primary);
+  color: #ffffff;
+}
+
+.der-seg-btn:not(.der-seg-btn--active):hover {
+  background: var(--der-surface-hover);
+  color: var(--der-ink-900);
+}
+
+/* ─── Theme Choice Cards (Account Preferences) ────────────── */
+.der-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.der-theme-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 2px solid var(--der-border);
+  border-radius: var(--r-lg);
+  background: var(--der-surface);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.der-theme-option:hover {
+  border-color: var(--der-primary-300);
+}
+
+.der-theme-option--selected {
+  border-color: var(--der-primary);
+  background: var(--der-primary-wash);
+  box-shadow: var(--el-1);
+}
+
+.der-theme-preview {
+  height: 54px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--der-border);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.der-theme-preview__bar {
+  height: 14px;
+  background: var(--der-chrome-bg);
+}
+
+.der-theme-preview__body {
+  flex: 1;
+  padding: 6px;
+  display: flex;
+  gap: 6px;
+  background: #f4f6f9;
+}
+
+.der-theme-preview--dark .der-theme-preview__bar { background: #0a1526; }
+.der-theme-preview--dark .der-theme-preview__body { background: #162235; }
+.der-theme-preview--system .der-theme-preview__body {
+  background: linear-gradient(135deg, #f4f6f9 50%, #162235 50%);
+}
+
+.der-theme-preview__card {
+  flex: 1;
+  border-radius: 3px;
+  background: #ffffff;
+  border: 1px solid rgba(17, 29, 46, 0.10);
+}
+
+.der-theme-preview--dark .der-theme-preview__card {
+  background: #20314b;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.der-theme-option__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--der-ink-900);
+}
+
+.der-theme-option__desc {
+  font-size: var(--fs-xs);
+  color: var(--der-ink-500);
+  line-height: 1.4;
+}
+
+/* ─── Password Strength & Policy Checklist ────────────────── */
+.der-pw-field-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.der-pw-toggle-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -2px;
+}
+
+.der-pw-toggle {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--der-primary);
+  cursor: pointer;
+}
+
+.der-pw-toggle:hover { text-decoration: underline; }
+
+.der-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--der-surface-raised);
+  border: 1px solid var(--der-border-subtle);
+}
+
+.der-strength__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--der-ink-600);
+}
+
+.der-strength__bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.der-strength__bar {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--der-border);
+  transition: background var(--t-fast) var(--ease);
+}
+
+.der-strength__bar--weak { background: var(--der-danger); }
+.der-strength__bar--fair { background: var(--der-warning); }
+.der-strength__bar--good { background: var(--der-info); }
+.der-strength__bar--strong { background: var(--der-success); }
+
+.der-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.der-checklist__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--der-ink-600);
+}
+
+.der-checklist__item--met {
+  color: var(--der-success-ink);
+  font-weight: 500;
+}
+
+.der-checklist__icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: var(--der-surface-muted);
+  color: var(--der-ink-500);
+}
+
+.der-checklist__item--met .der-checklist__icon {
+  background: var(--der-success-soft);
+  color: var(--der-success-ink);
+}
+
+/* ─── Role Guide List ─────────────────────────────────────── */
+.der-role-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.der-role-list__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--der-surface-raised);
+  border: 1px solid var(--der-border-subtle);
+  font-size: var(--fs-sm);
+  color: var(--der-ink-700);
+}
+
+/* ─── Event Label Subtext in Tables ───────────────────────── */
+.der-event-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.der-event-label__primary {
+  font-weight: 500;
+  color: var(--der-ink-900);
+}
+
+.der-event-label__code {
+  font-family: var(--der-font-mono);
+  font-size: 11.5px;
+  color: var(--der-ink-400);
+}
+
+/* ─── Responsive Breakpoints (UX-F Canonical) ─────────────── */
+@media (max-width: 1024px) {
+  .der-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .der-theme-grid {
+    grid-template-columns: 1fr;
+  }
+  .der-kv-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
