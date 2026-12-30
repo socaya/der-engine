@@ -111,7 +111,7 @@ public class AppsController {
                     a.manifestJson(), a.installPath(), a.installedBy(),
                     a.installedAt(), a.enabled(), a.hostKind(), a.source(),
                     a.trustLevel(), a.lastOpenedAt(), a.centralAppId(),
-                    iconUrlFrom(a.appKey(), a.manifestJson()),
+                    iconUrlFrom(a.appKey(), a.manifestJson(), a.installPath()),
                     needsCrossOriginIsolation(a.installPath()));
         }
 
@@ -138,21 +138,54 @@ public class AppsController {
             }
         }
 
-        private static String iconUrlFrom(final String appKey, final String manifestJson) {
+        private static String iconUrlFrom(final String appKey,
+                                          final String manifestJson,
+                                          final String installPath) {
+            final boolean checkDisk = installPath != null
+                    && !installPath.isBlank()
+                    && !installPath.startsWith("db://")
+                    && !installPath.startsWith("zip://");
             try {
                 final JsonNode icons = MAPPER.readTree(manifestJson).path("icons");
                 for (final String size : SIZE_PREFERENCE) {
                     final JsonNode n = icons.path(size);
                     if (n.isTextual() && !n.asText().isBlank()) {
-                        return "/dhis-web-" + appKey + "/" + n.asText();
+                        final String rel = stripLeadingSlash(n.asText().trim());
+                        if (!checkDisk || fileExistsOnDisk(installPath, rel)) {
+                            return "/dhis-web-" + appKey + "/" + rel;
+                        }
                     }
                 }
             } catch (IOException ex) {
-                // Malformed manifest — fall through to the generic default
-                // path. AppStaticHandler returns 404 if the file isn't
-                // present, and the launcher degrades to its placeholder.
+                // Malformed manifest — check common default icon below.
             }
-            return "/dhis-web-" + appKey + "/dhis2-app-icon.png";
+            if (!checkDisk || fileExistsOnDisk(installPath, "dhis2-app-icon.png")) {
+                return "/dhis-web-" + appKey + "/dhis2-app-icon.png";
+            }
+            if (fileExistsOnDisk(installPath, "icon.png")) {
+                return "/dhis-web-" + appKey + "/icon.png";
+            }
+            return null;
+        }
+
+        private static boolean fileExistsOnDisk(final String installPath, final String rel) {
+            try {
+                final java.nio.file.Path root = java.nio.file.Paths.get(installPath)
+                        .toAbsolutePath().normalize();
+                final java.nio.file.Path target = root.resolve(rel)
+                        .toAbsolutePath().normalize();
+                return target.startsWith(root) && java.nio.file.Files.isRegularFile(target);
+            } catch (final RuntimeException ex) {
+                return false;
+            }
+        }
+
+        private static String stripLeadingSlash(final String p) {
+            String s = p;
+            while (s.startsWith("/")) {
+                s = s.substring(1);
+            }
+            return s;
         }
     }
 

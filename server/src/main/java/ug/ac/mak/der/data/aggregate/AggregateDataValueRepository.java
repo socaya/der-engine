@@ -7,10 +7,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+
+import ug.ac.mak.der.analytics.engine.AnalyticsWriteEpoch;
 
 /**
  * JDBC repository for {@code aggregate_data_value}.
@@ -23,9 +26,15 @@ import org.springframework.stereotype.Repository;
 public class AggregateDataValueRepository {
 
     private final JdbcTemplate jdbc;
+    private AnalyticsWriteEpoch writeEpoch;
 
     public AggregateDataValueRepository(final JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+    }
+
+    @Autowired(required = false)
+    public void setWriteEpoch(final AnalyticsWriteEpoch writeEpoch) {
+        this.writeEpoch = writeEpoch;
     }
 
     /**
@@ -80,6 +89,9 @@ public class AggregateDataValueRepository {
                 in.dataSetUid(),
                 in.workflowRunId()
         );
+        if (writeEpoch != null) {
+            writeEpoch.bumpAggregate();
+        }
         return Objects.requireNonNull(returned, "RETURNING must yield a row");
     }
 
@@ -195,6 +207,9 @@ public class AggregateDataValueRepository {
                         + "  AND attribute_option_combo_uid = ?",
                 dataElementUid, orgUnitUid, periodIso,
                 categoryOptionComboUid, attributeOptionComboUid);
+        if (rows > 0 && writeEpoch != null) {
+            writeEpoch.bumpAggregate();
+        }
         return rows > 0 ? existing : Optional.empty();
     }
 

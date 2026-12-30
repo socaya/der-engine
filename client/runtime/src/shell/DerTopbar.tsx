@@ -6,6 +6,7 @@ import type { Reachability } from '../offline/useReachability';
 
 export interface DerTopbarProps {
   readonly onLauncherClick?: () => void;
+  readonly handoverCount?: number;
   readonly userMenuOpen?: boolean;
   readonly onUserMenuToggle?: () => void;
   readonly onUserMenuClose?: () => void;
@@ -47,6 +48,7 @@ function initials(name: string): string {
 export function DerTopbar(
   {
     onLauncherClick,
+    handoverCount = 0,
     userMenuOpen = false,
     onUserMenuToggle,
     onUserMenuClose,
@@ -102,6 +104,33 @@ export function DerTopbar(
       )}
 
       <span className="der-topbar__spacer" />
+
+      <Link to="/handovers"
+            className="der-topbar__btn der-topbar__btn--icon"
+            data-test="der-topbar-handovers"
+            aria-label={handoverCount > 0
+              ? `Queue and handovers (${handoverCount} waiting)`
+              : 'Queue and handovers'}
+            title="Queue & handovers"
+            style={{ position: 'relative', textDecoration: 'none' }}>
+        <svg className="der-topbar__icon" viewBox="0 0 24 24" aria-hidden="true"
+             fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M4 6h16v9H4z" />
+          <path d="M4 12h4l2 2h4l2-2h4" />
+        </svg>
+        {handoverCount > 0 && (
+          <span data-test="der-topbar-handovers-badge"
+                style={{
+                  position: 'absolute', top: 2, right: 2,
+                  minWidth: 15, height: 15, padding: '0 3px',
+                  background: '#dc2626', color: '#ffffff',
+                  fontSize: 10, fontWeight: 700, lineHeight: '15px',
+                  textAlign: 'center',
+                }}>
+            {handoverCount > 99 ? '99+' : handoverCount}
+          </span>
+        )}
+      </Link>
 
       <button type="button"
               className="der-topbar__btn der-topbar__btn--icon"

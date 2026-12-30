@@ -31,6 +31,7 @@ public class AnalyticsDefinitionService {
             CODE_TAKEN, VALIDATION_ERROR }
 
     public record CreateRequest(
+            String sourceUid,
             String code,
             String displayName,
             String analyticsType,
@@ -51,6 +52,26 @@ public class AnalyticsDefinitionService {
                     : List.copyOf(dimensions);
         }
 
+        /** 14-field convenience without sourceUid (pre-PI-uid linkage). */
+        public CreateRequest(final String code, final String displayName,
+                              final String analyticsType,
+                              final String aggregationType,
+                              final String programUid,
+                              final List<String> stageUids,
+                              final String dateAnchor,
+                              final String orgUnitAnchor,
+                              final String expression,
+                              final List<AnalyticsDimension> dimensions,
+                              final String filterExpression,
+                              final String numeratorExpression,
+                              final String denominatorExpression,
+                              final java.math.BigDecimal factor) {
+            this(null, code, displayName, analyticsType, aggregationType,
+                    programUid, stageUids, dateAnchor, orgUnitAnchor,
+                    expression, dimensions, filterExpression,
+                    numeratorExpression, denominatorExpression, factor);
+        }
+
         /** 9-field convenience for the Phase-3 shape. */
         public CreateRequest(final String code, final String displayName,
                               final String analyticsType,
@@ -60,7 +81,7 @@ public class AnalyticsDefinitionService {
                               final String dateAnchor,
                               final String orgUnitAnchor,
                               final String expression) {
-            this(code, displayName, analyticsType, aggregationType,
+            this(null, code, displayName, analyticsType, aggregationType,
                     programUid, stageUids, dateAnchor, orgUnitAnchor,
                     expression, List.of(), null, null, null, null);
         }
@@ -76,7 +97,7 @@ public class AnalyticsDefinitionService {
                               final String orgUnitAnchor,
                               final String expression,
                               final List<AnalyticsDimension> dimensions) {
-            this(code, displayName, analyticsType, aggregationType,
+            this(null, code, displayName, analyticsType, aggregationType,
                     programUid, stageUids, dateAnchor, orgUnitAnchor,
                     expression, dimensions, null, null, null, null);
         }
@@ -93,7 +114,7 @@ public class AnalyticsDefinitionService {
                               final String expression,
                               final List<AnalyticsDimension> dimensions,
                               final String filterExpression) {
-            this(code, displayName, analyticsType, aggregationType,
+            this(null, code, displayName, analyticsType, aggregationType,
                     programUid, stageUids, dateAnchor, orgUnitAnchor,
                     expression, dimensions, filterExpression, null, null,
                     null);
@@ -114,7 +135,7 @@ public class AnalyticsDefinitionService {
                               final String filterExpression,
                               final String numeratorExpression,
                               final String denominatorExpression) {
-            this(code, displayName, analyticsType, aggregationType,
+            this(null, code, displayName, analyticsType, aggregationType,
                     programUid, stageUids, dateAnchor, orgUnitAnchor,
                     expression, dimensions, filterExpression,
                     numeratorExpression, denominatorExpression, null);
@@ -150,6 +171,7 @@ public class AnalyticsDefinitionService {
     private final AnalyticsEngineRepository repo;
     private final ExpressionCompiler compiler;
     private final ObjectMapper json;
+    private CompiledProgramIndicatorCache compiledCache;
 
     public AnalyticsDefinitionService(final AnalyticsEngineRepository repo,
                                         final ExpressionCompiler compiler,
@@ -157,6 +179,11 @@ public class AnalyticsDefinitionService {
         this.repo = Objects.requireNonNull(repo, "repo");
         this.compiler = Objects.requireNonNull(compiler, "compiler");
         this.json = Objects.requireNonNull(json, "json");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCompiledCache(final CompiledProgramIndicatorCache cache) {
+        this.compiledCache = cache;
     }
 
     @Transactional
@@ -273,8 +300,10 @@ public class AnalyticsDefinitionService {
                 : reasonBuilder.toString();
 
         final UUID id = UUID.randomUUID();
+        final String cleanSourceUid = req.sourceUid() != null && !req.sourceUid().isBlank()
+                ? req.sourceUid().trim() : null;
         final AnalyticsDefinition d = new AnalyticsDefinition(
-                id, null, req.code(), req.displayName(), 1,
+                id, cleanSourceUid, req.code(), req.displayName(), 1,
                 hashFor(req), req.analyticsType(), req.aggregationType(),
                 req.programUid(),
                 req.stageUids() == null ? List.of() : req.stageUids(),
@@ -284,6 +313,9 @@ public class AnalyticsDefinitionService {
 
         final String definitionJson = serialiseDefinitionBody(req, compiled);
         repo.insertDefinition(d, null, definitionJson);
+        if (compiledCache != null) {
+            compiledCache.invalidate();
+        }
 
         final AnalyticsDefinition persisted = repo.findDefinition(id)
                 .orElseThrow(() -> new IllegalStateException(

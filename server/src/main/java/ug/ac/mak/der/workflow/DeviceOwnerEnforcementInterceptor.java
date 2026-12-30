@@ -45,6 +45,7 @@ public class DeviceOwnerEnforcementInterceptor implements HandlerInterceptor {
     private final SecurityAuditRepository audit;
     private final ObjectMapper mapper;
     private final Clock clock;
+    private WorkflowPolicyRepository policyRepo;
 
     public DeviceOwnerEnforcementInterceptor(final CaptureWorkflowService workflows,
                                               final SecurityAuditRepository audit,
@@ -54,6 +55,11 @@ public class DeviceOwnerEnforcementInterceptor implements HandlerInterceptor {
         this.audit = Objects.requireNonNull(audit, "audit");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPolicyRepo(final WorkflowPolicyRepository policyRepo) {
+        this.policyRepo = policyRepo;
     }
 
     @Override
@@ -72,12 +78,21 @@ public class DeviceOwnerEnforcementInterceptor implements HandlerInterceptor {
             return true;
         }
         final CaptureWorkflow w = workflow.get();
+        if (policyRepo != null) {
+            final WorkflowPolicyRepository.WorkflowPolicy policy =
+                    policyRepo.findPolicy(w.workflowId(), w.requiresApproval());
+            if (policy.enforcementMode() == WorkflowPolicyRepository.EnforcementMode.OPEN) {
+                return true;
+            }
+        }
         final boolean anyDeviceOwned = w.steps().stream()
                 .anyMatch(s -> s.ownerDeviceId() != null);
         if (!anyDeviceOwned) {
             return true;
         }
-        final String rawHeader = request.getHeader(DEVICE_HEADER);
+        final Object resolvedAttr = request.getAttribute(SessionDeviceBindingFilter.RESOLVED_DEVICE_ATTR);
+        final String rawHeader = resolvedAttr instanceof UUID u
+                ? u.toString() : request.getHeader(DEVICE_HEADER);
         if (rawHeader == null || rawHeader.isBlank()) {
             return reject(response, w, request, "MISSING_DEVICE_HEADER",
                     "capture-workflow " + w.workflowId()
@@ -106,8 +121,11 @@ public class DeviceOwnerEnforcementInterceptor implements HandlerInterceptor {
             return false;
         }
         return path.equals("/api/dataValueSets")
+                || path.equals("/api/tracker")
                 || path.equals("/api/events")
+                || path.startsWith("/api/events/")
                 || path.equals("/api/tracker/events")
+                || path.startsWith("/api/tracker/events/")
                 || path.equals("/api/tracker/enrollments");
     }
 
@@ -124,14 +142,14 @@ public class DeviceOwnerEnforcementInterceptor implements HandlerInterceptor {
         }
         try {
             // Program-stage shadows program; program shadows dataSet (D-WIX-3).
-            final String programStage = textOrNull(root, "programStage");
+            final String programStage = firstText(root, "programStage");
             if (programStage != null) {
                 final Optional<CaptureWorkflow> ps = workflows.resolveForProgramStage(programStage);
                 if (ps.isPresent()) {
                     return ps;
                 }
             }
-            final String program = textOrNull(root, "program");
+            final String program = firstText(root, "program");
             if (program != null) {
                 final Optional<CaptureWorkflow> p = workflows.resolveForProgram(program);
                 if (p.isPresent()) {
@@ -148,6 +166,26 @@ public class DeviceOwnerEnforcementInterceptor implements HandlerInterceptor {
                     ex.getMessage());
             return Optional.empty();
         }
+    }
+
+    /** Finds a field at top-level or inside DHIS2 /api/tracker nested arrays. */
+    private static String firstText(final JsonNode root, final String field) {
+        final String top = textOrNull(root, field);
+        if (top != null) {
+            return top;
+        }
+        for (final String arrKey : java.util.List.of("events", "enrollments", "trackedEntities")) {
+            final JsonNode arr = root.get(arrKey);
+            if (arr != null && arr.isArray()) {
+                for (final JsonNode item : arr) {
+                    final String hit = firstText(item, field);
+                    if (hit != null) {
+                        return hit;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private static String textOrNull(final JsonNode root, final String field) {

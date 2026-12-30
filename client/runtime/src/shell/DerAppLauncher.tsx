@@ -8,6 +8,8 @@ export interface DerAppLauncherProps {
   readonly onClose: () => void;
 }
 
+type LauncherGroupId = 'modules' | 'der-apps' | 'dhis2-apps';
+
 interface Tile {
   readonly id: string;
   readonly to: string;
@@ -15,35 +17,58 @@ interface Tile {
   readonly testId: string;
   readonly iconPath?: string;
   readonly iconRects?: boolean;
-  /** When set, the launcher renders this image URL instead of the
-   *  inline SVG glyph — used by DER-dispatched apps that ship an
-   *  icon inside their DHIS2-style zip manifest (C-UI-5c). */
   readonly iconImageUrl?: string | null;
-  readonly group: 'modules' | 'apps';
+  readonly group: LauncherGroupId;
 }
 
 interface TileGroup {
-  readonly id: 'modules' | 'apps';
+  readonly id: LauncherGroupId;
   readonly label: string;
   readonly tiles: readonly Tile[];
+}
+
+function LauncherTileIcon({ tile }: { readonly tile: Tile }): JSX.Element {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [tile.iconImageUrl]);
+
+  if (tile.iconImageUrl && !imgFailed) {
+    return (
+      <img
+        src={tile.iconImageUrl}
+        alt=""
+        className="der-launcher__tile-img"
+        onError={() => setImgFailed(true)}
+      />
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24">
+      {tile.iconRects ? (
+        <>
+          <rect x="4" y="4" width="7" height="7" />
+          <rect x="13" y="4" width="7" height="7" />
+          <rect x="4" y="13" width="7" height="7" />
+          <rect x="13" y="13" width="7" height="7" />
+        </>
+      ) : (
+        <path d={tile.iconPath} />
+      )}
+    </svg>
+  );
 }
 
 /**
  * ADR-0037 C-UI-2/5a — App launcher.
  *
- * Faithful to DHIS2's `@dhis2-ui/header-bar` apps dropdown:
- * right-anchored panel, "Search apps" filter at top, a single flat
- * wrap-and-flow grid of 96 px tiles with a 48 px icon on each.
- * No section dividers — Server Modules and the DER-dispatched apps
- * catalogue sit in one unified list, exactly how DHIS2 renders
- * Capture / Maintenance / dashboard / etc. in a single pane.
- *
- * Behaviour:
- *   - Esc or outside click closes (no explicit × button, matching
- *     DHIS2's `@dhis2-ui` apps panel — close UX is positional).
- *   - Clicking a tile navigates and closes.
- *   - Opening focuses the filter input (initialFocus).
- *   - Arrow keys 2-D-navigate the tile grid.
+ * Groups entries into three distinct sections so operators can immediately
+ * tell workspace tools, DER-native offline apps, and installed DHIS2 apps
+ * apart:
+ *   1. DER Modules   — Synchronisation, Data, Peers, DER Storage
+ *   2. DER Apps      — DER-native ESM apps (Workflow Capture, Capture, Data Entry, Analytics)
+ *   3. DHIS2 Apps    — Installed DHIS2 core & custom apps (Dashboard, Data Visualizer, etc.)
  */
 export function DerAppLauncher(
   { open, onClose }: DerAppLauncherProps,
@@ -62,16 +87,44 @@ export function DerAppLauncher(
       iconPath: m.icon,
       group: 'modules',
     }));
-    const extra: Tile[] = apps.map((a: CatalogueApp) => ({
-      id: `app-${a.appKey}`,
-      to: `/apps/${a.appKey}`,
-      label: a.displayName,
-      testId: `der-launcher-app-${a.appKey}`,
-      iconRects: true,
-      iconImageUrl: a.iconUrl,
-      group: 'apps',
-    }));
-    return [...mods, ...extra];
+
+    const derKeys = new Set(
+      apps.filter((a) => a.hostKind === 'DER_ESM').map((a) => a.appKey),
+    );
+
+    // Workflows operate transparently as DER's policy & handover control plane
+    // surfaced via the Topbar Handover Queue — hide the retired standalone
+    // `workflow-capture` runner from the launcher grid.
+    const derApps: Tile[] = apps
+      .filter((a: CatalogueApp) => a.hostKind === 'DER_ESM' && a.appKey !== 'workflow-capture')
+      .map((a: CatalogueApp) => ({
+        id: `der-app-${a.appKey}`,
+        to: `/apps/${a.appKey}`,
+        label: a.displayName,
+        testId: `der-launcher-app-${a.appKey}`,
+        iconRects: true,
+        iconImageUrl: a.iconUrl,
+        group: 'der-apps',
+      }));
+
+    const dhis2Apps: Tile[] = apps
+      .filter((a: CatalogueApp) => a.hostKind === 'DHIS2_IFRAME')
+      .map((a: CatalogueApp) => {
+        const collides = derKeys.has(a.appKey);
+        return {
+          id: `dhis2-app-${a.appKey}`,
+          to: collides ? `/apps/${a.appKey}?host=dhis2` : `/apps/${a.appKey}`,
+          label: a.displayName,
+          testId: collides
+            ? `der-launcher-dhis2-app-${a.appKey}`
+            : `der-launcher-app-${a.appKey}`,
+          iconRects: true,
+          iconImageUrl: a.iconUrl,
+          group: 'dhis2-apps',
+        };
+      });
+
+    return [...mods, ...derApps, ...dhis2Apps];
   }, [apps]);
 
   const q = filter.trim().toLowerCase();
@@ -79,20 +132,21 @@ export function DerAppLauncher(
     ? tiles
     : tiles.filter((t) => t.label.toLowerCase().includes(q));
 
-  /* Group the visible tiles into Server Modules vs Apps so operators
-   * can tell the two halves of the launcher apart. When the filter is
-   * active, empty groups just don't render — the search still
-   * behaves as a single pane. */
   const groups: readonly TileGroup[] = useMemo(() => [
     {
       id: 'modules',
-      label: 'Server modules',
+      label: 'DER Modules',
       tiles: visible.filter((t) => t.group === 'modules'),
     },
     {
-      id: 'apps',
-      label: 'Apps',
-      tiles: visible.filter((t) => t.group === 'apps'),
+      id: 'der-apps',
+      label: 'DER Apps',
+      tiles: visible.filter((t) => t.group === 'der-apps'),
+    },
+    {
+      id: 'dhis2-apps',
+      label: 'DHIS2 Apps',
+      tiles: visible.filter((t) => t.group === 'dhis2-apps'),
     },
   ], [visible]);
 
@@ -158,9 +212,6 @@ export function DerAppLauncher(
             data-test="der-launcher-filter"
             onChange={(e) => setFilter(e.target.value)}
           />
-          {/* Keep a non-visual close for a11y so keyboard users not
-              familiar with Esc can still dismiss. Matches DHIS2's
-              "no visible chrome" spirit while covering WCAG 2.1. */}
           <button type="button"
                   className="der-launcher__close"
                   data-test="der-launcher-close"
@@ -184,10 +235,12 @@ export function DerAppLauncher(
                    data-test={`der-launcher-group-${g.id}`}>
                 <h3 className="der-launcher__group-label"
                     style={{
-                      margin: '4px 4px 8px',
+                      margin: '6px 4px 8px',
+                      paddingBottom: 4,
+                      borderBottom: '1px solid var(--border, #e2e8f0)',
                       fontSize: 11, fontWeight: 600,
                       letterSpacing: 0.5, textTransform: 'uppercase',
-                      opacity: 0.7,
+                      color: 'var(--ink-muted, #64748b)',
                     }}>
                   {g.label}
                 </h3>
@@ -200,23 +253,7 @@ export function DerAppLauncher(
                           data-test={t.testId}
                           onClick={onClose}>
                       <span className="der-launcher__tile-glyph" aria-hidden="true">
-                        {t.iconImageUrl ? (
-                          <img src={t.iconImageUrl} alt=""
-                               className="der-launcher__tile-img" />
-                        ) : (
-                          <svg viewBox="0 0 24 24">
-                            {t.iconRects ? (
-                              <>
-                                <rect x="4" y="4" width="7" height="7" rx="1" />
-                                <rect x="13" y="4" width="7" height="7" rx="1" />
-                                <rect x="4" y="13" width="7" height="7" rx="1" />
-                                <rect x="13" y="13" width="7" height="7" rx="1" />
-                              </>
-                            ) : (
-                              <path d={t.iconPath} />
-                            )}
-                          </svg>
-                        )}
+                        <LauncherTileIcon tile={t} />
                       </span>
                       <span className="der-launcher__tile-label">{t.label}</span>
                     </Link>

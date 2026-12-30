@@ -39,6 +39,8 @@ import org.der.android.core.domain.DataSetSummary
 import org.der.android.design.DerBanner
 import org.der.android.design.DerClickableCard
 import org.der.android.design.DerEmptyState
+import org.der.android.design.DerHandoverSection
+import org.der.android.design.DerHandoverUiItem
 import org.der.android.design.DerLoadingState
 import org.der.android.design.DerSearchField
 import org.der.android.design.DerSectionHeader
@@ -57,7 +59,27 @@ fun DataEntryScreen(
     viewModel: DataEntryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val handovers by viewModel.handovers.collectAsStateWithLifecycle()
+    val queueCount by viewModel.aggregateQueueCount.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
+
+    val aggregateHandovers = remember(handovers) { viewModel.aggregateHandovers(handovers) }
+    val handoverUiItems = remember(aggregateHandovers) {
+        aggregateHandovers.map { item ->
+            val transition = listOfNotNull(
+                item.fromStepName?.takeIf { it.isNotBlank() },
+                item.toStepName?.takeIf { it.isNotBlank() },
+            ).joinToString(" → ")
+            DerHandoverUiItem(
+                id = item.handoverId,
+                title = "${item.workflowName} · ${item.businessKey}",
+                subtitle = transition.ifBlank { item.toRole ?: "Aggregate handover" },
+                domainLabel = item.dataDomain.label,
+                transport = item.transport,
+                note = item.note,
+            )
+        }
+    }
 
     val filtered = remember(state.dataSets, query) {
         val q = query.trim().lowercase()
@@ -85,6 +107,28 @@ fun DataEntryScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "aggregate_handovers") {
+                DerHandoverSection(
+                    title = "Aggregate queue & handovers",
+                    items = handoverUiItems,
+                    online = handovers.online,
+                    connectedPeers = handovers.connectedPeers,
+                    loading = handovers.loading,
+                    offlineQueueCount = queueCount,
+                    onOpenItem = { ui ->
+                        val item = aggregateHandovers.firstOrNull { it.handoverId == ui.id }
+                        if (item != null) {
+                            viewModel.markHandoverOpened(item)
+                            val targetDs = item.entityUid?.takeIf { it.isNotBlank() }
+                                ?: state.dataSets.firstOrNull()?.id
+                            if (targetDs != null) onOpen(targetDs)
+                        }
+                    },
+                    onRefresh = viewModel::refresh,
+                    emptyMessage = "No pending aggregate handovers.",
+                )
+            }
+
             if (state.dataSets.isNotEmpty()) {
                 item(key = "search") {
                     DerSearchField(

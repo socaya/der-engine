@@ -44,6 +44,7 @@ public class CaptureWorkflowController {
     private final WorkflowInboxStream inboxStream;
     private final EdgeDeviceRepository devices;
     private final CaptureWorkflowStepTransitionRepository transitions;
+    private WorkflowPolicyRepository policyRepo;
     private final com.fasterxml.jackson.databind.ObjectMapper mapper
             = new com.fasterxml.jackson.databind.ObjectMapper();
     /** §2.3.31 — pref key for the operator's preferred device.
@@ -75,6 +76,11 @@ public class CaptureWorkflowController {
         this.inboxStream = Objects.requireNonNull(inboxStream, "inboxStream");
         this.devices = Objects.requireNonNull(devices, "devices");
         this.transitions = Objects.requireNonNull(transitions, "transitions");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPolicyRepo(final WorkflowPolicyRepository policyRepo) {
+        this.policyRepo = policyRepo;
     }
 
     /** §2.3.41 — inbox SSE endpoint. */
@@ -146,13 +152,13 @@ public class CaptureWorkflowController {
     @GetMapping
     public ResponseEntity<Map<String, Object>> list() {
         return ResponseEntity.ok(Map.of("workflows",
-                svc.list().stream().map(CaptureWorkflowController::toJson).toList()));
+                svc.list().stream().map(this::toJsonWithPolicy).toList()));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Map<String, Object>> get(@PathVariable("id") final UUID id) {
         return svc.get(id)
-                .<ResponseEntity<Map<String, Object>>>map(w -> ResponseEntity.ok(toJson(w)))
+                .<ResponseEntity<Map<String, Object>>>map(w -> ResponseEntity.ok(toJsonWithPolicy(w)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -917,7 +923,19 @@ public class CaptureWorkflowController {
                     kind, body.boundMetadataId(), body.enabled(), 1,
                     Instant.now(), Instant.now(), principal.userId(), steps, deps,
                     body.requiresApproval(), body.defaultDeviceId());
-            return ResponseEntity.ok(toJson(svc.save(incoming, principal.userId())));
+            final CaptureWorkflow saved = svc.save(incoming, principal.userId());
+            if (policyRepo != null) {
+                final WorkflowPolicyRepository.EnforcementMode mode =
+                        WorkflowPolicyRepository.parseEnforcement(body.enforcementMode());
+                final WorkflowPolicyRepository.SyncPolicy syncPol =
+                        WorkflowPolicyRepository.parseSyncPolicy(body.syncPolicy(), saved.requiresApproval());
+                final String targetApp = body.targetAppKey() == null || body.targetAppKey().isBlank()
+                        ? null : body.targetAppKey().trim();
+                policyRepo.savePolicy(new WorkflowPolicyRepository.WorkflowPolicy(
+                        saved.workflowId(), mode, syncPol, targetApp,
+                        Boolean.TRUE.equals(body.scopeReads())));
+            }
+            return ResponseEntity.ok(toJsonWithPolicy(saved));
         } catch (ug.ac.mak.der.workflow.InvalidDeviceAssignmentException ex) {
             final Map<String, Object> err = new LinkedHashMap<>();
             err.put("code", "INVALID_DEVICE_ASSIGNMENT");
@@ -946,6 +964,18 @@ public class CaptureWorkflowController {
         m.put("status", d.status().name());
         m.put("displayName", d.displayName());
         m.put("formFactor", d.formFactor().name());
+        return m;
+    }
+
+    private Map<String, Object> toJsonWithPolicy(final CaptureWorkflow w) {
+        final Map<String, Object> m = toJson(w);
+        final WorkflowPolicyRepository.WorkflowPolicy pol = policyRepo == null
+                ? WorkflowPolicyRepository.WorkflowPolicy.defaultsFor(w.workflowId(), w.requiresApproval())
+                : policyRepo.findPolicy(w.workflowId(), w.requiresApproval());
+        m.put("enforcementMode", pol.enforcementMode().name());
+        m.put("syncPolicy", pol.syncPolicy().name());
+        m.put("targetAppKey", pol.targetAppKey());
+        m.put("scopeReads", pol.scopeReads());
         return m;
     }
 
@@ -1068,7 +1098,23 @@ public class CaptureWorkflowController {
             @JsonProperty("steps") List<StepRequest> steps,
             @JsonProperty("dependencies") List<DependencyRequest> dependencies,
             @JsonProperty("requiresApproval") boolean requiresApproval,
-            @JsonProperty("defaultDeviceId") UUID defaultDeviceId) { }
+            @JsonProperty("defaultDeviceId") UUID defaultDeviceId,
+            @JsonProperty("enforcementMode") String enforcementMode,
+            @JsonProperty("syncPolicy") String syncPolicy,
+            @JsonProperty("targetAppKey") String targetAppKey,
+            @JsonProperty("scopeReads") Boolean scopeReads) {
+
+        /** Backward-compatible 9-arg constructor for pre-V145 tests. */
+        public WorkflowRequest(final UUID workflowId, final String displayName,
+                               final String boundMetadataKind, final String boundMetadataId,
+                               final boolean enabled, final List<StepRequest> steps,
+                               final List<DependencyRequest> dependencies,
+                               final boolean requiresApproval, final UUID defaultDeviceId) {
+            this(workflowId, displayName, boundMetadataKind, boundMetadataId, enabled,
+                    steps, dependencies, requiresApproval, defaultDeviceId,
+                    null, null, null, null);
+        }
+    }
 
     public record StepRequest(
             @JsonProperty("stepId") UUID stepId,

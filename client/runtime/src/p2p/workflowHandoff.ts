@@ -43,6 +43,9 @@ export interface RunAdvancePayload {
   readonly nextOwner: string | null;
   readonly contribution: unknown;
   readonly businessKey: string;
+  /** V146 — data domain ('AGGREGATE' | 'EVENT' | 'TRACKER') so receivers route
+   *  the P2P handover straight into the matching domain queue & app bar. */
+  readonly dataDomain?: 'AGGREGATE' | 'EVENT' | 'TRACKER';
   /** Optional full run state — set when the receiver might be a
    *  cold catch-up (first time seeing this run). */
   readonly runSnapshot?: unknown;
@@ -205,7 +208,8 @@ export class WorkflowHandoff {
         headers,
         body: JSON.stringify(body),
       });
-      if (resp.ok) {
+    await this.recordIncomingP2pHandover(payload, sourceDevice);
+    if (resp.ok) {
         return;
       }
       if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
@@ -254,7 +258,8 @@ export class WorkflowHandoff {
         headers,
         body: JSON.stringify(body),
       });
-      if (resp.ok) {
+    await this.recordIncomingP2pHandover(payload, sourceDevice);
+    if (resp.ok) {
         return;
       }
       if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
@@ -285,6 +290,7 @@ export class WorkflowHandoff {
       sourceDevice,
       body,
     });
+    await this.recordIncomingP2pHandover(payload, sourceDevice);
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
       window.dispatchEvent(new CustomEvent('der:peer-handoff-buffered', {
         detail: {
@@ -294,6 +300,56 @@ export class WorkflowHandoff {
           nextStep: payload.nextStep,
           sourceDevice,
         },
+      }));
+    }
+  }
+
+  /**
+   * Surfaces a P2P-delivered workflow handover immediately inside the local
+   * DER Client Handover Queue (both via IndexedDB Vault for offline continuity
+   * and a live `der:p2p-handover` DOM event).
+   */
+  private async recordIncomingP2pHandover(
+    payload: RunAdvancePayload,
+    sourceDevice: string,
+  ): Promise<void> {
+    try {
+      const { vaultGet, vaultSet } = await import('../offline/vault');
+      const existing = (await vaultGet<unknown[]>('handovers', 'p2p-incoming').catch(() => [])) ?? [];
+      const now = new Date().toISOString();
+      const entry = {
+        handoverId: `p2p-${payload.runId}-${payload.nextStep ?? 'next'}`,
+        workflowId: payload.workflowId,
+        runId: payload.runId,
+        stepId: payload.nextStep ?? payload.completedStep,
+        stepOrdinal: 0,
+        stepName: payload.nextStep ?? 'Next service point',
+        workflowName: 'Peer handover',
+        businessKey: payload.businessKey,
+        subjectLabel: payload.businessKey,
+        dataDomain: payload.dataDomain ?? 'TRACKER',
+        targetAppKey: payload.dataDomain === 'AGGREGATE' ? 'data-entry' : 'capture',
+        deepLinkUrl: payload.dataDomain === 'AGGREGATE'
+          ? '/aggregate/datasets'
+          : '/apps/capture?host=dhis2',
+        fromUserId: null,
+        fromDeviceId: sourceDevice,
+        toDeviceId: payload.nextOwner,
+        toRole: null,
+        transport: 'P2P',
+        status: 'DELIVERED',
+        note: `Received via P2P from ${sourceDevice.slice(0, 8)}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const filtered = Array.isArray(existing)
+        ? existing.filter((x) => (x as { handoverId?: string })?.handoverId !== entry.handoverId)
+        : [];
+      await vaultSet('handovers', 'p2p-incoming', [entry, ...filtered].slice(0, 50));
+    } catch { /* vault optional in unit tests */ }
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('der:p2p-handover', {
+        detail: { runId: payload.runId, workflowId: payload.workflowId, sourceDevice },
       }));
     }
   }

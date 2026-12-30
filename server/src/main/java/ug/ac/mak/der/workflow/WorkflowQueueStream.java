@@ -57,6 +57,20 @@ public class WorkflowQueueStream {
         broadcast(Objects.requireNonNull(e, "e"));
     }
 
+    public void notifyChange(final String cause) {
+        final Map<String, Object> payload = Map.of(
+                "cause", cause == null ? "handover.updated" : cause,
+                "at", java.time.Instant.now().toString());
+        for (final SseEmitter em : emitters) {
+            try {
+                em.send(SseEmitter.event().name("queue.invalidate").data(payload));
+            } catch (final IOException ex) {
+                LOG.debug("drop dead queue-stream emitter: {}", ex.getMessage());
+                emitters.remove(em);
+            }
+        }
+    }
+
     public int liveSubscribers() {
         return emitters.size();
     }

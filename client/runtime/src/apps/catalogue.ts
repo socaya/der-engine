@@ -147,11 +147,14 @@ export async function fetchAppCatalogue(): Promise<CatalogueApp[]> {
 
   const signed = sanitize(signedRes.data);
   const dhis2 = sanitizeDhis2(dhis2Res.data);
-  // Dedupe on appKey — the signed catalogue is authoritative when
-  // both lists carry the same key (a DER-built app installed both
-  // via the signed path and the legacy ADR-0005 path).
-  const seen = new Set<string>(signed.map((a) => a.appKey));
-  const merged = [...signed, ...dhis2.filter((a) => !seen.has(a.appKey))];
+  // Dedupe on (hostKind, appKey) so a DER-native app (DER_ESM) and an
+  // installed DHIS2 app with the same key (e.g. `capture`) can both
+  // appear cleanly in their own launcher sections without shadowing.
+  const seen = new Set<string>(signed.map((a) => `${a.hostKind}:${a.appKey}`));
+  const merged = [
+    ...signed,
+    ...dhis2.filter((a) => !seen.has(`${a.hostKind}:${a.appKey}`)),
+  ];
   if (merged.length > 0) {
     void vaultSet(CATALOGUE_VAULT_NS, CATALOGUE_VAULT_KEY, merged).catch(() => undefined);
   }

@@ -47,8 +47,8 @@ object LauncherTiles {
 
     val WORKFLOW = LauncherTile(
         id = "workflow",
-        label = "Workflow",
-        subtitle = "Service-point steps",
+        label = "Handovers",
+        subtitle = "Queue · P2P · approvals",
         route = "workflow",
         icon = Icons.Outlined.Route,
     )

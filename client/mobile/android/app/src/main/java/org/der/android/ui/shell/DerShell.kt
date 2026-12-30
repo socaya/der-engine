@@ -272,10 +272,10 @@ fun DerShell(
                                 Icon(
                                     if (spec.selected == BottomTab.WORKFLOW) Icons.Filled.Route
                                     else Icons.Outlined.Route,
-                                    contentDescription = "Workflow",
+                                    contentDescription = "Handovers",
                                 )
                             },
-                            label = { Text("Workflow") },
+                            label = { Text("Handovers") },
                             colors = itemColors,
                         )
                         NavigationBarItem(

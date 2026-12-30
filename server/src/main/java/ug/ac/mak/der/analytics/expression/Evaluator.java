@@ -44,10 +44,14 @@ public final class Evaluator {
     /** Functions this evaluator supports — exposed so the compiler
      *  can list them in diagnostics + the /capabilities response. */
     public static final Set<String> SUPPORTED_FUNCTIONS = Set.of(
-            "d2:hasValue", "d2:count",
+            "d2:hasValue", "d2:count", "d2:countIfValue", "d2:countIfCondition",
+            "d2:condition",
             "d2:ceil", "d2:floor", "d2:round",
             "d2:zing", "d2:oizp",
-            "d2:daysBetween", "d2:yearsBetween");
+            "d2:daysBetween", "d2:weeksBetween", "d2:monthsBetween",
+            "d2:yearsBetween", "d2:minutesBetween",
+            "d2:concatenate", "d2:left", "d2:right", "d2:substring",
+            "d2:inOrgUnitGroup");
 
     private static final MathContext MATH = MathContext.DECIMAL64;
 
@@ -160,8 +164,38 @@ public final class Evaluator {
             }
             case "d2:count" -> {
                 expectArity(name, args, 1);
-                yield eval(args.get(0)) != null
-                        ? BigDecimal.ONE : BigDecimal.ZERO;
+                final List<Object> vals = resolveAllValues(args.get(0));
+                yield BigDecimal.valueOf(vals.size());
+            }
+            case "d2:countIfValue" -> {
+                expectArity(name, args, 2);
+                final List<Object> vals = resolveAllValues(args.get(0));
+                final Object target = eval(args.get(1));
+                long matched = 0L;
+                for (final Object v : vals) {
+                    if (equals(v, target)) {
+                        matched++;
+                    }
+                }
+                yield BigDecimal.valueOf(matched);
+            }
+            case "d2:countIfCondition" -> {
+                expectArity(name, args, 2);
+                final List<Object> vals = resolveAllValues(args.get(0));
+                final Object condObj = eval(args.get(1));
+                final String condText = condObj == null ? "" : condObj.toString().trim();
+                long matched = 0L;
+                for (final Object v : vals) {
+                    if (matchesSimpleCondition(v, condText)) {
+                        matched++;
+                    }
+                }
+                yield BigDecimal.valueOf(matched);
+            }
+            case "d2:condition" -> {
+                expectArity(name, args, 3);
+                final boolean matched = evalConditionArg(args.get(0));
+                yield matched ? eval(args.get(1)) : eval(args.get(2));
             }
             case "d2:ceil" -> {
                 expectArity(name, args, 1);
@@ -176,10 +210,21 @@ public final class Evaluator {
                         : toNumber(v).setScale(0, RoundingMode.FLOOR);
             }
             case "d2:round" -> {
-                expectArity(name, args, 1);
+                if (args.isEmpty() || args.size() > 2) {
+                    throw new EvalException("d2:round() expects 1 or 2 arguments; got " + args.size());
+                }
                 final Object v = eval(args.get(0));
-                yield v == null ? null
-                        : toNumber(v).setScale(0, RoundingMode.HALF_UP);
+                if (v == null) {
+                    yield null;
+                }
+                int scale = 0;
+                if (args.size() == 2) {
+                    final Object sc = eval(args.get(1));
+                    if (sc != null) {
+                        scale = Math.max(0, Math.min(10, toNumber(sc).intValue()));
+                    }
+                }
+                yield toNumber(v).setScale(scale, RoundingMode.HALF_UP);
             }
             case "d2:zing" -> {
                 expectArity(name, args, 1);
@@ -200,11 +245,173 @@ public final class Evaluator {
                         ? BigDecimal.ONE : BigDecimal.ZERO;
             }
             case "d2:daysBetween" -> daysBetween(args);
+            case "d2:weeksBetween" -> weeksBetween(args);
+            case "d2:monthsBetween" -> monthsBetween(args);
             case "d2:yearsBetween" -> yearsBetween(args);
+            case "d2:minutesBetween" -> minutesBetween(args);
+            case "d2:concatenate" -> {
+                final StringBuilder sb = new StringBuilder();
+                for (final Expression a : args) {
+                    final Object v = eval(a);
+                    if (v != null) {
+                        sb.append(v);
+                    }
+                }
+                yield sb.toString();
+            }
+            case "d2:left" -> {
+                expectArity(name, args, 2);
+                final Object s = eval(args.get(0));
+                final Object n = eval(args.get(1));
+                if (s == null || n == null) {
+                    yield "";
+                }
+                final String str = s.toString();
+                final int len = Math.max(0, Math.min(str.length(), toNumber(n).intValue()));
+                yield str.substring(0, len);
+            }
+            case "d2:right" -> {
+                expectArity(name, args, 2);
+                final Object s = eval(args.get(0));
+                final Object n = eval(args.get(1));
+                if (s == null || n == null) {
+                    yield "";
+                }
+                final String str = s.toString();
+                final int len = Math.max(0, Math.min(str.length(), toNumber(n).intValue()));
+                yield str.substring(str.length() - len);
+            }
+            case "d2:substring" -> {
+                expectArity(name, args, 3);
+                final Object s = eval(args.get(0));
+                final Object start = eval(args.get(1));
+                final Object end = eval(args.get(2));
+                if (s == null || start == null || end == null) {
+                    yield "";
+                }
+                final String str = s.toString();
+                final int from = Math.max(0, Math.min(str.length(), toNumber(start).intValue()));
+                final int to = Math.max(from, Math.min(str.length(), toNumber(end).intValue()));
+                yield str.substring(from, to);
+            }
+            case "d2:inOrgUnitGroup" -> {
+                expectArity(name, args, 1);
+                final Object g = eval(args.get(0));
+                yield g != null && ctx.inOrgUnitGroup(g.toString());
+            }
             default -> throw new EvalException(
                     "unsupported function '" + name + "'; supported: "
                   + SUPPORTED_FUNCTIONS);
         };
+    }
+
+    private List<Object> resolveAllValues(final Expression arg) {
+        if (arg instanceof Expression.Reference r
+                && r.kind() == Expression.Reference.Kind.DATA_ELEMENT) {
+            final String stage = r.secondUid() == null ? null : r.firstUid();
+            final String de = r.secondUid() == null ? r.firstUid() : r.secondUid();
+            return ctx.dataElementValues(stage, de);
+        }
+        final Object v = eval(arg);
+        return v == null ? List.of() : List.of(v);
+    }
+
+    private boolean evalConditionArg(final Expression condExpr) {
+        if (condExpr instanceof Expression.StringLit s) {
+            final String src = s.value();
+            if (src == null || src.isBlank()) {
+                return false;
+            }
+            try {
+                return toBool(eval(Parser.parse(src)));
+            } catch (RuntimeException ex) {
+                return false;
+            }
+        }
+        final Object val = eval(condExpr);
+        if (val instanceof String str && (str.contains("==") || str.contains("!=")
+                || str.contains(">") || str.contains("<")
+                || str.contains("&&") || str.contains("||")
+                || str.contains("#{") || str.contains("A{") || str.contains("V{"))) {
+            try {
+                return toBool(eval(Parser.parse(str)));
+            } catch (RuntimeException ex) {
+                return false;
+            }
+        }
+        return toBool(val);
+    }
+
+    private static boolean matchesSimpleCondition(final Object value, final String condText) {
+        if (value == null || condText == null || condText.isBlank()) {
+            return false;
+        }
+        final String trimmed = condText.trim();
+        final String op;
+        final String rhsRaw;
+        if (trimmed.startsWith(">=")) {
+            op = ">=";
+            rhsRaw = trimmed.substring(2).trim();
+        } else if (trimmed.startsWith("<=")) {
+            op = "<=";
+            rhsRaw = trimmed.substring(2).trim();
+        } else if (trimmed.startsWith("!=")) {
+            op = "!=";
+            rhsRaw = trimmed.substring(2).trim();
+        } else if (trimmed.startsWith("==")) {
+            op = "==";
+            rhsRaw = trimmed.substring(2).trim();
+        } else if (trimmed.startsWith(">")) {
+            op = ">";
+            rhsRaw = trimmed.substring(1).trim();
+        } else if (trimmed.startsWith("<")) {
+            op = "<";
+            rhsRaw = trimmed.substring(1).trim();
+        } else if (trimmed.startsWith("=")) {
+            op = "==";
+            rhsRaw = trimmed.substring(1).trim();
+        } else {
+            return equals(value, stripQuotes(trimmed));
+        }
+        final Object rhs = parseLiteral(rhsRaw);
+        return switch (op) {
+            case "==" -> equals(value, rhs);
+            case "!=" -> !equals(value, rhs);
+            case ">" -> compare(value, rhs, c -> c > 0);
+            case ">=" -> compare(value, rhs, c -> c >= 0);
+            case "<" -> compare(value, rhs, c -> c < 0);
+            case "<=" -> compare(value, rhs, c -> c <= 0);
+            default -> false;
+        };
+    }
+
+    private static Object parseLiteral(final String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        if ((raw.startsWith("'") && raw.endsWith("'"))
+                || (raw.startsWith("\"") && raw.endsWith("\""))) {
+            return raw.length() >= 2 ? raw.substring(1, raw.length() - 1) : "";
+        }
+        if ("true".equalsIgnoreCase(raw)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equalsIgnoreCase(raw)) {
+            return Boolean.FALSE;
+        }
+        try {
+            return new BigDecimal(raw);
+        } catch (NumberFormatException ex) {
+            return raw;
+        }
+    }
+
+    private static String stripQuotes(final String raw) {
+        if (raw.length() >= 2 && ((raw.startsWith("'") && raw.endsWith("'"))
+                || (raw.startsWith("\"") && raw.endsWith("\"")))) {
+            return raw.substring(1, raw.length() - 1);
+        }
+        return raw;
     }
 
     private Object daysBetween(final List<Expression> args) {
@@ -217,6 +424,26 @@ public final class Evaluator {
         return BigDecimal.valueOf(ChronoUnit.DAYS.between(a, b));
     }
 
+    private Object weeksBetween(final List<Expression> args) {
+        expectArity("d2:weeksBetween", args, 2);
+        final LocalDate a = ExpressionContext.asDate(eval(args.get(0)));
+        final LocalDate b = ExpressionContext.asDate(eval(args.get(1)));
+        if (a == null || b == null) {
+            return null;
+        }
+        return BigDecimal.valueOf(ChronoUnit.WEEKS.between(a, b));
+    }
+
+    private Object monthsBetween(final List<Expression> args) {
+        expectArity("d2:monthsBetween", args, 2);
+        final LocalDate a = ExpressionContext.asDate(eval(args.get(0)));
+        final LocalDate b = ExpressionContext.asDate(eval(args.get(1)));
+        if (a == null || b == null) {
+            return null;
+        }
+        return BigDecimal.valueOf(ChronoUnit.MONTHS.between(a, b));
+    }
+
     private Object yearsBetween(final List<Expression> args) {
         expectArity("d2:yearsBetween", args, 2);
         final LocalDate a = ExpressionContext.asDate(eval(args.get(0)));
@@ -225,6 +452,16 @@ public final class Evaluator {
             return null;
         }
         return BigDecimal.valueOf(ChronoUnit.YEARS.between(a, b));
+    }
+
+    private Object minutesBetween(final List<Expression> args) {
+        expectArity("d2:minutesBetween", args, 2);
+        final LocalDate a = ExpressionContext.asDate(eval(args.get(0)));
+        final LocalDate b = ExpressionContext.asDate(eval(args.get(1)));
+        if (a == null || b == null) {
+            return null;
+        }
+        return BigDecimal.valueOf(ChronoUnit.DAYS.between(a, b) * 1440L);
     }
 
     private static void expectArity(final String fn,
@@ -252,6 +489,11 @@ public final class Evaluator {
         if (left == null || right == null) {
             return false;
         }
+        final LocalDate ld = ExpressionContext.asDate(left);
+        final LocalDate rd = ExpressionContext.asDate(right);
+        if (ld != null && rd != null) {
+            return pred.test(ld.compareTo(rd));
+        }
         return pred.test(toNumber(left).compareTo(toNumber(right)));
     }
 
@@ -260,9 +502,16 @@ public final class Evaluator {
             return left == right;
         }
         if (left instanceof BigDecimal || right instanceof BigDecimal) {
-            return toNumber(left).compareTo(toNumber(right)) == 0;
+            try {
+                return toNumber(left).compareTo(toNumber(right)) == 0;
+            } catch (EvalException ex) {
+                return left.toString().equals(right.toString());
+            }
         }
-        return left.equals(right);
+        if (left instanceof Boolean || right instanceof Boolean) {
+            return toBool(left) == toBool(right);
+        }
+        return left.toString().equals(right.toString());
     }
 
     private static BigDecimal toNumber(final Object v) {

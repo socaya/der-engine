@@ -38,15 +38,24 @@ public class OrgUnitWebConfig implements WebMvcConfigurer {
         registry.addInterceptor(interceptor)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/system/**", "/api/me");
+        final String[] workflowPaths = new String[] {
+                "/api/dataValueSets",
+                "/api/tracker",
+                "/api/events",
+                "/api/events/**",
+                "/api/tracker/events",
+                "/api/tracker/events/**",
+                "/api/tracker/enrollments"
+        };
         final DeviceOwnerEnforcementInterceptor doe = deviceOwner.getIfAvailable();
         if (doe != null) {
             registry.addInterceptor(doe)
-                    .addPathPatterns("/api/dataValueSets");
+                    .addPathPatterns(workflowPaths);
         }
         final CaptureWorkflowContributionIngest cwi = ingest.getIfAvailable();
         if (cwi != null) {
             registry.addInterceptor(cwi)
-                    .addPathPatterns("/api/dataValueSets");
+                    .addPathPatterns(workflowPaths);
         }
     }
 }

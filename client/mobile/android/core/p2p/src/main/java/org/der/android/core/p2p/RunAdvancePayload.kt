@@ -22,6 +22,12 @@ data class RunAdvancePayload(
     val nextOwner: String? = null,
     val contribution: String? = null,
     val businessKey: String,
+    /** Data domain classification: AGGREGATE, EVENT, or TRACKER. */
+    val dataDomain: String? = null,
+    /** Optional target app / entity deep-link metadata for cross-device handoff. */
+    val targetAppKey: String? = null,
+    val targetEntityUid: String? = null,
+    val workflowName: String? = null,
     /** Full run state for cold-receiver catch-up (first time seeing this run). */
     val runSnapshot: String? = null,
     /** ADR-0042 Phase D -- optional merge-dispatcher hint. */

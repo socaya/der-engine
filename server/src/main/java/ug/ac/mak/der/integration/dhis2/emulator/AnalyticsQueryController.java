@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +22,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import ug.ac.mak.der.analytics.column.governor.QueryGovernor;
+import ug.ac.mak.der.analytics.column.governor.QueryToken;
+import ug.ac.mak.der.analytics.engine.AnalyticsWriteEpoch;
 import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
 import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
@@ -64,16 +68,41 @@ public class AnalyticsQueryController {
 
     private static final Set<String> SUPPORTED_AGGREGATIONS =
             Set.of("SUM", "AVG", "COUNT", "MIN", "MAX");
+    private static final int MAX_CACHE_ENTRIES = 256;
 
     private final JdbcTemplate jdbc;
     private final ObjectProvider<OrgUnitBindingService> bindingProvider;
     private final LocalAnalyticsEvaluator localEvaluator;
+    private QueryGovernor queryGovernor;
+    private AnalyticsWriteEpoch writeEpoch;
 
+    /** Bounded write-epoch-keyed LRU cache so repeated dashboard renders return in <2 ms. */
+    private final Map<String, Map<String, Object>> queryCache =
+            java.util.Collections.synchronizedMap(
+                    new LinkedHashMap<>(64, 0.75f, true) {
+                        @Override
+                        protected boolean removeEldestEntry(
+                                final Map.Entry<String, Map<String, Object>> eldest) {
+                            return size() > MAX_CACHE_ENTRIES;
+                        }
+                    });
+
+    @Autowired
     public AnalyticsQueryController(final JdbcTemplate jdbc,
                                       final ObjectProvider<OrgUnitBindingService> bindingProvider) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.bindingProvider = Objects.requireNonNull(bindingProvider, "bindingProvider");
         this.localEvaluator = new LocalAnalyticsEvaluator(jdbc);
+    }
+
+    @Autowired(required = false)
+    public void setQueryGovernor(final QueryGovernor governor) {
+        this.queryGovernor = governor;
+    }
+
+    @Autowired(required = false)
+    public void setWriteEpoch(final AnalyticsWriteEpoch epoch) {
+        this.writeEpoch = epoch;
     }
 
     /** Backward-compatible 6-arg helper for direct Java unit tests. */
@@ -143,6 +172,83 @@ public class AnalyticsQueryController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
+        final EdgeUserPrincipal principal = (EdgeUserPrincipal) auth;
+
+        // Serve from write-epoch-keyed cache when wired (zero staleness on any commit)
+        final String cacheKey = writeEpoch == null ? null : buildCacheKey(
+                writeEpoch.current(), principal.getName(), dimensions, filters,
+                aggregationType, skipMeta, skipData, hierarchyMeta,
+                includeMetadataDetails, includeNumDen, measureCriteria,
+                skipRounding, displayProperty, outputIdScheme);
+        if (cacheKey != null) {
+            final Map<String, Object> cached = queryCache.get(cacheKey);
+            if (cached != null) {
+                return ResponseEntity.ok(cached);
+            }
+        }
+
+        // Enforce QueryGovernor concurrency limits so dashboard bursts never starve capture
+        QueryToken governorToken = null;
+        if (queryGovernor != null) {
+            try {
+                governorToken = queryGovernor.begin(principal.getName());
+            } catch (final IllegalStateException saturated) {
+                return ResponseEntity.status(503).body(Map.of(
+                        "httpStatus", "Service Unavailable",
+                        "httpStatusCode", 503,
+                        "status", "ERROR",
+                        "message", "Edge analytics query capacity busy; retry shortly"));
+            }
+        }
+        try {
+            final ResponseEntity<Map<String, Object>> result = executeAnalytics(
+                    principal, dimensions, filters, aggregationType, skipMeta, skipData,
+                    hierarchyMeta, includeMetadataDetails, includeNumDen,
+                    measureCriteria, skipRounding, displayProperty, outputIdScheme);
+            if (governorToken != null) {
+                queryGovernor.complete(governorToken);
+            }
+            if (cacheKey != null && result.getStatusCode().is2xxSuccessful() && result.getBody() != null) {
+                queryCache.put(cacheKey, result.getBody());
+            }
+            return result;
+        } catch (final RuntimeException ex) {
+            if (governorToken != null) {
+                queryGovernor.fail(governorToken);
+            }
+            throw ex;
+        }
+    }
+
+    private static String buildCacheKey(
+            final long epoch, final String username,
+            final List<String> dimensions, final List<String> filters,
+            final String aggregationType, final boolean skipMeta,
+            final boolean skipData, final boolean hierarchyMeta,
+            final boolean includeMetadataDetails, final boolean includeNumDen,
+            final String measureCriteria, final boolean skipRounding,
+            final String displayProperty, final String outputIdScheme) {
+        return epoch + "|" + username + "|" + dimensions + "|" + filters + "|"
+                + aggregationType + "|" + skipMeta + "|" + skipData + "|"
+                + hierarchyMeta + "|" + includeMetadataDetails + "|" + includeNumDen + "|"
+                + measureCriteria + "|" + skipRounding + "|"
+                + displayProperty + "|" + outputIdScheme;
+    }
+
+    private ResponseEntity<Map<String, Object>> executeAnalytics(
+            final EdgeUserPrincipal principal,
+            final List<String> dimensions,
+            final List<String> filters,
+            final String aggregationType,
+            final boolean skipMeta,
+            final boolean skipData,
+            final boolean hierarchyMeta,
+            final boolean includeMetadataDetails,
+            final boolean includeNumDen,
+            final String measureCriteria,
+            final boolean skipRounding,
+            final String displayProperty,
+            final String outputIdScheme) {
         if (dimensions == null || dimensions.isEmpty()) {
             return conflictEnvelope("E7101",
                     "At least one dimension must be specified");
@@ -163,7 +269,6 @@ public class AnalyticsQueryController {
         // USER_ORGUNIT placeholders, and OU hierarchy expansion. Each
         // step mutates the dim/flt maps in place so the WHERE builder
         // downstream sees only literal UIDs + ISO periods.
-        final EdgeUserPrincipal principal = (EdgeUserPrincipal) auth;
         try {
             resolveRelativePeriods(dims);
             resolveRelativePeriods(flt);
@@ -351,6 +456,16 @@ public class AnalyticsQueryController {
                     union(dims.get("pe"), flt.get("pe")),
                     union(dims.get("ou"), flt.get("ou")),
                     union(dims.get("co"), flt.get("co")),
+                    customDims, includeNumDen);
+        }
+
+        // Live on-the-fly DHIS2 Program Indicator evaluation (EVENT & ENROLLMENT)
+        // Handles any PI not satisfied by der.analytics_cell (daily/weekly, custom axes,
+        // V{tei_count} distinct counts, or newly synced PIs without manual backfill).
+        if (!skipData && !customFilterEmpty && !plainDx.isEmpty()) {
+            localEvaluator.appendProgramIndicatorRows(rows, axes, plainDx, materializedDx,
+                    union(dims.get("pe"), flt.get("pe")),
+                    union(dims.get("ou"), flt.get("ou")),
                     customDims, includeNumDen);
         }
 
@@ -845,61 +960,97 @@ public class AnalyticsQueryController {
             final String agg,
             final boolean includeNumDen) {
         final Set<String> matchedDx = new LinkedHashSet<>();
+        // Pre-materialized cells are stored at MONTHLY grain; if caller asked for
+        // DAILY or WEEKLY periods, let the live on-the-fly PI evaluator handle it.
+        final Map<String, List<String>> periodExpansion = expandPeriodsToMonths(periods);
+        if (periodExpansion == null) {
+            return matchedDx;
+        }
+        final List<String> queryMonths = periodExpansion.values().stream()
+                .flatMap(List::stream).distinct().toList();
         try {
             final List<Object> params = new ArrayList<>();
             final StringBuilder where = new StringBuilder(
-                    "d.support_state = 'READY' AND c.dimension_key = '' AND c.value IS NOT NULL");
+                    "d.support_state = 'READY' AND c.dimension_key = '' AND c.value IS NOT NULL"
+                            + " AND d.aggregation_type <> 'COUNT_DISTINCT'");
             appendIn(where, params, "d.source_uid", dxUids);
-            appendIn(where, params, "c.period_key", periods);
+            if (!queryMonths.isEmpty()) {
+                appendIn(where, params, "c.period_key", queryMonths);
+            }
             appendIn(where, params, "c.org_unit_uid", orgUnits);
 
-            final StringBuilder selectCols = new StringBuilder();
-            final StringBuilder groupCols = new StringBuilder();
-            for (final String ax : axes) {
-                final String col = switch (ax) {
-                    case "dx" -> "d.source_uid";
-                    case "pe" -> "c.period_key";
-                    case "ou" -> "c.org_unit_uid";
-                    default -> null;
-                };
-                if (col == null) {
-                    continue;
-                }
-                if (selectCols.length() > 0) {
-                    selectCols.append(", ");
-                    groupCols.append(", ");
-                }
-                selectCols.append(col).append(" AS ").append(ax);
-                groupCols.append(col);
-            }
-            final String valExpr = switch (agg) {
-                case "AVG" -> "avg(c.value::double precision) AS value";
-                case "COUNT" -> "count(*)::double precision AS value";
-                case "MIN" -> "min(c.value::double precision) AS value";
-                case "MAX" -> "max(c.value::double precision) AS value";
-                default -> "sum(c.value::double precision) AS value";
-            };
-            final String sql = "SELECT "
-                    + (selectCols.length() > 0 ? selectCols + ", " : "")
-                    + valExpr
+            final String sql = "SELECT d.source_uid AS dx, d.aggregation_type AS def_agg, "
+                    + "c.period_key AS pe, c.org_unit_uid AS ou, "
+                    + "c.count_value AS cnt, c.sum_value AS sm, c.value AS value, "
+                    + "c.numerator_value AS num, c.denominator_value AS den "
                     + " FROM der.analytics_cell c "
                     + "JOIN der.analytics_definition d "
                     + "  ON d.id = c.metric_id AND d.definition_version = c.definition_version "
-                    + "WHERE " + where
-                    + (groupCols.length() > 0 ? " GROUP BY " + groupCols : "");
+                    + "WHERE " + where;
 
-            final List<Map<String, Object>> indRows = jdbc.queryForList(sql, params.toArray());
-            for (final Map<String, Object> r : indRows) {
-                final List<Object> row = new ArrayList<>(axes.size() + (includeNumDen ? 6 : 1));
-                for (final String ax : axes) {
-                    final Object val = r.get(ax);
-                    if ("dx".equals(ax) && val != null) {
-                        matchedDx.add(val.toString());
+            final List<Map<String, Object>> cellRows = jdbc.queryForList(sql, params.toArray());
+            if (cellRows.isEmpty()) {
+                return matchedDx;
+            }
+
+            // Build month -> requested output period(s) map for quarterly/six-monthly/yearly roll-up
+            final Map<String, List<String>> monthToTargetPeriods = new LinkedHashMap<>();
+            if (periodExpansion.isEmpty()) {
+                // No period filter -> keep cell's native monthly period key
+            } else {
+                periodExpansion.forEach((reqPe, months) -> {
+                    for (final String m : months) {
+                        monthToTargetPeriods.computeIfAbsent(m, k -> new ArrayList<>()).add(reqPe);
                     }
-                    row.add(val);
+                });
+            }
+
+            final Map<List<String>, CellRollup> rollups = new LinkedHashMap<>();
+            for (final Map<String, Object> r : cellRows) {
+                final String dx = r.get("dx") == null ? null : r.get("dx").toString();
+                final String cellPe = r.get("pe") == null ? "" : r.get("pe").toString();
+                final String ou = r.get("ou") == null ? "" : r.get("ou").toString();
+                final String defAgg = r.get("def_agg") == null ? agg : r.get("def_agg").toString();
+                if (dx == null) {
+                    continue;
                 }
-                final Object v = r.get("value");
-                row.add(v == null ? "0" : formatValue(v));
+                final List<String> targetPes = monthToTargetPeriods.isEmpty()
+                        ? List.of(cellPe)
+                        : monthToTargetPeriods.getOrDefault(cellPe, List.of());
+                if (targetPes.isEmpty()) {
+                    continue;
+                }
+                final long cnt = r.get("cnt") instanceof Number n ? n.longValue() : 1L;
+                final Double sm = r.get("sm") instanceof Number n ? n.doubleValue() : null;
+                final Object valRaw = r.containsKey("value") ? r.get("value") : r.get("val");
+                final Double val = valRaw instanceof Number n ? n.doubleValue() : null;
+                final Double num = r.get("num") instanceof Number n ? n.doubleValue() : null;
+                final Double den = r.get("den") instanceof Number n ? n.doubleValue() : null;
+
+                matchedDx.add(dx);
+                for (final String targetPe : targetPes) {
+                    final List<String> key = new ArrayList<>(axes.size());
+                    for (final String ax : axes) {
+                        key.add(switch (ax) {
+                            case "dx" -> dx;
+                            case "pe" -> targetPe;
+                            case "ou" -> ou;
+                            default -> "";
+                        });
+                    }
+                    rollups.computeIfAbsent(key, k -> new CellRollup(defAgg))
+                            .add(cnt, sm, val, num, den);
+                }
+            }
+
+            for (final Map.Entry<List<String>, CellRollup> e : rollups.entrySet()) {
+                final Double res = e.getValue().result();
+                if (res == null) {
+                    continue;
+                }
+                final List<Object> row = new ArrayList<>(axes.size() + (includeNumDen ? 6 : 1));
+                row.addAll(e.getKey());
+                row.add(formatValue(res));
                 if (includeNumDen) {
                     LocalAnalyticsEvaluator.appendEmptyNumDen(row);
                 }
@@ -909,6 +1060,113 @@ public class AnalyticsQueryController {
             // Table may not exist in lightweight unit-test mocks; aggregate rows remain intact.
         }
         return matchedDx;
+    }
+
+    /**
+     * Maps requested ISO periods to their constituent YYYYMM months for cell roll-up.
+     * Returns {@code null} if any requested period is finer than monthly (e.g. daily/weekly),
+     * signalling the caller to use the exact on-the-fly evaluator instead.
+     */
+    private static Map<String, List<String>> expandPeriodsToMonths(final List<String> periods) {
+        final Map<String, List<String>> out = new LinkedHashMap<>();
+        if (periods == null || periods.isEmpty()) {
+            return out;
+        }
+        for (final String raw : periods) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            final String p = raw.trim();
+            if (p.matches("\\d{6}")) {
+                out.put(p, List.of(p));
+            } else if (p.matches("\\d{4}Q[1-4]")) {
+                final String y = p.substring(0, 4);
+                final int q = p.charAt(5) - '0';
+                final int m0 = (q - 1) * 3 + 1;
+                out.put(p, List.of(
+                        String.format("%s%02d", y, m0),
+                        String.format("%s%02d", y, m0 + 1),
+                        String.format("%s%02d", y, m0 + 2)));
+            } else if (p.matches("\\d{4}S[1-2]")) {
+                final String y = p.substring(0, 4);
+                final int s = p.charAt(5) - '0';
+                final int m0 = s == 1 ? 1 : 7;
+                final List<String> ms = new ArrayList<>(6);
+                for (int m = m0; m < m0 + 6; m++) {
+                    ms.add(String.format("%s%02d", y, m));
+                }
+                out.put(p, ms);
+            } else if (p.matches("\\d{4}")) {
+                final List<String> ms = new ArrayList<>(12);
+                for (int m = 1; m <= 12; m++) {
+                    ms.add(String.format("%s%02d", p, m));
+                }
+                out.put(p, ms);
+            } else {
+                // Daily, weekly, or custom period -> cannot roll up from monthly cells
+                return null;
+            }
+        }
+        return out;
+    }
+
+    private static final class CellRollup {
+        private final String defAgg;
+        private long totalCount = 0L;
+        private double totalSum = 0.0;
+        private boolean hasSum = false;
+        private double totalVal = 0.0;
+        private double minVal = Double.POSITIVE_INFINITY;
+        private double maxVal = Double.NEGATIVE_INFINITY;
+        private double totalNum = 0.0;
+        private double totalDen = 0.0;
+        private boolean hasRatio = false;
+        private int cells = 0;
+
+        CellRollup(final String defAgg) {
+            this.defAgg = defAgg == null ? "SUM" : defAgg.toUpperCase(Locale.ROOT);
+        }
+
+        void add(final long cnt, final Double sm, final Double val,
+                 final Double num, final Double den) {
+            cells++;
+            totalCount += cnt;
+            if (sm != null) {
+                totalSum += sm;
+                hasSum = true;
+            }
+            if (val != null) {
+                totalVal += val;
+                if (val < minVal) {
+                    minVal = val;
+                }
+                if (val > maxVal) {
+                    maxVal = val;
+                }
+            }
+            if (num != null && den != null) {
+                totalNum += num;
+                totalDen += den;
+                hasRatio = true;
+            }
+        }
+
+        Double result() {
+            if (cells == 0) {
+                return null;
+            }
+            if (hasRatio) {
+                return totalDen == 0.0 ? null : totalNum / totalDen;
+            }
+            return switch (defAgg) {
+                case "COUNT", "NONE" -> (double) totalCount;
+                case "AVERAGE", "AVG" -> totalCount == 0L
+                        ? null : (hasSum ? totalSum / totalCount : totalVal / cells);
+                case "MIN" -> minVal == Double.POSITIVE_INFINITY ? null : minVal;
+                case "MAX" -> maxVal == Double.NEGATIVE_INFINITY ? null : maxVal;
+                default -> hasSum ? totalSum : totalVal;
+            };
+        }
     }
 
     private static void appendIn(final StringBuilder sb, final List<Object> params,

@@ -2,6 +2,7 @@ package ug.ac.mak.der.data.event;
 
 import java.sql.ResultSet;
 import java.sql.Timestamp;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,20 +11,37 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import ug.ac.mak.der.analytics.engine.AnalyticsSourceEvent;
+import ug.ac.mak.der.analytics.engine.AnalyticsWriteEpoch;
+
 /** Postgres repository for {@code der.event} + {@code der.event_data_value}. */
 @Repository
 public class EventRepository {
 
     private final JdbcTemplate jdbc;
+    private ApplicationEventPublisher events;
+    private AnalyticsWriteEpoch writeEpoch;
 
     public EventRepository(final JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+    }
+
+    @Autowired(required = false)
+    public void setEvents(final ApplicationEventPublisher events) {
+        this.events = events;
+    }
+
+    @Autowired(required = false)
+    public void setWriteEpoch(final AnalyticsWriteEpoch writeEpoch) {
+        this.writeEpoch = writeEpoch;
     }
 
     @Transactional
@@ -55,9 +73,24 @@ public class EventRepository {
                             + "VALUES (?, ?, ?)",
                     in.eventId(), dv.getKey(), dv.getValue());
         }
+        final int resolvedVersion = version == null ? 1 : version;
+        if (writeEpoch != null) {
+            writeEpoch.bumpEvent();
+        }
+        if (events != null) {
+            try {
+                events.publishEvent(new AnalyticsSourceEvent(
+                        AnalyticsSourceEvent.SourceType.EVENT,
+                        in.eventId().toString(),
+                        resolvedVersion,
+                        in.occurredAt().atZone(ZoneOffset.UTC).toLocalDate(),
+                        in.orgUnitUid(),
+                        in.status().name()));
+            } catch (RuntimeException ignored) { }
+        }
         return new Event(in.eventId(), in.enrollmentId(), in.programUid(), in.programStageUid(),
                 in.orgUnitUid(), in.occurredAt(), in.status(), in.attributeOptionComboUid(),
-                in.createdBy(), version == null ? 1 : version, in.dataValues(),
+                in.createdBy(), resolvedVersion, in.dataValues(),
                 in.workflowRunId());
     }
 
@@ -168,8 +201,25 @@ public class EventRepository {
         }
         jdbc.update("DELETE FROM der.event_data_value WHERE event_id = ?",
                 eventId);
-        return jdbc.update("DELETE FROM der.event WHERE event_id = ?",
+        final int removed = jdbc.update("DELETE FROM der.event WHERE event_id = ?",
                 eventId);
+        if (removed > 0) {
+            if (writeEpoch != null) {
+                writeEpoch.bumpEvent();
+            }
+            if (events != null) {
+                try {
+                    events.publishEvent(new AnalyticsSourceEvent(
+                            AnalyticsSourceEvent.SourceType.EVENT,
+                            eventId.toString(),
+                            Integer.MAX_VALUE,
+                            java.time.LocalDate.now(),
+                            "",
+                            AnalyticsSourceEvent.TOMBSTONE_STATUS));
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        return removed;
     }
 
     private Event withDataValues(final Event base) {

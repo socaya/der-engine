@@ -100,6 +100,6 @@ describe('DerHome', () => {
     expect(screen.getByTestId('der-home-cta-aggregate'))
       .toHaveAttribute('href', '/aggregate/datasets');
     expect(screen.getByTestId('der-home-cta-workflow'))
-      .toHaveAttribute('href', '/apps/workflow-capture');
+      .toHaveAttribute('href', '/handovers');
   });
 });

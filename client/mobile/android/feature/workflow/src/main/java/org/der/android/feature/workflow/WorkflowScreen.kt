@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -55,11 +56,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.core.domain.DataDomain
+import org.der.android.core.domain.HandoverApprovalItem
+import org.der.android.core.domain.HandoverItem
 import org.der.android.core.domain.Readiness
 import org.der.android.core.domain.WorkflowQueueRow
 import org.der.android.core.domain.WorkflowSummary
 import org.der.android.design.DerBanner
+import org.der.android.design.DerDomainTab
 import org.der.android.design.DerEmptyState
+import org.der.android.design.DerHandoverSection
+import org.der.android.design.DerHandoverUiItem
 import org.der.android.design.DerLoadingState
 import org.der.android.design.DerSectionHeader
 import org.der.android.design.DerSegmentedControl
@@ -68,18 +75,67 @@ import org.der.android.design.DerStatusTone
 import org.der.android.design.DerTheme
 import org.der.android.design.R as DesignR
 
+private enum class HandoverTab { INCOMING, TRACKING, APPROVALS }
+
 /**
- * DER Workflow landing — the operator's queue of in-flight runs at
- * their service point. Rows gated READY are actionable; BLOCKED and
- * PENDING rows show why they are held.
+ * Dedicated Handovers & Queue workspace — non-overlay, domain-scoped
+ * (`All | Aggregate | Events | Tracker`) with `Incoming | Tracking | Approvals`
+ * views across LAN Edge + WebRTC P2P Mesh, plus active service-point steps.
  */
 @Composable
 fun WorkflowScreen(
     onOpenStep: (runId: String, stepId: String) -> Unit,
     onOpenHistory: (runId: String) -> Unit,
+    onOpenRoute: (route: String) -> Unit = {},
     viewModel: WorkflowQueueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val handovers by viewModel.handovers.collectAsStateWithLifecycle()
+    var activeTab by remember { mutableStateOf(HandoverTab.INCOMING) }
+    var selectedDomain by remember { mutableStateOf("ALL") }
+
+    val domainFilterSet = remember(selectedDomain) {
+        when (selectedDomain) {
+            "AGGREGATE" -> setOf(DataDomain.AGGREGATE)
+            "EVENT" -> setOf(DataDomain.EVENT)
+            "TRACKER" -> setOf(DataDomain.TRACKER)
+            else -> setOf(DataDomain.AGGREGATE, DataDomain.EVENT, DataDomain.TRACKER)
+        }
+    }
+
+    val filteredIncoming = remember(handovers.incoming, domainFilterSet) {
+        handovers.incomingFor(domainFilterSet)
+    }
+    val filteredTracking = remember(handovers.tracking, domainFilterSet) {
+        handovers.tracking.filter { it.dataDomain in domainFilterSet }
+    }
+    val filteredApprovals = remember(handovers.approvals, domainFilterSet) {
+        handovers.approvals.filter { it.dataDomain in domainFilterSet }
+    }
+
+    val domainTabs = remember(handovers.countsByDomain, handovers.incoming.size) {
+        listOf(
+            DerDomainTab("ALL", "All", handovers.incoming.size),
+            DerDomainTab("AGGREGATE", "Aggregate", handovers.countsByDomain[DataDomain.AGGREGATE] ?: 0),
+            DerDomainTab("EVENT", "Events", handovers.countsByDomain[DataDomain.EVENT] ?: 0),
+            DerDomainTab("TRACKER", "Tracker", handovers.countsByDomain[DataDomain.TRACKER] ?: 0),
+        )
+    }
+
+    fun List<HandoverItem>.toUi(): List<DerHandoverUiItem> = map { item ->
+        val transition = listOfNotNull(
+            item.fromStepName?.takeIf { it.isNotBlank() },
+            item.toStepName?.takeIf { it.isNotBlank() },
+        ).joinToString(" → ")
+        DerHandoverUiItem(
+            id = item.handoverId,
+            title = "${item.workflowName} · ${item.businessKey}",
+            subtitle = transition.ifBlank { item.toRole ?: item.state },
+            domainLabel = item.dataDomain.label,
+            transport = item.transport,
+            note = item.note,
+        )
+    }
 
     val readyCount = remember(state.rows) { state.rows.count { it.readiness == Readiness.READY } }
     val pendingCount = remember(state.rows) { state.rows.count { it.readiness == Readiness.PENDING } }
@@ -124,15 +180,27 @@ fun WorkflowScreen(
                 }
             }
 
-            item(key = "scope_toggle") {
+            item(key = "handover_tab_toggle") {
                 DerSegmentedControl(
                     options = listOf(
-                        false to stringResource(DesignR.string.workflow_tab_this_device),
-                        true to stringResource(DesignR.string.workflow_tab_all_devices),
+                        HandoverTab.INCOMING to "Incoming (${handovers.incoming.size})",
+                        HandoverTab.TRACKING to "Tracking (${handovers.tracking.size})",
+                        HandoverTab.APPROVALS to "Approvals (${handovers.approvals.size})",
                     ),
-                    selected = state.allDevices,
-                    onSelect = { v -> if (v != state.allDevices) viewModel.toggleAllDevices() },
+                    selected = activeTab,
+                    onSelect = { activeTab = it },
                 )
+            }
+
+            state.actionNotice?.let { notice ->
+                item(key = "action_notice") {
+                    DerBanner(
+                        message = notice,
+                        tone = DerStatusTone.Success,
+                        actionLabel = stringResource(DesignR.string.workflow_dismiss),
+                        onAction = viewModel::clearActionNotice,
+                    )
+                }
             }
 
             state.peerHandoff?.let { msg ->
@@ -147,7 +215,86 @@ fun WorkflowScreen(
                 }
             }
 
+            when (activeTab) {
+                HandoverTab.INCOMING -> {
+                    item(key = "incoming_handovers_section") {
+                        DerHandoverSection(
+                            title = "Incoming handovers",
+                            items = filteredIncoming.toUi(),
+                            online = handovers.online,
+                            connectedPeers = handovers.connectedPeers,
+                            loading = handovers.loading,
+                            domainTabs = domainTabs,
+                            selectedDomainKey = selectedDomain,
+                            onSelectDomain = { selectedDomain = it },
+                            onOpenItem = { ui ->
+                                filteredIncoming.firstOrNull { it.handoverId == ui.id }?.let { item ->
+                                    viewModel.markHandoverOpened(item)
+                                    onOpenRoute(viewModel.resolveRouteForHandover(item))
+                                }
+                            },
+                            onRefresh = viewModel::refresh,
+                            emptyMessage = "No pending handovers in this domain.",
+                            maxVisible = 50,
+                        )
+                    }
+                }
+                HandoverTab.TRACKING -> {
+                    item(key = "tracking_handovers_section") {
+                        DerHandoverSection(
+                            title = "Handed over / tracking",
+                            items = filteredTracking.toUi(),
+                            online = handovers.online,
+                            connectedPeers = handovers.connectedPeers,
+                            loading = handovers.loading,
+                            domainTabs = domainTabs,
+                            selectedDomainKey = selectedDomain,
+                            onSelectDomain = { selectedDomain = it },
+                            onOpenItem = { ui ->
+                                filteredTracking.firstOrNull { it.handoverId == ui.id }?.let { item ->
+                                    onOpenHistory(item.runId)
+                                }
+                            },
+                            onRefresh = viewModel::refresh,
+                            emptyMessage = "No tracked handovers in this domain.",
+                            maxVisible = 50,
+                        )
+                    }
+                }
+                HandoverTab.APPROVALS -> {
+                    if (filteredApprovals.isEmpty()) {
+                        item(key = "approvals_empty") {
+                            DerEmptyState(
+                                icon = Icons.Outlined.Route,
+                                title = "No runs awaiting approval",
+                                subtitle = "Completed runs gated by supervisor approval appear here before central sync.",
+                                actionLabel = "Refresh",
+                                onAction = viewModel::refresh,
+                            )
+                        }
+                    } else {
+                        items(items = filteredApprovals, key = { it.runId }) { approval ->
+                            ApprovalGateCard(
+                                item = approval,
+                                onApprove = { viewModel.approveRun(approval.runId) },
+                                onReject = { viewModel.rejectRun(approval.runId) },
+                            )
+                        }
+                    }
+                }
+            }
+
             if (state.rows.isNotEmpty()) {
+                item(key = "scope_toggle") {
+                    DerSegmentedControl(
+                        options = listOf(
+                            false to stringResource(DesignR.string.workflow_tab_this_device),
+                            true to stringResource(DesignR.string.workflow_tab_all_devices),
+                        ),
+                        selected = state.allDevices,
+                        onSelect = { v -> if (v != state.allDevices) viewModel.toggleAllDevices() },
+                    )
+                }
                 item(key = "summary_counts") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -163,35 +310,24 @@ fun WorkflowScreen(
             }
 
             when {
-                state.loading && state.rows.isEmpty() -> {
+                state.loading && state.rows.isEmpty() && handovers.incoming.isEmpty() -> {
                     item(key = "loading") {
-                        DerLoadingState(message = "Loading service-point queue…")
+                        DerLoadingState(message = "Loading queue…")
                     }
                 }
                 state.error != null -> {
                     item(key = "error") {
                         DerBanner(
-                            message = state.error ?: "Failed to load workflow queue.",
+                            message = state.error ?: "Failed to load queue.",
                             tone = DerStatusTone.Danger,
                             actionLabel = stringResource(DesignR.string.workflow_retry),
                             onAction = viewModel::refresh,
                         )
                     }
                 }
-                state.rows.isEmpty() -> {
-                    item(key = "empty") {
-                        DerEmptyState(
-                            icon = Icons.Outlined.Route,
-                            title = stringResource(DesignR.string.workflow_queue_clear),
-                            subtitle = "No service-point steps are currently queued. Start a new workflow run or switch to All devices.",
-                            actionLabel = stringResource(DesignR.string.workflow_start_run),
-                            onAction = viewModel::openCreateDialog,
-                        )
-                    }
-                }
-                else -> {
+                state.rows.isNotEmpty() -> {
                     item(key = "section") {
-                        DerSectionHeader(title = "Active steps", count = state.rows.size)
+                        DerSectionHeader(title = "Service-point steps", count = state.rows.size)
                     }
                     items(items = state.rows, key = { "${it.runId}:${it.stepId}" }) { row ->
                         QueueRowCard(
@@ -425,6 +561,65 @@ private fun QueueRowCard(
                             Text("Open step")
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ApprovalGateCard(
+    item: HandoverApprovalItem,
+    onApprove: () -> Unit,
+    onReject: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(0.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, DerTheme.colors.hairline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${item.workflowName} · ${item.businessKey}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${item.dataDomain.label} · ${item.state}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                TextButton(
+                    onClick = onReject,
+                    shape = RoundedCornerShape(0.dp),
+                ) {
+                    Text("Return")
+                }
+                Button(
+                    onClick = onApprove,
+                    shape = RoundedCornerShape(0.dp),
+                ) {
+                    Text("Approve")
                 }
             }
         }

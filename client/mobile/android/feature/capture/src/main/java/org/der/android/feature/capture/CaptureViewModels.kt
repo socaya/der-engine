@@ -5,11 +5,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.der.android.core.auth.OperatorScopeRepository
+import org.der.android.core.data.journal.CaptureJournalDao
+import org.der.android.core.data.journal.CaptureJournalEntity
+import org.der.android.core.domain.DataDomain
+import org.der.android.core.domain.HandoverItem
+import org.der.android.core.domain.HandoverSnapshot
 import org.der.android.core.domain.OperatorOrgUnit
 import org.der.android.core.domain.Program
 import org.der.android.core.domain.ProgramSummary
@@ -22,6 +30,7 @@ import org.der.android.core.rules.RuleEngine
 import org.der.android.core.rules.RuleEvaluation
 import org.der.android.core.sync.CaptureRepository
 import org.der.android.core.sync.FormDraftRepository
+import org.der.android.core.sync.HandoverRepository
 import org.der.android.core.sync.RulesRepository
 import javax.inject.Inject
 
@@ -33,6 +42,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ProgramPickerViewModel @Inject constructor(
     private val repository: CaptureRepository,
+    private val handoverRepository: HandoverRepository,
+    journalDao: CaptureJournalDao,
 ) : ViewModel() {
 
     data class UiState(
@@ -44,11 +55,24 @@ class ProgramPickerViewModel @Inject constructor(
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
+    val handovers: StateFlow<HandoverSnapshot> = handoverRepository.snapshot
+
+    val captureQueueCount: StateFlow<Int> = journalDao.observeRecent()
+        .map { rows ->
+            rows.count { row ->
+                row.status != CaptureJournalEntity.STATUS_SENT &&
+                    row.dataSet == null &&
+                    !row.resource.contains("dataValueSet", ignoreCase = true)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     init { refresh() }
 
     fun refresh() {
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
+            launch { handoverRepository.refresh() }
             runCatching { repository.listPrograms() }
                 .onSuccess { list ->
                     _state.update { it.copy(loading = false, programs = list) }
@@ -58,6 +82,13 @@ class ProgramPickerViewModel @Inject constructor(
                 }
         }
     }
+
+    fun markHandoverOpened(item: HandoverItem) {
+        viewModelScope.launch { handoverRepository.markOpened(item.handoverId) }
+    }
+
+    fun handoversFor(snapshot: HandoverSnapshot, domains: Set<DataDomain>): List<HandoverItem> =
+        snapshot.incomingFor(domains)
 }
 
 /**

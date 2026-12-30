@@ -37,11 +37,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.core.domain.DataDomain
 import org.der.android.core.domain.ProgramSummary
 import org.der.android.core.domain.ProgramType
 import org.der.android.design.DerBanner
 import org.der.android.design.DerClickableCard
 import org.der.android.design.DerEmptyState
+import org.der.android.design.DerHandoverSection
+import org.der.android.design.DerHandoverUiItem
 import org.der.android.design.DerLoadingState
 import org.der.android.design.DerSearchField
 import org.der.android.design.DerSectionHeader
@@ -64,8 +67,37 @@ fun CaptureScreen(
     viewModel: ProgramPickerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val handovers by viewModel.handovers.collectAsStateWithLifecycle()
+    val queueCount by viewModel.captureQueueCount.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(ProgramFilter.ALL) }
+
+    val activeDomains = remember(filter) {
+        when (filter) {
+            ProgramFilter.ALL -> setOf(DataDomain.EVENT, DataDomain.TRACKER)
+            ProgramFilter.TRACKER -> setOf(DataDomain.TRACKER)
+            ProgramFilter.EVENT -> setOf(DataDomain.EVENT)
+        }
+    }
+    val captureHandovers = remember(handovers, activeDomains) {
+        viewModel.handoversFor(handovers, activeDomains)
+    }
+    val handoverUiItems = remember(captureHandovers) {
+        captureHandovers.map { item ->
+            val transition = listOfNotNull(
+                item.fromStepName?.takeIf { it.isNotBlank() },
+                item.toStepName?.takeIf { it.isNotBlank() },
+            ).joinToString(" → ")
+            DerHandoverUiItem(
+                id = item.handoverId,
+                title = "${item.workflowName} · ${item.businessKey}",
+                subtitle = transition.ifBlank { item.toRole ?: "Program handover" },
+                domainLabel = item.dataDomain.label,
+                transport = item.transport,
+                note = item.note,
+            )
+        }
+    }
 
     val filtered = remember(state.programs, query, filter) {
         val q = query.trim().lowercase()
@@ -97,6 +129,41 @@ fun CaptureScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "capture_handovers") {
+                val sectionTitle = when (filter) {
+                    ProgramFilter.ALL -> "Events & tracker handovers"
+                    ProgramFilter.TRACKER -> "Tracker handovers"
+                    ProgramFilter.EVENT -> "Events handovers"
+                }
+                DerHandoverSection(
+                    title = sectionTitle,
+                    items = handoverUiItems,
+                    online = handovers.online,
+                    connectedPeers = handovers.connectedPeers,
+                    loading = handovers.loading,
+                    offlineQueueCount = queueCount,
+                    onOpenItem = { ui ->
+                        val item = captureHandovers.firstOrNull { it.handoverId == ui.id }
+                        if (item != null) {
+                            viewModel.markHandoverOpened(item)
+                            val desiredType = if (item.dataDomain == DataDomain.EVENT) {
+                                ProgramType.WITHOUT_REGISTRATION
+                            } else {
+                                ProgramType.WITH_REGISTRATION
+                            }
+                            val matchedProgram = state.programs.firstOrNull { p ->
+                                p.id == item.entityUid || p.type == desiredType
+                            } ?: state.programs.firstOrNull()
+                            if (matchedProgram != null) {
+                                onOpen(matchedProgram.id, matchedProgram.type)
+                            }
+                        }
+                    },
+                    onRefresh = viewModel::refresh,
+                    emptyMessage = "No pending event or tracker handovers.",
+                )
+            }
+
             if (state.programs.isNotEmpty()) {
                 item(key = "search") {
                     DerSearchField(

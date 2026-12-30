@@ -129,35 +129,55 @@ describe('DerAppLauncher', () => {
     expect(document.activeElement).toBe(screen.getByTestId(MODULES[Math.max(0, MODULES.length - 4)].testId));
   });
 
-  it('groups Server Modules + Apps under labelled sections when both are present', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      { ok: true, json: () => Promise.resolve({
-        apps: [{
-          appId: 'a1', appKey: 'hello', displayName: 'Hello DER',
-          module: null, version: '1.0.0', bundleUrl: '/b',
-          bundleSha256: 'ab', signatureB64: 'si',
-          requiresDerApi: '1.0.0',
-        }],
-      }) } as unknown as Response);
+  it('groups DER Modules, DER Apps, and DHIS2 Apps under separate labelled sections', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/edge-api/v1/apps/installed')) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve([{
+            appId: 'd1', appKey: 'dashboard', displayName: 'Dashboard',
+            version: '101.7.2', iconUrl: '/dhis-web-dashboard/icon.png',
+          }]),
+        } as unknown as Response);
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({
+          apps: [{
+            appId: 'a1', appKey: 'hello', displayName: 'Hello DER',
+            module: null, version: '1.0.0', bundleUrl: '/b',
+            bundleSha256: 'ab', signatureB64: 'si',
+            requiresDerApi: '1.0.0', hostKind: 'DER_ESM',
+          }],
+        }),
+      } as unknown as Response);
+    });
     renderWithProviders(<DerAppLauncher open onClose={() => undefined} />);
     await waitFor(() => expect(screen.getByTestId('der-launcher-app-hello'))
       .toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('der-launcher-app-dashboard'))
+      .toBeInTheDocument());
     const modulesGroup = screen.getByTestId('der-launcher-group-modules');
-    const appsGroup = screen.getByTestId('der-launcher-group-apps');
-    expect(modulesGroup).toHaveTextContent(/Server modules/i);
+    const derAppsGroup = screen.getByTestId('der-launcher-group-der-apps');
+    const dhis2AppsGroup = screen.getByTestId('der-launcher-group-dhis2-apps');
+    expect(modulesGroup).toHaveTextContent(/DER Modules/i);
     expect(modulesGroup).toContainElement(screen.getByTestId(MODULES[0].testId));
-    expect(appsGroup).toHaveTextContent(/Apps/);
-    expect(appsGroup).toContainElement(screen.getByTestId('der-launcher-app-hello'));
+    expect(derAppsGroup).toHaveTextContent(/DER Apps/i);
+    expect(derAppsGroup).toContainElement(screen.getByTestId('der-launcher-app-hello'));
+    expect(dhis2AppsGroup).toHaveTextContent(/DHIS2 Apps/i);
+    expect(dhis2AppsGroup).toContainElement(screen.getByTestId('der-launcher-app-dashboard'));
   });
 
   it('hides a group entirely when the filter excludes everything in it', async () => {
     renderWithProviders(<DerAppLauncher open onClose={() => undefined} />);
     const filter = screen.getByTestId('der-launcher-filter') as HTMLInputElement;
     /* With the default MODULES list, "Synchronisation" is a module and
-     * there are no catalogue apps — the Apps group should be absent. */
+     * there are no catalogue apps — both app groups should be absent. */
     fireEvent.change(filter, { target: { value: 'Synchronisation' } });
     await waitFor(() => expect(screen.getByTestId('der-launcher-group-modules'))
       .toBeInTheDocument());
-    expect(screen.queryByTestId('der-launcher-group-apps')).toBeNull();
+    expect(screen.queryByTestId('der-launcher-group-der-apps')).toBeNull();
+    expect(screen.queryByTestId('der-launcher-group-dhis2-apps')).toBeNull();
   });
 });

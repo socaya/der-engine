@@ -61,6 +61,7 @@ public class ProgramIndicatorSyncService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final AnalyticsDefinitionService definitions;
+    private CompiledProgramIndicatorCache compiledCache;
 
     public ProgramIndicatorSyncService(final JdbcTemplate jdbc,
                                          final ObjectMapper json,
@@ -68,6 +69,11 @@ public class ProgramIndicatorSyncService {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.json = Objects.requireNonNull(json, "json");
         this.definitions = Objects.requireNonNull(definitions, "definitions");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCompiledCache(final CompiledProgramIndicatorCache cache) {
+        this.compiledCache = cache;
     }
 
     @Transactional
@@ -90,21 +96,29 @@ public class ProgramIndicatorSyncService {
                 counts.merge(Outcome.SKIPPED.name(), 1, Integer::sum);
                 continue;
             }
+            final String analyticsType = pi.analyticsType() == null
+                    ? "EVENT" : pi.analyticsType();
+            final String aggregationType = normalizeAggType(pi.aggregationType());
+            final String dateAnchor = resolveDateAnchor(pi.dateAnchor(), analyticsType);
+            final String orgUnitAnchor = "ENROLLMENT".equalsIgnoreCase(analyticsType)
+                    ? "ENROLLMENT_ORG_UNIT" : "EVENT_ORG_UNIT";
             final AnalyticsDefinitionService.CreateRequest req =
                     new AnalyticsDefinitionService.CreateRequest(
+                            pi.uid(),
                             codeFor(pi),
                             pi.displayName(),
-                            pi.analyticsType() == null
-                                    ? "EVENT" : pi.analyticsType(),
-                            pi.aggregationType() == null
-                                    ? "COUNT" : pi.aggregationType(),
+                            analyticsType,
+                            aggregationType,
                             pi.programUid(),
                             pi.stageUids(),
-                            "EVENT_DATE",
-                            "EVENT_ORG_UNIT",
+                            dateAnchor,
+                            orgUnitAnchor,
                             pi.expression(),
                             List.of(),
-                            pi.filter());
+                            pi.filter(),
+                            null,
+                            null,
+                            null);
             final AnalyticsDefinitionService.CreateResult r;
             try {
                 r = definitions.create(req);
@@ -120,6 +134,10 @@ public class ProgramIndicatorSyncService {
                 continue;
             }
             final Outcome outcome = mapOutcome(r.outcome());
+            // Backfill source_uid if an earlier import created the row with NULL source_uid.
+            if (outcome == Outcome.CODE_TAKEN && pi.uid() != null && !pi.uid().isBlank()) {
+                backfillSourceUid(codeFor(pi), pi.uid());
+            }
             final String message = switch (outcome) {
                 case UNSUPPORTED -> r.definition() == null ? null
                         : r.definition().unsupportedReason();
@@ -136,7 +154,44 @@ public class ProgramIndicatorSyncService {
                     codeFor(pi), outcome, message));
             counts.merge(outcome.name(), 1, Integer::sum);
         }
+        if (compiledCache != null) {
+            compiledCache.invalidate();
+        }
         return new ImportSummary(scanned, counts, items);
+    }
+
+    private void backfillSourceUid(final String code, final String piUid) {
+        try {
+            jdbc.update(
+                    "UPDATE der.analytics_definition SET source_uid = ?, updated_at = now() "
+                            + "WHERE code = ? AND (source_uid IS NULL OR source_uid = '')",
+                    piUid, code);
+        } catch (RuntimeException ignored) { }
+    }
+
+    private static String normalizeAggType(final String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "COUNT";
+        }
+        final String u = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        if ("AVG".equals(u) || "AVERAGE_SUM_ORG_UNIT".equals(u)) {
+            return "AVERAGE";
+        }
+        if ("DEFAULT".equals(u)) {
+            return "COUNT";
+        }
+        return switch (u) {
+            case "SUM", "AVERAGE", "COUNT", "STDDEV", "VARIANCE",
+                    "MIN", "MAX", "COUNT_DISTINCT", "CUSTOM", "NONE" -> u;
+            default -> "COUNT";
+        };
+    }
+
+    private static String resolveDateAnchor(final String boundaryAnchor, final String analyticsType) {
+        if (boundaryAnchor != null) {
+            return boundaryAnchor;
+        }
+        return "ENROLLMENT".equalsIgnoreCase(analyticsType) ? "ENROLLMENT_DATE" : "EVENT_DATE";
     }
 
     /** One projected row from der.metadata_catalog_item.payload. */
@@ -149,7 +204,8 @@ public class ProgramIndicatorSyncService {
             String expression,
             String filter,
             String analyticsType,
-            String aggregationType) {
+            String aggregationType,
+            String dateAnchor) {
     }
 
     private List<ProgramIndicatorPayload> scanIndicators(
@@ -200,7 +256,31 @@ public class ProgramIndicatorSyncService {
                 text(root, "expression"),
                 text(root, "filter"),
                 text(root, "analyticsType"),
-                text(root, "aggregationType"));
+                text(root, "aggregationType"),
+                extractDateAnchor(root));
+    }
+
+    private static String extractDateAnchor(final JsonNode root) {
+        final JsonNode boundaries = root.get("analyticsPeriodBoundaries");
+        if (boundaries != null && boundaries.isArray()) {
+            for (final JsonNode b : boundaries) {
+                final String target = text(b, "boundaryTarget");
+                if (target == null) {
+                    continue;
+                }
+                final String u = target.trim().toUpperCase(java.util.Locale.ROOT);
+                if ("ENROLLMENT_DATE".equals(u)) {
+                    return "ENROLLMENT_DATE";
+                }
+                if ("INCIDENT_DATE".equals(u)) {
+                    return "INCIDENT_DATE";
+                }
+                if ("EVENT_DATE".equals(u)) {
+                    return "EVENT_DATE";
+                }
+            }
+        }
+        return null;
     }
 
     private static List<String> stageUidList(final JsonNode root) {

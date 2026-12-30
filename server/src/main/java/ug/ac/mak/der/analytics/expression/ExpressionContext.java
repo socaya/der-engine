@@ -1,8 +1,10 @@
 package ug.ac.mak.der.analytics.expression;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Runtime facts an expression evaluator needs to resolve references.
@@ -36,6 +38,26 @@ public interface ExpressionContext {
     /** Numeric constant metadata. */
     Optional<Object> constant(String uid);
 
+    /**
+     * All non-null values for {@code (stageUid, dataElementUid)} across all
+     * events in scope (e.g. repeatable stages in an enrollment). Defaults to
+     * wrapping the single latest value returned by {@link #dataElement}.
+     */
+    default List<Object> dataElementValues(final String stageUid,
+                                           final String dataElementUid) {
+        return dataElement(stageUid, dataElementUid)
+                .map(List::of)
+                .orElseGet(List::of);
+    }
+
+    /**
+     * True when the current event/enrollment org unit belongs to the given
+     * DHIS2 organisation unit group UID or code (backs {@code d2:inOrgUnitGroup}).
+     */
+    default boolean inOrgUnitGroup(final String groupUidOrCode) {
+        return false;
+    }
+
     /** Convenience builder for tests + single-event evaluation —
      *  callers assemble four maps and a date and get back a
      *  deterministic read-only context. */
@@ -44,6 +66,17 @@ public interface ExpressionContext {
             final Map<String, Object> attributes,
             final Map<String, Object> variables,
             final Map<String, Object> constants) {
+        return of(dataElements, attributes, variables, constants, Set.of());
+    }
+
+    /** Full convenience builder including org-unit group memberships. */
+    static ExpressionContext of(
+            final Map<String, Object> dataElements,
+            final Map<String, Object> attributes,
+            final Map<String, Object> variables,
+            final Map<String, Object> constants,
+            final Set<String> orgUnitGroups) {
+        final Set<String> safeGroups = orgUnitGroups == null ? Set.of() : orgUnitGroups;
         return new ExpressionContext() {
             @Override
             public Optional<Object> dataElement(final String stage,
@@ -79,6 +112,10 @@ public interface ExpressionContext {
                         ? Optional.empty()
                         : Optional.ofNullable(constants.get(uid));
             }
+            @Override
+            public boolean inOrgUnitGroup(final String groupUidOrCode) {
+                return groupUidOrCode != null && safeGroups.contains(groupUidOrCode);
+            }
         };
     }
 
@@ -93,8 +130,12 @@ public interface ExpressionContext {
             return ld;
         }
         if (v instanceof CharSequence s) {
+            final String raw = s.toString().trim();
+            if (raw.length() < 10) {
+                return null;
+            }
             try {
-                return LocalDate.parse(s.toString());
+                return LocalDate.parse(raw.substring(0, 10));
             } catch (java.time.format.DateTimeParseException ex) {
                 return null;
             }

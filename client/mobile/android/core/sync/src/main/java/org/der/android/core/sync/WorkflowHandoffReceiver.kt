@@ -45,7 +45,15 @@ class WorkflowHandoffReceiver @Inject constructor(
     private val api: DerApi,
     private val identity: DeviceIdentity,
     private val json: Json,
+    private val handoverRepository: dagger.Lazy<HandoverRepository>?,
 ) {
+    /** Secondary constructor preserved for pure-JVM unit tests. */
+    constructor(
+        mesh: PeerMesh,
+        api: DerApi,
+        identity: DeviceIdentity,
+        json: Json,
+    ) : this(mesh, api, identity, json, null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var subscription: Job? = null
@@ -102,7 +110,14 @@ class WorkflowHandoffReceiver @Inject constructor(
             return
         }
 
-        // Case 1 -- apply locally.
+        // Record into the persistent offline P2P handover vault first so
+        // the operator sees the incoming handover on Home / Data Entry /
+        // Capture / Handovers even when the DER Edge Server is unreachable.
+        runCatching {
+            handoverRepository?.get()?.recordIncomingP2pFrame(payload, frame.from)
+        }.onFailure { Timber.w(it, "failed to record P2P handover in local vault") }
+
+        // Case 1 -- apply locally when LAN edge is reachable.
         val contribution = payload.contribution ?: ""
         val result = runCatching {
             api.contributeStep(

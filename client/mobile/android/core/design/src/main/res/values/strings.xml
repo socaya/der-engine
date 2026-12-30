@@ -24,9 +24,9 @@
     <string name="session_keep_signed_in">Keep me signed in</string>
     <string name="session_renewing">Renewing…</string>
 
-    <!-- Workflow queue -->
-    <string name="workflow_title">Workflow</string>
-    <string name="workflow_subtitle">Service-point queue. Each row is one step on one run of a capture workflow.</string>
+    <!-- Handovers & queue -->
+    <string name="workflow_title">Queue &amp; handovers</string>
+    <string name="workflow_subtitle">Domain-scoped handovers over LAN and P2P mesh.</string>
     <string name="workflow_tab_this_device">This device</string>
     <string name="workflow_tab_all_devices">All devices</string>
     <string name="workflow_queue_clear">Queue is clear.</string>

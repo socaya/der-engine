@@ -365,6 +365,10 @@ export function buildWorkflowPayload(opts: {
   enabled?: boolean;
   requiresApproval?: boolean;
   defaultDeviceId?: string | null;
+  enforcementMode?: 'STRICT' | 'ADVISORY' | 'OPEN';
+  syncPolicy?: 'IMMEDIATE' | 'ON_RUN_COMPLETE' | 'ON_APPROVAL';
+  targetAppKey?: string | null;
+  scopeReads?: boolean;
   steps: {
     breakable: Breakable;
     ownerDeviceId: string | null;
@@ -433,6 +437,10 @@ export function buildWorkflowPayload(opts: {
     enabled: opts.enabled ?? true,
     requiresApproval: opts.requiresApproval ?? false,
     defaultDeviceId: opts.defaultDeviceId ?? null,
+    enforcementMode: opts.enforcementMode ?? 'ADVISORY',
+    syncPolicy: opts.syncPolicy ?? (opts.requiresApproval ? 'ON_APPROVAL' : 'IMMEDIATE'),
+    targetAppKey: opts.targetAppKey ?? null,
+    scopeReads: opts.scopeReads ?? false,
     steps: stepsPayload,
     dependencies,
   };

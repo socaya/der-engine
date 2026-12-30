@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { DerAppLauncher } from './DerAppLauncher';
 import { DerBreadcrumb } from './DerBreadcrumb';
 import { DerTopbar } from './DerTopbar';
+import {
+  fetchIncomingHandoverCount,
+  syncBufferedP2pHandoversToServer,
+} from '../handovers/handoverService';
 import { useOnlineStatus } from '../offline/useOnlineStatus';
 import { useReachability } from '../offline/useReachability';
 import { count as queueCount } from '../offline/queue';
@@ -25,6 +29,7 @@ export interface DerShellProps {
  */
 export function DerShell({ children }: DerShellProps): JSX.Element {
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const [handoverCount, setHandoverCount] = useState<number>(0);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [queued, setQueued] = useState<number>(0);
   const online = useOnlineStatus();
@@ -45,6 +50,7 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
   useEffect(() => {
     if (online && lastDrainOnline.current !== true) {
       drainOfflineQueue().catch(() => undefined);
+      syncBufferedP2pHandoversToServer().catch(() => undefined);
       if (!preinstalledRef.current) {
         preinstalledRef.current = true;
         void fetchAppCatalogue()
@@ -67,6 +73,33 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
     return () => { cancelled = true; window.clearInterval(id); };
   }, []);
 
+  // Keep Topbar Handover Queue badge live via SSE + P2P browser event.
+  useEffect(() => {
+    let cancelled = false;
+    const refreshCount = (): void => {
+      void fetchIncomingHandoverCount()
+        .then((n) => { if (!cancelled) setHandoverCount(n); })
+        .catch(() => undefined);
+    };
+    refreshCount();
+    const onP2p = (): void => refreshCount();
+    window.addEventListener('der:p2p-handover', onP2p);
+    let es: EventSource | null = null;
+    if (online && typeof EventSource !== 'undefined') {
+      try {
+        es = new EventSource('/edge-api/v1/workflows/queue/stream', { withCredentials: true });
+        es.addEventListener('queue.invalidate', () => refreshCount());
+      } catch { /* EventSource optional in test env */ }
+    }
+    const poll = window.setInterval(refreshCount, 30_000);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('der:p2p-handover', onP2p);
+      window.clearInterval(poll);
+      es?.close();
+    };
+  }, [online]);
+
   const toggleLauncher = useCallback(() => {
     setUserMenuOpen(false);
     setLauncherOpen((v) => !v);
@@ -81,6 +114,7 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
   return (
     <div className="der-shell" data-test="der-shell">
       <DerTopbar onLauncherClick={toggleLauncher}
+                  handoverCount={handoverCount}
                   userMenuOpen={userMenuOpen}
                   onUserMenuToggle={toggleUserMenu}
                   onUserMenuClose={closeUserMenu}

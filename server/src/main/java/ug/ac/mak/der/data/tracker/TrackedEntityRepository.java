@@ -11,10 +11,13 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+
+import ug.ac.mak.der.analytics.engine.AnalyticsWriteEpoch;
 
 /** FR-08-01 / FR-08-02 persistence. */
 @Repository
@@ -22,10 +25,16 @@ public class TrackedEntityRepository {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private AnalyticsWriteEpoch writeEpoch;
 
     public TrackedEntityRepository(final JdbcTemplate jdbc, final ObjectMapper mapper) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
+    }
+
+    @Autowired(required = false)
+    public void setWriteEpoch(final AnalyticsWriteEpoch writeEpoch) {
+        this.writeEpoch = writeEpoch;
     }
 
     public TrackedEntity upsert(final TrackedEntity tei) {
@@ -46,6 +55,9 @@ public class TrackedEntityRepository {
                 tei.createdBy(), Timestamp.from(tei.createdAt()),
                 Timestamp.from(tei.updatedAt()), tei.teiVersion(),
                 tei.workflowRunId());
+        if (writeEpoch != null) {
+            writeEpoch.bumpEvent();
+        }
         return tei;
     }
 
@@ -59,9 +71,13 @@ public class TrackedEntityRepository {
         if (teiUid == null) {
             return 0;
         }
-        return jdbc.update(
+        final int removed = jdbc.update(
                 "DELETE FROM der.tracked_entity WHERE tei_uid = ?",
                 teiUid);
+        if (removed > 0 && writeEpoch != null) {
+            writeEpoch.bumpEvent();
+        }
+        return removed;
     }
 
     public Optional<TrackedEntity> findById(final String teiUid) {

@@ -54,9 +54,15 @@ import ug.ac.mak.der.security.EdgeUserPrincipal;
 public class AppDataStoreController {
 
     private final AppDataStoreRepository repo;
+    private CentralDataStoreSyncService centralSync;
 
     public AppDataStoreController(final AppDataStoreRepository repo) {
         this.repo = Objects.requireNonNull(repo, "repo");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCentralSync(final CentralDataStoreSyncService sync) {
+        this.centralSync = sync;
     }
 
     @GetMapping
@@ -92,7 +98,10 @@ public class AppDataStoreController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        final List<String> keys = repo.listKeys(namespace);
+        List<String> keys = repo.listKeys(namespace);
+        if (keys.isEmpty() && centralSync != null) {
+            keys = centralSync.pullNamespaceOnMiss(namespace);
+        }
         if (keys.isEmpty()) {
             if ("custom-translations".equals(namespace)) {
                 return ResponseEntity.ok(fields == null || fields.isBlank()
@@ -141,7 +150,10 @@ public class AppDataStoreController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        final Optional<String> value = repo.findValue(namespace, key);
+        Optional<String> value = repo.findValue(namespace, key);
+        if (value.isEmpty() && centralSync != null) {
+            value = centralSync.pullKeyOnMiss(namespace, key);
+        }
         if (value.isEmpty()) {
             if ("custom-translations".equals(namespace) && "controller".equals(key)) {
                 return ResponseEntity.ok()
@@ -198,6 +210,9 @@ public class AppDataStoreController {
                                     + " already exists"));
         }
         repo.upsert(namespace, key, value, principal.user().userId());
+        if (centralSync != null) {
+            centralSync.clearNegative(namespace, key);
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("httpStatus", "Created",
                         "httpStatusCode", 201,

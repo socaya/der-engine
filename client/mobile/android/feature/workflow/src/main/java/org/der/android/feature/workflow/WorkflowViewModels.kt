@@ -12,23 +12,30 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.der.android.core.domain.DataDomain
+import org.der.android.core.domain.HandoverItem
+import org.der.android.core.domain.HandoverSnapshot
 import org.der.android.core.domain.WorkflowQueueRow
 import org.der.android.core.domain.WorkflowRun
 import org.der.android.core.domain.WorkflowSummary
+import org.der.android.core.sync.HandoverRepository
 import org.der.android.core.sync.IncomingFrameConsumer
 import org.der.android.core.sync.WorkflowRepository
 import javax.inject.Inject
 
 /**
- * Workflow queue — the operator's current work. Mirrors the queue
- * ribbon from the web client's WorkflowActivity + WorkflowMonitoring
- * screens.
+ * Handover & workflow queue — backs the dedicated Handovers tab with
+ * domain filtering (All | Aggregate | Events | Tracker), LAN + P2P
+ * incoming/tracking/approvals views, and legacy step queue support.
  */
 @HiltViewModel
 class WorkflowQueueViewModel @Inject constructor(
     private val repository: WorkflowRepository,
+    private val handoverRepository: HandoverRepository,
     private val frames: IncomingFrameConsumer,
 ) : ViewModel() {
+
+    val handovers: StateFlow<HandoverSnapshot> = handoverRepository.snapshot
 
     data class UiState(
         val loading: Boolean = true,
@@ -36,6 +43,7 @@ class WorkflowQueueViewModel @Inject constructor(
         val error: String? = null,
         val allDevices: Boolean = false,
         val peerHandoff: String? = null,
+        val actionNotice: String? = null,
         val catalogue: List<WorkflowSummary> = emptyList(),
         val createDialogOpen: Boolean = false,
         val creating: Boolean = false,
@@ -61,6 +69,36 @@ class WorkflowQueueViewModel @Inject constructor(
     }
 
     fun clearPeerHandoff() = _state.update { it.copy(peerHandoff = null) }
+    fun clearActionNotice() = _state.update { it.copy(actionNotice = null) }
+
+    fun markHandoverOpened(item: HandoverItem) {
+        viewModelScope.launch { handoverRepository.markOpened(item.handoverId) }
+    }
+
+    fun approveRun(runId: String) {
+        viewModelScope.launch {
+            handoverRepository.approveRun(runId)
+                .onSuccess { _state.update { it.copy(actionNotice = "Run approved for central sync.") } }
+                .onFailure { t -> _state.update { it.copy(error = t.message ?: "Approve failed") } }
+        }
+    }
+
+    fun rejectRun(runId: String) {
+        viewModelScope.launch {
+            handoverRepository.rejectRun(runId, reason = "Returned for correction")
+                .onSuccess { _state.update { it.copy(actionNotice = "Run returned to operator.") } }
+                .onFailure { t -> _state.update { it.copy(error = t.message ?: "Reject failed") } }
+        }
+    }
+
+    fun resolveRouteForHandover(item: HandoverItem): String {
+        val uid = item.entityUid?.takeIf { it.isNotBlank() }
+        return when (item.dataDomain) {
+            DataDomain.AGGREGATE -> if (uid != null) "data-entry/$uid" else "data-entry"
+            DataDomain.EVENT -> "capture"
+            DataDomain.TRACKER -> "capture"
+        }
+    }
 
     fun openCreateDialog() {
         _state.update { it.copy(createDialogOpen = true, createError = null) }
@@ -100,6 +138,7 @@ class WorkflowQueueViewModel @Inject constructor(
     fun refresh() {
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
+            launch { handoverRepository.refresh() }
             runCatching { repository.queue(allDevices = _state.value.allDevices) }
                 .onSuccess { rows -> _state.update { it.copy(loading = false, rows = rows) } }
                 .onFailure { t ->

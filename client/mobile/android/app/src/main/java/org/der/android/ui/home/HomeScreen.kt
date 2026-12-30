@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,8 +39,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.der.android.core.domain.DataDomain
+import org.der.android.core.domain.HandoverItem
+import org.der.android.core.domain.HandoverSnapshot
 import org.der.android.core.domain.Session
 import org.der.android.design.DerBanner
+import org.der.android.design.DerDomainTab
+import org.der.android.design.DerHandoverSection
+import org.der.android.design.DerHandoverUiItem
 import org.der.android.design.DerSectionHeader
 import org.der.android.design.DerStatus
 import org.der.android.design.DerStatusTone
@@ -59,6 +68,7 @@ fun HomeScreen(
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
+    val handovers by viewModel.handovers.collectAsStateWithLifecycle()
     val expiry by viewModel.expiry.collectAsStateWithLifecycle()
     val renewing by viewModel.renewing.collectAsStateWithLifecycle()
 
@@ -76,11 +86,17 @@ fun HomeScreen(
     HomeContent(
         session = session,
         summary = summary,
+        handovers = handovers,
         tiles = LauncherTiles.forSession(session),
         expiry = expiry,
         renewing = renewing,
         onKeepSignedIn = viewModel::keepSignedIn,
         onTile = onNavigate,
+        onRefreshHandovers = viewModel::refreshHandovers,
+        onOpenHandover = { item ->
+            viewModel.markHandoverOpened(item)
+            onNavigate(viewModel.resolveRouteForHandover(item))
+        },
         onSignOut = { viewModel.signOut(onSignedOut) },
         shell = { body ->
             DerAppShell(
@@ -99,17 +115,53 @@ fun HomeScreen(
 private fun HomeContent(
     session: Session?,
     summary: HomeViewModel.OperationalSummary = HomeViewModel.OperationalSummary(),
+    handovers: HandoverSnapshot = HandoverSnapshot(),
     tiles: List<LauncherTile>,
     expiry: HomeViewModel.ExpiryState = HomeViewModel.ExpiryState.None,
     renewing: Boolean = false,
     onKeepSignedIn: () -> Unit = {},
     onTile: (String) -> Unit,
+    onRefreshHandovers: () -> Unit = {},
+    onOpenHandover: (HandoverItem) -> Unit = {},
     onSignOut: () -> Unit,
     shell: @Composable (content: @Composable (PaddingValues) -> Unit) -> Unit = { body ->
         DerAppShell(onSignOut = onSignOut, content = body)
     },
 ) {
     val queuedTotal = summary.pendingCount + summary.failedCount
+    var selectedDomain by remember { mutableStateOf("ALL") }
+    val filteredHandovers = remember(handovers.incoming, selectedDomain) {
+        when (selectedDomain) {
+            "AGGREGATE" -> handovers.incomingFor(setOf(DataDomain.AGGREGATE))
+            "EVENT" -> handovers.incomingFor(setOf(DataDomain.EVENT))
+            "TRACKER" -> handovers.incomingFor(setOf(DataDomain.TRACKER))
+            else -> handovers.incoming
+        }
+    }
+    val handoverUiItems = remember(filteredHandovers) {
+        filteredHandovers.map { item ->
+            val transition = listOfNotNull(
+                item.fromStepName?.takeIf { it.isNotBlank() },
+                item.toStepName?.takeIf { it.isNotBlank() },
+            ).joinToString(" → ")
+            DerHandoverUiItem(
+                id = item.handoverId,
+                title = "${item.workflowName} · ${item.businessKey}",
+                subtitle = transition.ifBlank { item.toRole ?: "Incoming handover" },
+                domainLabel = item.dataDomain.label,
+                transport = item.transport,
+                note = item.note,
+            )
+        }
+    }
+    val domainTabs = remember(handovers.countsByDomain, handovers.incoming.size) {
+        listOf(
+            DerDomainTab("ALL", "All", handovers.incoming.size),
+            DerDomainTab("AGGREGATE", "Aggregate", handovers.countsByDomain[DataDomain.AGGREGATE] ?: 0),
+            DerDomainTab("EVENT", "Events", handovers.countsByDomain[DataDomain.EVENT] ?: 0),
+            DerDomainTab("TRACKER", "Tracker", handovers.countsByDomain[DataDomain.TRACKER] ?: 0),
+        )
+    }
 
     shell { padding ->
         LazyVerticalGrid(
@@ -140,6 +192,26 @@ private fun HomeContent(
                 )
             }
 
+            item(span = { GridItemSpan(maxLineSpan) }, key = "home_handovers") {
+                DerHandoverSection(
+                    title = "Queue & handovers",
+                    items = handoverUiItems,
+                    online = handovers.online && summary.edgeOnline,
+                    connectedPeers = maxOf(handovers.connectedPeers, summary.peerCount),
+                    loading = handovers.loading,
+                    offlineQueueCount = queuedTotal,
+                    domainTabs = domainTabs,
+                    selectedDomainKey = selectedDomain,
+                    onSelectDomain = { selectedDomain = it },
+                    onOpenItem = { ui ->
+                        filteredHandovers.firstOrNull { it.handoverId == ui.id }?.let(onOpenHandover)
+                    },
+                    onRefresh = onRefreshHandovers,
+                    onViewAll = { onTile("workflow") },
+                    emptyMessage = "No pending handovers in this queue.",
+                )
+            }
+
             item(span = { GridItemSpan(maxLineSpan) }, key = "section_workspaces") {
                 DerSectionHeader(
                     title = "Workspaces",
@@ -150,6 +222,8 @@ private fun HomeContent(
 
             items(items = tiles, key = { it.id }) { tile ->
                 val badge = when {
+                    tile.id == "workflow" && handovers.totalIncoming > 0 ->
+                        "${handovers.totalIncoming} pending" to DerStatusTone.Info
                     tile.id == "sync" && summary.failedCount > 0 ->
                         "${summary.failedCount} failed" to DerStatusTone.Danger
                     tile.id == "sync" && queuedTotal > 0 ->

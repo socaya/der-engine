@@ -191,6 +191,9 @@ public class AppStaticHandler {
         if (zipBacked) {
             final Optional<byte[]> served = serveFromZip(app, relative);
             if (served.isEmpty()) {
+                if (isFallbackIconRequest(relative)) {
+                    return fallbackIconResponse();
+                }
                 return ResponseEntity.notFound().build();
             }
             body = served.get();
@@ -198,6 +201,9 @@ public class AppStaticHandler {
             final Path root = Paths.get(app.installPath()).toAbsolutePath().normalize();
             final Path target = root.resolve(relative).toAbsolutePath().normalize();
             if (!target.startsWith(root) || !Files.isRegularFile(target)) {
+                if (isFallbackIconRequest(relative)) {
+                    return fallbackIconResponse();
+                }
                 return ResponseEntity.notFound().build();
             }
             body = Files.readAllBytes(target);
@@ -601,6 +607,33 @@ public class AppStaticHandler {
             return "font/woff";
         }
         return "application/octet-stream";
+    }
+
+    private static final byte[] FALLBACK_ICON_SVG = (
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" width=\"48\" height=\"48\">"
+            + "<rect x=\"6\" y=\"6\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"#4A5768\" stroke-width=\"2.5\"/>"
+            + "<rect x=\"27\" y=\"6\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"#4A5768\" stroke-width=\"2.5\"/>"
+            + "<rect x=\"6\" y=\"27\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"#4A5768\" stroke-width=\"2.5\"/>"
+            + "<rect x=\"27\" y=\"27\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"#4A5768\" stroke-width=\"2.5\"/>"
+            + "</svg>").getBytes(StandardCharsets.UTF_8);
+
+    private static boolean isFallbackIconRequest(final String relative) {
+        if (relative == null || relative.isBlank()) {
+            return false;
+        }
+        final String lower = relative.toLowerCase(java.util.Locale.ROOT);
+        return lower.equals("icon.png")
+                || lower.equals("dhis2-app-icon.png")
+                || lower.equals("favicon.ico")
+                || lower.endsWith("/icon.png")
+                || lower.endsWith("/dhis2-app-icon.png");
+    }
+
+    private static ResponseEntity<byte[]> fallbackIconResponse() {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("image/svg+xml"))
+                .cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(1)))
+                .body(FALLBACK_ICON_SVG);
     }
 
     private static CacheControl cacheHeaderFor(final String path) {

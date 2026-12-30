@@ -5,6 +5,7 @@ import * as edgeApi from '../api/edgeApi';
 import type { MetadataListItem } from '../api/edgeApi';
 import { ScreenCard, StatusPill } from '../shell/ScreenCard';
 import { EmptyBlock, ErrorBlock, LoadingBlock, OfflineBanner } from '../components/ScreenStates';
+import { DomainHandoverBar } from '../handovers/DomainHandoverBar';
 
 export interface ProgramPickerProps {
   readonly api?: Pick<typeof edgeApi, 'metadataList' | 'health'>;
@@ -65,6 +66,7 @@ export function ProgramPicker({ api = edgeApi }: ProgramPickerProps = {}): JSX.E
         }
       >
         {offline && <OfflineBanner testId="programs-offline" />}
+        <DomainHandoverBar domains={['EVENT', 'TRACKER']} />
         {items.length === 0 ? (
           <EmptyBlock title="No programs available" testId="programs-empty">
             Run a metadata sync (admin) to populate the mirror.

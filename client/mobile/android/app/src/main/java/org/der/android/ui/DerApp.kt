@@ -323,6 +323,7 @@ fun DerApp(
                                 onOpenHistory = { runId ->
                                     nav.navigate(DerRoute.WorkflowContributions.pathFor(runId))
                                 },
+                                onOpenRoute = { route -> nav.navigate(route) },
                             )
                         }
                     }

@@ -35,6 +35,10 @@ interface WorkflowLevel {
   enabled: boolean;
   requiresApproval: boolean;
   defaultDeviceId: string | null;
+  enforcementMode: 'STRICT' | 'ADVISORY' | 'OPEN';
+  syncPolicy: 'IMMEDIATE' | 'ON_RUN_COMPLETE' | 'ON_APPROVAL';
+  targetAppKey: string;
+  scopeReads: boolean;
 }
 
 export interface WorkflowFormProps {
@@ -58,7 +62,13 @@ export function WorkflowForm({ api = edgeApi }:
   const [rows, setRows] = useState<StepRow[]>([]);
   const [devices, setDevices] = useState<edgeApi.EdgeDeviceRow[]>([]);
   const [wfLevel, setWfLevel] = useState<WorkflowLevel>({
-    enabled: true, requiresApproval: false, defaultDeviceId: null,
+    enabled: true,
+    requiresApproval: false,
+    defaultDeviceId: null,
+    enforcementMode: 'ADVISORY',
+    syncPolicy: 'IMMEDIATE',
+    targetAppKey: '',
+    scopeReads: false,
   });
   const [snapshots, setSnapshots] = useState<edgeApi.MetadataSnapshot[]>([]);
   const [pinnedSnapshotId, setPinnedSnapshotId] = useState<number | null>(null);
@@ -106,6 +116,10 @@ export function WorkflowForm({ api = edgeApi }:
           enabled: w.enabled,
           requiresApproval: w.requiresApproval ?? false,
           defaultDeviceId: w.defaultDeviceId ?? null,
+          enforcementMode: w.enforcementMode ?? 'ADVISORY',
+          syncPolicy: w.syncPolicy ?? (w.requiresApproval ? 'ON_APPROVAL' : 'IMMEDIATE'),
+          targetAppKey: w.targetAppKey ?? '',
+          scopeReads: w.scopeReads ?? false,
         });
         let bs: Breakable[];
         try {
@@ -408,8 +422,12 @@ export function WorkflowForm({ api = edgeApi }:
         type,
         metadata: chosenMetadata,
         enabled: wfLevel.enabled,
-        requiresApproval: wfLevel.requiresApproval,
+        requiresApproval: wfLevel.requiresApproval || wfLevel.syncPolicy === 'ON_APPROVAL',
         defaultDeviceId: wfLevel.defaultDeviceId,
+        enforcementMode: wfLevel.enforcementMode,
+        syncPolicy: wfLevel.syncPolicy,
+        targetAppKey: wfLevel.targetAppKey.trim() === '' ? null : wfLevel.targetAppKey.trim(),
+        scopeReads: wfLevel.scopeReads,
         steps: includedRows.map((r) => ({
           breakable: r.breakable,
           ownerDeviceId: r.ownerDeviceId,
@@ -531,6 +549,48 @@ export function WorkflowForm({ api = edgeApi }:
                       {deviceOptionLabel(d)}
                     </option>
                   ))}
+                </select>
+              </label>
+              <label className="ea-field">
+                <span className="ea-field-label">Access enforcement</span>
+                <select className="ea-input" data-test="wf-form-enforcement"
+                         value={wfLevel.enforcementMode}
+                         onChange={(e) => setWfLevel({
+                           ...wfLevel,
+                           enforcementMode: e.target.value as WorkflowLevel['enforcementMode'],
+                         })}>
+                  <option value="ADVISORY">Advisory (audit out-of-order, enforce device)</option>
+                  <option value="STRICT">Strict (block unassigned desk / out-of-order)</option>
+                  <option value="OPEN">Open (handover tracking only)</option>
+                </select>
+              </label>
+              <label className="ea-field">
+                <span className="ea-field-label">Central sync gate</span>
+                <select className="ea-input" data-test="wf-form-sync-policy"
+                         value={wfLevel.syncPolicy}
+                         onChange={(e) => {
+                           const sp = e.target.value as WorkflowLevel['syncPolicy'];
+                           setWfLevel({
+                             ...wfLevel,
+                             syncPolicy: sp,
+                             requiresApproval: sp === 'ON_APPROVAL' ? true : wfLevel.requiresApproval,
+                           });
+                         }}>
+                  <option value="IMMEDIATE">Immediate (drain each capture)</option>
+                  <option value="ON_RUN_COMPLETE">Hold until all steps complete</option>
+                  <option value="ON_APPROVAL">Hold until supervisor approves</option>
+                </select>
+              </label>
+              <label className="ea-field">
+                <span className="ea-field-label">Handover app</span>
+                <select className="ea-input" data-test="wf-form-target-app"
+                         value={wfLevel.targetAppKey}
+                         onChange={(e) => setWfLevel({ ...wfLevel, targetAppKey: e.target.value })}>
+                  <option value="">Auto (Capture / Data Entry)</option>
+                  <option value="capture">DHIS2 Capture</option>
+                  <option value="data-entry">Data Entry</option>
+                  <option value="eregisters">eRegisters</option>
+                  <option value="mu-hiv-tracker">MU HIV Tracker</option>
                 </select>
               </label>
             </div>

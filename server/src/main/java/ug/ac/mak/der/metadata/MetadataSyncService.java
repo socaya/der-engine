@@ -16,13 +16,18 @@ import java.util.UUID;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ug.ac.mak.der.Generated;
+import ug.ac.mak.der.analytics.engine.AnalyticsWriteEpoch;
+import ug.ac.mak.der.analytics.engine.CompiledProgramIndicatorCache;
+import ug.ac.mak.der.analytics.engine.ProgramIndicatorSyncService;
 import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
 import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
 import ug.ac.mak.der.integration.dhis2.Dhis2Version;
+import ug.ac.mak.der.integration.dhis2.emulator.CentralDataStoreSyncService;
 
 /**
  * Phase 03b metadata sync.
@@ -147,6 +152,26 @@ public class MetadataSyncService {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
     }
 
+    private ProgramIndicatorSyncService piSyncService;
+    private CompiledProgramIndicatorCache compiledPiCache;
+    private AnalyticsWriteEpoch analyticsWriteEpoch;
+    private CentralDataStoreSyncService centralDataStoreSync;
+
+    @Autowired(required = false)
+    public void setAnalyticsHooks(
+            final ProgramIndicatorSyncService piSync,
+            final CompiledProgramIndicatorCache piCache,
+            final AnalyticsWriteEpoch writeEpoch) {
+        this.piSyncService = piSync;
+        this.compiledPiCache = piCache;
+        this.analyticsWriteEpoch = writeEpoch;
+    }
+
+    @Autowired(required = false)
+    public void setCentralDataStoreSync(final CentralDataStoreSyncService sync) {
+        this.centralDataStoreSync = sync;
+    }
+
     /**
      * Perform one full metadata sync. Caller must have ADMIN authority.
      *
@@ -226,6 +251,32 @@ public class MetadataSyncService {
             };
             cat.put(resource, fetchCatalog(resource, path,
                     persisted.snapshotId()));
+        }
+
+        // Mirror Central DHIS2 dataStore namespaces & keys so custom DHIS2 apps
+        // (e.g. mu-hiv-tracker, eregisters) have their config locally offline.
+        if (centralDataStoreSync != null) {
+            try {
+                centralDataStoreSync.syncAll();
+            } catch (RuntimeException ex) {
+                LOG.warn("post-sync Central dataStore mirror skipped: {}", ex.getMessage());
+            }
+        }
+
+        // Best-effort real-time analytics hook: register mirrored Program Indicators
+        // into der.analytics_definition, invalidate compiled AST cache, and bump write epoch.
+        if (piSyncService != null) {
+            try {
+                piSyncService.importAll(new ProgramIndicatorSyncService.ImportScope(null));
+            } catch (RuntimeException ex) {
+                LOG.warn("post-sync program indicator import skipped: {}", ex.getMessage());
+            }
+        }
+        if (compiledPiCache != null) {
+            compiledPiCache.invalidate();
+        }
+        if (analyticsWriteEpoch != null) {
+            analyticsWriteEpoch.bumpMetadata();
         }
 
         LOG.info("Phase 03/05 metadata sync complete, snapshot={} total={} coc={} ps={} tea={} rules={} "

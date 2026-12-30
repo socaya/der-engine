@@ -1,7 +1,9 @@
 import { useEffect, useState, type ComponentType } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAppCatalogue, type CatalogueApp } from './catalogue';
 import { ensureInstalled, type InstallError } from './installer';
+import { DomainHandoverBar } from '../handovers/DomainHandoverBar';
+import { inferDomainsForApp } from '../handovers/handoverService';
 
 type Status =
   | { kind: 'loading' }
@@ -46,11 +48,19 @@ type Status =
  */
 export function AppHost(): JSX.Element {
   const { appKey = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const hostFilter = searchParams.get('host');
   const { apps } = useAppCatalogue(true);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
 
   useEffect(() => {
-    const entry = apps.find((a) => a.appKey === appKey);
+    const entry = hostFilter === 'dhis2'
+      ? (apps.find((a) => a.appKey === appKey && a.hostKind === 'DHIS2_IFRAME')
+         ?? apps.find((a) => a.appKey === appKey))
+      : hostFilter === 'der'
+        ? (apps.find((a) => a.appKey === appKey && a.hostKind === 'DER_ESM')
+           ?? apps.find((a) => a.appKey === appKey))
+        : apps.find((a) => a.appKey === appKey);
     if (apps.length === 0) {
       // Catalogue still loading — keep showing the spinner.
       return;
@@ -261,26 +271,30 @@ export function AppHost(): JSX.Element {
       doc.head.appendChild(style);
     };
 
+    const appDomains = inferDomainsForApp(appKey);
     return (
       <div className="der-apphost der-apphost--iframe"
            data-test="der-apphost-iframe"
            style={{ width: '100%', height: '100%',
                     display: 'flex', flexDirection: 'column' }}>
+        {appDomains && <DomainHandoverBar domains={appDomains} compact />}
         <iframe src={status.src}
                 title={`DHIS2 app: ${appKey}`}
                 data-test={`der-apphost-iframe-${appKey}`}
                 onLoad={onIframeLoad}
                 style={{ flex: 1, width: '100%',
                          height: '100%', border: 0,
-                         minHeight: 'calc(100vh - 60px)' }}
+                         minHeight: 'calc(100vh - 96px)' }}
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
                 allow="clipboard-read; clipboard-write" />
       </div>
     );
   }
   const Mod = status.Mod;
+  const esmDomains = inferDomainsForApp(appKey);
   return (
     <div className="der-apphost" data-test="der-apphost-ready">
+      {esmDomains && <DomainHandoverBar domains={esmDomains} compact />}
       <Mod />
     </div>
   );

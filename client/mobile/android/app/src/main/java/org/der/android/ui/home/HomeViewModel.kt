@@ -15,9 +15,13 @@ import org.der.android.core.auth.OperatorScopeRepository
 import org.der.android.core.auth.SessionRepository
 import org.der.android.core.data.journal.CaptureJournalDao
 import org.der.android.core.data.journal.CaptureJournalEntity
+import org.der.android.core.domain.DataDomain
+import org.der.android.core.domain.HandoverItem
+import org.der.android.core.domain.HandoverSnapshot
 import org.der.android.core.domain.Session
 import org.der.android.core.p2p.PeerMesh
 import org.der.android.core.sync.EdgeHealthProbe
+import org.der.android.core.sync.HandoverRepository
 import javax.inject.Inject
 
 /**
@@ -33,7 +37,10 @@ class HomeViewModel @Inject constructor(
     journalDao: CaptureJournalDao,
     peerMesh: PeerMesh,
     private val healthProbe: EdgeHealthProbe,
+    private val handoverRepository: HandoverRepository,
 ) : ViewModel() {
+
+    val handovers: StateFlow<HandoverSnapshot> = handoverRepository.snapshot
 
     data class OperationalSummary(
         val facilityName: String? = null,
@@ -67,6 +74,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         healthProbe.attach()
+        viewModelScope.launch { handoverRepository.refresh() }
         viewModelScope.launch {
             while (true) {
                 delay(30_000)
@@ -95,7 +103,27 @@ class HomeViewModel @Inject constructor(
     val renewing: StateFlow<Boolean> = _renewing.asStateFlow()
 
     fun onResume() {
-        viewModelScope.launch { sessionRepository.refresh() }
+        viewModelScope.launch {
+            sessionRepository.refresh()
+            handoverRepository.refresh()
+        }
+    }
+
+    fun refreshHandovers() {
+        viewModelScope.launch { handoverRepository.refresh() }
+    }
+
+    fun markHandoverOpened(item: HandoverItem) {
+        viewModelScope.launch { handoverRepository.markOpened(item.handoverId) }
+    }
+
+    fun resolveRouteForHandover(item: HandoverItem): String {
+        val uid = item.entityUid?.takeIf { it.isNotBlank() }
+        return when (item.dataDomain) {
+            DataDomain.AGGREGATE -> if (uid != null) "data-entry/$uid" else "data-entry"
+            DataDomain.EVENT -> "capture"
+            DataDomain.TRACKER -> "capture"
+        }
     }
 
     fun keepSignedIn() {

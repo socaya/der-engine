@@ -4,6 +4,7 @@ import * as edgeApi from '../api/edgeApi';
 import { useOrgUnitBinding } from '../orgunit/OrgUnitBindingContext';
 import { useOnlineStatus } from '../offline/useOnlineStatus';
 import { count as countQueue } from '../offline/queue';
+import { DomainHandoverBar } from '../handovers/DomainHandoverBar';
 
 export interface DerHomeProps {
   readonly api?: Pick<typeof edgeApi, 'listDrafts' | 'journalWorkerHealth'>;
@@ -163,6 +164,9 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
         </section>
       </div>
 
+      <h2 className="der-home__section-title">Queue &amp; handovers</h2>
+      <DomainHandoverBar title="Incoming handovers &amp; offline queue" />
+
       <h2 className="der-home__section-title">Start capture</h2>
       <section className="der-home__ctas" data-test="der-home-ctas">
         <Link to="/apps/capture"
@@ -175,10 +179,10 @@ export function DerHome({ api = edgeApi }: DerHomeProps = {}): JSX.Element {
               data-test="der-home-cta-aggregate">
           Open Aggregate entry
         </Link>
-        <Link to="/apps/workflow-capture"
+        <Link to="/handovers"
               className="der-home__cta der-home__cta--secondary"
               data-test="der-home-cta-workflow">
-          Workflow capture
+          Handover queue
         </Link>
       </section>
       <p className="der-home__hint der-card__meta">

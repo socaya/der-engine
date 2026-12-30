@@ -42,6 +42,7 @@ public class CaptureWorkflowContributionIngest implements HandlerInterceptor {
     private final SecurityAuditRepository audit;
     private final ObjectMapper mapper;
     private final Clock clock;
+    private ImplicitWorkflowAdvancer implicitAdvancer;
 
     public CaptureWorkflowContributionIngest(final CaptureWorkflowService workflows,
                                                final CaptureWorkflowContributionRepository contributions,
@@ -53,6 +54,11 @@ public class CaptureWorkflowContributionIngest implements HandlerInterceptor {
         this.audit = Objects.requireNonNull(audit, "audit");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setImplicitAdvancer(final ImplicitWorkflowAdvancer advancer) {
+        this.implicitAdvancer = advancer;
     }
 
     @Override
@@ -74,6 +80,19 @@ public class CaptureWorkflowContributionIngest implements HandlerInterceptor {
             final String stepHeader = request.getHeader(STEP_HEADER);
             if (runKey == null || runKey.isBlank() || stepHeader == null
                     || stepHeader.isBlank()) {
+                // Policy-driven implicit workflow advancement for stock DHIS2 apps
+                // (Capture, Data Entry, eRegisters, MU HIV Tracker) that omit DER headers.
+                if (implicitAdvancer != null) {
+                    final JsonNode root = readRoot(request);
+                    if (root != null) {
+                        final Object attr = request.getAttribute(
+                                SessionDeviceBindingFilter.RESOLVED_DEVICE_ATTR);
+                        final UUID dev = attr instanceof UUID u
+                                ? u : parseDeviceHeader(request.getHeader(DEVICE_HEADER));
+                        implicitAdvancer.onCommittedWrite(
+                                request.getRequestURI(), root, principalId(request), dev);
+                    }
+                }
                 return;
             }
             final int ordinal;
@@ -160,8 +179,11 @@ public class CaptureWorkflowContributionIngest implements HandlerInterceptor {
             return false;
         }
         return "/api/dataValueSets".equals(path)
+                || "/api/tracker".equals(path)
                 || "/api/events".equals(path)
+                || path.startsWith("/api/events/")
                 || "/api/tracker/events".equals(path)
+                || path.startsWith("/api/tracker/events/")
                 || "/api/tracker/enrollments".equals(path);
     }
 

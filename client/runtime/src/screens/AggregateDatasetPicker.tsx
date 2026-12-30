@@ -11,6 +11,7 @@ import {
 import * as edgeApi from '../api/edgeApi';
 import type { MetadataListItem } from '../api/edgeApi';
 import { EmptyBlock, ErrorBlock, LoadingBlock, OfflineBanner } from '../components/ScreenStates';
+import { DomainHandoverBar } from '../handovers/DomainHandoverBar';
 
 export interface AggregateDatasetPickerProps {
   readonly api?: Pick<typeof edgeApi, 'metadataList' | 'health'>;
@@ -88,6 +89,8 @@ export function AggregateDatasetPicker(
       </header>
 
       {offline && <OfflineBanner testId="aggregate-datasets-offline" />}
+
+      <DomainHandoverBar domains={['AGGREGATE']} />
 
       {datasets.length === 0 ? (
         <EmptyBlock title="No datasets available" testId="aggregate-datasets-empty">

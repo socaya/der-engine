@@ -1,6 +1,9 @@
 package ug.ac.mak.der.integration.dhis2.emulator;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,6 +26,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import ug.ac.mak.der.analytics.column.governor.QueryGovernor;
+import ug.ac.mak.der.analytics.column.governor.QueryToken;
+import ug.ac.mak.der.analytics.engine.AnalyticsWriteEpoch;
 import ug.ac.mak.der.metadata.organisation.EdgeOrgUnitBinding;
 import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
@@ -45,9 +51,22 @@ public class EventAnalyticsController {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Set<String> RESERVED_DIMS = Set.of("pe", "ou", "eventdate", "enrollmentdate", "incidentdate");
+    private static final int MAX_CACHE_ENTRIES = 128;
 
     private final JdbcTemplate jdbc;
     private final ObjectProvider<OrgUnitBindingService> bindingProvider;
+    private final LocalAnalyticsEvaluator localEvaluator;
+    private QueryGovernor queryGovernor;
+    private AnalyticsWriteEpoch writeEpoch;
+
+    private final Map<String, Map<String, Object>> queryCache =
+            Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(
+                        final Map.Entry<String, Map<String, Object>> eldest) {
+                    return size() > MAX_CACHE_ENTRIES;
+                }
+            });
 
     @Autowired
     public EventAnalyticsController(
@@ -55,13 +74,37 @@ public class EventAnalyticsController {
             final ObjectProvider<OrgUnitBindingService> bindingProvider) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.bindingProvider = bindingProvider;
+        this.localEvaluator = new LocalAnalyticsEvaluator(jdbc);
     }
 
     public EventAnalyticsController(final JdbcTemplate jdbc) {
         this(jdbc, null);
     }
 
+    @Autowired(required = false)
+    public void setQueryGovernor(final QueryGovernor governor) {
+        this.queryGovernor = governor;
+    }
+
+    @Autowired(required = false)
+    public void setWriteEpoch(final AnalyticsWriteEpoch epoch) {
+        this.writeEpoch = epoch;
+    }
+
     // ---- events aggregate ----
+
+    /** Backward-compatible 7-arg helper for direct unit tests. */
+    public ResponseEntity<Map<String, Object>> eventsAggregate(
+            final Authentication auth,
+            final String program,
+            final List<String> dimensions,
+            final List<String> filters,
+            final String stage,
+            final String startDate,
+            final String endDate) {
+        return eventsAggregate(auth, program, dimensions, filters, stage,
+                startDate, endDate, null, null);
+    }
 
     @GetMapping("/events/aggregate/{program}")
     public ResponseEntity<Map<String, Object>> eventsAggregate(
@@ -71,40 +114,84 @@ public class EventAnalyticsController {
             @RequestParam(name = "filter", required = false) final List<String> filters,
             @RequestParam(name = "stage", required = false) final String stage,
             @RequestParam(name = "startDate", required = false) final String startDate,
-            @RequestParam(name = "endDate", required = false) final String endDate) {
-        if (!(auth instanceof EdgeUserPrincipal)) {
+            @RequestParam(name = "endDate", required = false) final String endDate,
+            @RequestParam(name = "value", required = false) final String valueDimension,
+            @RequestParam(name = "aggregationType", required = false) final String aggregationType) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        final Map<String, List<String>> dims = parseDimensions(dimensions);
-        final Map<String, List<String>> flt = parseDimensions(filters);
-        resolveRelativePeriods(dims);
-        resolveRelativePeriods(flt);
-        resolveUserOrgUnits(dims);
-        resolveUserOrgUnits(flt);
-
-        final List<String> axes = dims.keySet().stream()
-                .filter(k -> "pe".equals(k) || "ou".equals(k)).toList();
-        final List<UnifiedEvent> events = loadUnifiedEvents(program, stage,
-                mergeLists(dims.get("ou"), flt.get("ou")),
-                mergeLists(dims.get("pe"), flt.get("pe")),
-                startDate, endDate);
-
-        final Map<List<String>, Long> counts = new LinkedHashMap<>();
-        for (final UnifiedEvent ev : events) {
-            final List<String> key = new ArrayList<>(axes.size());
-            for (final String ax : axes) {
-                key.add("pe".equals(ax) ? ev.periodYm() : ev.orgUnitUid());
+        final String cacheKey = writeEpoch == null ? null
+                : "evAgg|" + writeEpoch.current() + "|" + principal.getName() + "|" + program
+                + "|" + dimensions + "|" + filters + "|" + stage + "|" + startDate + "|" + endDate
+                + "|" + valueDimension + "|" + aggregationType;
+        if (cacheKey != null) {
+            final Map<String, Object> cached = queryCache.get(cacheKey);
+            if (cached != null) {
+                return ResponseEntity.ok(cached);
             }
-            counts.merge(key, 1L, Long::sum);
         }
-        final List<List<Object>> rows = new ArrayList<>(counts.size());
-        for (final Map.Entry<List<String>, Long> e : counts.entrySet()) {
-            final List<Object> row = new ArrayList<>(axes.size() + 1);
-            row.addAll(e.getKey());
-            row.add(Long.toString(e.getValue()));
-            rows.add(row);
-        }
-        return ResponseEntity.ok(buildAggregateBody(axes, rows, dims, flt));
+        return runGoverned(principal, cacheKey, () -> {
+            final Map<String, List<String>> dims = parseDimensions(dimensions);
+            final Map<String, List<String>> flt = parseDimensions(filters);
+            resolveRelativePeriods(dims);
+            resolveRelativePeriods(flt);
+            resolveUserOrgUnits(dims);
+            resolveUserOrgUnits(flt);
+
+            final List<String> dxItems = mergeLists(dims.get("dx"), flt.get("dx"));
+            if (!dxItems.isEmpty()) {
+                final List<String> axes = new ArrayList<>(dims.keySet());
+                final List<List<Object>> piRows = new ArrayList<>();
+                localEvaluator.appendProgramIndicatorRows(piRows, axes, dxItems, Set.of(),
+                        mergeLists(dims.get("pe"), flt.get("pe")),
+                        mergeLists(dims.get("ou"), flt.get("ou")),
+                        Map.of(), false);
+                return ResponseEntity.ok(buildAggregateBody(axes, piRows, dims, flt));
+            }
+
+            final List<String> axes = dims.keySet().stream()
+                    .filter(k -> !"eventdate".equalsIgnoreCase(k))
+                    .toList();
+            final List<String> periods = mergeLists(dims.get("pe"), flt.get("pe"));
+            final List<UnifiedEvent> events = loadUnifiedEvents(program, stage,
+                    mergeLists(dims.get("ou"), flt.get("ou")),
+                    periods, startDate, endDate);
+
+            final String agg = normalizeEventAgg(aggregationType, valueDimension);
+            final String bareVal = valueDimension == null || valueDimension.isBlank()
+                    ? null
+                    : (valueDimension.contains(".")
+                            ? valueDimension.substring(valueDimension.lastIndexOf('.') + 1)
+                            : valueDimension);
+
+            final Map<List<String>, EventAggBucket> buckets = new LinkedHashMap<>();
+            for (final UnifiedEvent ev : events) {
+                final Double num = extractValueForAgg(ev.dataValues(), bareVal, agg);
+                if (num == null) {
+                    continue;
+                }
+                final List<String> key = new ArrayList<>(axes.size());
+                for (final String ax : axes) {
+                    if ("pe".equals(ax)) {
+                        key.add(ev.periodYm());
+                    } else if ("ou".equals(ax)) {
+                        key.add(ev.orgUnitUid());
+                    } else {
+                        final String bare = ax.contains(".") ? ax.substring(ax.lastIndexOf('.') + 1) : ax;
+                        key.add(ev.dataValues().getOrDefault(bare, ev.dataValues().getOrDefault(ax, "")));
+                    }
+                }
+                buckets.computeIfAbsent(key, k -> new EventAggBucket()).add(num);
+            }
+            final List<List<Object>> rows = new ArrayList<>(buckets.size());
+            for (final Map.Entry<List<String>, EventAggBucket> e : buckets.entrySet()) {
+                final List<Object> row = new ArrayList<>(axes.size() + 1);
+                row.addAll(e.getKey());
+                row.add(LocalAnalyticsEvaluator.formatDouble(e.getValue().result(agg)));
+                rows.add(row);
+            }
+            return ResponseEntity.ok(buildAggregateBody(axes, rows, dims, flt));
+        });
     }
 
     // ---- events query (Line Listing App + Maps Event Layer) ----
@@ -212,6 +299,18 @@ public class EventAnalyticsController {
 
     // ---- enrollments aggregate & query (backed by REAL der.edge_enrollment) ----
 
+    /** Backward-compatible 6-arg helper for direct unit tests. */
+    public ResponseEntity<Map<String, Object>> enrollmentsAggregate(
+            final Authentication auth,
+            final String program,
+            final List<String> dimensions,
+            final List<String> filters,
+            final String startDate,
+            final String endDate) {
+        return enrollmentsAggregate(auth, program, dimensions, filters,
+                startDate, endDate, null, null);
+    }
+
     @GetMapping("/enrollments/aggregate/{program}")
     public ResponseEntity<Map<String, Object>> enrollmentsAggregate(
             final Authentication auth,
@@ -219,40 +318,85 @@ public class EventAnalyticsController {
             @RequestParam(name = "dimension", required = false) final List<String> dimensions,
             @RequestParam(name = "filter", required = false) final List<String> filters,
             @RequestParam(name = "startDate", required = false) final String startDate,
-            @RequestParam(name = "endDate", required = false) final String endDate) {
-        if (!(auth instanceof EdgeUserPrincipal)) {
+            @RequestParam(name = "endDate", required = false) final String endDate,
+            @RequestParam(name = "value", required = false) final String valueDimension,
+            @RequestParam(name = "aggregationType", required = false) final String aggregationType) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        final Map<String, List<String>> dims = parseDimensions(dimensions);
-        final Map<String, List<String>> flt = parseDimensions(filters);
-        resolveRelativePeriods(dims);
-        resolveRelativePeriods(flt);
-        resolveUserOrgUnits(dims);
-        resolveUserOrgUnits(flt);
-
-        final List<String> axes = dims.keySet().stream()
-                .filter(k -> "pe".equals(k) || "ou".equals(k)).toList();
-        final List<UnifiedEnrollment> enrols = loadUnifiedEnrollments(program,
-                mergeLists(dims.get("ou"), flt.get("ou")),
-                mergeLists(dims.get("pe"), flt.get("pe")),
-                startDate, endDate);
-
-        final Map<List<String>, Long> counts = new LinkedHashMap<>();
-        for (final UnifiedEnrollment en : enrols) {
-            final List<String> key = new ArrayList<>(axes.size());
-            for (final String ax : axes) {
-                key.add("pe".equals(ax) ? en.periodYm() : en.orgUnitUid());
+        final String cacheKey = writeEpoch == null ? null
+                : "enAgg|" + writeEpoch.current() + "|" + principal.getName() + "|" + program
+                + "|" + dimensions + "|" + filters + "|" + startDate + "|" + endDate
+                + "|" + valueDimension + "|" + aggregationType;
+        if (cacheKey != null) {
+            final Map<String, Object> cached = queryCache.get(cacheKey);
+            if (cached != null) {
+                return ResponseEntity.ok(cached);
             }
-            counts.merge(key, 1L, Long::sum);
         }
-        final List<List<Object>> rows = new ArrayList<>(counts.size());
-        for (final Map.Entry<List<String>, Long> e : counts.entrySet()) {
-            final List<Object> row = new ArrayList<>(axes.size() + 1);
-            row.addAll(e.getKey());
-            row.add(Long.toString(e.getValue()));
-            rows.add(row);
-        }
-        return ResponseEntity.ok(buildAggregateBody(axes, rows, dims, flt));
+        return runGoverned(principal, cacheKey, () -> {
+            final Map<String, List<String>> dims = parseDimensions(dimensions);
+            final Map<String, List<String>> flt = parseDimensions(filters);
+            resolveRelativePeriods(dims);
+            resolveRelativePeriods(flt);
+            resolveUserOrgUnits(dims);
+            resolveUserOrgUnits(flt);
+
+            final List<String> dxItems = mergeLists(dims.get("dx"), flt.get("dx"));
+            if (!dxItems.isEmpty()) {
+                final List<String> axes = new ArrayList<>(dims.keySet());
+                final List<List<Object>> piRows = new ArrayList<>();
+                localEvaluator.appendProgramIndicatorRows(piRows, axes, dxItems, Set.of(),
+                        mergeLists(dims.get("pe"), flt.get("pe")),
+                        mergeLists(dims.get("ou"), flt.get("ou")),
+                        Map.of(), false);
+                return ResponseEntity.ok(buildAggregateBody(axes, piRows, dims, flt));
+            }
+
+            final List<String> axes = dims.keySet().stream()
+                    .filter(k -> !"enrollmentdate".equalsIgnoreCase(k)
+                            && !"incidentdate".equalsIgnoreCase(k))
+                    .toList();
+            final List<UnifiedEnrollment> enrols = loadUnifiedEnrollments(program,
+                    mergeLists(dims.get("ou"), flt.get("ou")),
+                    mergeLists(dims.get("pe"), flt.get("pe")),
+                    startDate, endDate);
+
+            final String agg = normalizeEventAgg(aggregationType, valueDimension);
+            final String bareVal = valueDimension == null || valueDimension.isBlank()
+                    ? null
+                    : (valueDimension.contains(".")
+                            ? valueDimension.substring(valueDimension.lastIndexOf('.') + 1)
+                            : valueDimension);
+
+            final Map<List<String>, EventAggBucket> buckets = new LinkedHashMap<>();
+            for (final UnifiedEnrollment en : enrols) {
+                final Double num = extractValueForAgg(en.attributes(), bareVal, agg);
+                if (num == null) {
+                    continue;
+                }
+                final List<String> key = new ArrayList<>(axes.size());
+                for (final String ax : axes) {
+                    if ("pe".equals(ax)) {
+                        key.add(en.periodYm());
+                    } else if ("ou".equals(ax)) {
+                        key.add(en.orgUnitUid());
+                    } else {
+                        final String bare = ax.contains(".") ? ax.substring(ax.lastIndexOf('.') + 1) : ax;
+                        key.add(en.attributes().getOrDefault(bare, ""));
+                    }
+                }
+                buckets.computeIfAbsent(key, k -> new EventAggBucket()).add(num);
+            }
+            final List<List<Object>> rows = new ArrayList<>(buckets.size());
+            for (final Map.Entry<List<String>, EventAggBucket> e : buckets.entrySet()) {
+                final List<Object> row = new ArrayList<>(axes.size() + 1);
+                row.addAll(e.getKey());
+                row.add(LocalAnalyticsEvaluator.formatDouble(e.getValue().result(agg)));
+                rows.add(row);
+            }
+            return ResponseEntity.ok(buildAggregateBody(axes, rows, dims, flt));
+        });
     }
 
     @GetMapping("/enrollments/query/{program}")
@@ -347,7 +491,7 @@ public class EventAnalyticsController {
         return ResponseEntity.ok(body);
     }
 
-    // ---- unified data loaders ----
+    // ---- unified data loaders (SQL date-pushed, batch-hydrated, no N+1) ----
 
     private List<UnifiedEvent> loadUnifiedEvents(final String program,
                                                  final String stage,
@@ -356,6 +500,7 @@ public class EventAnalyticsController {
                                                  final String startDate,
                                                  final String endDate) {
         final Map<String, UnifiedEvent> byId = new LinkedHashMap<>();
+        final LocalDate[] dateBounds = computeEffectiveDateBounds(periods, startDate, endDate);
         // 1. Canonical tracker events (der.edge_tracker_event)
         try {
             final StringBuilder sql = new StringBuilder(
@@ -368,7 +513,8 @@ public class EventAnalyticsController {
                 params.add(stage);
             }
             appendIn(sql, params, "org_unit_uid", ous);
-            sql.append(" ORDER BY occurred_date DESC LIMIT 1000");
+            LocalAnalyticsEvaluator.appendDateRangeClause(sql, params, "occurred_date", dateBounds, false);
+            sql.append(" ORDER BY occurred_date DESC LIMIT 50000");
             jdbc.query(sql.toString(), rs -> {
                 final String uid = rs.getString("event_uid");
                 final String date = rs.getDate("occurred_date").toLocalDate().toString();
@@ -384,7 +530,7 @@ public class EventAnalyticsController {
             // table absent in unit test mocks
         }
 
-        // 2. Event-program / legacy events (der.event + der.event_data_value)
+        // 2. Event-program / legacy events (der.event + batch-loaded der.event_data_value)
         try {
             final StringBuilder sql = new StringBuilder(
                     "SELECT event_id, program_stage_uid, org_unit_uid, occurred_at, status "
@@ -396,8 +542,17 @@ public class EventAnalyticsController {
                 params.add(stage);
             }
             appendIn(sql, params, "org_unit_uid", ous);
-            sql.append(" ORDER BY occurred_at DESC LIMIT 1000");
+            LocalAnalyticsEvaluator.appendDateRangeClause(sql, params, "occurred_at", dateBounds, true);
+            sql.append(" ORDER BY occurred_at DESC LIMIT 50000");
             final List<Map<String, Object>> evRows = jdbc.queryForList(sql.toString(), params.toArray());
+            final List<Object> idsToHydrate = new ArrayList<>();
+            for (final Map<String, Object> r : evRows) {
+                final String uid = String.valueOf(r.get("event_id"));
+                if (!byId.containsKey(uid)) {
+                    idsToHydrate.add(r.get("event_id"));
+                }
+            }
+            final Map<String, Map<String, String>> batchDvs = loadBatchEventDataValues(idsToHydrate);
             for (final Map<String, Object> r : evRows) {
                 final String uid = String.valueOf(r.get("event_id"));
                 if (byId.containsKey(uid)) {
@@ -408,7 +563,7 @@ public class EventAnalyticsController {
                 if (!matchesPeriodOrDate(day, periods, startDate, endDate)) {
                     continue;
                 }
-                final Map<String, String> dvs = loadEventDataValues(r.get("event_id"));
+                final Map<String, String> dvs = batchDvs.getOrDefault(uid, Map.of());
                 final String ym = day.length() >= 7 ? day.substring(0, 4) + day.substring(5, 7) : "";
                 byId.put(uid, new UnifiedEvent(
                         uid, String.valueOf(r.get("program_stage_uid")),
@@ -421,16 +576,27 @@ public class EventAnalyticsController {
         return new ArrayList<>(byId.values());
     }
 
-    private Map<String, String> loadEventDataValues(final Object eventId) {
-        final Map<String, String> out = new LinkedHashMap<>();
-        try {
-            jdbc.query("SELECT data_element_uid, value_text FROM der.event_data_value WHERE event_id = ?",
-                    rs -> {
-                        out.put(rs.getString("data_element_uid"), rs.getString("value_text"));
-                    },
-                    eventId);
-        } catch (final RuntimeException ignored) {
-            // mock-safe
+    private Map<String, Map<String, String>> loadBatchEventDataValues(final List<Object> eventIds) {
+        final Map<String, Map<String, String>> out = new HashMap<>();
+        if (eventIds.isEmpty()) {
+            return out;
+        }
+        final int chunkSize = 500;
+        for (int i = 0; i < eventIds.size(); i += chunkSize) {
+            final List<Object> chunk = eventIds.subList(i, Math.min(i + chunkSize, eventIds.size()));
+            final String placeholders = String.join(",", Collections.nCopies(chunk.size(), "?"));
+            try {
+                jdbc.query(
+                        "SELECT event_id::text AS eid, data_element_uid, value_text "
+                                + "FROM der.event_data_value WHERE event_id IN (" + placeholders + ")",
+                        rs -> {
+                            out.computeIfAbsent(rs.getString("eid"), k -> new LinkedHashMap<>())
+                                    .put(rs.getString("data_element_uid"), rs.getString("value_text"));
+                        },
+                        chunk.toArray());
+            } catch (final RuntimeException ignored) {
+                // mock-safe
+            }
         }
         return out;
     }
@@ -441,6 +607,7 @@ public class EventAnalyticsController {
                                                            final String startDate,
                                                            final String endDate) {
         final List<UnifiedEnrollment> out = new ArrayList<>();
+        final LocalDate[] dateBounds = computeEffectiveDateBounds(periods, startDate, endDate);
         try {
             final StringBuilder sql = new StringBuilder(
                     "SELECT e.enrollment_uid, e.tei_uid, e.org_unit_uid, e.enrollment_date, "
@@ -451,7 +618,8 @@ public class EventAnalyticsController {
             final List<Object> params = new ArrayList<>();
             params.add(program);
             appendIn(sql, params, "e.org_unit_uid", ous);
-            sql.append(" ORDER BY e.enrollment_date DESC LIMIT 1000");
+            LocalAnalyticsEvaluator.appendDateRangeClause(sql, params, "e.enrollment_date", dateBounds, false);
+            sql.append(" ORDER BY e.enrollment_date DESC LIMIT 50000");
             jdbc.query(sql.toString(), rs -> {
                 final String enDate = rs.getDate("enrollment_date").toLocalDate().toString();
                 if (!matchesPeriodOrDate(enDate, periods, startDate, endDate)) {
@@ -472,6 +640,126 @@ public class EventAnalyticsController {
             // mock-safe
         }
         return out;
+    }
+
+    private static LocalDate[] computeEffectiveDateBounds(final List<String> periods,
+                                                          final String startDate,
+                                                          final String endDate) {
+        final LocalDate[] fromPeriods = LocalAnalyticsEvaluator.computeDateBounds(periods);
+        LocalDate min = fromPeriods != null ? fromPeriods[0] : null;
+        LocalDate max = fromPeriods != null ? fromPeriods[1] : null;
+        if (startDate != null && startDate.length() >= 10) {
+            try {
+                final LocalDate sd = LocalDate.parse(startDate.substring(0, 10));
+                if (min == null || sd.isAfter(min)) {
+                    min = sd;
+                }
+            } catch (final RuntimeException ignored) { }
+        }
+        if (endDate != null && endDate.length() >= 10) {
+            try {
+                final LocalDate ed = LocalDate.parse(endDate.substring(0, 10));
+                if (max == null || ed.isBefore(max)) {
+                    max = ed;
+                }
+            } catch (final RuntimeException ignored) { }
+        }
+        return (min != null && max != null) ? new LocalDate[] {min, max} : null;
+    }
+
+    private ResponseEntity<Map<String, Object>> runGoverned(
+            final EdgeUserPrincipal principal,
+            final String cacheKey,
+            final java.util.function.Supplier<ResponseEntity<Map<String, Object>>> work) {
+        QueryToken token = null;
+        if (queryGovernor != null) {
+            try {
+                token = queryGovernor.begin(principal.getName());
+            } catch (final IllegalStateException saturated) {
+                return ResponseEntity.status(503).body(Map.of(
+                        "httpStatus", "Service Unavailable",
+                        "httpStatusCode", 503,
+                        "status", "ERROR",
+                        "message", "Edge analytics query capacity busy; retry shortly"));
+            }
+        }
+        try {
+            final ResponseEntity<Map<String, Object>> res = work.get();
+            if (token != null) {
+                queryGovernor.complete(token);
+            }
+            if (cacheKey != null && res.getStatusCode().is2xxSuccessful() && res.getBody() != null) {
+                queryCache.put(cacheKey, res.getBody());
+            }
+            return res;
+        } catch (final RuntimeException ex) {
+            if (token != null) {
+                queryGovernor.fail(token);
+            }
+            throw ex;
+        }
+    }
+
+    private static String normalizeEventAgg(final String rawAgg, final String valueDim) {
+        if (rawAgg != null && !rawAgg.isBlank()) {
+            final String u = rawAgg.trim().toUpperCase(Locale.ROOT);
+            return "AVERAGE".equals(u) ? "AVG" : u;
+        }
+        return (valueDim != null && !valueDim.isBlank()) ? "SUM" : "COUNT";
+    }
+
+    private static Double extractValueForAgg(final Map<String, String> values,
+                                             final String bareValUid,
+                                             final String agg) {
+        if (bareValUid == null) {
+            return 1.0;
+        }
+        final String raw = values.get(bareValUid);
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        if ("COUNT".equals(agg)) {
+            return 1.0;
+        }
+        if ("true".equalsIgnoreCase(raw.trim())) {
+            return 1.0;
+        }
+        if ("false".equalsIgnoreCase(raw.trim())) {
+            return 0.0;
+        }
+        try {
+            return Double.parseDouble(raw.trim());
+        } catch (final NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static final class EventAggBucket {
+        private double sum = 0.0;
+        private long count = 0L;
+        private double min = Double.POSITIVE_INFINITY;
+        private double max = Double.NEGATIVE_INFINITY;
+
+        void add(final double v) {
+            sum += v;
+            count++;
+            if (v < min) {
+                min = v;
+            }
+            if (v > max) {
+                max = v;
+            }
+        }
+
+        double result(final String agg) {
+            return switch (agg) {
+                case "SUM" -> sum;
+                case "AVG" -> count == 0L ? 0.0 : sum / count;
+                case "MIN" -> count == 0L ? 0.0 : min;
+                case "MAX" -> count == 0L ? 0.0 : max;
+                default -> (double) count;
+            };
+        }
     }
 
     // ---- helpers ----
@@ -765,9 +1053,19 @@ public class EventAnalyticsController {
                                                    final List<List<Object>> rows,
                                                    final Map<String, List<String>> dims,
                                                    final Map<String, List<String>> flt) {
+        final List<String> extraAxes = axes.stream()
+                .filter(ax -> !"pe".equals(ax) && !"ou".equals(ax) && !"dx".equals(ax))
+                .toList();
+        final Map<String, String> extraNames = lookupExtraColumnNames(extraAxes);
         final List<Map<String, Object>> headers = new ArrayList<>();
         for (final String ax : axes) {
-            headers.add(header(ax, "pe".equals(ax) ? "Period" : "Organisation unit", "TEXT"));
+            final String label = switch (ax) {
+                case "pe" -> "Period";
+                case "ou" -> "Organisation unit";
+                case "dx" -> "Data";
+                default -> extraNames.getOrDefault(ax, ax);
+            };
+            headers.add(header(ax, label, "TEXT"));
         }
         headers.add(header("value", "Value", "NUMBER"));
 

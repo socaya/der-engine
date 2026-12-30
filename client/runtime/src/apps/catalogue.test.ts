@@ -144,13 +144,13 @@ describe('useAppCatalogue', () => {
     expect(dhis2!.trustLevel).toBe('UNSIGNED');
   });
 
-  it('dedupes on appKey — signed bundle wins over the DHIS2 alias', async () => {
+  it('keeps DER_ESM and DHIS2_IFRAME entries with the same appKey separated by hostKind', async () => {
     let call = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
       call += 1;
       if (call === 1) {
         return Promise.resolve(okJson({ apps: [
-          { ...GOOD, appKey: 'collision' }] }));
+          { ...GOOD, appKey: 'collision', hostKind: 'DER_ESM' }] }));
       }
       return Promise.resolve(okJson([{
         appId: 'c2', appKey: 'collision',
@@ -158,8 +158,9 @@ describe('useAppCatalogue', () => {
       }]));
     });
     const { result } = renderHook(() => useAppCatalogue(true));
-    await waitFor(() => expect(result.current.apps.length).toBe(1));
-    expect(result.current.apps[0].hostKind).toBe('DER_ESM');
+    await waitFor(() => expect(result.current.apps.length).toBe(2));
+    expect(result.current.apps.map((a) => a.hostKind))
+      .toEqual(['DER_ESM', 'DHIS2_IFRAME']);
   });
 
   it('skips malformed DHIS2 rows missing required fields', async () => {

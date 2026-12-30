@@ -288,6 +288,53 @@ interface DerApi {
         @Path("runId") runId: String,
     ): Response<ContributionListDto>
 
+    // ── Policy-driven handovers (V145/V146 — LAN + P2P reconciliation) ──
+
+    @GET("edge-api/v1/handovers/incoming")
+    suspend fun incomingHandovers(
+        @Query("domain") domain: String? = null,
+        @Query("deviceId") deviceId: String? = null,
+        @Query("limit") limit: Int = 50,
+    ): Response<HandoverListDto>
+
+    @GET("edge-api/v1/handovers/tracking")
+    suspend fun trackingHandovers(
+        @Query("domain") domain: String? = null,
+        @Query("limit") limit: Int = 50,
+    ): Response<HandoverListDto>
+
+    @GET("edge-api/v1/handovers/approvals")
+    suspend fun handoverApprovals(
+        @Query("limit") limit: Int = 50,
+    ): Response<HandoverApprovalsDto>
+
+    @POST("edge-api/v1/handovers/{handoverId}/open")
+    suspend fun openHandover(
+        @Path("handoverId") handoverId: String,
+    ): Response<HandoverActionDto>
+
+    @POST("edge-api/v1/handovers/manual")
+    suspend fun sendManualHandover(
+        @Body body: ManualHandoverRequestDto,
+    ): Response<HandoverActionDto>
+
+    @POST("edge-api/v1/handovers/p2p-receive")
+    suspend fun receiveP2pHandover(
+        @Body body: P2pHandoverReceiveDto,
+    ): Response<HandoverActionDto>
+
+    @POST("edge-api/v1/handovers/runs/{runId}/approve")
+    suspend fun approveHandoverRun(
+        @Path("runId") runId: String,
+        @Body body: HandoverReviewDto = HandoverReviewDto(),
+    ): Response<HandoverActionDto>
+
+    @POST("edge-api/v1/handovers/runs/{runId}/reject")
+    suspend fun rejectHandoverRun(
+        @Path("runId") runId: String,
+        @Body body: HandoverReviewDto = HandoverReviewDto(),
+    ): Response<HandoverActionDto>
+
     // ── Approvals + referral inbox (supervisor surface) ────────────────
 
     @GET("edge-api/v1/approvals/pending")
@@ -1095,5 +1142,105 @@ data class MeOrgUnitDto(
     val id: String,
     val displayName: String? = null,
     val path: String? = null,
+)
+
+// ── Policy-driven handovers DTOs (V145/V146) ─────────────────────────
+
+@Serializable
+data class HandoverListDto(
+    val items: List<HandoverItemDto> = emptyList(),
+    val count: Int = 0,
+    val countsByDomain: Map<String, Int> = emptyMap(),
+)
+
+@Serializable
+data class HandoverItemDto(
+    val handoverId: String,
+    val runId: String,
+    val workflowId: String,
+    val workflowName: String? = null,
+    val dataDomain: String? = null,
+    val stepId: String? = null,
+    val stepOrdinal: Int? = null,
+    val stepName: String? = null,
+    val subjectLabel: String? = null,
+    val fromUserId: String? = null,
+    val fromDeviceId: String? = null,
+    val toRole: String? = null,
+    val toDeviceId: String? = null,
+    val businessKey: String? = null,
+    val targetAppKey: String? = null,
+    val deepLinkUrl: String? = null,
+    val status: String? = null,
+    val transport: String? = null,
+    val note: String? = null,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+)
+
+@Serializable
+data class HandoverApprovalsDto(
+    val canApprove: Boolean = false,
+    val items: List<HandoverApprovalItemDto> = emptyList(),
+    val count: Int = 0,
+)
+
+@Serializable
+data class HandoverApprovalItemDto(
+    val runId: String,
+    val workflowId: String,
+    val workflowName: String? = null,
+    val businessKey: String? = null,
+    val dataDomain: String? = null,
+    val state: String? = null,
+    val updatedAt: String? = null,
+)
+
+@Serializable
+data class HandoverActionDto(
+    val status: String? = null,
+    val handoverId: String? = null,
+    val runId: String? = null,
+    val state: String? = null,
+    val transport: String? = null,
+    val message: String? = null,
+)
+
+@Serializable
+data class ManualHandoverRequestDto(
+    val workflowId: String? = null,
+    val runId: String? = null,
+    val stepId: String? = null,
+    val businessKey: String,
+    val subjectLabel: String? = null,
+    val toDeviceId: String? = null,
+    val toRole: String? = null,
+    val targetAppKey: String? = null,
+    val deepLinkUrl: String? = null,
+    val dataDomain: String? = null,
+    val transport: String? = "LAN",
+    val note: String? = null,
+)
+
+@Serializable
+data class P2pHandoverReceiveDto(
+    val workflowId: String,
+    val runId: String? = null,
+    val stepId: String? = null,
+    val businessKey: String,
+    val subjectLabel: String? = null,
+    val toDeviceId: String? = null,
+    val toRole: String? = null,
+    val targetAppKey: String? = null,
+    val deepLinkUrl: String? = null,
+    val dataDomain: String? = null,
+    val transport: String = "P2P",
+    val note: String? = null,
+)
+
+@Serializable
+data class HandoverReviewDto(
+    val comment: String? = null,
+    val reason: String? = null,
 )
 

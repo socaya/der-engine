@@ -2,8 +2,12 @@ package ug.ac.mak.der.integration.dhis2.emulator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,6 +23,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import ug.ac.mak.der.analytics.engine.EnrollmentExpressionContext;
+import ug.ac.mak.der.analytics.engine.EventExpressionContext;
 import ug.ac.mak.der.analytics.expression.Evaluator;
 import ug.ac.mak.der.analytics.expression.Expression;
 import ug.ac.mak.der.analytics.expression.ExpressionContext;
@@ -821,6 +827,7 @@ final class LocalAnalyticsEvaluator {
 
         final Set<String> teaUids = findMirroredTeaUids(
                 programDataSpecs.stream().map(s -> s[1]).toList());
+        final LocalDate[] dateBounds = computeDateBounds(safePeriods);
 
         for (final String[] spec : programDataSpecs) {
             final String progUid = spec[0];
@@ -829,8 +836,8 @@ final class LocalAnalyticsEvaluator {
             final boolean isTea = teaUids.contains(itemUid);
 
             final List<LocalEventSample> samples = isTea
-                    ? loadEnrollmentAttributeSamples(progUid, itemUid, effectiveOus)
-                    : loadEventDataElementSamples(progUid, itemUid, effectiveOus);
+                    ? loadEnrollmentAttributeSamples(progUid, itemUid, effectiveOus, dateBounds)
+                    : loadEventDataElementSamples(progUid, itemUid, effectiveOus, dateBounds);
             if (samples.isEmpty()) {
                 continue;
             }
@@ -936,7 +943,8 @@ final class LocalAnalyticsEvaluator {
     private List<LocalEventSample> loadEventDataElementSamples(
             final String progUid,
             final String deUid,
-            final List<String> orgUnits) {
+            final List<String> orgUnits,
+            final LocalDate[] dateBounds) {
         final Map<String, LocalEventSample> byEvent = new LinkedHashMap<>();
         // 1. Canonical tracker events (der.edge_tracker_event)
         try {
@@ -949,6 +957,7 @@ final class LocalAnalyticsEvaluator {
             params.add(progUid);
             params.add(deUid);
             appendInClause(sql, params, "org_unit_uid", orgUnits);
+            appendDateRangeClause(sql, params, "occurred_date", dateBounds, false);
             jdbc.query(sql.toString(), rs -> {
                 final String uid = rs.getString("event_uid");
                 final var d = rs.getDate("occurred_date");
@@ -973,6 +982,7 @@ final class LocalAnalyticsEvaluator {
             params.add(progUid);
             params.add(deUid);
             appendInClause(sql, params, "e.org_unit_uid", orgUnits);
+            appendDateRangeClause(sql, params, "e.occurred_at", dateBounds, true);
             final List<Map<String, Object>> evRows = jdbc.queryForList(sql.toString(), params.toArray());
             for (final Map<String, Object> r : evRows) {
                 final String eid = String.valueOf(r.get("eid"));
@@ -997,7 +1007,8 @@ final class LocalAnalyticsEvaluator {
     private List<LocalEventSample> loadEnrollmentAttributeSamples(
             final String progUid,
             final String teaUid,
-            final List<String> orgUnits) {
+            final List<String> orgUnits,
+            final LocalDate[] dateBounds) {
         final List<LocalEventSample> out = new ArrayList<>();
         try {
             final List<Object> params = new ArrayList<>();
@@ -1010,6 +1021,7 @@ final class LocalAnalyticsEvaluator {
             params.add(progUid);
             params.add(teaUid);
             appendInClause(sql, params, "e.org_unit_uid", orgUnits);
+            appendDateRangeClause(sql, params, "e.enrollment_date", dateBounds, false);
             jdbc.query(sql.toString(), rs -> {
                 final var d = rs.getDate("enrollment_date");
                 final String val = rs.getString("val");
@@ -1073,16 +1085,850 @@ final class LocalAnalyticsEvaluator {
         final int month = Integer.parseInt(isoDay.substring(5, 7));
         final String yq = y + "Q" + (((month - 1) / 3) + 1);
         final String ys = y + "S" + (month <= 6 ? 1 : 2);
+        String yw1 = null;
+        String yw2 = null;
+        try {
+            final LocalDate ld = LocalDate.parse(isoDay.substring(0, 10));
+            final int wYear = ld.get(IsoFields.WEEK_BASED_YEAR);
+            final int week = ld.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+            yw1 = wYear + "W" + week;
+            yw2 = String.format("%04dW%02d", wYear, week);
+        } catch (final RuntimeException ignored) { }
         if (periods.isEmpty()) {
             return List.of(ym);
         }
         final List<String> matched = new ArrayList<>();
         for (final String p : periods) {
-            if (p.equals(y) || p.equals(ym) || p.equals(ymd) || p.equals(yq) || p.equals(ys)) {
+            if (p.equals(y) || p.equals(ym) || p.equals(ymd) || p.equals(yq) || p.equals(ys)
+                    || (yw1 != null && (p.equals(yw1) || p.equals(yw2)))) {
                 matched.add(p);
             }
         }
         return matched;
+    }
+
+    /** Computes tight [minDate, maxDate] inclusive SQL filter bounds for a list of ISO periods. */
+    static LocalDate[] computeDateBounds(final List<String> periods) {
+        if (periods == null || periods.isEmpty()) {
+            return null;
+        }
+        LocalDate min = null;
+        LocalDate max = null;
+        for (final String raw : periods) {
+            final LocalDate[] span = periodSpan(raw);
+            if (span == null) {
+                return null; // unrecognized period token -> do not over-constrain SQL
+            }
+            if (min == null || span[0].isBefore(min)) {
+                min = span[0];
+            }
+            if (max == null || span[1].isAfter(max)) {
+                max = span[1];
+            }
+        }
+        return min == null ? null : new LocalDate[] {min, max};
+    }
+
+    private static LocalDate[] periodSpan(final String p) {
+        if (p == null || p.isBlank()) {
+            return null;
+        }
+        final String s = p.trim();
+        try {
+            if (s.matches("\\d{4}")) {
+                final int y = Integer.parseInt(s);
+                return new LocalDate[] {LocalDate.of(y, 1, 1), LocalDate.of(y, 12, 31)};
+            }
+            if (s.matches("\\d{6}")) {
+                final YearMonth ym = YearMonth.of(
+                        Integer.parseInt(s.substring(0, 4)),
+                        Integer.parseInt(s.substring(4, 6)));
+                return new LocalDate[] {ym.atDay(1), ym.atEndOfMonth()};
+            }
+            if (s.matches("\\d{8}")) {
+                final LocalDate d = LocalDate.of(
+                        Integer.parseInt(s.substring(0, 4)),
+                        Integer.parseInt(s.substring(4, 6)),
+                        Integer.parseInt(s.substring(6, 8)));
+                return new LocalDate[] {d, d};
+            }
+            if (s.matches("\\d{4}Q[1-4]")) {
+                final int y = Integer.parseInt(s.substring(0, 4));
+                final int q = s.charAt(5) - '0';
+                final int startMonth = (q - 1) * 3 + 1;
+                return new LocalDate[] {
+                        LocalDate.of(y, startMonth, 1),
+                        YearMonth.of(y, startMonth + 2).atEndOfMonth()
+                };
+            }
+            if (s.matches("\\d{4}S[1-2]")) {
+                final int y = Integer.parseInt(s.substring(0, 4));
+                final int half = s.charAt(5) - '0';
+                return half == 1
+                        ? new LocalDate[] {LocalDate.of(y, 1, 1), LocalDate.of(y, 6, 30)}
+                        : new LocalDate[] {LocalDate.of(y, 7, 1), LocalDate.of(y, 12, 31)};
+            }
+            if (s.matches("\\d{4}W\\d{1,2}")) {
+                final int y = Integer.parseInt(s.substring(0, 4));
+                final int w = Integer.parseInt(s.substring(5));
+                final LocalDate monday = LocalDate.of(y, 1, 4)
+                        .with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, Math.max(1, Math.min(53, w)))
+                        .with(java.time.DayOfWeek.MONDAY);
+                return new LocalDate[] {monday, monday.plusDays(6)};
+            }
+        } catch (final RuntimeException ignored) { }
+        return null;
+    }
+
+    static void appendDateRangeClause(final StringBuilder sql,
+                                      final List<Object> params,
+                                      final String col,
+                                      final LocalDate[] bounds,
+                                      final boolean isTimestamp) {
+        if (bounds == null) {
+            return;
+        }
+        if (isTimestamp) {
+            sql.append(" AND ").append(col).append(" >= ? AND ").append(col).append(" < ?");
+            params.add(java.sql.Timestamp.valueOf(bounds[0].atStartOfDay()));
+            params.add(java.sql.Timestamp.valueOf(bounds[1].plusDays(1).atStartOfDay()));
+        } else {
+            sql.append(" AND ").append(col).append(" >= ? AND ").append(col).append(" <= ?");
+            params.add(java.sql.Date.valueOf(bounds[0]));
+            params.add(java.sql.Date.valueOf(bounds[1]));
+        }
+    }
+
+    // =========================================================================
+    // 4. Real-Time Local DHIS2 Program Indicator Evaluation (EVENT & ENROLLMENT)
+    // =========================================================================
+
+    private record ProgramIndicatorSpec(
+            String uid,
+            String programUid,
+            String analyticsType,
+            String aggregationType,
+            String expression,
+            String filter,
+            Integer decimals,
+            String dateAnchor,
+            boolean distinctTei,
+            boolean distinctEnrollment,
+            boolean needsParentEnrollment) { }
+
+    /**
+     * Evaluates mirrored DHIS2 Program Indicators ({@code resource = 'programIndicators'})
+     * directly against local edge tables for any requested PI UID not already satisfied
+     * by {@code der.analytics_cell} — supporting EVENT &amp; ENROLLMENT analytics types,
+     * single-event ({@code der.event}) &amp; tracker ({@code der.edge_tracker_event}),
+     * {@code V{tei_count}}/{@code V{enrollment_count}} distinct counting,
+     * {@code analyticsPeriodBoundaries}, and all period granularities &amp; custom axes.
+     */
+    void appendProgramIndicatorRows(
+            final List<List<Object>> rows,
+            final List<String> axes,
+            final List<String> plainDx,
+            final Set<String> alreadyMaterializedDx,
+            final List<String> periods,
+            final List<String> orgUnits,
+            final Map<String, ResolvedCustomDimension> customDims,
+            final boolean includeNumDen) {
+        if (plainDx.isEmpty() || axes.contains("co")) {
+            return;
+        }
+        final List<String> candidateUids = new ArrayList<>();
+        for (final String uid : plainDx) {
+            if (!alreadyMaterializedDx.contains(uid)) {
+                candidateUids.add(uid);
+            }
+        }
+        if (candidateUids.isEmpty()) {
+            return;
+        }
+        final Map<String, ProgramIndicatorSpec> specs = loadProgramIndicatorSpecs(candidateUids);
+        if (specs.isEmpty()) {
+            return;
+        }
+
+        final List<String> safePeriods = periods == null ? List.of() : periods;
+        final List<String> effectiveOus = intersectWithCustomOuFilters(orgUnits, customDims);
+        if (effectiveOus != null && effectiveOus.isEmpty()) {
+            return;
+        }
+        final LocalDate[] dateBounds = computeDateBounds(safePeriods);
+        final Map<String, Object> constants = loadConstantsAsObjects();
+        final Map<String, Set<String>> ouGroups = loadOrgUnitGroupMemberships();
+
+        // Group PIs by (programUid, analyticsType) so we load each program's rows ONCE
+        final Map<String, List<ProgramIndicatorSpec>> eventSpecsByProg = new LinkedHashMap<>();
+        final Map<String, List<ProgramIndicatorSpec>> enrollSpecsByProg = new LinkedHashMap<>();
+        for (final ProgramIndicatorSpec spec : specs.values()) {
+            if ("ENROLLMENT".equalsIgnoreCase(spec.analyticsType())) {
+                enrollSpecsByProg.computeIfAbsent(spec.programUid(), k -> new ArrayList<>()).add(spec);
+            } else {
+                eventSpecsByProg.computeIfAbsent(spec.programUid(), k -> new ArrayList<>()).add(spec);
+            }
+        }
+
+        for (final Map.Entry<String, List<ProgramIndicatorSpec>> entry : eventSpecsByProg.entrySet()) {
+            evaluateEventProgramIndicators(rows, axes, entry.getKey(), entry.getValue(),
+                    safePeriods, effectiveOus, dateBounds, customDims, constants, ouGroups, includeNumDen);
+        }
+        for (final Map.Entry<String, List<ProgramIndicatorSpec>> entry : enrollSpecsByProg.entrySet()) {
+            evaluateEnrollmentProgramIndicators(rows, axes, entry.getKey(), entry.getValue(),
+                    safePeriods, effectiveOus, dateBounds, customDims, constants, ouGroups, includeNumDen);
+        }
+    }
+
+    private void evaluateEventProgramIndicators(
+            final List<List<Object>> rows,
+            final List<String> axes,
+            final String programUid,
+            final List<ProgramIndicatorSpec> specs,
+            final List<String> safePeriods,
+            final List<String> effectiveOus,
+            final LocalDate[] dateBounds,
+            final Map<String, ResolvedCustomDimension> customDims,
+            final Map<String, Object> constants,
+            final Map<String, Set<String>> ouGroups,
+            final boolean includeNumDen) {
+        final boolean needParent = specs.stream().anyMatch(ProgramIndicatorSpec::needsParentEnrollment);
+        final boolean allEventDate = specs.stream().allMatch(s -> "EVENT_DATE".equals(s.dateAnchor()));
+        final List<LoadedPiEvent> events = loadPiEvents(
+                programUid, effectiveOus, allEventDate ? dateBounds : null, needParent);
+        if (events.isEmpty()) {
+            return;
+        }
+
+        for (final ProgramIndicatorSpec spec : specs) {
+            final Expression exprAst;
+            final Expression filterAst;
+            try {
+                exprAst = Parser.parse(spec.expression());
+                filterAst = (spec.filter() != null && !spec.filter().isBlank())
+                        ? Parser.parse(spec.filter()) : null;
+            } catch (final RuntimeException ex) {
+                continue;
+            }
+
+            final Map<List<String>, PiAccumulator> buckets = new LinkedHashMap<>();
+            for (final LoadedPiEvent ev : events) {
+                if ("SKIPPED".equalsIgnoreCase(ev.status())) {
+                    continue;
+                }
+                final LocalDate anchorDate = switch (spec.dateAnchor()) {
+                    case "ENROLLMENT_DATE" -> ev.enrollmentDate() != null ? ev.enrollmentDate() : ev.occurredDate();
+                    case "INCIDENT_DATE" -> ev.incidentDate() != null
+                            ? ev.incidentDate()
+                            : (ev.enrollmentDate() != null ? ev.enrollmentDate() : ev.occurredDate());
+                    default -> ev.occurredDate();
+                };
+                if (anchorDate == null) {
+                    continue;
+                }
+                final List<String> matchedPe = matchingPeriods(anchorDate.toString(), safePeriods);
+                if (matchedPe.isEmpty()) {
+                    continue;
+                }
+                final EventExpressionContext.EventEnrichment enrich = new EventExpressionContext.EventEnrichment(
+                        programUid, ev.enrollmentUid(), ev.teiUid(),
+                        ev.enrollmentDate(), ev.incidentDate(), null, null,
+                        ev.attributes(), constants, ouGroups.getOrDefault(ev.orgUnitUid(), Set.of()));
+                final ExpressionContext ctx = EventExpressionContext.of(
+                        ev.stageUid(), ev.dataValues(), ev.occurredDate(),
+                        ev.orgUnitUid(), ev.status(), enrich);
+                try {
+                    final Evaluator evaluator = new Evaluator(ctx);
+                    if (filterAst != null && !isTruthyObject(evaluator.eval(filterAst))) {
+                        continue;
+                    }
+                    final Object rawVal = evaluator.eval(exprAst);
+                    final Double numeric = extractPiNumeric(rawVal, spec.aggregationType());
+                    if (numeric == null) {
+                        continue;
+                    }
+                    final String distinctKey = spec.distinctTei()
+                            ? (ev.teiUid() != null ? ev.teiUid() : ev.eventUid())
+                            : (spec.distinctEnrollment()
+                                    ? (ev.enrollmentUid() != null ? ev.enrollmentUid() : ev.eventUid())
+                                    : null);
+                    accumulatePiKeys(buckets, axes, spec.uid(), matchedPe, ev.orgUnitUid(),
+                            customDims, numeric, distinctKey);
+                } catch (final RuntimeException ignored) { }
+            }
+            emitPiBucketRows(rows, axes, buckets, spec, includeNumDen);
+        }
+    }
+
+    private void evaluateEnrollmentProgramIndicators(
+            final List<List<Object>> rows,
+            final List<String> axes,
+            final String programUid,
+            final List<ProgramIndicatorSpec> specs,
+            final List<String> safePeriods,
+            final List<String> effectiveOus,
+            final LocalDate[] dateBounds,
+            final Map<String, ResolvedCustomDimension> customDims,
+            final Map<String, Object> constants,
+            final Map<String, Set<String>> ouGroups,
+            final boolean includeNumDen) {
+        final boolean allEnrollDate = specs.stream().allMatch(s -> "ENROLLMENT_DATE".equals(s.dateAnchor()));
+        final List<LoadedPiEnrollment> enrolls = loadPiEnrollments(
+                programUid, effectiveOus, allEnrollDate ? dateBounds : null);
+        if (enrolls.isEmpty()) {
+            return;
+        }
+        final Map<String, List<EnrollmentExpressionContext.EventRow>> eventsByEnroll =
+                loadEventsGroupedByEnrollment(enrolls.stream().map(LoadedPiEnrollment::enrollmentUid).toList());
+
+        for (final ProgramIndicatorSpec spec : specs) {
+            final Expression exprAst;
+            final Expression filterAst;
+            try {
+                exprAst = Parser.parse(spec.expression());
+                filterAst = (spec.filter() != null && !spec.filter().isBlank())
+                        ? Parser.parse(spec.filter()) : null;
+            } catch (final RuntimeException ex) {
+                continue;
+            }
+
+            final Map<List<String>, PiAccumulator> buckets = new LinkedHashMap<>();
+            for (final LoadedPiEnrollment en : enrolls) {
+                if ("CANCELLED".equalsIgnoreCase(en.status())) {
+                    continue;
+                }
+                final List<EnrollmentExpressionContext.EventRow> evRows =
+                        eventsByEnroll.getOrDefault(en.enrollmentUid(), List.of());
+                final LocalDate latestEvDate = evRows.isEmpty() ? null : evRows.get(0).occurredDate();
+                final LocalDate anchorDate = switch (spec.dateAnchor()) {
+                    case "INCIDENT_DATE" -> en.incidentDate() != null ? en.incidentDate() : en.enrollmentDate();
+                    case "EVENT_DATE" -> latestEvDate != null ? latestEvDate : en.enrollmentDate();
+                    default -> en.enrollmentDate();
+                };
+                if (anchorDate == null) {
+                    continue;
+                }
+                final List<String> matchedPe = matchingPeriods(anchorDate.toString(), safePeriods);
+                if (matchedPe.isEmpty()) {
+                    continue;
+                }
+                final EnrollmentExpressionContext.Enrollment model =
+                        new EnrollmentExpressionContext.Enrollment(
+                                en.enrollmentUid(), programUid, en.teiUid(), en.orgUnitUid(),
+                                en.enrollmentDate(), en.incidentDate(), en.status());
+                final ExpressionContext ctx = EnrollmentExpressionContext.of(
+                        MAPPER, model, evRows, en.attributes(), constants,
+                        ouGroups.getOrDefault(en.orgUnitUid(), Set.of()));
+                try {
+                    final Evaluator evaluator = new Evaluator(ctx);
+                    if (filterAst != null && !isTruthyObject(evaluator.eval(filterAst))) {
+                        continue;
+                    }
+                    final Object rawVal = evaluator.eval(exprAst);
+                    final Double numeric = extractPiNumeric(rawVal, spec.aggregationType());
+                    if (numeric == null) {
+                        continue;
+                    }
+                    final String distinctKey = spec.distinctTei()
+                            ? (en.teiUid() != null ? en.teiUid() : en.enrollmentUid())
+                            : (spec.distinctEnrollment() ? en.enrollmentUid() : null);
+                    accumulatePiKeys(buckets, axes, spec.uid(), matchedPe, en.orgUnitUid(),
+                            customDims, numeric, distinctKey);
+                } catch (final RuntimeException ignored) { }
+            }
+            emitPiBucketRows(rows, axes, buckets, spec, includeNumDen);
+        }
+    }
+
+    private static void accumulatePiKeys(
+            final Map<List<String>, PiAccumulator> buckets,
+            final List<String> axes,
+            final String dxUid,
+            final List<String> matchedPe,
+            final String orgUnitUid,
+            final Map<String, ResolvedCustomDimension> customDims,
+            final double numeric,
+            final String distinctKey) {
+        for (final String pe : matchedPe) {
+            List<List<String>> keys = List.of(new ArrayList<>());
+            for (final String ax : axes) {
+                final List<String> candidates;
+                if ("dx".equals(ax)) {
+                    candidates = List.of(dxUid);
+                } else if ("pe".equals(ax)) {
+                    candidates = List.of(pe);
+                } else if ("ou".equals(ax)) {
+                    candidates = List.of(orgUnitUid);
+                } else if (customDims.containsKey(ax)
+                        && "org_unit_uid".equals(customDims.get(ax).targetColumn())) {
+                    final Set<String> grps = customDims.get(ax).memberToItems().get(orgUnitUid);
+                    candidates = grps == null ? List.of() : new ArrayList<>(grps);
+                } else {
+                    candidates = List.of("");
+                }
+                if (candidates.isEmpty()) {
+                    keys = List.of();
+                    break;
+                }
+                final List<List<String>> next = new ArrayList<>();
+                for (final List<String> prefix : keys) {
+                    for (final String c : candidates) {
+                        final List<String> copy = new ArrayList<>(prefix.size() + 1);
+                        copy.addAll(prefix);
+                        copy.add(c);
+                        next.add(copy);
+                    }
+                }
+                keys = next;
+            }
+            for (final List<String> key : keys) {
+                buckets.computeIfAbsent(key, k -> new PiAccumulator()).add(numeric, distinctKey);
+            }
+        }
+    }
+
+    private static void emitPiBucketRows(
+            final List<List<Object>> rows,
+            final List<String> axes,
+            final Map<List<String>, PiAccumulator> buckets,
+            final ProgramIndicatorSpec spec,
+            final boolean includeNumDen) {
+        for (final Map.Entry<List<String>, PiAccumulator> e : buckets.entrySet()) {
+            final Double res = e.getValue().result(spec.aggregationType(),
+                    spec.distinctTei() || spec.distinctEnrollment());
+            if (res == null) {
+                continue;
+            }
+            final double rounded = roundIndicatorValue(res, spec.decimals());
+            final List<Object> row = new ArrayList<>(axes.size() + (includeNumDen ? 6 : 1));
+            row.addAll(e.getKey());
+            row.add(formatDouble(rounded));
+            if (includeNumDen) {
+                appendEmptyNumDen(row);
+            }
+            rows.add(row);
+        }
+    }
+
+    private Map<String, ProgramIndicatorSpec> loadProgramIndicatorSpecs(final List<String> uids) {
+        final Map<String, ProgramIndicatorSpec> out = new LinkedHashMap<>();
+        if (uids.isEmpty()) {
+            return out;
+        }
+        try {
+            final List<Map<String, Object>> found = jdbc.queryForList(
+                    "SELECT dhis2_uid, payload::text AS payload "
+                            + "FROM der.metadata_catalog_item "
+                            + "WHERE resource = 'programIndicators' AND dhis2_uid IN ("
+                            + placeholders(uids.size()) + ")",
+                    uids.toArray());
+            for (final Map<String, Object> r : found) {
+                final String uid = String.valueOf(r.get("dhis2_uid"));
+                final JsonNode p = parseJson(String.valueOf(r.get("payload")));
+                final String progUid = p.path("program").path("id").asText("");
+                final String expr = p.path("expression").asText("");
+                if (progUid.isBlank() || expr.isBlank()) {
+                    continue;
+                }
+                final String filter = p.path("filter").asText(null);
+                final String analyticsType = p.path("analyticsType").asText("EVENT");
+                final String aggType = p.path("aggregationType").asText("COUNT");
+                final Integer decimals = p.has("decimals") && p.get("decimals").isInt()
+                        ? p.get("decimals").asInt() : null;
+                final String dateAnchor = resolvePiDateAnchor(p, analyticsType);
+                final boolean distinctTei = expr.contains("V{tei_count}");
+                final boolean distinctEnroll = expr.contains("V{enrollment_count}");
+                final boolean needsParent = distinctTei || distinctEnroll
+                        || expr.contains("A{") || expr.contains("V{enrollment_")
+                        || expr.contains("V{incident_") || expr.contains("V{tei_")
+                        || (filter != null && (filter.contains("A{") || filter.contains("V{enrollment_")
+                                || filter.contains("V{incident_")))
+                        || !"EVENT_DATE".equals(dateAnchor);
+                out.put(uid, new ProgramIndicatorSpec(
+                        uid, progUid, analyticsType, aggType, expr, filter, decimals,
+                        dateAnchor, distinctTei, distinctEnroll, needsParent));
+            }
+        } catch (final RuntimeException ignored) { }
+        return out;
+    }
+
+    private static String resolvePiDateAnchor(final JsonNode p, final String analyticsType) {
+        final JsonNode boundaries = p.get("analyticsPeriodBoundaries");
+        if (boundaries != null && boundaries.isArray()) {
+            for (final JsonNode b : boundaries) {
+                final String target = b.path("boundaryTarget").asText("").toUpperCase(Locale.ROOT);
+                if ("ENROLLMENT_DATE".equals(target)) {
+                    return "ENROLLMENT_DATE";
+                }
+                if ("INCIDENT_DATE".equals(target)) {
+                    return "INCIDENT_DATE";
+                }
+                if ("EVENT_DATE".equals(target)) {
+                    return "EVENT_DATE";
+                }
+            }
+        }
+        return "ENROLLMENT".equalsIgnoreCase(analyticsType) ? "ENROLLMENT_DATE" : "EVENT_DATE";
+    }
+
+    private record LoadedPiEvent(
+            String eventUid,
+            String stageUid,
+            String orgUnitUid,
+            LocalDate occurredDate,
+            String status,
+            String enrollmentUid,
+            String teiUid,
+            LocalDate enrollmentDate,
+            LocalDate incidentDate,
+            Map<String, Object> dataValues,
+            Map<String, Object> attributes) { }
+
+    private List<LoadedPiEvent> loadPiEvents(final String programUid,
+                                             final List<String> orgUnits,
+                                             final LocalDate[] dateBounds,
+                                             final boolean joinParent) {
+        final Map<String, LoadedPiEvent> byUid = new LinkedHashMap<>();
+        // 1. Canonical tracker events (der.edge_tracker_event)
+        try {
+            final List<Object> params = new ArrayList<>();
+            final StringBuilder sql = new StringBuilder();
+            if (joinParent) {
+                sql.append("SELECT ev.event_uid, ev.program_stage_uid, ev.org_unit_uid, "
+                        + "ev.occurred_date, ev.status, ev.enrollment_uid, ev.data_values::text AS dv, "
+                        + "en.tei_uid, en.enrollment_date, en.incident_date, t.attributes::text AS attrs "
+                        + "FROM der.edge_tracker_event ev "
+                        + "LEFT JOIN der.edge_enrollment en ON en.enrollment_uid = ev.enrollment_uid "
+                        + "LEFT JOIN der.tracked_entity t ON t.tei_uid = en.tei_uid "
+                        + "WHERE ev.program_uid = ?");
+            } else {
+                sql.append("SELECT ev.event_uid, ev.program_stage_uid, ev.org_unit_uid, "
+                        + "ev.occurred_date, ev.status, ev.enrollment_uid, ev.data_values::text AS dv "
+                        + "FROM der.edge_tracker_event ev WHERE ev.program_uid = ?");
+            }
+            params.add(programUid);
+            appendInClause(sql, params, "ev.org_unit_uid", orgUnits);
+            appendDateRangeClause(sql, params, "ev.occurred_date", dateBounds, false);
+            sql.append(" LIMIT 50000");
+            jdbc.query(sql.toString(), rs -> {
+                final String uid = rs.getString("event_uid");
+                final var d = rs.getDate("occurred_date");
+                if (d == null) {
+                    return;
+                }
+                final Map<String, Object> dvs = EventExpressionContext.parseDataValues(
+                        MAPPER, rs.getString("dv"));
+                String tei = null;
+                LocalDate enDate = null;
+                LocalDate incDate = null;
+                Map<String, Object> attrs = Map.of();
+                if (joinParent) {
+                    tei = rs.getString("tei_uid");
+                    final var ed = rs.getDate("enrollment_date");
+                    final var id = rs.getDate("incident_date");
+                    enDate = ed == null ? null : ed.toLocalDate();
+                    incDate = id == null ? null : id.toLocalDate();
+                    attrs = EnrollmentExpressionContext.parseAttributes(MAPPER, rs.getString("attrs"));
+                }
+                byUid.put(uid, new LoadedPiEvent(
+                        uid, rs.getString("program_stage_uid"), rs.getString("org_unit_uid"),
+                        d.toLocalDate(), rs.getString("status"),
+                        rs.getString("enrollment_uid"), tei, enDate, incDate, dvs, attrs));
+            }, params.toArray());
+        } catch (final RuntimeException ignored) { }
+
+        // 2. Single-event / legacy events (der.event + batch-loaded der.event_data_value)
+        try {
+            final List<Object> params = new ArrayList<>();
+            final StringBuilder sql = new StringBuilder(
+                    "SELECT event_id, program_stage_uid, org_unit_uid, occurred_at, status "
+                            + "FROM der.event WHERE program_uid = ?");
+            params.add(programUid);
+            appendInClause(sql, params, "org_unit_uid", orgUnits);
+            appendDateRangeClause(sql, params, "occurred_at", dateBounds, true);
+            sql.append(" LIMIT 50000");
+            final List<Map<String, Object>> evRows = jdbc.queryForList(sql.toString(), params.toArray());
+            final List<Object> missingIds = new ArrayList<>();
+            for (final Map<String, Object> r : evRows) {
+                final String uid = String.valueOf(r.get("event_id"));
+                if (!byUid.containsKey(uid)) {
+                    missingIds.add(r.get("event_id"));
+                }
+            }
+            final Map<String, Map<String, Object>> batchDvs = loadBatchEventDataValues(missingIds);
+            for (final Map<String, Object> r : evRows) {
+                final String uid = String.valueOf(r.get("event_id"));
+                if (byUid.containsKey(uid)) {
+                    continue;
+                }
+                final Object tsObj = r.get("occurred_at");
+                final String ts = tsObj == null ? "" : tsObj.toString();
+                final LocalDate day = ExpressionContext.asDate(ts);
+                if (day == null) {
+                    continue;
+                }
+                byUid.put(uid, new LoadedPiEvent(
+                        uid,
+                        r.get("program_stage_uid") == null ? null : r.get("program_stage_uid").toString(),
+                        String.valueOf(r.get("org_unit_uid")),
+                        day,
+                        r.get("status") == null ? "ACTIVE" : r.get("status").toString(),
+                        null, null, null, null,
+                        batchDvs.getOrDefault(uid, Map.of()),
+                        Map.of()));
+            }
+        } catch (final RuntimeException ignored) { }
+        return new ArrayList<>(byUid.values());
+    }
+
+    private Map<String, Map<String, Object>> loadBatchEventDataValues(final List<Object> eventIds) {
+        final Map<String, Map<String, Object>> out = new HashMap<>();
+        if (eventIds.isEmpty()) {
+            return out;
+        }
+        final int chunkSize = 500;
+        for (int i = 0; i < eventIds.size(); i += chunkSize) {
+            final List<Object> chunk = eventIds.subList(i, Math.min(i + chunkSize, eventIds.size()));
+            try {
+                jdbc.query(
+                        "SELECT event_id::text AS eid, data_element_uid, value_text "
+                                + "FROM der.event_data_value WHERE event_id IN ("
+                                + placeholders(chunk.size()) + ")",
+                        rs -> {
+                            final String eid = rs.getString("eid");
+                            final String de = rs.getString("data_element_uid");
+                            final String val = rs.getString("value_text");
+                            out.computeIfAbsent(eid, k -> new LinkedHashMap<>())
+                                    .put(de, parseTypedScalar(val));
+                        },
+                        chunk.toArray());
+            } catch (final RuntimeException ignored) { }
+        }
+        return out;
+    }
+
+    private record LoadedPiEnrollment(
+            String enrollmentUid,
+            String teiUid,
+            String orgUnitUid,
+            LocalDate enrollmentDate,
+            LocalDate incidentDate,
+            String status,
+            Map<String, Object> attributes) { }
+
+    private List<LoadedPiEnrollment> loadPiEnrollments(final String programUid,
+                                                       final List<String> orgUnits,
+                                                       final LocalDate[] dateBounds) {
+        final List<LoadedPiEnrollment> out = new ArrayList<>();
+        try {
+            final List<Object> params = new ArrayList<>();
+            final StringBuilder sql = new StringBuilder(
+                    "SELECT e.enrollment_uid, e.tei_uid, e.org_unit_uid, e.enrollment_date, "
+                            + "e.incident_date, e.status, t.attributes::text AS attrs "
+                            + "FROM der.edge_enrollment e "
+                            + "LEFT JOIN der.tracked_entity t ON t.tei_uid = e.tei_uid "
+                            + "WHERE e.program_uid = ?");
+            params.add(programUid);
+            appendInClause(sql, params, "e.org_unit_uid", orgUnits);
+            appendDateRangeClause(sql, params, "e.enrollment_date", dateBounds, false);
+            sql.append(" LIMIT 50000");
+            jdbc.query(sql.toString(), rs -> {
+                final var ed = rs.getDate("enrollment_date");
+                final var id = rs.getDate("incident_date");
+                out.add(new LoadedPiEnrollment(
+                        rs.getString("enrollment_uid"),
+                        rs.getString("tei_uid"),
+                        rs.getString("org_unit_uid"),
+                        ed == null ? null : ed.toLocalDate(),
+                        id == null ? null : id.toLocalDate(),
+                        rs.getString("status"),
+                        EnrollmentExpressionContext.parseAttributes(MAPPER, rs.getString("attrs"))));
+            }, params.toArray());
+        } catch (final RuntimeException ignored) { }
+        return out;
+    }
+
+    private Map<String, List<EnrollmentExpressionContext.EventRow>> loadEventsGroupedByEnrollment(
+            final List<String> enrollmentUids) {
+        final Map<String, List<EnrollmentExpressionContext.EventRow>> out = new HashMap<>();
+        if (enrollmentUids.isEmpty()) {
+            return out;
+        }
+        final int chunkSize = 500;
+        for (int i = 0; i < enrollmentUids.size(); i += chunkSize) {
+            final List<String> chunk = enrollmentUids.subList(
+                    i, Math.min(i + chunkSize, enrollmentUids.size()));
+            try {
+                jdbc.query(
+                        "SELECT enrollment_uid, event_uid, program_stage_uid, occurred_date, "
+                                + "updated_at, status, data_values::text AS dv "
+                                + "FROM der.edge_tracker_event WHERE enrollment_uid IN ("
+                                + placeholders(chunk.size()) + ") "
+                                + "ORDER BY occurred_date DESC, updated_at DESC",
+                        rs -> {
+                            final String enUid = rs.getString("enrollment_uid");
+                            final var od = rs.getDate("occurred_date");
+                            final var ua = rs.getTimestamp("updated_at");
+                            out.computeIfAbsent(enUid, k -> new ArrayList<>())
+                                    .add(new EnrollmentExpressionContext.EventRow(
+                                            rs.getString("event_uid"),
+                                            rs.getString("program_stage_uid"),
+                                            od == null ? null : od.toLocalDate(),
+                                            ua == null ? null : ua.toInstant().toString(),
+                                            rs.getString("status"),
+                                            rs.getString("dv")));
+                        },
+                        chunk.toArray());
+            } catch (final RuntimeException ignored) { }
+        }
+        return out;
+    }
+
+    private Map<String, Object> loadConstantsAsObjects() {
+        final Map<String, Object> out = new LinkedHashMap<>();
+        loadConstants().forEach((k, v) -> out.put(k, BigDecimal.valueOf(v)));
+        return out;
+    }
+
+    private Map<String, Set<String>> loadOrgUnitGroupMemberships() {
+        final Map<String, Set<String>> out = new HashMap<>();
+        try {
+            jdbc.query(
+                    "SELECT dhis2_uid, payload->>'code' AS code, "
+                            + "(payload->'organisationUnits')::text AS ous "
+                            + "FROM der.metadata_catalog_item "
+                            + "WHERE resource = 'organisationUnitGroups'",
+                    rs -> {
+                        final String gid = rs.getString("dhis2_uid");
+                        final String code = rs.getString("code");
+                        final JsonNode arr = parseJson(rs.getString("ous"));
+                        for (final String ouId : extractRefIds(arr)) {
+                            final Set<String> s = out.computeIfAbsent(ouId, k -> new LinkedHashSet<>());
+                            s.add(gid);
+                            if (code != null && !code.isBlank()) {
+                                s.add(code);
+                            }
+                        }
+                    });
+        } catch (final RuntimeException ignored) { }
+        return out;
+    }
+
+    private static Object parseTypedScalar(final String raw) {
+        if (raw == null) {
+            return null;
+        }
+        final String s = raw.trim();
+        if ("true".equalsIgnoreCase(s)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equalsIgnoreCase(s)) {
+            return Boolean.FALSE;
+        }
+        try {
+            return new BigDecimal(s);
+        } catch (final NumberFormatException ex) {
+            return raw;
+        }
+    }
+
+    private static boolean isTruthyObject(final Object v) {
+        if (v == null) {
+            return false;
+        }
+        if (v instanceof Boolean b) {
+            return b;
+        }
+        if (v instanceof BigDecimal bd) {
+            return bd.signum() != 0;
+        }
+        if (v instanceof Number n) {
+            return n.doubleValue() != 0.0;
+        }
+        final String s = v.toString().trim();
+        return !s.isEmpty() && !"false".equalsIgnoreCase(s) && !"0".equals(s);
+    }
+
+    private static Double extractPiNumeric(final Object rawVal, final String aggType) {
+        if (rawVal == null) {
+            return null;
+        }
+        final String agg = aggType == null ? "COUNT" : aggType.toUpperCase(Locale.ROOT);
+        if ("COUNT".equals(agg) || "COUNT_DISTINCT".equals(agg)) {
+            if (!isTruthyObject(rawVal)) {
+                return null;
+            }
+            if (rawVal instanceof BigDecimal bd) {
+                return bd.doubleValue();
+            }
+            if (rawVal instanceof Number n) {
+                return n.doubleValue();
+            }
+            return 1.0;
+        }
+        if (rawVal instanceof BigDecimal bd) {
+            return bd.doubleValue();
+        }
+        if (rawVal instanceof Number n) {
+            return n.doubleValue();
+        }
+        if (rawVal instanceof Boolean b) {
+            return b ? 1.0 : 0.0;
+        }
+        try {
+            return Double.parseDouble(rawVal.toString().trim());
+        } catch (final NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static final class PiAccumulator {
+        private double sum = 0.0;
+        private double sumSq = 0.0;
+        private long count = 0L;
+        private double min = Double.POSITIVE_INFINITY;
+        private double max = Double.NEGATIVE_INFINITY;
+        private final Set<String> distinctKeys = new LinkedHashSet<>();
+
+        void add(final double value, final String distinctKey) {
+            if (distinctKey != null) {
+                if (!distinctKeys.add(distinctKey)) {
+                    return;
+                }
+            }
+            sum += value;
+            sumSq += value * value;
+            count++;
+            if (value < min) {
+                min = value;
+            }
+            if (value > max) {
+                max = value;
+            }
+        }
+
+        Double result(final String aggType, final boolean distinctMode) {
+            if (count == 0L) {
+                return null;
+            }
+            if (distinctMode) {
+                return (double) distinctKeys.size();
+            }
+            final String agg = aggType == null ? "COUNT" : aggType.toUpperCase(Locale.ROOT);
+            return switch (agg) {
+                case "SUM" -> sum;
+                case "AVERAGE", "AVG" -> sum / count;
+                case "MIN" -> min;
+                case "MAX" -> max;
+                case "STDDEV" -> {
+                    final double mean = sum / count;
+                    final double var = Math.max(0.0, (sumSq / count) - (mean * mean));
+                    yield Math.sqrt(var);
+                }
+                case "COUNT", "COUNT_DISTINCT", "DEFAULT" -> (double) count;
+                default -> sum;
+            };
+        }
     }
 
     private static Double parseEventNumeric(final String raw, final String agg) {

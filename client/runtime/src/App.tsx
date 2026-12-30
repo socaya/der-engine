@@ -21,6 +21,7 @@ import { SyncStatus } from './screens/SyncStatus';
 import { NetworkStatus } from './screens/NetworkStatus';
 import { OfflineQueue } from './screens/OfflineQueue';
 import { DerStorage } from './screens/DerStorage';
+import { HandoverQueue } from './screens/HandoverQueue';
 import { AppDispatcher } from './apps/AppDispatcher';
 import { ChangePassword } from './screens/ChangePassword';
 import { AccountPreferences } from './screens/AccountPreferences';
@@ -173,11 +174,20 @@ function InnerRoutes(): JSX.Element {
           <Route path="/drafts" element={
             <RequireAuth><Drafts /></RequireAuth>
           } />
-          {/* ADR-0036 — workflow-scoped capture (now via dispatched app) */}
+          {/* Policy-driven Handover Queue (replaces standalone workflow-capture app) */}
+          <Route path="/handovers" element={
+            <RequireAuth><HandoverQueue /></RequireAuth>
+          } />
+          <Route path="/workflows"
+                 element={<ForwardToApp to="/handovers" />} />
+          <Route path="/workflows/*"
+                 element={<ForwardToApp to="/handovers" />} />
+          <Route path="/apps/workflow-capture"
+                 element={<ForwardToApp to="/handovers" />} />
           <Route path="/capture/runs"
-                 element={<ForwardToApp to="/apps/workflow-capture" />} />
+                 element={<ForwardToApp to="/handovers" />} />
           <Route path="/capture/runs/:id/form"
-                 element={<ForwardToApp to="/apps/workflow-capture" />} />
+                 element={<ForwardToApp to="/handovers" />} />
           {/* Server-Module status surfaces */}
           <Route path="/dhis2/status" element={
             <RequireAuth><Dhis2Status /></RequireAuth>

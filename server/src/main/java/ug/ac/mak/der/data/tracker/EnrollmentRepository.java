@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 import ug.ac.mak.der.analytics.engine.AnalyticsSourceEvent;
+import ug.ac.mak.der.analytics.engine.AnalyticsWriteEpoch;
 
 /** JDBC access over {@code der.edge_enrollment} (V027, FR-08). */
 @Repository
@@ -22,6 +23,7 @@ public class EnrollmentRepository {
 
     private final JdbcTemplate jdbc;
     private ApplicationEventPublisher events;
+    private AnalyticsWriteEpoch writeEpoch;
 
     public EnrollmentRepository(final JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
@@ -30,6 +32,11 @@ public class EnrollmentRepository {
     @Autowired(required = false)
     public void setEvents(final ApplicationEventPublisher events) {
         this.events = events;
+    }
+
+    @Autowired(required = false)
+    public void setWriteEpoch(final AnalyticsWriteEpoch writeEpoch) {
+        this.writeEpoch = writeEpoch;
     }
 
     public Enrollment upsert(final Enrollment e) {
@@ -63,6 +70,9 @@ public class EnrollmentRepository {
             } catch (RuntimeException ignored) {
                 // intentionally swallowed; see Analytics Phase 2b note
             }
+        }
+        if (writeEpoch != null) {
+            writeEpoch.bumpEvent();
         }
         return e;
     }
@@ -188,7 +198,22 @@ public class EnrollmentRepository {
     ) { }
 
     public int delete(final String uid) {
-        return jdbc.update("DELETE FROM der.edge_enrollment WHERE enrollment_uid = ?", uid);
+        final int removed = jdbc.update(
+                "DELETE FROM der.edge_enrollment WHERE enrollment_uid = ?", uid);
+        if (removed > 0) {
+            if (writeEpoch != null) {
+                writeEpoch.bumpEvent();
+            }
+            if (events != null) {
+                try {
+                    events.publishEvent(new AnalyticsSourceEvent(
+                            AnalyticsSourceEvent.SourceType.ENROLLMENT,
+                            uid, Integer.MAX_VALUE, java.time.LocalDate.now(),
+                            "", AnalyticsSourceEvent.TOMBSTONE_STATUS));
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        return removed;
     }
 
     /**

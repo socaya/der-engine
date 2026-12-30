@@ -2450,6 +2450,11 @@ export interface CaptureWorkflowSummary {
   requiresApproval?: boolean;
   /** V045 — default assignee; steps may override via ownerDeviceId. */
   defaultDeviceId?: string | null;
+  /** V145 — policy-driven enforcement, sync gating, and handover launch app. */
+  enforcementMode?: 'STRICT' | 'ADVISORY' | 'OPEN';
+  syncPolicy?: 'IMMEDIATE' | 'ON_RUN_COMPLETE' | 'ON_APPROVAL';
+  targetAppKey?: string | null;
+  scopeReads?: boolean;
   steps: readonly CaptureWorkflowStep[];
   dependencies: readonly CaptureWorkflowDependency[];
 }
