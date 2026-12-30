@@ -87,19 +87,22 @@ public class ConfigurationController {
         out.put("feedbackRecipients", readUidRef("feedbackRecipients"));
         out.put("corsAllowlist", readList("corsAllowlist"));
         out.put("corsWhitelist", readList("corsAllowlist"));
+        out.put("dataOutputPeriodTypes", readList("dataOutputPeriodTypes"));
         out.put("systemUpdateNotificationRecipients", readUidRef("systemUpdateNotificationRecipients"));
         out.put("twoFactorMethods", TWO_FACTOR_METHODS);
         return ResponseEntity.ok(out);
     }
 
-    // ---- Scalar text endpoints ----
+    // ---- Scalar endpoints (JSON + text/plain content negotiation) ----
 
-    @GetMapping(path = "/appHubUrl", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/appHubUrl",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> appHubUrl() {
         return ResponseEntity.ok(readScalarOrDefault("appHubUrl", "https://apps.dhis2.org"));
     }
 
-    @GetMapping(path = "/systemId", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/systemId",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> systemId() {
         return ResponseEntity.ok(readScalarOrDefault("systemId", ""));
     }
@@ -110,22 +113,26 @@ public class ConfigurationController {
         return writeScalar(auth, "systemId", body);
     }
 
-    @GetMapping(path = "/systemReadOnlyMode", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/systemReadOnlyMode",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> systemReadOnlyMode() {
         return ResponseEntity.ok(Boolean.toString(readBoolScalar("systemReadOnlyMode")));
     }
 
-    @GetMapping(path = "/remoteServerUrl", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/remoteServerUrl",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> remoteServerUrl() {
         return ResponseEntity.ok(readScalarOrDefault("remoteServerUrl", ""));
     }
 
-    @GetMapping(path = "/remoteServerUsername", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/remoteServerUsername",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> remoteServerUsername() {
         return ResponseEntity.ok(readScalarOrDefault("remoteServerUsername", ""));
     }
 
-    @GetMapping(path = "/infrastructuralPeriodType", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/infrastructuralPeriodType",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> infrastructuralPeriodType() {
         return ResponseEntity.ok(readScalarOrDefault("infrastructuralPeriodType", "Monthly"));
     }
@@ -136,7 +143,8 @@ public class ConfigurationController {
         return writeScalar(auth, "infrastructuralPeriodType", body);
     }
 
-    @GetMapping(path = "/facilityOrgUnitLevel", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/facilityOrgUnitLevel",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> facilityOrgUnitLevel() {
         return ResponseEntity.ok(readScalarOrDefault("facilityOrgUnitLevel", ""));
     }
@@ -147,7 +155,8 @@ public class ConfigurationController {
         return writeScalar(auth, "facilityOrgUnitLevel", body);
     }
 
-    @GetMapping(path = "/offlineOrganisationUnitLevel", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(path = "/offlineOrganisationUnitLevel",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
     public ResponseEntity<String> offlineOrgUnitLevel() {
         return ResponseEntity.ok(readScalarOrDefault("offlineOrganisationUnitLevel", ""));
     }
@@ -421,8 +430,15 @@ public class ConfigurationController {
         final String joined;
         if (body instanceof List<?> list) {
             joined = list.stream()
-                    .filter(o -> o != null && !o.toString().isBlank())
-                    .map(Object::toString)
+                    .filter(Objects::nonNull)
+                    .map(o -> {
+                        if (o instanceof Map<?, ?> m) {
+                            final Object n = m.get("name") != null ? m.get("name") : m.get("id");
+                            return n == null ? "" : n.toString().trim();
+                        }
+                        return o.toString().trim();
+                    })
+                    .filter(s -> !s.isBlank())
                     .reduce((a, b) -> a + "," + b)
                     .orElse("");
         } else if (body instanceof String s) {

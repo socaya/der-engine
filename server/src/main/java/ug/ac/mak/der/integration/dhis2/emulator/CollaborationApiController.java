@@ -110,7 +110,7 @@ public class CollaborationApiController {
         obj.put("access", Map.of("read", true, "update", true, "write", true, "delete", true, "manage", true));
         if (type != null && objectId != null) {
             obj.put(type, Map.of("id", objectId));
-            obj.put("type", type.toUpperCase(java.util.Locale.ROOT));
+            obj.put("type", mapInterpretationType(type));
         }
         saveArtifact("interpretations", uid, text.length() > 80 ? text.substring(0, 80) : text,
                 principal, obj);
@@ -179,6 +179,46 @@ public class CollaborationApiController {
         return ResponseEntity.status(201).body(Map.of(
                 "httpStatus", "Created", "httpStatusCode", 201,
                 "status", "OK", "response", Map.of("uid", commentUid)));
+    }
+
+    @PutMapping("/interpretations/{uid}/comments/{commentUid}")
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<Map<String, Object>> updateComment(
+            final Authentication auth,
+            @PathVariable("uid") final String uid,
+            @PathVariable("commentUid") final String commentUid,
+            @RequestBody(required = false) final String rawBody) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, Object> existing = loadArtifactMap("interpretations", uid);
+        if (existing == null) {
+            return ResponseEntity.notFound().build();
+        }
+        final String now = Instant.now().toString();
+        if (existing.get("comments") instanceof List<?> list) {
+            for (final Object o : list) {
+                if (o instanceof Map<?, ?> m && commentUid.equals(m.get("id"))) {
+                    final Map<String, Object> mut = (Map<String, Object>) m;
+                    mut.put("text", extractText(rawBody));
+                    mut.put("lastUpdated", now);
+                }
+            }
+            existing.put("lastUpdated", now);
+            saveArtifact("interpretations", uid, String.valueOf(existing.get("text")), principal, existing);
+        }
+        return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK"));
+    }
+
+    private static String mapInterpretationType(final String rawType) {
+        return switch (rawType) {
+            case "eventVisualization" -> "EVENT_VISUALIZATION";
+            case "eventChart" -> "EVENT_CHART";
+            case "eventReport" -> "EVENT_REPORT";
+            case "reportTable" -> "REPORT_TABLE";
+            case "dataSetReport" -> "DATASET_REPORT";
+            default -> rawType.toUpperCase(java.util.Locale.ROOT);
+        };
     }
 
     @DeleteMapping("/interpretations/{uid}/comments/{commentUid}")

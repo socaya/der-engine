@@ -3,6 +3,7 @@ package ug.ac.mak.der.sync.pull;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -11,8 +12,12 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
@@ -64,6 +69,7 @@ public class TrackerPuller {
     private final ObjectMapper mapper;
     private final Clock clock;
     private volatile Fetcher fetcher;
+    private JdbcTemplate jdbc;
 
     public TrackerPuller(final TrackedEntityRepository teis,
                            final EnrollmentRepository enrols,
@@ -82,6 +88,11 @@ public class TrackerPuller {
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.fetcher = this::defaultFetch;
+    }
+
+    @Autowired(required = false)
+    public void setJdbc(final JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
     }
 
     public void setFetcher(final Fetcher fetcher) {
@@ -210,8 +221,8 @@ public class TrackerPuller {
         enrols.upsert(new Enrollment(
                 uid, teiUid, prog, ou,
                 Enrollment.Status.valueOf(statusS),
-                LocalDate.parse(enDate),
-                inDate == null ? null : LocalDate.parse(inDate),
+                LocalDate.parse(enDate.substring(0, Math.min(10, enDate.length()))),
+                inDate == null ? null : LocalDate.parse(inDate.substring(0, Math.min(10, inDate.length()))),
                 null,
                 new UUID(0L, 0L),
                 existing.map(Enrollment::createdAt).orElse(now),
@@ -393,9 +404,54 @@ public class TrackerPuller {
     // ------------- helpers ----------------
 
     private JsonNode defaultFetch(final String orgUnitUid, final Instant since) throws Exception {
+        final List<String> trackerPrograms = loadMirroredTrackerProgramUids();
+        final ObjectNode merged = mapper.createObjectNode();
+        final ArrayNode teiArr = mapper.createArrayNode();
+        final ArrayNode enrArr = mapper.createArrayNode();
+        final ArrayNode evtArr = mapper.createArrayNode();
         final String lu = since == null ? "" : "&updatedAfter=" + since.toString();
-        return dhis2.fetchJson("/api/tracker?orgUnit=" + orgUnitUid
-                + "&orgUnitMode=DESCENDANTS" + lu);
+        for (final String prog : trackerPrograms) {
+            final JsonNode page = dhis2.fetchJson("/api/tracker/trackedEntities?orgUnits=" + orgUnitUid
+                    + "&orgUnitMode=DESCENDANTS&ouMode=DESCENDANTS&program=" + prog
+                    + "&fields=*" + lu);
+            final JsonNode list = page == null ? null
+                    : (page.has("trackedEntities") && page.path("trackedEntities").isArray()
+                            ? page.path("trackedEntities") : page.path("instances"));
+            if (list != null && list.isArray()) {
+                for (final JsonNode tei : list) {
+                    teiArr.add(tei);
+                    final JsonNode enrollments = tei.path("enrollments");
+                    if (enrollments != null && enrollments.isArray()) {
+                        for (final JsonNode enr : enrollments) {
+                            enrArr.add(enr);
+                            final JsonNode evts = enr.path("events");
+                            if (evts != null && evts.isArray()) {
+                                evts.forEach(evtArr::add);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        merged.set("trackedEntities", teiArr);
+        merged.set("enrollments", enrArr);
+        merged.set("events", evtArr);
+        return merged;
+    }
+
+    private List<String> loadMirroredTrackerProgramUids() {
+        if (jdbc == null) {
+            return List.of();
+        }
+        try {
+            return jdbc.queryForList(
+                    "SELECT dhis2_uid FROM der.metadata_program "
+                            + "WHERE program_type = 'WITH_REGISTRATION' ORDER BY dhis2_uid",
+                    String.class);
+        } catch (final Exception ex) {
+            LOG.debug("could not list mirrored tracker programs: {}", ex.getMessage());
+            return List.of();
+        }
     }
 
     private static Iterable<JsonNode> safeArray(final JsonNode root, final String field) {

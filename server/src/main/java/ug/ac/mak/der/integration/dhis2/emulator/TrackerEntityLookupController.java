@@ -345,6 +345,21 @@ public class TrackerEntityLookupController {
         }
         m.put("attributes", attrs);
         m.put("enrollments", enrollments);
+        final List<Map<String, Object>> programOwners = new ArrayList<>();
+        final java.util.Set<String> ownedPrograms = new java.util.LinkedHashSet<>();
+        for (final Map<String, Object> en : enrollments) {
+            final Object prog = en.get("program");
+            if (prog instanceof String p && !p.isBlank() && ownedPrograms.add(p)) {
+                final Map<String, Object> po = new LinkedHashMap<>();
+                final Object ou = en.get("orgUnit");
+                po.put("orgUnit", ou instanceof String s && !s.isBlank() ? s : tei.orgUnitUid());
+                po.put("trackedEntity", tei.teiUid());
+                po.put("program", p);
+                programOwners.add(po);
+            }
+        }
+        m.put("programOwners", programOwners);
+        m.put("relationships", List.of());
         return m;
     }
 
@@ -424,7 +439,9 @@ public class TrackerEntityLookupController {
         if (e.status() == TrackerEvent.Status.SCHEDULED || e.status() == TrackerEvent.Status.OVERDUE) {
             m.put("scheduledAt", isoDate);
         }
-        m.put("status", e.status().name());
+        final String wireStatus = e.status() == TrackerEvent.Status.SCHEDULED
+                ? "SCHEDULE" : e.status().name();
+        m.put("status", wireStatus);
         m.put("createdAt", e.createdAt().toString());
         m.put("updatedAt", e.updatedAt().toString());
         m.put("deleted", false);

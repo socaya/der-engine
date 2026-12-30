@@ -4,6 +4,7 @@ import { DerBreadcrumb } from './DerBreadcrumb';
 import { DerTopbar } from './DerTopbar';
 import {
   fetchIncomingHandoverCount,
+  subscribeQueueInvalidate,
   syncBufferedP2pHandoversToServer,
 } from '../handovers/handoverService';
 import { useOnlineStatus } from '../offline/useOnlineStatus';
@@ -73,7 +74,7 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
     return () => { cancelled = true; window.clearInterval(id); };
   }, []);
 
-  // Keep Topbar Handover Queue badge live via SSE + P2P browser event.
+  // Keep Topbar Handover Queue badge live via shared singleton SSE + P2P event.
   useEffect(() => {
     let cancelled = false;
     const refreshCount = (): void => {
@@ -84,19 +85,13 @@ export function DerShell({ children }: DerShellProps): JSX.Element {
     refreshCount();
     const onP2p = (): void => refreshCount();
     window.addEventListener('der:p2p-handover', onP2p);
-    let es: EventSource | null = null;
-    if (online && typeof EventSource !== 'undefined') {
-      try {
-        es = new EventSource('/edge-api/v1/workflows/queue/stream', { withCredentials: true });
-        es.addEventListener('queue.invalidate', () => refreshCount());
-      } catch { /* EventSource optional in test env */ }
-    }
+    const unsubSse = online ? subscribeQueueInvalidate(refreshCount) : () => undefined;
     const poll = window.setInterval(refreshCount, 30_000);
     return () => {
       cancelled = true;
       window.removeEventListener('der:p2p-handover', onP2p);
       window.clearInterval(poll);
-      es?.close();
+      unsubSse();
     };
   }, [online]);
 

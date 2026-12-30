@@ -910,15 +910,32 @@ class AppCatalogueControllerTest {
         final Map<String, byte[]> m = new LinkedHashMap<>();
         m.put("manifest.webapp", ("{\"name\":\"k\",\"displayName\":\"K\","
                 + "\"version\":\"1.0.0\",\"requires_der_api\":\"1.0.0\"}").getBytes());
-        // Per-entry cap (5 MB) is enforced during zip reading, before the
-        // bundle-specific 5 MB check — so this exercises the archive-level
-        // per-entry limit path.
+        // Archive per-entry cap (16 MB) accommodates large stock DHIS2 chunks,
+        // so a >5 MB DER-native bundle.js hits the dedicated 413 bundle cap.
         m.put("bundle.js", new byte[AppCatalogueController.MAX_BUNDLE_BYTES + 1]);
         mockMvc.perform(multipart("/edge-api/v1/admin/apps/install")
                         .file(new MockMultipartFile("file", "a.zip",
                                 "application/zip", zipOf(m)))
                         .with(admin()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isPayloadTooLarge());
+    }
+
+    @Test
+    void installZipAcceptsStockDhis2AppWithoutDisplayName() throws Exception {
+        when(installedApps.findByKeyAndHostKindAny("data-visualizer", InstalledApp.HostKind.DHIS2_IFRAME))
+                .thenReturn(Optional.empty());
+        when(installedApps.findByKey("data-visualizer")).thenReturn(Optional.empty());
+        final Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("manifest.webapp", ("{\"name\":\"Data Visualizer\",\"short_name\":\"data-visualizer\","
+                + "\"version\":\"101.6.5\",\"launch_path\":\"index.html\"}").getBytes());
+        m.put("index.html", "<!doctype html><html><head></head><body>DV</body></html>".getBytes());
+        mockMvc.perform(multipart("/edge-api/v1/admin/apps/install")
+                        .file(new MockMultipartFile("file", "data-visualizer.zip",
+                                "application/zip", zipOf(m)))
+                        .with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.appKey").value("data-visualizer"))
+                .andExpect(jsonPath("$.hostKind").value("DHIS2_IFRAME"));
     }
 
     @Test

@@ -466,6 +466,22 @@ export interface Dhis2EndpointProbe {
   notes: string | null;
 }
 
+export interface Dhis2SupportedApiEndpoint {
+  path: string;
+  methods: string[];
+  domain: string;
+  controller?: string;
+  versioned: boolean;
+}
+
+export interface Dhis2SupportedApisSummary {
+  totalEndpoints: number;
+  supportedDhis2Versions: string;
+  supportedApiVersions: string[];
+  domains: string[];
+  endpoints: Dhis2SupportedApiEndpoint[];
+}
+
 export interface Dhis2DetailsSnapshot {
   reachability: Dhis2PingSnapshot & {
     gateState?: string | null;
@@ -534,11 +550,16 @@ export interface Dhis2DetailsSnapshot {
       trackedEntityTypes: number;
     };
   };
+  supportedApis?: Dhis2SupportedApisSummary;
 }
 
 export function dhis2Details(refresh = false): Promise<Dhis2DetailsSnapshot> {
   const path = refresh ? '/edge-api/v1/dhis2/details?refresh=true' : '/edge-api/v1/dhis2/details';
   return request<Dhis2DetailsSnapshot>('GET', path);
+}
+
+export function dhis2Apis(): Promise<Dhis2SupportedApisSummary> {
+  return request<Dhis2SupportedApisSummary>('GET', '/edge-api/v1/dhis2/apis');
 }
 
 export interface SyncJobRun {

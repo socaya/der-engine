@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useAppCatalogue } from './catalogue';
 import { AppHost } from './AppHost';
 import { IframeHost } from './IframeHost';
@@ -27,9 +27,17 @@ import { IframeHost } from './IframeHost';
  */
 export function AppDispatcher(): JSX.Element {
   const { appKey = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const hostFilter = searchParams.get('host');
   const { apps, loading } = useAppCatalogue(true);
 
-  const entry = apps.find((a) => a.appKey === appKey);
+  const entry = hostFilter === 'dhis2'
+    ? (apps.find((a) => a.appKey === appKey && a.hostKind === 'DHIS2_IFRAME')
+       ?? apps.find((a) => a.appKey === appKey))
+    : hostFilter === 'der'
+      ? (apps.find((a) => a.appKey === appKey && a.hostKind === 'DER_ESM')
+         ?? apps.find((a) => a.appKey === appKey))
+      : apps.find((a) => a.appKey === appKey);
 
   if (apps.length === 0 && loading) {
     return (

@@ -106,7 +106,8 @@ public class OpsAndAdminAppsController {
             return ResponseEntity.status(401).build();
         }
         body.put("name", name);
-        saveArtifact("schedulerQueues", name, name, principal, body);
+        final String safeUid = SystemTasksController.normalizeArtifactUid("q:" + name);
+        saveArtifact("schedulerQueues", safeUid, name, principal, body);
         return ResponseEntity.status(201).body(Map.of("httpStatus", "Created", "status", "OK"));
     }
 
@@ -119,7 +120,8 @@ public class OpsAndAdminAppsController {
             return ResponseEntity.status(401).build();
         }
         body.put("name", name);
-        saveArtifact("schedulerQueues", name, name, principal, body);
+        final String safeUid = SystemTasksController.normalizeArtifactUid("q:" + name);
+        saveArtifact("schedulerQueues", safeUid, name, principal, body);
         return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK"));
     }
 
@@ -130,7 +132,9 @@ public class OpsAndAdminAppsController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        jdbc.update("DELETE FROM der.metadata_artifact WHERE resource = 'schedulerQueues' AND uid = ?", name);
+        final String safeUid = SystemTasksController.normalizeArtifactUid("q:" + name);
+        jdbc.update("DELETE FROM der.metadata_artifact WHERE resource = 'schedulerQueues' "
+                + "AND (uid = ? OR display_name = ?)", safeUid, name);
         return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK"));
     }
 
@@ -205,6 +209,64 @@ public class OpsAndAdminAppsController {
                 "response", Map.of("uid", uid)));
     }
 
+    @org.springframework.web.bind.annotation.PatchMapping(
+            path = "/jobConfigurations/{uid}",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, "application/json-patch+json"})
+    public ResponseEntity<Map<String, Object>> patchJob(
+            final Authentication auth, @PathVariable("uid") final String uid,
+            @RequestBody(required = false) final Object patchBody) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, Object> existing = loadArtifactMap("jobConfigurations", uid);
+        if (existing == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (patchBody instanceof Map<?, ?> m) {
+            m.forEach((k, v) -> existing.put(String.valueOf(k), v));
+        } else if (patchBody instanceof List<?> ops) {
+            for (final Object o : ops) {
+                if (o instanceof Map<?, ?> op) {
+                    final String path = String.valueOf(op.get("path")).replaceFirst("^/", "");
+                    if (!path.isEmpty()) {
+                        existing.put(path, op.get("value"));
+                    }
+                }
+            }
+        }
+        saveArtifact("jobConfigurations", uid,
+                String.valueOf(existing.getOrDefault("name", uid)), principal, existing);
+        return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK",
+                "response", Map.of("uid", uid)));
+    }
+
+    @PostMapping("/jobConfigurations/{uid}/enable")
+    public ResponseEntity<Map<String, Object>> enableJob(
+            final Authentication auth, @PathVariable("uid") final String uid) {
+        return setJobEnabled(auth, uid, true);
+    }
+
+    @PostMapping("/jobConfigurations/{uid}/disable")
+    public ResponseEntity<Map<String, Object>> disableJob(
+            final Authentication auth, @PathVariable("uid") final String uid) {
+        return setJobEnabled(auth, uid, false);
+    }
+
+    private ResponseEntity<Map<String, Object>> setJobEnabled(
+            final Authentication auth, final String uid, final boolean enabled) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, Object> existing = loadArtifactMap("jobConfigurations", uid);
+        if (existing == null) {
+            return ResponseEntity.notFound().build();
+        }
+        existing.put("enabled", enabled);
+        saveArtifact("jobConfigurations", uid,
+                String.valueOf(existing.getOrDefault("name", uid)), principal, existing);
+        return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK", "enabled", enabled));
+    }
+
     @DeleteMapping("/jobConfigurations/{uid}")
     public ResponseEntity<Map<String, Object>> deleteJob(
             final Authentication auth, @PathVariable("uid") final String uid) {
@@ -249,18 +311,19 @@ public class OpsAndAdminAppsController {
             return ResponseEntity.status(401).build();
         }
         try {
+            final String resource = "taskSummaries:" + category;
             final String raw;
             if (jobId != null && !jobId.isBlank()) {
                 raw = jdbc.queryForObject(
                         "SELECT payload::text FROM der.metadata_artifact "
-                                + "WHERE resource = 'taskSummaries' AND uid = ?",
-                        String.class, category + ":" + jobId);
+                                + "WHERE resource = ? AND uid = ?",
+                        String.class, resource, SystemTasksController.normalizeArtifactUid(jobId));
             } else {
                 final List<String> rows = jdbc.queryForList(
                         "SELECT payload::text FROM der.metadata_artifact "
-                                + "WHERE resource = 'taskSummaries' AND uid LIKE ? "
+                                + "WHERE resource = ? "
                                 + "ORDER BY updated_at DESC LIMIT 1",
-                        String.class, category + ":%");
+                        String.class, resource);
                 raw = rows.isEmpty() ? null : rows.get(0);
             }
             if (raw != null) {
@@ -293,16 +356,17 @@ public class OpsAndAdminAppsController {
         final String dataSetId = ds != null ? ds : extractNestedId(body, "dataSet");
         final String periodId = pe != null ? pe : extractNestedId(body, "period");
         final String orgUnitId = ou != null ? ou : extractNestedId(body, "organisationUnit");
-        final String uid = (dataSetId + ":" + periodId + ":" + orgUnitId).isBlank()
+        final String rawKey = dataSetId + ":" + periodId + ":" + orgUnitId;
+        final String uid = rawKey.replace(":", "").isBlank()
                 ? MetadataDiscoveryController.generateUid()
-                : dataSetId + ":" + periodId + ":" + orgUnitId;
+                : SystemTasksController.normalizeArtifactUid("le:" + rawKey);
         final Map<String, Object> record = new LinkedHashMap<>();
         record.put("id", uid);
         record.put("dataSet", Map.of("id", dataSetId));
         record.put("period", Map.of("id", periodId));
         record.put("organisationUnit", Map.of("id", orgUnitId));
         record.put("created", Instant.now().toString());
-        saveArtifact("lockExceptions", uid, uid, principal, record);
+        saveArtifact("lockExceptions", uid, rawKey, principal, record);
         return ResponseEntity.status(201).body(Map.of(
                 "httpStatus", "Created", "httpStatusCode", 201, "status", "OK",
                 "message", "Lock exception saved locally.",
@@ -320,13 +384,18 @@ public class OpsAndAdminAppsController {
         }
         int deleted = 0;
         if (ds != null && pe != null && ou != null) {
+            final String uid = SystemTasksController.normalizeArtifactUid("le:" + ds + ":" + pe + ":" + ou);
             deleted = jdbc.update(
-                    "DELETE FROM der.metadata_artifact WHERE resource = 'lockExceptions' AND uid = ?",
-                    ds + ":" + pe + ":" + ou);
+                    "DELETE FROM der.metadata_artifact WHERE resource = 'lockExceptions' "
+                            + "AND (uid = ? OR (payload->'dataSet'->>'id' = ? "
+                            + "AND payload->'period'->>'id' = ? "
+                            + "AND payload->'organisationUnit'->>'id' = ?))",
+                    uid, ds, pe, ou);
         } else if (ds != null && pe != null) {
             deleted = jdbc.update(
-                    "DELETE FROM der.metadata_artifact WHERE resource = 'lockExceptions' AND uid LIKE ?",
-                    ds + ":" + pe + ":%");
+                    "DELETE FROM der.metadata_artifact WHERE resource = 'lockExceptions' "
+                            + "AND payload->'dataSet'->>'id' = ? AND payload->'period'->>'id' = ?",
+                    ds, pe);
         }
         return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK", "deleted", deleted));
     }

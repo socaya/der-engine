@@ -146,17 +146,27 @@ public class DataValuesController {
         }
 
         // Follow-up or comment-only update on an existing value.
+        final Optional<AggregateDataValue> existingOpt = repo.findByCompoundKey(de, ou, pe, co, ao);
         final String effectiveValue;
+        final String effectiveComment;
         if (val == null && (comment != null || followUp != null)) {
-            effectiveValue = repo.findByCompoundKey(de, ou, pe, co, ao)
-                    .map(AggregateDataValue::valueText)
-                    .orElse("");
+            if (existingOpt.isEmpty()) {
+                return ResponseEntity.status(201).body(Map.of(
+                        "httpStatus", "Created",
+                        "httpStatusCode", 201,
+                        "status", "OK",
+                        "message", "Follow-up / comment updated"));
+            }
+            effectiveValue = existingOpt.get().valueText();
+            effectiveComment = comment != null ? comment : existingOpt.get().comment();
         } else {
             effectiveValue = val == null ? "" : val;
+            effectiveComment = comment != null ? comment
+                    : existingOpt.map(AggregateDataValue::comment).orElse(null);
         }
 
         final DataValueInput input = new DataValueInput(
-                de, ou, pe, co, ao, effectiveValue, comment, ds, null);
+                de, ou, pe, co, ao, effectiveValue, effectiveComment, ds, null);
         final AggregateDataValueService.ImportSummary summary = service.submit(
                 List.of(input), principal.userId(),
                 http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT),
@@ -192,15 +202,45 @@ public class DataValuesController {
         final String aoc = blankOrDefault(ao, AggregateDataValue.DEFAULT_COC);
         final DataValueInput deleteInput = new DataValueInput(
                 de, ou, pe, coc, aoc, "", null, inferDataSetFor(de), null);
-        service.submit(List.of(deleteInput), principal.userId(),
+        final AggregateDataValueService.ImportSummary summary = service.submit(
+                List.of(deleteInput), principal.userId(),
                 http.getRemoteAddr(), http.getHeader(HttpHeaders.USER_AGENT),
                 null, null);
+        if (!summary.conflicts().isEmpty()) {
+            return ResponseEntity.status(409).body(Map.of(
+                    "httpStatus", "Conflict",
+                    "httpStatusCode", 409,
+                    "status", "ERROR",
+                    "message", summary.conflicts().get(0).reason()));
+        }
         settings.delete(followupKey(de, pe, ou, coc, aoc));
         return ResponseEntity.ok(Map.of(
                 "httpStatus", "OK",
                 "httpStatusCode", 200,
                 "status", "OK",
                 "message", "Data value deleted"));
+    }
+
+    @GetMapping("/dataValues/files")
+    public ResponseEntity<?> getDataValueFile(
+            final Authentication auth,
+            @RequestParam("de") final String de,
+            @RequestParam("pe") final String pe,
+            @RequestParam("ou") final String ou,
+            @RequestParam(name = "co", required = false) final String co,
+            @RequestParam(name = "ao", required = false) final String ao) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String coc = blankOrDefault(co, AggregateDataValue.DEFAULT_COC);
+        final String aoc = blankOrDefault(ao, AggregateDataValue.DEFAULT_COC);
+        final Optional<AggregateDataValue> cell = repo.findByCompoundKey(de, ou, pe, coc, aoc);
+        if (cell.isEmpty() || cell.get().valueText() == null || cell.get().valueText().isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(Map.of(
+                "fileResource", cell.get().valueText(),
+                "dataElement", de, "period", pe, "orgUnit", ou));
     }
 
     // ---- /api/dataValues/followups (Data Quality App Follow-Up Analysis) ----
@@ -325,11 +365,12 @@ public class DataValuesController {
                 "dataValueAudits", audits));
     }
 
-    // ---- /api/minMaxDataElements (Aggregate Data Entry + Data Quality) ----
+    // ---- /api/minMaxDataElements & /api/minMaxValues (Aggregate Data Entry + Data Admin + Data Quality) ----
 
-    @GetMapping("/minMaxDataElements")
+    @GetMapping({"/minMaxDataElements", "/minMaxValues"})
     public ResponseEntity<Map<String, Object>> listMinMax(
             final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
             @RequestParam(name = "filter", required = false) final List<String> filters,
             @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
             @RequestParam(name = "page", defaultValue = "1") final int page,
@@ -349,82 +390,312 @@ public class DataValuesController {
         } catch (final Exception ignored) {
             // empty in mocks
         }
-        final List<JsonNode> filtered = MetadataFilterEngine.filter(all, filters, "AND", null);
+        List<JsonNode> filtered = MetadataFilterEngine.filter(
+                all, MetadataFilterEngine.normalizeFilters(filters), "AND", null);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
         return ResponseEntity.ok(MetadataFilterEngine.paginate(
                 "minMaxDataElements", filtered, paging, page, pageSize));
     }
 
-    @PostMapping(path = "/minMaxDataElements", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping({"/minMaxDataElements", "/minMaxValues"})
     public ResponseEntity<Map<String, Object>> saveMinMax(
             final Authentication auth,
-            @RequestBody final Map<String, Object> body) {
+            @RequestBody(required = false) final Map<String, Object> body) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        final String de = nestedId(body.get("dataElement"));
-        final String ou = nestedId(body.get("source"));
-        final String co = blankOrDefault(nestedId(body.get("optionCombo")),
-                AggregateDataValue.DEFAULT_COC);
-        if (de == null || ou == null) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "httpStatus", "BadRequest",
-                    "message", "dataElement and source are required"));
+        // Single MinMaxDataElement save (Aggregate Data Entry)
+        if (body != null && body.containsKey("dataElement")) {
+            final String de = nestedId(body.get("dataElement"));
+            final String ou = nestedId(body.get("source"));
+            final String co = blankOrDefault(nestedId(body.get("optionCombo")),
+                    AggregateDataValue.DEFAULT_COC);
+            if (de == null || ou == null) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "httpStatus", "BadRequest",
+                        "message", "dataElement and source are required"));
+            }
+            final String uid = stableShortUid(de + ":" + ou + ":" + co);
+            final Map<String, Object> record = new LinkedHashMap<>(body);
+            record.put("id", uid);
+            record.putIfAbsent("generated", false);
+            try {
+                final String json = MAPPER.writeValueAsString(record);
+                jdbc.update(
+                        "INSERT INTO der.metadata_artifact "
+                                + "(resource, uid, display_name, created_by, updated_by, payload) "
+                                + "VALUES ('minMaxDataElements', ?, ?, ?, ?, ?::jsonb) "
+                                + "ON CONFLICT (resource, uid) DO UPDATE SET "
+                                + "updated_by = EXCLUDED.updated_by, updated_at = now(), "
+                                + "payload = EXCLUDED.payload",
+                        uid, de + "/" + ou, principal.userId(), principal.userId(), json);
+            } catch (final Exception ex) {
+                return ResponseEntity.status(500).body(Map.of("message", ex.getMessage()));
+            }
+            return ResponseEntity.status(201).body(Map.of(
+                    "httpStatus", "Created", "httpStatusCode", 201, "status", "OK",
+                    "response", Map.of("uid", uid)));
         }
-        final String uid = stableShortUid(de + ":" + ou + ":" + co);
-        body.put("id", uid);
-        try {
-            final String json = MAPPER.writeValueAsString(body);
-            jdbc.update(
-                    "INSERT INTO der.metadata_artifact "
-                            + "(resource, uid, display_name, created_by, updated_by, payload) "
-                            + "VALUES ('minMaxDataElements', ?, ?, ?, ?, ?::jsonb) "
-                            + "ON CONFLICT (resource, uid) DO UPDATE SET "
-                            + "updated_by = EXCLUDED.updated_by, updated_at = now(), "
-                            + "payload = EXCLUDED.payload",
-                    uid, de + "/" + ou, principal.userId(), principal.userId(), json);
-        } catch (final Exception ex) {
-            return ResponseEntity.status(500).body(Map.of("message", ex.getMessage()));
+
+        // Batch statistical min/max generation (Data Administration app)
+        final String jobId = MetadataDiscoveryController.generateUid();
+        final String ouFilter = body != null && body.get("organisationUnit") instanceof String s ? s : null;
+        final List<AggregateDataValue> history = repo.findByFilter(ouFilter, null, 5000);
+        final Map<String, List<Double>> series = new LinkedHashMap<>();
+        final Map<String, AggregateDataValue> sampleMeta = new LinkedHashMap<>();
+        for (final AggregateDataValue v : history) {
+            if (v.valueText() == null) {
+                continue;
+            }
+            try {
+                final double num = Double.parseDouble(v.valueText().trim());
+                final String key = v.dataElementUid() + ":" + v.orgUnitUid() + ":" + v.categoryOptionComboUid();
+                series.computeIfAbsent(key, k -> new ArrayList<>()).add(num);
+                sampleMeta.putIfAbsent(key, v);
+            } catch (final NumberFormatException ignored) {
+                // skip non-numeric
+            }
         }
-        return ResponseEntity.status(201).body(Map.of(
-                "httpStatus", "Created", "httpStatusCode", 201, "status", "OK",
-                "response", Map.of("uid", uid)));
+        int generated = 0;
+        for (final Map.Entry<String, List<Double>> entry : series.entrySet()) {
+            final List<Double> vals = entry.getValue();
+            final double mean = vals.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+            double variance = 0.0;
+            for (final double x : vals) {
+                variance += (x - mean) * (x - mean);
+            }
+            final double sd = vals.size() > 1 ? Math.sqrt(variance / vals.size()) : Math.max(1.0, mean * 0.25);
+            final int minVal = (int) Math.max(0, Math.floor(mean - 2.0 * sd));
+            final int maxVal = (int) Math.max(minVal + 1, Math.ceil(mean + 2.0 * sd));
+            final AggregateDataValue sample = sampleMeta.get(entry.getKey());
+            final String uid = stableShortUid(entry.getKey());
+            final Map<String, Object> record = new LinkedHashMap<>();
+            record.put("id", uid);
+            record.put("dataElement", Map.of("id", sample.dataElementUid()));
+            record.put("source", Map.of("id", sample.orgUnitUid()));
+            record.put("optionCombo", Map.of("id", sample.categoryOptionComboUid()));
+            record.put("min", minVal);
+            record.put("max", maxVal);
+            record.put("generated", true);
+            try {
+                final String json = MAPPER.writeValueAsString(record);
+                jdbc.update(
+                        "INSERT INTO der.metadata_artifact "
+                                + "(resource, uid, display_name, created_by, updated_by, payload) "
+                                + "VALUES ('minMaxDataElements', ?, ?, ?, ?, ?::jsonb) "
+                                + "ON CONFLICT (resource, uid) DO UPDATE SET "
+                                + "updated_by = EXCLUDED.updated_by, updated_at = now(), "
+                                + "payload = EXCLUDED.payload",
+                        uid, sample.dataElementUid() + "/" + sample.orgUnitUid(),
+                        principal.userId(), principal.userId(), json);
+                generated++;
+            } catch (final Exception ignored) {
+                // skip failed row
+            }
+        }
+        SystemTasksController.recordTask(jdbc, principal, "MIN_MAX_GENERATION", jobId,
+                "Generated " + generated + " statistical min-max bounds from local data", true);
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "message", "Generated " + generated + " min-max data element bounds.",
+                "response", Map.of("name", "minMaxValueGeneration", "id", jobId, "generated", generated)));
     }
 
-    @DeleteMapping("/minMaxDataElements")
+    @DeleteMapping({"/minMaxDataElements", "/minMaxValues"})
     public ResponseEntity<Map<String, Object>> deleteMinMax(
             final Authentication auth,
-            @RequestParam("de") final String de,
-            @RequestParam("ou") final String ou,
+            @RequestParam(name = "de", required = false) final String de,
+            @RequestParam(name = "ou", required = false) final String ou,
             @RequestParam(name = "co", required = false) final String co) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        final String uid = stableShortUid(de + ":" + ou + ":"
-                + blankOrDefault(co, AggregateDataValue.DEFAULT_COC));
-        jdbc.update("DELETE FROM der.metadata_artifact "
-                + "WHERE resource = 'minMaxDataElements' AND uid = ?", uid);
-        return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK"));
+        final int deleted;
+        if (de != null && !de.isBlank() && ou != null && !ou.isBlank()) {
+            final String uid = stableShortUid(de + ":" + ou + ":"
+                    + blankOrDefault(co, AggregateDataValue.DEFAULT_COC));
+            deleted = jdbc.update("DELETE FROM der.metadata_artifact "
+                    + "WHERE resource = 'minMaxDataElements' AND uid = ?", uid);
+        } else if (ou != null && !ou.isBlank()) {
+            deleted = jdbc.update("DELETE FROM der.metadata_artifact "
+                    + "WHERE resource = 'minMaxDataElements' AND payload->'source'->>'id' = ?", ou);
+        } else {
+            deleted = jdbc.update("DELETE FROM der.metadata_artifact "
+                    + "WHERE resource = 'minMaxDataElements'");
+        }
+        return ResponseEntity.ok(Map.of("httpStatus", "OK", "status", "OK", "deleted", deleted));
     }
 
-    // ---- /api/dataApprovals (Aggregate Data Entry lock/approval probe) ----
+    // ---- /api/dataApprovals (Aggregate Data Entry + Data Approval App) ----
 
-    @GetMapping({"/dataApprovals", "/dataApprovals/multiple"})
-    public ResponseEntity<Map<String, Object>> dataApprovals(final Authentication auth) {
+    private static final String APPROVAL_NS = "approval:";
+
+    @GetMapping({"/dataApprovals", "/dataApprovals/status"})
+    public ResponseEntity<Map<String, Object>> dataApprovals(
+            final Authentication auth,
+            @RequestParam(name = "wf", required = false) final String wf,
+            @RequestParam(name = "ds", required = false) final String ds,
+            @RequestParam(name = "pe", required = false) final String pe,
+            @RequestParam(name = "ou", required = false) final String ou,
+            @RequestParam(name = "ao", required = false) final String ao) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String key = approvalKey(firstNonBlank(wf, ds, "default"),
+                blankOrDefault(pe, ""), blankOrDefault(ou, ""),
+                blankOrDefault(ao, AggregateDataValue.DEFAULT_COC));
+        return ResponseEntity.ok(buildApprovalState(principal, wf, pe, ou, ao, settings.read(key)));
+    }
+
+    @GetMapping("/dataApprovals/multiple")
+    public ResponseEntity<List<Map<String, Object>>> dataApprovalsMultiple(
+            final Authentication auth,
+            @RequestParam(name = "wf", required = false) final List<String> wfs,
+            @RequestParam(name = "pe", required = false) final List<String> pes,
+            @RequestParam(name = "ou", required = false) final List<String> ous,
+            @RequestParam(name = "ao", required = false) final String ao) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final List<String> wfList = (wfs == null || wfs.isEmpty()) ? List.of("default") : wfs;
+        final List<String> peList = (pes == null || pes.isEmpty()) ? List.of("") : pes;
+        final List<String> ouList = (ous == null || ous.isEmpty()) ? List.of("") : ous;
+        final String effAo = blankOrDefault(ao, AggregateDataValue.DEFAULT_COC);
+        final List<Map<String, Object>> out = new ArrayList<>();
+        for (final String w : wfList) {
+            for (final String p : peList) {
+                for (final String o : ouList) {
+                    final String stored = settings.read(approvalKey(w, p, o, effAo));
+                    out.add(buildApprovalState(principal, w, p, o, effAo, stored));
+                }
+            }
+        }
+        return ResponseEntity.ok(out);
+    }
+
+    @PostMapping({"/dataApprovals", "/dataApprovals/approvals"})
+    public ResponseEntity<Map<String, Object>> approveData(
+            final Authentication auth,
+            @RequestParam(name = "wf", required = false) final String wf,
+            @RequestParam(name = "ds", required = false) final String ds,
+            @RequestParam(name = "pe", required = false) final String pe,
+            @RequestParam(name = "ou", required = false) final String ou,
+            @RequestParam(name = "ao", required = false) final String ao,
+            @RequestBody(required = false) final Map<String, Object> body) {
+        return updateApprovalState(auth, wf, ds, pe, ou, ao, body, "APPROVED_HERE");
+    }
+
+    @DeleteMapping("/dataApprovals")
+    public ResponseEntity<Map<String, Object>> unapproveDataDelete(
+            final Authentication auth,
+            @RequestParam(name = "wf", required = false) final String wf,
+            @RequestParam(name = "ds", required = false) final String ds,
+            @RequestParam(name = "pe", required = false) final String pe,
+            @RequestParam(name = "ou", required = false) final String ou,
+            @RequestParam(name = "ao", required = false) final String ao) {
+        return updateApprovalState(auth, wf, ds, pe, ou, ao, null, "UNAPPROVED_READY");
+    }
+
+    @PostMapping("/dataApprovals/unapprovals")
+    public ResponseEntity<Map<String, Object>> unapproveDataPost(
+            final Authentication auth,
+            @RequestParam(name = "wf", required = false) final String wf,
+            @RequestParam(name = "ds", required = false) final String ds,
+            @RequestParam(name = "pe", required = false) final String pe,
+            @RequestParam(name = "ou", required = false) final String ou,
+            @RequestParam(name = "ao", required = false) final String ao,
+            @RequestBody(required = false) final Map<String, Object> body) {
+        return updateApprovalState(auth, wf, ds, pe, ou, ao, body, "UNAPPROVED_READY");
+    }
+
+    @PostMapping("/dataApprovals/acceptances")
+    public ResponseEntity<Map<String, Object>> acceptData(
+            final Authentication auth,
+            @RequestParam(name = "wf", required = false) final String wf,
+            @RequestParam(name = "ds", required = false) final String ds,
+            @RequestParam(name = "pe", required = false) final String pe,
+            @RequestParam(name = "ou", required = false) final String ou,
+            @RequestParam(name = "ao", required = false) final String ao,
+            @RequestBody(required = false) final Map<String, Object> body) {
+        return updateApprovalState(auth, wf, ds, pe, ou, ao, body, "ACCEPTED_HERE");
+    }
+
+    @PostMapping("/dataApprovals/unacceptances")
+    public ResponseEntity<Map<String, Object>> unacceptData(
+            final Authentication auth,
+            @RequestParam(name = "wf", required = false) final String wf,
+            @RequestParam(name = "ds", required = false) final String ds,
+            @RequestParam(name = "pe", required = false) final String pe,
+            @RequestParam(name = "ou", required = false) final String ou,
+            @RequestParam(name = "ao", required = false) final String ao,
+            @RequestBody(required = false) final Map<String, Object> body) {
+        return updateApprovalState(auth, wf, ds, pe, ou, ao, body, "APPROVED_HERE");
+    }
+
+    private ResponseEntity<Map<String, Object>> updateApprovalState(
+            final Authentication auth, final String wf, final String ds,
+            final String pe, final String ou, final String ao,
+            final Map<String, Object> body, final String newState) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
         final boolean canApprove = principal.user().roles().contains(EdgeRole.ADMIN)
                 || principal.user().roles().contains(EdgeRole.REVIEWER);
+        if (!canApprove) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "httpStatus", "Forbidden", "httpStatusCode", 403,
+                    "status", "ERROR", "message", "ADMIN or REVIEWER role required for data approvals"));
+        }
+        final String effWf = firstNonBlank(wf, ds, str(body, "wf"), str(body, "ds"), "default");
+        final String effPe = blankOrDefault(firstNonBlank(pe, str(body, "pe")), "");
+        final String effOu = blankOrDefault(firstNonBlank(ou, str(body, "ou")), "");
+        final String effAo = blankOrDefault(firstNonBlank(ao, str(body, "ao"), str(body, "aoc")),
+                AggregateDataValue.DEFAULT_COC);
+        final String key = approvalKey(effWf, effPe, effOu, effAo);
+        if ("UNAPPROVED_READY".equals(newState)) {
+            settings.delete(key);
+        } else {
+            settings.upsert(key, newState, principal.userId());
+        }
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "state", newState));
+    }
+
+    private static String approvalKey(final String wf, final String pe, final String ou, final String ao) {
+        return APPROVAL_NS + wf + "|" + pe + "|" + ou + "|" + ao;
+    }
+
+    private static Map<String, Object> buildApprovalState(final EdgeUserPrincipal principal,
+                                                          final String wf, final String pe,
+                                                          final String ou, final String ao,
+                                                          final String storedState) {
+        final boolean canApprove = principal.user().roles().contains(EdgeRole.ADMIN)
+                || principal.user().roles().contains(EdgeRole.REVIEWER);
+        final String current = storedState == null || storedState.isBlank()
+                ? "UNAPPROVED_READY" : storedState;
         final Map<String, Object> state = new LinkedHashMap<>();
-        state.put("state", "UNAPPROVED_READY");
-        state.put("mayApprove", canApprove);
-        state.put("mayUnapprove", canApprove);
-        state.put("mayAccept", canApprove);
-        state.put("mayUnaccept", canApprove);
+        if (wf != null && !wf.isBlank()) {
+            state.put("wf", wf);
+        }
+        if (pe != null && !pe.isBlank()) {
+            state.put("pe", pe);
+        }
+        if (ou != null && !ou.isBlank()) {
+            state.put("ou", ou);
+        }
+        if (ao != null && !ao.isBlank()) {
+            state.put("aoc", ao);
+        }
+        state.put("state", current);
+        state.put("mayApprove", canApprove && "UNAPPROVED_READY".equals(current));
+        state.put("mayUnapprove", canApprove && !"UNAPPROVED_READY".equals(current));
+        state.put("mayAccept", canApprove && "APPROVED_HERE".equals(current));
+        state.put("mayUnaccept", canApprove && "ACCEPTED_HERE".equals(current));
         state.put("mayReadData", true);
         state.put("mayReadAcceptedBy", true);
         state.put("approvedDate", Instant.now().toString());
-        return ResponseEntity.ok(state);
+        return state;
     }
 
     // ---- helpers ----

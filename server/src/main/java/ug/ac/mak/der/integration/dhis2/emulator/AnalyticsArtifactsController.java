@@ -454,12 +454,14 @@ public class AnalyticsArtifactsController {
                                 "ignored", 0, "deleted", 0))));
     }
 
-    @PatchMapping("/api/{resource:" + RESOURCE_REGEX + "}/{uid}")
+    @PatchMapping(
+            path = "/api/{resource:" + RESOURCE_REGEX + "}/{uid}",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, "application/json-patch+json"})
     public ResponseEntity<Map<String, Object>> patch(
             final Authentication auth,
             @PathVariable("resource") final String resource,
             @PathVariable("uid") final String uid,
-            @RequestBody final Map<String, Object> body) {
+            @RequestBody(required = false) final Object patchBody) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
@@ -473,8 +475,21 @@ public class AnalyticsArtifactsController {
         final Map<String, Object> merged;
         try {
             @SuppressWarnings("unchecked")
-            final Map<String, Object> existing = MAPPER.convertValue(existingNode, Map.class);
-            existing.putAll(body);
+            final Map<String, Object> existing = new LinkedHashMap<>(
+                    MAPPER.convertValue(existingNode, Map.class));
+            if (patchBody instanceof Map<?, ?> mapPatch) {
+                mapPatch.forEach((k, v) -> existing.put(String.valueOf(k), v));
+            } else if (patchBody instanceof List<?> ops) {
+                for (final Object rawOp : ops) {
+                    if (rawOp instanceof Map<?, ?> op) {
+                        final String opName = String.valueOf(op.get("op"));
+                        final String path = String.valueOf(op.get("path")).replaceFirst("^/", "");
+                        if (!path.isEmpty()) {
+                            applyNestedPatch(existing, path.split("/"), opName, op.get("value"));
+                        }
+                    }
+                }
+            }
             merged = existing;
         } catch (final Exception ex) {
             return ResponseEntity.status(500).body(Map.of(
@@ -482,6 +497,34 @@ public class AnalyticsArtifactsController {
                     "message", "stored payload is not a JSON object"));
         }
         return replace(auth, resource, uid, merged);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void applyNestedPatch(final Map<String, Object> root,
+                                         final String[] segments,
+                                         final String op,
+                                         final Object value) {
+        Map<String, Object> cur = root;
+        for (int i = 0; i < segments.length - 1; i++) {
+            final String seg = segments[i];
+            final Object next = cur.get(seg);
+            if (next instanceof Map<?, ?> m) {
+                final Map<String, Object> copy = new LinkedHashMap<>();
+                m.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                cur.put(seg, copy);
+                cur = copy;
+            } else {
+                final Map<String, Object> created = new LinkedHashMap<>();
+                cur.put(seg, created);
+                cur = created;
+            }
+        }
+        final String leaf = segments[segments.length - 1];
+        if ("remove".equals(op)) {
+            cur.remove(leaf);
+        } else if ("add".equals(op) || "replace".equals(op)) {
+            cur.put(leaf, value);
+        }
     }
 
     @DeleteMapping("/api/{resource:" + RESOURCE_REGEX + "}/{uid}")
@@ -495,10 +538,16 @@ public class AnalyticsArtifactsController {
         if (!ARTIFACT_RESOURCES.contains(resource)) {
             return ResponseEntity.status(404).build();
         }
-        final int n = jdbc.update(
+        int n = jdbc.update(
                 "DELETE FROM der.metadata_artifact "
                         + "WHERE resource = ? AND uid = ?",
                 resource, uid);
+        if (n == 0) {
+            n = jdbc.update(
+                    "DELETE FROM der.metadata_catalog_item "
+                            + "WHERE resource = ? AND dhis2_uid = ?",
+                    resource, uid);
+        }
         if (n == 0) {
             return ResponseEntity.notFound().build();
         }

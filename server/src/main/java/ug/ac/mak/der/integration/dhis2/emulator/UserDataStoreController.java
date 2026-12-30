@@ -60,18 +60,58 @@ public class UserDataStoreController {
         return ResponseEntity.ok(new ArrayList<>(namespaces));
     }
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper MAPPER =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
     @GetMapping("/{namespace}")
-    public ResponseEntity<?> listKeys(final Authentication auth,
-                                      @PathVariable final String namespace) {
+    public ResponseEntity<?> listKeys(
+            final Authentication auth,
+            @PathVariable final String namespace,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "fields", required = false) final String fields,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "page", defaultValue = "1") final int page,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "pageSize", defaultValue = "50") final int pageSize) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
         final String nsPrefix = PREFIX + namespace + ":";
+        final Map<String, String> all = repo.readAll(principal.user().userId());
         final List<String> keys = new ArrayList<>();
-        for (final String k : repo.readAll(principal.user().userId()).keySet()) {
+        for (final String k : all.keySet()) {
             if (k.startsWith(nsPrefix)) {
                 keys.add(k.substring(nsPrefix.length()));
             }
+        }
+        if (fields != null && !fields.isBlank()) {
+            final int safeSize = Math.max(1, Math.min(pageSize, 500));
+            final int safePage = Math.max(1, page);
+            final int total = keys.size();
+            final int from = Math.min((safePage - 1) * safeSize, total);
+            final int to = Math.min(from + safeSize, total);
+            final List<Map<String, Object>> entries = new ArrayList<>();
+            for (final String k : keys.subList(from, to)) {
+                final String raw = all.get(nsPrefix + k);
+                Object parsed = raw;
+                if (raw != null) {
+                    try {
+                        parsed = MAPPER.readTree(raw);
+                    } catch (final Exception ignored) {
+                        parsed = raw;
+                    }
+                }
+                final Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("key", k);
+                entry.put("value", parsed);
+                entries.add(entry);
+            }
+            final Map<String, Object> pager = new LinkedHashMap<>();
+            pager.put("page", safePage);
+            pager.put("pageSize", safeSize);
+            pager.put("total", total);
+            pager.put("pageCount", (int) Math.ceil(total / (double) safeSize));
+            return ResponseEntity.ok(Map.of("pager", pager, "entries", entries));
         }
         if (keys.isEmpty()) {
             return notFound("namespace " + namespace);

@@ -160,14 +160,17 @@ public class DataValueSetsController {
             if (v.comment() != null && !v.comment().isBlank()) {
                 m.put("comment", v.comment());
             }
-            final String username = usernameByUserId.get(v.submittedBy());
-            m.put("stored_by", v.submittedBy().toString());
-            m.put("storedBy", username != null ? username : v.submittedBy().toString());
+            final String username = v.submittedBy() == null ? null : usernameByUserId.get(v.submittedBy());
+            final String subId = v.submittedBy() == null ? "system" : v.submittedBy().toString();
+            m.put("stored_by", subId);
+            m.put("storedBy", username != null ? username : subId);
             if (username != null) {
                 m.put("stored_by_username", username);
             }
-            m.put("created", v.submittedAt().toString());
-            m.put("lastUpdated", v.submittedAt().toString());
+            final String ts = v.submittedAt() == null ? Instant.now(clock).toString()
+                    : v.submittedAt().toString();
+            m.put("created", ts);
+            m.put("lastUpdated", ts);
             m.put("followup", false);
             dataValues.add(m);
         }
@@ -395,6 +398,35 @@ public class DataValueSetsController {
             final int q = p.charAt(5) - '0';
             final int m = (q - 1) * 3 + 1;
             return p.substring(0, 4) + "-" + String.format("%02d", m) + "-01";
+        }
+        if (p.matches("\\d{4}0[1-6]B")) {
+            final int b = Integer.parseInt(p.substring(4, 6));
+            final int m = (b - 1) * 2 + 1;
+            return p.substring(0, 4) + "-" + String.format("%02d", m) + "-01";
+        }
+        if (p.matches("\\d{4}S[12]")) {
+            final int s = p.charAt(5) - '0';
+            return p.substring(0, 4) + (s == 1 ? "-01-01" : "-07-01");
+        }
+        if (p.matches("\\d{4}W\\d{1,2}")) {
+            final int yr = Integer.parseInt(p.substring(0, 4));
+            final int wk = Math.max(1, Math.min(52, Integer.parseInt(p.substring(5))));
+            return java.time.LocalDate.ofYearDay(yr, Math.min(365, (wk - 1) * 7 + 1)).toString();
+        }
+        if (p.matches("\\d{4}BIW\\d{1,2}")) {
+            final int yr = Integer.parseInt(p.substring(0, 4));
+            final int bw = Math.max(1, Math.min(26, Integer.parseInt(p.substring(7))));
+            return java.time.LocalDate.ofYearDay(yr, Math.min(365, (bw - 1) * 14 + 1)).toString();
+        }
+        if (p.matches("\\d{4}(APRIL|JULY|OCT|NOV)")) {
+            final String yr = p.substring(0, 4);
+            final String suffix = p.substring(4);
+            return switch (suffix) {
+                case "APRIL" -> yr + "-04-01";
+                case "JULY" -> yr + "-07-01";
+                case "OCT" -> yr + "-10-01";
+                default -> yr + "-11-01";
+            };
         }
         return null;
     }

@@ -47,7 +47,7 @@ class UserSettingsControllerTest {
 
     @Test
     void readAllIs401WhenUnauthenticated() {
-        final ResponseEntity<Map<String, String>> res =
+        final ResponseEntity<Map<String, Object>> res =
                 new UserSettingsController(mock(UserSettingsRepository.class))
                         .readAll(null);
         assertThat(res.getStatusCode().value()).isEqualTo(401);

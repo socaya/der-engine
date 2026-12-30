@@ -63,8 +63,9 @@ public class TrackerChangeLogsController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        final List<Map<String, Object>> logs = loadJournalChangeLogs(
+        List<Map<String, Object>> logs = loadJournalChangeLogs(
                 "TRACKED_ENTITY", teiUid, "attributeValue");
+        logs = filterChangeLogs(logs, filters, program);
         return ResponseEntity.ok(paginateLogs(logs, page, pageSize, order));
     }
 
@@ -79,10 +80,31 @@ public class TrackerChangeLogsController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        final List<Map<String, Object>> logs = new ArrayList<>();
+        List<Map<String, Object>> logs = new ArrayList<>();
         logs.addAll(loadJournalChangeLogs("PROGRAM_STAGE_EVENT", eventUid, "dataValue"));
         logs.addAll(loadJournalChangeLogs("EVENT", eventUid, "dataValue"));
+        logs = filterChangeLogs(logs, filters, null);
         return ResponseEntity.ok(paginateLogs(logs, page, pageSize, order));
+    }
+
+    private List<Map<String, Object>> filterChangeLogs(final List<Map<String, Object>> logs,
+                                                       final List<String> filters,
+                                                       final String program) {
+        if ((filters == null || filters.isEmpty()) && (program == null || program.isBlank())) {
+            return logs;
+        }
+        final List<com.fasterxml.jackson.databind.JsonNode> nodes = logs.stream()
+                .map(m -> (com.fasterxml.jackson.databind.JsonNode) MAPPER.valueToTree(m))
+                .toList();
+        final List<com.fasterxml.jackson.databind.JsonNode> matched = MetadataFilterEngine.filter(
+                nodes, MetadataFilterEngine.normalizeFilters(filters), "AND", null);
+        final List<Map<String, Object>> out = new ArrayList<>(matched.size());
+        for (final com.fasterxml.jackson.databind.JsonNode n : matched) {
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> m = MAPPER.convertValue(n, Map.class);
+            out.add(m);
+        }
+        return out;
     }
 
     @GetMapping("/enrollments/{enrollment}/changeLogs")

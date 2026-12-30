@@ -37,11 +37,37 @@ import org.springframework.web.bind.annotation.RestController;
         produces = MediaType.APPLICATION_JSON_VALUE)
 public class SchemasController {
 
-    @GetMapping
     public ResponseEntity<Map<String, Object>> list(final HttpServletRequest request) {
+        return list(request, null, null);
+    }
+
+    @GetMapping
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<Map<String, Object>> list(
+            final HttpServletRequest request,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "fields", required = false) final String fields,
+            @org.springframework.web.bind.annotation.RequestParam(
+                    name = "filter", required = false) final List<String> filters) {
         final String base = resolveBase(request);
-        final List<Map<String, Object>> out = SchemaDefinitions.all().stream()
-                .map(s -> toJson(s, base)).toList();
+        if ((filters == null || filters.isEmpty()) && (fields == null || fields.isBlank())) {
+            final List<Map<String, Object>> out = SchemaDefinitions.all().stream()
+                    .map(s -> toJson(s, base)).toList();
+            return ResponseEntity.ok(Map.of("schemas", out));
+        }
+        final com.fasterxml.jackson.databind.ObjectMapper mapper =
+                new com.fasterxml.jackson.databind.ObjectMapper();
+        List<com.fasterxml.jackson.databind.JsonNode> nodes = SchemaDefinitions.all().stream()
+                .map(s -> (com.fasterxml.jackson.databind.JsonNode) mapper.valueToTree(toJson(s, base)))
+                .toList();
+        if (filters != null && !filters.isEmpty()) {
+            nodes = MetadataFilterEngine.filter(
+                    nodes, MetadataFilterEngine.normalizeFilters(filters), "AND", null);
+        }
+        nodes = MetadataFilterEngine.postProcess(nodes, fields);
+        final List<Map<String, Object>> out = nodes.stream()
+                .map(n -> (Map<String, Object>) mapper.convertValue(n, Map.class))
+                .toList();
         return ResponseEntity.ok(Map.of("schemas", out));
     }
 
@@ -138,9 +164,46 @@ public class SchemasController {
                                 + singular)));
     }
 
+    private static final java.util.Set<String> SHAREABLE_SINGULARS = java.util.Set.of(
+            "dashboard", "visualization", "map", "eventVisualization", "eventChart",
+            "eventReport", "report", "reportTable", "chart", "program", "programStage",
+            "dataSet", "dataElement", "dataElementGroup", "indicator", "indicatorGroup",
+            "programIndicator", "category", "categoryCombo", "categoryOption",
+            "categoryOptionGroup", "categoryOptionGroupSet", "legendSet", "optionSet",
+            "organisationUnitGroup", "organisationUnitGroupSet", "userGroup",
+            "trackedEntityType", "trackedEntityAttribute", "sqlView", "document",
+            "validationRule", "validationRuleGroup", "expressionDimensionItem",
+            "externalMapLayer", "route");
+
+    private static final java.util.Set<String> DATA_SHAREABLE_SINGULARS = java.util.Set.of(
+            "program", "programStage", "dataSet", "categoryOption", "trackedEntityType");
+
+    private static final Map<String, List<String>> ENUM_CONSTANTS = Map.ofEntries(
+            Map.entry("valueType", List.of("TEXT", "LONG_TEXT", "LETTER", "PHONE_NUMBER", "EMAIL",
+                    "BOOLEAN", "TRUE_ONLY", "DATE", "DATETIME", "TIME", "NUMBER", "UNIT_INTERVAL",
+                    "PERCENTAGE", "INTEGER", "INTEGER_POSITIVE", "INTEGER_NEGATIVE",
+                    "INTEGER_ZERO_OR_POSITIVE", "TRACKER_ASSOCIATE", "USERNAME", "COORDINATE",
+                    "ORGANISATION_UNIT", "REFERENCE", "AGE", "URL", "FILE_RESOURCE", "IMAGE", "GEOJSON")),
+            Map.entry("aggregationType", List.of("SUM", "AVERAGE", "AVERAGE_SUM_ORG_UNIT", "LAST",
+                    "LAST_AVERAGE_ORG_UNIT", "LAST_IN_PERIOD", "LAST_IN_PERIOD_AVERAGE_ORG_UNIT",
+                    "FIRST", "FIRST_AVERAGE_ORG_UNIT", "COUNT", "STDDEV", "VARIANCE", "MIN", "MAX",
+                    "NONE", "CUSTOM", "DEFAULT")),
+            Map.entry("domainType", List.of("AGGREGATE", "TRACKER")),
+            Map.entry("programType", List.of("WITH_REGISTRATION", "WITHOUT_REGISTRATION")),
+            Map.entry("periodType", List.of("Daily", "Weekly", "WeeklyWednesday", "WeeklyThursday",
+                    "WeeklySaturday", "WeeklySunday", "BiWeekly", "Monthly", "BiMonthly",
+                    "Quarterly", "QuarterlyNov", "SixMonthly", "SixMonthlyApril", "SixMonthlyNov",
+                    "Yearly", "FinancialApril", "FinancialJuly", "FinancialOct", "FinancialNov")),
+            Map.entry("operator", List.of("equal_to", "not_equal_to", "greater_than",
+                    "greater_than_or_equal_to", "less_than", "less_than_or_equal_to",
+                    "compulsory_pair", "exclusive_pair")),
+            Map.entry("importance", List.of("HIGH", "MEDIUM", "LOW")));
+
     private static Map<String, Object> toJson(final SchemaDefinitions.Schema s,
                                                  final String base) {
         final Map<String, Object> m = new LinkedHashMap<>();
+        final boolean shareable = SHAREABLE_SINGULARS.contains(s.singular());
+        final boolean dataShareable = DATA_SHAREABLE_SINGULARS.contains(s.singular());
         m.put("klass", s.klass());
         m.put("singular", s.singular());
         m.put("plural", s.plural());
@@ -150,10 +213,16 @@ public class SchemasController {
         m.put("identifiableObject", s.identifiableObject());
         m.put("nameableObject", s.nameableObject());
         m.put("persisted", s.persisted());
-        m.put("shareable", false);
-        m.put("dataShareable", false);
+        m.put("shareable", shareable);
+        m.put("dataShareable", dataShareable);
         m.put("defaultPrivate", false);
+        m.put("relativeApiEndpoint", "/" + s.plural());
+        m.put("apiEndpoint", base + "/api/" + s.plural());
         m.put("href", base + "/api/schemas/" + s.singular());
+        m.put("authorities", List.of(
+                Map.of("type", "CREATE_PUBLIC", "authorities", List.of("ALL")),
+                Map.of("type", "UPDATE", "authorities", List.of("ALL")),
+                Map.of("type", "DELETE", "authorities", List.of("ALL"))));
         m.put("properties", s.properties().stream()
                 .map(p -> propertyJson(p, base))
                 .toList());
@@ -163,6 +232,7 @@ public class SchemasController {
     private static Map<String, Object> propertyJson(
             final SchemaDefinitions.Property p, final String base) {
         final Map<String, Object> m = new LinkedHashMap<>();
+        final boolean isColl = "COLLECTION".equals(p.propertyType());
         m.put("name", p.name());
         m.put("fieldName", p.fieldName());
         m.put("propertyType", p.propertyType());
@@ -170,6 +240,16 @@ public class SchemasController {
         m.put("writable", p.writable());
         m.put("required", p.required());
         m.put("unique", p.unique());
+        m.put("persisted", true);
+        m.put("owner", true);
+        m.put("collection", isColl);
+        if (isColl) {
+            m.put("collectionName", p.name());
+            m.put("itemPropertyType", "REFERENCE");
+        }
+        if ("CONSTANT".equals(p.propertyType()) && ENUM_CONSTANTS.containsKey(p.name())) {
+            m.put("constants", ENUM_CONSTANTS.get(p.name()));
+        }
         if (p.length() != null) {
             m.put("length", p.length());
         }

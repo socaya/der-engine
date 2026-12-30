@@ -190,13 +190,17 @@ public class UsersApiController {
         final String displayName = extractDisplayName(body, username);
         final boolean enabled = !Boolean.TRUE.equals(body.get("disabled"));
         final java.util.UUID userId = java.util.UUID.randomUUID();
-        final String passwordHash = "{noop}edge-managed-" + userId;
+        final String rawPassword = extractPassword(body);
+        final String passwordHash = rawPassword != null && !rawPassword.isBlank() && passwordHasher != null
+                ? passwordHasher.hash(rawPassword)
+                : "{noop}edge-managed-" + userId;
         try {
             jdbc.update(
                     "INSERT INTO der.edge_user (user_id, username, display_name, password_hash, "
                             + "dhis2_user_uid, enabled, origin) "
                             + "VALUES (?, ?, ?, ?, ?, ?, 'EDGE_LOCAL')",
                     userId, username, displayName, passwordHash, dhis2Uid, enabled);
+            persistUserAttributes(userId, body);
         } catch (final org.springframework.dao.DataAccessException ex) {
             return ResponseEntity.status(409).body(Map.of(
                     "httpStatus", "Conflict", "httpStatusCode", 409,
@@ -207,6 +211,9 @@ public class UsersApiController {
                 "message", "User " + dhis2Uid + " created",
                 "response", Map.of("uid", dhis2Uid, "responseType", "ObjectReport", "status", "OK")));
     }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ug.ac.mak.der.security.PasswordHasher passwordHasher;
 
     @org.springframework.web.bind.annotation.PutMapping(
             path = "/users/{uid}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -233,6 +240,15 @@ public class UsersApiController {
                     "httpStatus", "NotFound", "httpStatusCode", 404,
                     "status", "ERROR", "message", "User " + uid + " not found"));
         }
+        final java.util.UUID resolvedId = resolveUserUuid(uid);
+        if (resolvedId != null) {
+            final String rawPassword = extractPassword(body);
+            if (rawPassword != null && !rawPassword.isBlank() && passwordHasher != null) {
+                jdbc.update("UPDATE der.edge_user SET password_hash = ?, updated_at = now() WHERE user_id = ?",
+                        passwordHasher.hash(rawPassword), resolvedId);
+            }
+            persistUserAttributes(resolvedId, body);
+        }
         return ResponseEntity.ok(Map.of(
                 "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
                 "message", "User " + uid + " updated",
@@ -254,6 +270,12 @@ public class UsersApiController {
                     "httpStatus", "Forbidden", "httpStatusCode", 403,
                     "status", "ERROR", "message", "ADMIN role required to update users"));
         }
+        final java.util.UUID resolvedId = resolveUserUuid(uid);
+        if (resolvedId == null) {
+            return ResponseEntity.status(404).body(Map.of(
+                    "httpStatus", "NotFound", "httpStatusCode", 404,
+                    "status", "ERROR", "message", "User " + uid + " not found"));
+        }
         final Map<String, Object> flat = new LinkedHashMap<>();
         if (patchBody instanceof Map<?, ?> m) {
             m.forEach((k, v) -> flat.put(String.valueOf(k), v));
@@ -267,24 +289,77 @@ public class UsersApiController {
                 }
             }
         }
-        if (flat.containsKey("disabled")) {
-            final boolean enabled = !Boolean.TRUE.equals(flat.get("disabled"));
+        final Object disabledVal = flat.containsKey("disabled")
+                ? flat.get("disabled") : flat.get("userCredentials/disabled");
+        if (disabledVal != null) {
+            final boolean enabled = !Boolean.TRUE.equals(disabledVal)
+                    && !"true".equalsIgnoreCase(String.valueOf(disabledVal));
             jdbc.update(
-                    "UPDATE der.edge_user SET enabled = ?, updated_at = now() "
-                            + "WHERE dhis2_user_uid = ? OR user_id::text = ? OR username = ?",
-                    enabled, uid, uid, uid);
+                    "UPDATE der.edge_user SET enabled = ?, updated_at = now() WHERE user_id = ?",
+                    enabled, resolvedId);
         }
         if (flat.containsKey("firstName") || flat.containsKey("surname") || flat.containsKey("displayName")) {
             final String displayName = extractDisplayName(flat, uid);
             jdbc.update(
-                    "UPDATE der.edge_user SET display_name = ?, updated_at = now() "
-                            + "WHERE dhis2_user_uid = ? OR user_id::text = ? OR username = ?",
-                    displayName, uid, uid, uid);
+                    "UPDATE der.edge_user SET display_name = ?, updated_at = now() WHERE user_id = ?",
+                    displayName, resolvedId);
         }
+        persistUserAttributes(resolvedId, flat);
         return ResponseEntity.ok(Map.of(
                 "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
                 "message", "User " + uid + " patched",
                 "response", Map.of("uid", uid, "responseType", "ObjectReport", "status", "OK")));
+    }
+
+    private java.util.UUID resolveUserUuid(final String uid) {
+        try {
+            final List<java.util.UUID> ids = jdbc.queryForList(
+                    "SELECT user_id FROM der.edge_user "
+                            + "WHERE dhis2_user_uid = ? OR user_id::text = ? OR username = ? LIMIT 1",
+                    java.util.UUID.class, uid, uid, uid);
+            return ids.isEmpty() ? null : ids.get(0);
+        } catch (final RuntimeException ex) {
+            return null;
+        }
+    }
+
+    private static String extractPassword(final Map<String, Object> body) {
+        if (body == null) {
+            return null;
+        }
+        if (body.get("password") instanceof String s && !s.isBlank()) {
+            return s;
+        }
+        if (body.get("userCredentials") instanceof Map<?, ?> uc
+                && uc.get("password") instanceof String s && !s.isBlank()) {
+            return s;
+        }
+        return null;
+    }
+
+    private void persistUserAttributes(final java.util.UUID userId, final Map<String, Object> body) {
+        if (body == null || userId == null) {
+            return;
+        }
+        for (final String f : List.of("firstName", "surname", "email", "phoneNumber")) {
+            if (body.get(f) instanceof String s) {
+                userSettings.upsert(userId, "profile:" + f, s);
+            }
+        }
+        for (final String refField : List.of("userRoles", "userGroups", "organisationUnits",
+                "dataViewOrganisationUnits", "teiSearchOrganisationUnits")) {
+            if (body.get(refField) instanceof List<?> refs) {
+                final List<String> ids = new ArrayList<>();
+                for (final Object o : refs) {
+                    if (o instanceof Map<?, ?> m && m.get("id") != null) {
+                        ids.add(m.get("id").toString());
+                    } else if (o instanceof String s && !s.isBlank()) {
+                        ids.add(s);
+                    }
+                }
+                userSettings.upsert(userId, "profile:" + refField, String.join(",", ids));
+            }
+        }
     }
 
     @DeleteMapping("/users/{uid}")
@@ -448,13 +523,22 @@ public class UsersApiController {
                         final String displayName = rs.getString("display_name") != null
                                 ? rs.getString("display_name") : username;
                         final boolean disabled = !rs.getBoolean("enabled");
+                        final java.util.UUID userId = (java.util.UUID) rs.getObject("user_id");
+                        final Map<String, String> prefs = userId != null
+                                ? userSettings.readAll(userId) : Map.of();
                         final ObjectNode u = MAPPER.createObjectNode();
                         u.put("id", id);
                         u.put("username", username);
                         u.put("name", displayName);
                         u.put("displayName", displayName);
-                        u.put("firstName", displayName);
-                        u.put("surname", "");
+                        u.put("firstName", prefs.getOrDefault("profile:firstName", displayName));
+                        u.put("surname", prefs.getOrDefault("profile:surname", ""));
+                        if (prefs.containsKey("profile:email")) {
+                            u.put("email", prefs.get("profile:email"));
+                        }
+                        if (prefs.containsKey("profile:phoneNumber")) {
+                            u.put("phoneNumber", prefs.get("profile:phoneNumber"));
+                        }
                         u.put("disabled", disabled);
                         if (rs.getTimestamp("created_at") != null) {
                             u.put("created", rs.getTimestamp("created_at").toInstant().toString());
@@ -462,16 +546,39 @@ public class UsersApiController {
                         if (rs.getTimestamp("updated_at") != null) {
                             u.put("lastUpdated", rs.getTimestamp("updated_at").toInstant().toString());
                         }
+                        final com.fasterxml.jackson.databind.node.ArrayNode rolesArr =
+                                csvToRefArray(prefs.get("profile:userRoles"));
                         u.set("userCredentials", MAPPER.createObjectNode()
-                                .put("id", id).put("username", username).put("disabled", disabled));
-                        u.set("userRoles", MAPPER.createArrayNode());
-                        u.set("userGroups", MAPPER.createArrayNode());
-                        u.set("organisationUnits", MAPPER.createArrayNode());
+                                .put("id", id).put("username", username).put("disabled", disabled)
+                                .set("userRoles", rolesArr));
+                        u.set("userRoles", rolesArr);
+                        u.set("userGroups", csvToRefArray(prefs.get("profile:userGroups")));
+                        u.set("organisationUnits", csvToRefArray(prefs.get("profile:organisationUnits")));
+                        u.set("dataViewOrganisationUnits",
+                                csvToRefArray(prefs.get("profile:dataViewOrganisationUnits")));
+                        u.set("teiSearchOrganisationUnits",
+                                csvToRefArray(prefs.get("profile:teiSearchOrganisationUnits")));
+                        u.set("access", MAPPER.createObjectNode()
+                                .put("read", true).put("update", true)
+                                .put("delete", true).put("manage", true));
                         out.add(u);
                     });
         } catch (final RuntimeException ignored) {
             // mock-safe
         }
         return out;
+    }
+
+    private static com.fasterxml.jackson.databind.node.ArrayNode csvToRefArray(final String csv) {
+        final com.fasterxml.jackson.databind.node.ArrayNode arr = MAPPER.createArrayNode();
+        if (csv != null && !csv.isBlank()) {
+            for (final String id : csv.split(",")) {
+                final String t = id.trim();
+                if (!t.isEmpty()) {
+                    arr.add(MAPPER.createObjectNode().put("id", t));
+                }
+            }
+        }
+        return arr;
     }
 }

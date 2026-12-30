@@ -102,33 +102,8 @@ public class EventsController {
                 TrackerImportCoordinator.Strategy.parse(strategy));
     }
 
-    /** Legacy DHIS2 2.41–2.42 {@code PUT /api/trackedEntityInstances/{uid}} update alias. */
-    @org.springframework.web.bind.annotation.PutMapping(
-            path = "/api/trackedEntityInstances/{uid}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> putLegacyTei(
-            @PathVariable("uid") final String uid,
-            @RequestBody final JsonNode body,
-            final Authentication authentication,
-            final HttpServletRequest http) {
-        final ObjectNode bundle = wrapLegacyEntity("trackedEntities", "trackedEntityInstances", body, uid);
-        return handleCombined(bundle, authentication, http,
-                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
-                TrackerImportCoordinator.Strategy.CREATE_AND_UPDATE);
-    }
-
-    /** Legacy DHIS2 2.41–2.42 {@code DELETE /api/trackedEntityInstances/{uid}} delete alias. */
-    @DeleteMapping(path = "/api/trackedEntityInstances/{uid}")
-    public ResponseEntity<Map<String, Object>> deleteLegacyTei(
-            @PathVariable("uid") final String uid,
-            final Authentication authentication,
-            final HttpServletRequest http) {
-        final ObjectNode item = jsonMapper.createObjectNode().put("trackedEntity", uid);
-        final ObjectNode bundle = jsonMapper.createObjectNode();
-        bundle.set("trackedEntities", jsonMapper.createArrayNode().add(item));
-        return handleCombined(bundle, authentication, http,
-                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
-                TrackerImportCoordinator.Strategy.DELETE);
-    }
+    /* PUT and DELETE /api/trackedEntityInstances/{uid} are owned canonically by
+     * EtagConcurrencyController (handles both optional If-Match and plain updates/deletes). */
 
     /** Legacy DHIS2 2.41–2.42 {@code POST /api/enrollments} write alias. */
     @PostMapping(path = "/api/enrollments", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -366,16 +341,26 @@ public class EventsController {
                 || body.hasNonNull("relationships")) {
             return true;
         }
-        /* An "events" array that embeds nested enrolments or TEIs is
-         * also treated as combined — otherwise the flat path would
-         * silently drop the nested rows. */
+        /* An "events" array that references an enrollment, trackedEntity, or
+         * uses 11-char DHIS2 event UIDs routes through TrackerImportCoordinator
+         * so stage-event updates never duplicate into der.event with random UUIDs. */
         final JsonNode events = body.get("events");
         if (events != null && events.isArray()) {
             for (final JsonNode ev : events) {
-                if (ev.hasNonNull("enrollment") && ev.get("enrollment").isObject()) {
-                    return true;
+                if (ev.hasNonNull("enrollment")) {
+                    final JsonNode enr = ev.get("enrollment");
+                    if (enr.isObject() || (enr.isTextual() && !enr.asText("").isBlank())) {
+                        return true;
+                    }
                 }
-                if (ev.hasNonNull("trackedEntity") && ev.get("trackedEntity").isObject()) {
+                if (ev.hasNonNull("trackedEntity")) {
+                    final JsonNode tei = ev.get("trackedEntity");
+                    if (tei.isObject() || (tei.isTextual() && !tei.asText("").isBlank())) {
+                        return true;
+                    }
+                }
+                final String evUid = ev.path("event").asText("");
+                if (evUid.length() == 11 && evUid.matches("^[A-Za-z][A-Za-z0-9]{10}$")) {
                     return true;
                 }
             }
@@ -427,21 +412,44 @@ public class EventsController {
                 result.conflicts().size(),
                 result.conflicts(), shape);
         final Map<String, Object> importCount = objectAt(envelope, "importCount");
+        final int createdCount = strategy == TrackerImportCoordinator.Strategy.DELETE
+                ? 0 : result.totalImported();
+        final int deletedCount = strategy == TrackerImportCoordinator.Strategy.DELETE
+                ? result.totalImported() : 0;
         if (importCount != null) {
             if (strategy == TrackerImportCoordinator.Strategy.DELETE) {
-                importCount.put("deleted", result.totalImported());
+                importCount.put("deleted", deletedCount);
             }
             importCount.put("trackedEntities", result.trackedEntities());
             importCount.put("enrollments", result.enrollments());
             importCount.put("events", result.events());
             importCount.put("relationships", result.relationships());
         }
-        /* async=true is handled upstream in {@link #enqueueAsync}; by
-         * the time we get here we're on the synchronous path. The
-         * {@code async} flag is kept for the fallback case where the
-         * jobs repo is absent (sliced tests) — behaves exactly like
-         * the sync response. */
+        final Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("created", createdCount);
+        stats.put("updated", 0);
+        stats.put("deleted", deletedCount);
+        stats.put("ignored", result.conflicts().size());
+        stats.put("total", result.totalImported() + result.conflicts().size());
+        envelope.put("stats", stats);
+        final Map<String, Object> typeReportMap = new LinkedHashMap<>();
+        typeReportMap.put("TRACKED_ENTITY", typeReport("TRACKED_ENTITY", result.trackedEntities()));
+        typeReportMap.put("ENROLLMENT", typeReport("ENROLLMENT", result.enrollments()));
+        typeReportMap.put("EVENT", typeReport("EVENT", result.events()));
+        typeReportMap.put("RELATIONSHIP", typeReport("RELATIONSHIP", result.relationships()));
+        envelope.put("bundleReport", Map.of(
+                "status", result.conflicts().isEmpty() ? "OK" : "WARNING",
+                "stats", stats,
+                "typeReportMap", typeReportMap));
         return ResponseEntity.ok(envelope);
+    }
+
+    private static Map<String, Object> typeReport(final String type, final int count) {
+        return Map.of(
+                "trackerType", type,
+                "stats", Map.of("created", count, "updated", 0, "deleted", 0,
+                        "ignored", 0, "total", count),
+                "objectReports", List.of());
     }
 
     @SuppressWarnings("unchecked")

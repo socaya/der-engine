@@ -171,12 +171,12 @@ public class EnrollmentRepository {
         }
         final String[] parts = raw.trim().split(":", 2);
         final String col = switch (parts[0].trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "enrollmentdate" -> "enrollment_date";
-            case "incidentdate"   -> "incident_date";
-            case "createdat"      -> "created_at";
-            case "updatedat"      -> "updated_at";
-            case "status"         -> "status";
-            default               -> "enrollment_date";
+            case "enrollmentdate", "enrolledat" -> "enrollment_date";
+            case "incidentdate", "occurredat"   -> "incident_date";
+            case "createdat"                    -> "created_at";
+            case "updatedat"                    -> "updated_at";
+            case "status"                       -> "status";
+            default                             -> "enrollment_date";
         };
         final String dir = parts.length > 1
                 && "asc".equalsIgnoreCase(parts[1].trim()) ? "ASC" : "DESC";

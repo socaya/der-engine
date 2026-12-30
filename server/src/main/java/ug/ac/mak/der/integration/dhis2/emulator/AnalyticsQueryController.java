@@ -66,8 +66,9 @@ import ug.ac.mak.der.security.EdgeUserPrincipal;
 @RequestMapping(path = "/api/analytics", produces = MediaType.APPLICATION_JSON_VALUE)
 public class AnalyticsQueryController {
 
-    private static final Set<String> SUPPORTED_AGGREGATIONS =
-            Set.of("SUM", "AVG", "COUNT", "MIN", "MAX");
+    private static final Set<String> SUPPORTED_AGGREGATIONS = Set.of(
+            "SUM", "AVG", "AVERAGE", "DEFAULT", "AVERAGE_SUM_ORG_UNIT",
+            "COUNT", "MIN", "MAX", "LAST", "STDDEV");
     private static final int MAX_CACHE_ENTRIES = 256;
 
     private final JdbcTemplate jdbc;
@@ -280,9 +281,15 @@ public class AnalyticsQueryController {
         // Snapshot requested OU UIDs before hierarchy expansion so metaData.dimensions.ou
         // preserves the user's selected org units (e.g. a district filter) rather than
         // flooding the subtitle with every descendant facility.
+        // Normalize DHIS2 canonical aggregationType aliases (AVERAGE/DEFAULT -> AVG/SUM).
+        final String sqlAgg = switch (agg) {
+            case "AVERAGE", "AVERAGE_SUM_ORG_UNIT" -> "AVG";
+            case "DEFAULT", "LAST" -> "SUM";
+            default -> agg;
+        };
         final List<String> requestedDimOus = dims.get("ou") == null ? null : new ArrayList<>(dims.get("ou"));
         final List<String> requestedFltOus = flt.get("ou") == null ? null : new ArrayList<>(flt.get("ou"));
-        expandOrgUnitHierarchy(dims);
+        final Map<String, List<String>> descendantToRequestedOus = expandOrgUnitHierarchyWithMapping(dims);
         expandOrgUnitHierarchy(flt);
 
         // DHIS2 requires `dx` on every aggregate query; without it the
@@ -356,6 +363,9 @@ public class AnalyticsQueryController {
             if (dims.containsKey("co") || flt.containsKey("co")) {
                 appendIn(where, params, "category_option_combo_uid", union(dims.get("co"), flt.get("co")));
             }
+            if (dims.containsKey("ao") || flt.containsKey("ao")) {
+                appendIn(where, params, "attribute_option_combo_uid", union(dims.get("ao"), flt.get("ao")));
+            }
             for (final LocalAnalyticsEvaluator.ResolvedCustomDimension cd : customDims.values()) {
                 if (!cd.allMembers().isEmpty()) {
                     appendIn(where, params, cd.targetColumn(), new ArrayList<>(cd.allMembers()));
@@ -389,6 +399,7 @@ public class AnalyticsQueryController {
                         case "pe" -> "period_iso";
                         case "ou" -> "org_unit_uid";
                         case "co" -> "category_option_combo_uid";
+                        case "ao" -> "attribute_option_combo_uid";
                         default -> null;
                     };
                 }
@@ -413,7 +424,7 @@ public class AnalyticsQueryController {
             final List<Object> finalParams = new ArrayList<>(selectParams);
             finalParams.addAll(params);
 
-            final String aggExpr = hasCustomAxes ? sqlAggregateForCustomAxes(agg) : sqlAggregate(agg);
+            final String aggExpr = hasCustomAxes ? sqlAggregateForCustomAxes(sqlAgg) : sqlAggregate(sqlAgg);
             final String sql = "SELECT "
                     + (selectCols.length() > 0 ? selectCols + ", " : "")
                     + aggExpr
@@ -425,7 +436,7 @@ public class AnalyticsQueryController {
             final List<Map<String, Object>> raw = jdbc.queryForList(sql, finalParams.toArray());
             if (hasCustomAxes) {
                 rows.addAll(LocalAnalyticsEvaluator.aggregateWithCustomAxes(
-                        raw, axes, customDims, agg, includeNumDen));
+                        raw, axes, customDims, sqlAgg, includeNumDen));
             } else {
                 for (final Map<String, Object> r : raw) {
                     final List<Object> row = new ArrayList<>(axes.size() + (includeNumDen ? 6 : 1));
@@ -474,7 +485,7 @@ public class AnalyticsQueryController {
             localEvaluator.appendProgramDataItemRows(rows, axes, programDataDx,
                     union(dims.get("pe"), flt.get("pe")),
                     union(dims.get("ou"), flt.get("ou")),
-                    customDims, agg, includeNumDen);
+                    customDims, sqlAgg, includeNumDen);
         }
 
         // Reporting-rate metrics (Reports App & Data Visualizer)
@@ -482,6 +493,15 @@ public class AnalyticsQueryController {
             appendReportingRateRows(rows, axes, reportingRateDx,
                     union(dims.get("pe"), flt.get("pe")),
                     union(dims.get("ou"), flt.get("ou")), includeNumDen);
+        }
+
+        // Roll up descendant org-unit rows into the caller's requested parent OU(s)
+        // so district/region thematic maps and pivot tables aggregate facility values.
+        if (!rows.isEmpty() && !descendantToRequestedOus.isEmpty()) {
+            final int ouAxisIdx = axes.indexOf("ou");
+            if (ouAxisIdx >= 0) {
+                rollUpOrgUnitRows(rows, axes.size(), ouAxisIdx, descendantToRequestedOus, sqlAgg);
+            }
         }
 
         if (measureCriteria != null && !measureCriteria.isBlank() && !rows.isEmpty()) {
@@ -494,14 +514,12 @@ public class AnalyticsQueryController {
         final Map<String, Map<String, ItemMeta>> itemMetaByAxis =
                 resolveItemMeta(dims, flt, requestedDimOus, requestedFltOus,
                         programDataDx, customDims, rows, axes, preferShortName);
-        if (scheme != OutputScheme.UID) {
-            rewriteRowIds(rows, axes, itemMetaByAxis, scheme);
-        }
 
         final List<Map<String, Object>> headers = buildHeaders(axes, customDims, includeNumDen);
         final Map<String, Object> body = new LinkedHashMap<>();
         body.put("headers", headers);
         if (!skipMeta) {
+            // Build metaData BEFORE outputIdScheme rewrites row UIDs to names/codes.
             final Map<String, Object> md = buildMetaData(
                     dims, flt, requestedDimOus, requestedFltOus, customDims, rows, axes, itemMetaByAxis);
             if (hierarchyMeta) {
@@ -513,6 +531,9 @@ public class AnalyticsQueryController {
                 md.put("ouNameHierarchy", buildOuNameHierarchy(metaOus));
             }
             body.put("metaData", md);
+        }
+        if (scheme != OutputScheme.UID) {
+            rewriteRowIds(rows, axes, itemMetaByAxis, scheme);
         }
         body.put("rows", rows);
         body.put("width", headers.size());
@@ -2001,11 +2022,13 @@ public class AnalyticsQueryController {
         final OrgUnitBindingService svc = bindingProvider.getIfAvailable();
         final EdgeOrgUnitBinding binding = svc == null ? null : svc.current();
         final String bound = binding == null ? null : binding.orgUnitId();
+        final List<Integer> requestedLevels = new ArrayList<>();
+        final List<String> explicitParents = new ArrayList<>();
         final List<String> resolved = new ArrayList<>();
         for (final String token : ou) {
             if ("USER_ORGUNIT".equals(token)) {
                 if (bound != null) {
-                    resolved.add(bound);
+                    explicitParents.add(bound);
                 }
             } else if ("USER_ORGUNIT_CHILDREN".equals(token)) {
                 if (bound != null) {
@@ -2017,10 +2040,7 @@ public class AnalyticsQueryController {
                 }
             } else if (token.startsWith("LEVEL-")) {
                 try {
-                    final int lvl = Integer.parseInt(token.substring("LEVEL-".length()));
-                    resolved.addAll(jdbc.queryForList(
-                            "SELECT dhis2_uid FROM der.metadata_organisation_unit WHERE level = ? ORDER BY display_name",
-                            String.class, lvl));
+                    requestedLevels.add(Integer.parseInt(token.substring("LEVEL-".length())));
                 } catch (final RuntimeException ignored) {
                     // malformed level token
                 }
@@ -2035,10 +2055,39 @@ public class AnalyticsQueryController {
                     // mock-safe
                 }
             } else {
-                resolved.add(token);
+                explicitParents.add(token);
             }
         }
-        dims.put("ou", resolved);
+        // DHIS2 semantics: when LEVEL-n is combined with parent OU(s) (e.g.
+        // LEVEL-2;USER_ORGUNIT), intersect to OUs at level n under those parents.
+        if (!requestedLevels.isEmpty() && !explicitParents.isEmpty()) {
+            for (final int lvl : requestedLevels) {
+                for (final String parent : explicitParents) {
+                    try {
+                        resolved.addAll(jdbc.queryForList(
+                                "SELECT dhis2_uid FROM der.metadata_organisation_unit "
+                                        + "WHERE level = ? AND (path LIKE ? OR dhis2_uid = ?) "
+                                        + "ORDER BY display_name",
+                                String.class, lvl, "%/" + parent + "/%", parent));
+                    } catch (final RuntimeException ignored) {
+                        // mock-safe
+                    }
+                }
+            }
+        } else {
+            resolved.addAll(explicitParents);
+            for (final int lvl : requestedLevels) {
+                try {
+                    resolved.addAll(jdbc.queryForList(
+                            "SELECT dhis2_uid FROM der.metadata_organisation_unit "
+                                    + "WHERE level = ? ORDER BY display_name",
+                            String.class, lvl));
+                } catch (final RuntimeException ignored) {
+                    // mock-safe
+                }
+            }
+        }
+        dims.put("ou", new ArrayList<>(new LinkedHashSet<>(resolved)));
     }
 
     private List<String> childrenOf(final String parentUid) {
@@ -2071,6 +2120,101 @@ public class AnalyticsQueryController {
      * De-duplicate via a LinkedHashSet to preserve the first-seen order
      * (matters for output axis ordering).</p>
      */
+    private Map<String, List<String>> expandOrgUnitHierarchyWithMapping(
+            final Map<String, List<String>> dims) {
+        final List<String> ou = dims.get("ou");
+        if (ou == null || ou.isEmpty()) {
+            return Map.of();
+        }
+        final Set<String> expanded = new LinkedHashSet<>();
+        final Map<String, List<String>> childToParents = new LinkedHashMap<>();
+        boolean anyDescendants = false;
+        for (final String uid : ou) {
+            expanded.add(uid);
+            childToParents.computeIfAbsent(uid, k -> new ArrayList<>()).add(uid);
+            final List<String> descendants = jdbc.queryForList(
+                    "SELECT dhis2_uid FROM der.metadata_organisation_unit "
+                            + "WHERE path LIKE ?",
+                    String.class, "%/" + uid + "/%");
+            for (final String d : descendants) {
+                if (!uid.equals(d)) {
+                    anyDescendants = true;
+                }
+                expanded.add(d);
+                final List<String> parents = childToParents.computeIfAbsent(d, k -> new ArrayList<>());
+                if (!parents.contains(uid)) {
+                    parents.add(uid);
+                }
+            }
+        }
+        dims.put("ou", new ArrayList<>(expanded));
+        return anyDescendants ? childToParents : Map.of();
+    }
+
+    private static void rollUpOrgUnitRows(final List<List<Object>> rows,
+                                          final int valIdx,
+                                          final int ouAxisIdx,
+                                          final Map<String, List<String>> childToParents,
+                                          final String sqlAgg) {
+        final Map<List<Object>, double[]> buckets = new LinkedHashMap<>();
+        final Map<List<Object>, List<Object>> extraCols = new LinkedHashMap<>();
+        for (final List<Object> row : rows) {
+            if (row.size() <= valIdx || row.size() <= ouAxisIdx) {
+                continue;
+            }
+            final String rowOu = String.valueOf(row.get(ouAxisIdx));
+            final List<String> targetParents = childToParents.getOrDefault(rowOu, List.of(rowOu));
+            final double val;
+            try {
+                val = Double.parseDouble(String.valueOf(row.get(valIdx)));
+            } catch (final NumberFormatException ex) {
+                continue;
+            }
+            for (final String parentOu : targetParents) {
+                final List<Object> key = new ArrayList<>(valIdx);
+                for (int i = 0; i < valIdx; i++) {
+                    key.add(i == ouAxisIdx ? parentOu : row.get(i));
+                }
+                final double[] acc = buckets.get(key);
+                if (acc == null) {
+                    buckets.put(key, new double[]{val, 1.0, val, val});
+                    if (row.size() > valIdx + 1) {
+                        extraCols.put(key, new ArrayList<>(row.subList(valIdx + 1, row.size())));
+                    }
+                } else {
+                    acc[0] += val;
+                    acc[1] += 1.0;
+                    acc[2] = Math.min(acc[2], val);
+                    acc[3] = Math.max(acc[3], val);
+                }
+            }
+        }
+        rows.clear();
+        for (final Map.Entry<List<Object>, double[]> entry : buckets.entrySet()) {
+            final double[] acc = entry.getValue();
+            final double aggregated = switch (sqlAgg) {
+                case "AVG" -> acc[0] / acc[1];
+                case "MIN" -> acc[2];
+                case "MAX" -> acc[3];
+                default -> acc[0];
+            };
+            final List<Object> outRow = new ArrayList<>(entry.getKey());
+            outRow.add(formatRolledUpValue(aggregated));
+            final List<Object> tail = extraCols.get(entry.getKey());
+            if (tail != null) {
+                outRow.addAll(tail);
+            }
+            rows.add(outRow);
+        }
+    }
+
+    private static String formatRolledUpValue(final double v) {
+        if (Math.abs(v - Math.rint(v)) < 1e-9) {
+            return Long.toString(Math.round(v));
+        }
+        return String.format(java.util.Locale.ROOT, "%.2f", v);
+    }
+
     private void expandOrgUnitHierarchy(final Map<String, List<String>> dims) {
         final List<String> ou = dims.get("ou");
         if (ou == null || ou.isEmpty()) {

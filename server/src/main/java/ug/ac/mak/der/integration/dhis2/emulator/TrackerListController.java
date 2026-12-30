@@ -88,7 +88,7 @@ public class TrackerListController {
             final int pageSize,
             final String updatedAfter) {
         return list(auth, programUid, orgUnit, null, null, null, trackedEntityType,
-                null, null, null, null, null, null, page, pageSize, updatedAfter);
+                null, null, null, null, null, null, null, page, pageSize, updatedAfter);
     }
 
     @GetMapping
@@ -100,6 +100,7 @@ public class TrackerListController {
             @RequestParam(name = "orgUnitMode", required = false) final String orgUnitMode,
             @RequestParam(name = "ouMode", required = false) final String ouMode,
             @RequestParam(name = "trackedEntityType", required = false) final String trackedEntityType,
+            @RequestParam(name = "trackedEntity", required = false) final String trackedEntitySingle,
             @RequestParam(name = "trackedEntities", required = false) final String trackedEntitiesCsv,
             @RequestParam(name = "filter", required = false) final List<String> filters,
             @RequestParam(name = "attribute", required = false) final List<String> legacyAttributes,
@@ -114,7 +115,7 @@ public class TrackerListController {
         }
         final int safePage = Math.max(1, page);
         final int safeSize = Math.max(1, Math.min(pageSize, 200));
-        final int fetch = Math.max(safePage * safeSize, 200);
+        final int fetch = Math.max(safePage * safeSize, 2000);
 
         final JdbcTemplate jdbc = jdbcProvider == null ? null : jdbcProvider.getIfAvailable();
         final OrgUnitBindingService binding = bindingProvider == null ? null : bindingProvider.getIfAvailable();
@@ -137,9 +138,11 @@ public class TrackerListController {
             rows = new ArrayList<>(merged.values());
         }
 
-        if (trackedEntitiesCsv != null && !trackedEntitiesCsv.isBlank()) {
+        final String combinedTeiFilter = (trackedEntitiesCsv != null && !trackedEntitiesCsv.isBlank())
+                ? trackedEntitiesCsv : trackedEntitySingle;
+        if (combinedTeiFilter != null && !combinedTeiFilter.isBlank()) {
             final Set<String> wanted = new LinkedHashSet<>();
-            for (final String s : trackedEntitiesCsv.split("[,;]")) {
+            for (final String s : combinedTeiFilter.split("[,;]")) {
                 if (!s.isBlank()) {
                     wanted.add(s.trim());
                 }
@@ -148,10 +151,10 @@ public class TrackerListController {
         }
         final List<String> allFilters = new ArrayList<>();
         if (filters != null) {
-            allFilters.addAll(filters);
+            allFilters.addAll(MetadataFilterEngine.normalizeFilters(filters));
         }
         if (legacyAttributes != null) {
-            allFilters.addAll(legacyAttributes);
+            allFilters.addAll(MetadataFilterEngine.normalizeFilters(legacyAttributes));
         }
         if (!allFilters.isEmpty()) {
             rows = rows.stream().filter(t -> matchesAttributeFilters(t, allFilters)).toList();
@@ -184,7 +187,7 @@ public class TrackerListController {
             final String field = parts[0].trim();
             final boolean desc = parts.length > 1 && "desc".equalsIgnoreCase(parts[1].trim());
             Comparator<Map<String, Object>> cmp = Comparator.comparing(
-                    m -> String.valueOf(m.getOrDefault(field, "")), String::compareToIgnoreCase);
+                    m -> extractSortKey(m, field), String::compareToIgnoreCase);
             if (desc) {
                 cmp = cmp.reversed();
             }
@@ -208,6 +211,29 @@ public class TrackerListController {
         return ResponseEntity.ok(body);
     }
 
+    @SuppressWarnings("unchecked")
+    private static String extractSortKey(final Map<String, Object> dto, final String field) {
+        if (dto.containsKey(field) && dto.get(field) != null) {
+            return String.valueOf(dto.get(field));
+        }
+        if ("enrolledAt".equalsIgnoreCase(field) || "enrollmentDate".equalsIgnoreCase(field)) {
+            final Object ens = dto.get("enrollments");
+            if (ens instanceof List<?> list && !list.isEmpty() && list.get(0) instanceof Map<?, ?> m) {
+                final Object v = m.get("enrolledAt") != null ? m.get("enrolledAt") : m.get("enrollmentDate");
+                return v == null ? "" : v.toString();
+            }
+        }
+        final Object attrs = dto.get("attributes");
+        if (attrs instanceof List<?> list) {
+            for (final Object o : list) {
+                if (o instanceof Map<?, ?> a && field.equals(a.get("attribute"))) {
+                    return a.get("value") == null ? "" : a.get("value").toString();
+                }
+            }
+        }
+        return "";
+    }
+
     private static boolean matchesAttributeFilters(final TrackedEntity tei, final List<String> filters) {
         final Map<String, String> attrs = tei.attributes() == null ? Map.of() : tei.attributes();
         for (final String raw : filters) {
@@ -215,23 +241,36 @@ public class TrackerListController {
                 continue;
             }
             final String[] parts = raw.split(":", 3);
-            if (parts.length < 3) {
+            if (parts.length < 2) {
                 continue;
             }
             final String attrUid = parts[0].trim();
             final String op = parts[1].trim().toLowerCase(Locale.ROOT);
-            final String val = parts[2].trim();
+            final String val = parts.length > 2 ? parts[2].trim() : "";
             final String actual = attrs.getOrDefault(attrUid, "");
             final boolean ok = switch (op) {
+                case "null" -> actual.isEmpty();
+                case "!null" -> !actual.isEmpty();
                 case "eq" -> actual.equals(val);
                 case "ieq" -> actual.equalsIgnoreCase(val);
+                case "!eq", "ne" -> !actual.equals(val);
                 case "like", "ilike" -> actual.toLowerCase(Locale.ROOT).contains(val.toLowerCase(Locale.ROOT));
-                case "sw" -> actual.toLowerCase(Locale.ROOT).startsWith(val.toLowerCase(Locale.ROOT));
-                case "ew" -> actual.toLowerCase(Locale.ROOT).endsWith(val.toLowerCase(Locale.ROOT));
+                case "sw", "$ilike", "$like" -> actual.toLowerCase(Locale.ROOT).startsWith(val.toLowerCase(Locale.ROOT));
+                case "ew", "ilike$", "like$" -> actual.toLowerCase(Locale.ROOT).endsWith(val.toLowerCase(Locale.ROOT));
+                case "gt" -> compareAttr(actual, val) > 0;
+                case "ge", "gte" -> compareAttr(actual, val) >= 0;
+                case "lt" -> !actual.isEmpty() && compareAttr(actual, val) < 0;
+                case "le", "lte" -> !actual.isEmpty() && compareAttr(actual, val) <= 0;
                 case "in" -> {
+                    String inner = val;
+                    if (inner.startsWith("[") && inner.endsWith("]") && inner.length() >= 2) {
+                        inner = inner.substring(1, inner.length() - 1);
+                    }
                     final Set<String> set = new LinkedHashSet<>();
-                    for (final String s : val.split(";")) {
-                        set.add(s.trim());
+                    for (final String s : inner.split("[;,]")) {
+                        if (!s.isBlank()) {
+                            set.add(s.trim());
+                        }
                     }
                     yield set.contains(actual);
                 }
@@ -244,6 +283,17 @@ public class TrackerListController {
         return true;
     }
 
+    private static int compareAttr(final String actual, final String expected) {
+        if (actual == null || actual.isEmpty()) {
+            return -1;
+        }
+        try {
+            return Double.compare(Double.parseDouble(actual), Double.parseDouble(expected));
+        } catch (final NumberFormatException ex) {
+            return actual.compareToIgnoreCase(expected);
+        }
+    }
+
     private Map<String, Object> toDhis2Shape(final TrackedEntity tei, final String programUid) {
         final Map<String, Object> m = new LinkedHashMap<>();
         m.put("trackedEntity", tei.teiUid());
@@ -251,6 +301,7 @@ public class TrackerListController {
         m.put("orgUnit", tei.orgUnitUid());
         m.put("createdAt", tei.createdAt() == null ? null : tei.createdAt().toString());
         m.put("updatedAt", tei.updatedAt() == null ? null : tei.updatedAt().toString());
+        m.put("inactive", false);
         m.put("deleted", false);
         final List<Map<String, Object>> attrs = new ArrayList<>();
         if (tei.attributes() != null) {
@@ -263,11 +314,20 @@ public class TrackerListController {
         }
         m.put("attributes", attrs);
 
+        final List<Map<String, Object>> ens = new ArrayList<>();
+        final List<Map<String, Object>> programOwners = new ArrayList<>();
+        final Set<String> ownedPrograms = new LinkedHashSet<>();
         final EnrollmentRepository eRepo = enrollmentRepo == null ? null : enrollmentRepo.getIfAvailable();
         if (eRepo != null) {
             final TrackerEventRepository evRepo = trackerEventRepo == null ? null : trackerEventRepo.getIfAvailable();
-            final List<Map<String, Object>> ens = new ArrayList<>();
             for (final Enrollment en : eRepo.findByTei(tei.teiUid())) {
+                if (en.programUid() != null && ownedPrograms.add(en.programUid())) {
+                    final Map<String, Object> po = new LinkedHashMap<>();
+                    po.put("orgUnit", en.orgUnitUid() != null ? en.orgUnitUid() : tei.orgUnitUid());
+                    po.put("trackedEntity", tei.teiUid());
+                    po.put("program", en.programUid());
+                    programOwners.add(po);
+                }
                 if (programUid != null && !programUid.isBlank() && !programUid.equals(en.programUid())) {
                     continue;
                 }
@@ -288,8 +348,17 @@ public class TrackerListController {
                 }
                 ens.add(ed);
             }
-            m.put("enrollments", ens);
         }
+        if (programUid != null && !programUid.isBlank() && ownedPrograms.add(programUid)) {
+            final Map<String, Object> po = new LinkedHashMap<>();
+            po.put("orgUnit", tei.orgUnitUid());
+            po.put("trackedEntity", tei.teiUid());
+            po.put("program", programUid);
+            programOwners.add(po);
+        }
+        m.put("enrollments", ens);
+        m.put("programOwners", programOwners);
+        m.put("relationships", List.of());
         return m;
     }
 }

@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class Dhis2ReferenceClient {
 
     private static final String INFO_PATH = "/api/system/info";
+    private static final String PING_PATH = "/api/system/ping";
 
     private final HttpClient http;
     private final ObjectMapper mapper;
@@ -35,6 +36,40 @@ public class Dhis2ReferenceClient {
         this.http = Objects.requireNonNull(http, "http");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.central = Objects.requireNonNull(central, "central");
+    }
+
+    /**
+     * Lightweight round-trip latency probe against {@code GET /api/system/ping}.
+     * Returns elapsed milliseconds, or {@code -1} when not configured or when
+     * the endpoint is unavailable (callers fall back to the {@code /api/system/info} timing).
+     */
+    public long measurePingMillis() {
+        if (central.baseUrl() == null || central.baseUrl().isBlank()) {
+            return -1L;
+        }
+        final URI uri = URI.create(central.baseUrl() + PING_PATH);
+        final HttpRequest.Builder req = HttpRequest.newBuilder(uri)
+                .timeout(Duration.ofMillis(Math.max(1_000, central.connectTimeoutMillis())))
+                .header("Accept", "text/plain, application/json, */*")
+                .GET();
+        if (central.username() != null && !central.username().isBlank()) {
+            final String token = central.username() + ":" + (central.password() == null ? "" : central.password());
+            req.header("Authorization",
+                    "Basic " + Base64.getEncoder().encodeToString(token.getBytes(StandardCharsets.UTF_8)));
+        }
+        final long t0 = System.nanoTime();
+        try {
+            final HttpResponse<Void> resp = http.send(req.build(), HttpResponse.BodyHandlers.discarding());
+            if (resp.statusCode() / 100 != 2) {
+                return -1L;
+            }
+            return Math.max(1L, (System.nanoTime() - t0) / 1_000_000L);
+        } catch (IOException ex) {
+            return -1L;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return -1L;
+        }
     }
 
     /**

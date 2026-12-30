@@ -107,11 +107,25 @@ public class DataSetFormController {
             }
         }
 
+        final List<JsonNode> categoryCombos = loadCatalogByIds("categoryCombos", ccUids);
+        final List<JsonNode> optionSets = loadCatalogByIds("optionSets", osUids);
+        final List<JsonNode> cocs = loadCocsForCombos(ccUids);
+        final List<JsonNode> options = new ArrayList<>();
+        for (final JsonNode os : optionSets) {
+            final JsonNode opts = os.get("options");
+            if (opts != null && opts.isArray()) {
+                opts.forEach(options::add);
+            }
+        }
         final Map<String, Object> bundle = new LinkedHashMap<>();
         bundle.put("dataSets", List.of(dsNode));
         bundle.put("dataElements", dataElements);
-        bundle.put("categoryCombos", loadCatalogByIds("categoryCombos", ccUids));
-        bundle.put("optionSets", loadCatalogByIds("optionSets", osUids));
+        bundle.put("categoryCombos", categoryCombos);
+        bundle.put("categoryOptionCombos", cocs);
+        bundle.put("categories", loadCatalogResource("categories"));
+        bundle.put("categoryOptions", loadCatalogResource("categoryOptions"));
+        bundle.put("optionSets", optionSets);
+        bundle.put("options", options);
         bundle.put("sections", dsNode.has("sections") ? dsNode.get("sections") : List.of());
         bundle.put("indicators", dsNode.has("indicators") ? dsNode.get("indicators") : List.of());
         if (dsNode.has("dataEntryForm") && dsNode.get("dataEntryForm").hasNonNull("id")) {
@@ -148,6 +162,7 @@ public class DataSetFormController {
             }
         }
 
+        final Map<String, List<JsonNode>> cocsByCombo = loadCocsByComboMap();
         final List<Map<String, Object>> groups = new ArrayList<>();
         if (dsNode.has("sections") && dsNode.get("sections").isArray() && !dsNode.get("sections").isEmpty()) {
             for (final JsonNode sec : dsNode.get("sections")) {
@@ -156,7 +171,7 @@ public class DataSetFormController {
                     for (final JsonNode deRef : sec.get("dataElements")) {
                         final String deId = deRef.path("id").asText("");
                         if (!deId.isEmpty()) {
-                            fields.add(buildFormField(deId, deById.get(deId), existingValues));
+                            fields.addAll(buildFormFields(deId, deById.get(deId), cocsByCombo, existingValues));
                         }
                     }
                 }
@@ -171,7 +186,7 @@ public class DataSetFormController {
                 for (final JsonNode dse : dsNode.get("dataSetElements")) {
                     final String deId = dse.path("dataElement").path("id").asText("");
                     if (!deId.isEmpty()) {
-                        fields.add(buildFormField(deId, deById.get(deId), existingValues));
+                        fields.addAll(buildFormFields(deId, deById.get(deId), cocsByCombo, existingValues));
                     }
                 }
             }
@@ -308,22 +323,76 @@ public class DataSetFormController {
         return null;
     }
 
+    private static List<Map<String, Object>> buildFormFields(
+            final String deId,
+            final MirroredDataElement de,
+            final Map<String, List<JsonNode>> cocsByCombo,
+            final Map<String, String> existingValues) {
+        final String ccId = de != null ? de.payload().path("categoryCombo").path("id").asText("") : "";
+        final List<JsonNode> cocs = cocsByCombo.getOrDefault(ccId, List.of());
+        if (cocs.isEmpty()) {
+            return List.of(buildFormField(deId, de, AggregateDataValue.DEFAULT_COC, null, existingValues));
+        }
+        final List<Map<String, Object>> out = new ArrayList<>(cocs.size());
+        for (final JsonNode coc : cocs) {
+            final String cocId = coc.path("id").asText(AggregateDataValue.DEFAULT_COC);
+            final String cocName = coc.path("displayName").asText(coc.path("name").asText(""));
+            final String suffix = "default".equalsIgnoreCase(cocName) || cocName.isBlank() ? null : cocName;
+            out.add(buildFormField(deId, de, cocId, suffix, existingValues));
+        }
+        return out;
+    }
+
     private static Map<String, Object> buildFormField(final String deId,
                                                       final MirroredDataElement de,
+                                                      final String cocId,
+                                                      final String cocLabel,
                                                       final Map<String, String> existingValues) {
         final Map<String, Object> f = new LinkedHashMap<>();
         f.put("dataElement", deId);
-        f.put("categoryOptionCombo", AggregateDataValue.DEFAULT_COC);
-        f.put("label", de != null ? de.displayName() : deId);
+        f.put("categoryOptionCombo", cocId);
+        final String baseLabel = de != null ? de.displayName() : deId;
+        f.put("label", cocLabel == null ? baseLabel : baseLabel + " (" + cocLabel + ")");
         f.put("type", de != null && de.valueType() != null ? de.valueType() : "NUMBER");
         if (de != null && de.payload().has("optionSet") && de.payload().get("optionSet").hasNonNull("id")) {
             f.put("optionSet", de.payload().get("optionSet").path("id").asText());
         }
-        final String existing = existingValues.get(deId + ":" + AggregateDataValue.DEFAULT_COC);
+        final String existing = existingValues.get(deId + ":" + cocId);
         if (existing != null) {
             f.put("value", existing);
         }
         return f;
+    }
+
+    private Map<String, List<JsonNode>> loadCocsByComboMap() {
+        final Map<String, List<JsonNode>> out = new LinkedHashMap<>();
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_category_option_combo ORDER BY display_name",
+                    String.class);
+            for (final String r : rows) {
+                final JsonNode n = MAPPER.readTree(r);
+                final String ccId = n.path("categoryCombo").path("id").asText("");
+                if (!ccId.isEmpty()) {
+                    out.computeIfAbsent(ccId, k -> new ArrayList<>()).add(n);
+                }
+            }
+        } catch (final Exception ignored) {
+            // mock tests
+        }
+        return out;
+    }
+
+    private List<JsonNode> loadCocsForCombos(final Set<String> ccUids) {
+        final List<JsonNode> out = new ArrayList<>();
+        if (ccUids.isEmpty()) {
+            return out;
+        }
+        final Map<String, List<JsonNode>> byCombo = loadCocsByComboMap();
+        for (final String ccId : ccUids) {
+            out.addAll(byCombo.getOrDefault(ccId, List.of()));
+        }
+        return out;
     }
 
     private List<JsonNode> loadCatalogResource(final String resource) {

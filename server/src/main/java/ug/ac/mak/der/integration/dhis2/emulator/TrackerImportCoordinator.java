@@ -266,12 +266,13 @@ public class TrackerImportCoordinator {
     private TrackedEntityRepository.TrackedEntity buildTei(
             final JsonNode node, final UUID actor, final Instant now,
             final List<Map<String, Object>> conflicts, final String path) {
-        final String uid = text(node, "trackedEntity");
+        final String rawUid = text(node, "trackedEntity");
+        final String uid = rawUid != null ? rawUid : MetadataDiscoveryController.generateUid();
         final String tet = text(node, "trackedEntityType");
         final String ou  = text(node, "orgUnit");
-        if (uid == null || tet == null || ou == null) {
+        if (tet == null || ou == null) {
             conflicts.add(conflict(path,
-                    "trackedEntity, trackedEntityType and orgUnit are required"));
+                    "trackedEntityType and orgUnit are required"));
             return null;
         }
         final Map<String, String> attrs = new LinkedHashMap<>();
@@ -298,7 +299,8 @@ public class TrackerImportCoordinator {
                                      final UUID actor, final Instant now,
                                      final List<Map<String, Object>> conflicts,
                                      final String path) {
-        final String uid = text(node, "enrollment");
+        final String rawUid = text(node, "enrollment");
+        final String uid = rawUid != null ? rawUid : MetadataDiscoveryController.generateUid();
         final String program = text(node, "program");
         final String ou = text(node, "orgUnit");
         /* Nested enrolment inherits trackedEntity from its parent TEI
@@ -317,18 +319,22 @@ public class TrackerImportCoordinator {
         } else {
             teiUid = explicitTei;
         }
-        if (uid == null || teiUid == null || program == null || ou == null) {
+        if (teiUid == null || program == null || ou == null) {
             conflicts.add(conflict(path,
-                    "enrollment, trackedEntity, program and orgUnit are required"));
+                    "trackedEntity, program and orgUnit are required"));
             return null;
         }
-        final LocalDate enrolDate = parseDate(text(node, "enrollmentDate"));
+        final String rawEnrolDate = text(node, "enrolledAt") != null
+                ? text(node, "enrolledAt") : text(node, "enrollmentDate");
+        final LocalDate enrolDate = parseDate(rawEnrolDate);
         if (enrolDate == null) {
             conflicts.add(conflict(path,
-                    "enrollmentDate is required (ISO yyyy-MM-dd)"));
+                    "enrolledAt / enrollmentDate is required (ISO yyyy-MM-dd)"));
             return null;
         }
-        final LocalDate incidentDate = parseDate(text(node, "incidentDate"));
+        final String rawIncDate = text(node, "occurredAt") != null
+                ? text(node, "occurredAt") : text(node, "incidentDate");
+        final LocalDate incidentDate = parseDate(rawIncDate);
         final Enrollment.Status status;
         try {
             final String raw = text(node, "status");
@@ -353,7 +359,8 @@ public class TrackerImportCoordinator {
                                       final UUID actor, final Instant now,
                                       final List<Map<String, Object>> conflicts,
                                       final String path) {
-        final String uid = text(node, "event");
+        final String rawUid = text(node, "event");
+        final String uid = rawUid != null ? rawUid : MetadataDiscoveryController.generateUid();
         final String program = text(node, "program");
         final String stage = text(node, "programStage");
         final String ou = text(node, "orgUnit");
@@ -371,27 +378,46 @@ public class TrackerImportCoordinator {
         } else {
             enrolUid = explicitEnrol;
         }
-        if (uid == null || program == null || stage == null || ou == null) {
+        if (program == null || stage == null || ou == null) {
             conflicts.add(conflict(path,
-                    "event, program, programStage and orgUnit are required"));
-            return null;
-        }
-        final LocalDate occurred = parseDate(text(node, "occurredAt"))
-                != null ? parseDate(text(node, "occurredAt"))
-                        : parseDate(text(node, "occurredDate"));
-        if (occurred == null) {
-            conflicts.add(conflict(path,
-                    "occurredAt / occurredDate is required (ISO yyyy-MM-dd)"));
+                    "program, programStage and orgUnit are required"));
             return null;
         }
         final TrackerEvent.Status status;
         try {
             final String raw = text(node, "status");
-            status = raw == null ? TrackerEvent.Status.ACTIVE
-                    : TrackerEvent.Status.valueOf(raw.toUpperCase(java.util.Locale.ROOT));
+            if (raw == null) {
+                status = TrackerEvent.Status.ACTIVE;
+            } else {
+                final String upper = raw.toUpperCase(java.util.Locale.ROOT);
+                status = "SCHEDULE".equals(upper)
+                        ? TrackerEvent.Status.SCHEDULED
+                        : TrackerEvent.Status.valueOf(upper);
+            }
         } catch (IllegalArgumentException ex) {
             conflicts.add(conflict(path,
                     "status must be a valid TrackerEvent.Status value"));
+            return null;
+        }
+        LocalDate occurred = parseDate(text(node, "occurredAt"));
+        if (occurred == null) {
+            occurred = parseDate(text(node, "occurredDate"));
+        }
+        if (occurred == null) {
+            occurred = parseDate(text(node, "eventDate"));
+        }
+        if (occurred == null) {
+            occurred = parseDate(text(node, "scheduledAt"));
+        }
+        if (occurred == null) {
+            occurred = parseDate(text(node, "dueDate"));
+        }
+        if (occurred == null && status == TrackerEvent.Status.SCHEDULED) {
+            occurred = LocalDate.now();
+        }
+        if (occurred == null) {
+            conflicts.add(conflict(path,
+                    "occurredAt / occurredDate / scheduledAt is required (ISO yyyy-MM-dd)"));
             return null;
         }
         final Map<String, Object> dataValues = new LinkedHashMap<>();
@@ -419,11 +445,12 @@ public class TrackerImportCoordinator {
                                                     final UUID actor, final Instant now,
                                                     final List<Map<String, Object>> conflicts,
                                                     final String path) {
-        final String uid = text(node, "relationship");
+        final String rawUid = text(node, "relationship");
+        final String uid = rawUid != null ? rawUid : MetadataDiscoveryController.generateUid();
         final String type = text(node, "relationshipType");
-        if (uid == null || type == null) {
+        if (type == null) {
             conflicts.add(conflict(path,
-                    "relationship and relationshipType are required"));
+                    "relationshipType is required"));
             return null;
         }
         final JsonNode from = node.get("from");

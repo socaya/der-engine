@@ -316,6 +316,7 @@ public class MetadataDiscoveryController {
         }
         final Map<String, List<JsonNode>> cocsByCombo = loadCocsByCategoryCombo();
         final Map<String, List<String>> deGroupsByDe = loadGroupMemberships("dataElementGroups", "dataElements");
+        final String defaultCocUid = resolveDefaultCocUid();
         final List<JsonNode> operands = new ArrayList<>();
         for (final MirroredDataElement de : mirror.findAllDataElements()) {
             if ("TRACKER".equalsIgnoreCase(de.domainType())) {
@@ -326,7 +327,7 @@ public class MetadataDiscoveryController {
             final List<String> groupIds = deGroupsByDe.getOrDefault(de.dhis2Uid(), List.of());
             if (cocs.isEmpty()) {
                 operands.add(buildOperand(de.dhis2Uid(), de.displayName(),
-                        "HllvX50cXC0", "default", "default", groupIds));
+                        defaultCocUid, "default", "default", groupIds));
             } else {
                 for (final JsonNode coc : cocs) {
                     final String cocId = coc.path("id").asText("");
@@ -462,10 +463,26 @@ public class MetadataDiscoveryController {
                     item.set("program", MAPPER.createObjectNode()
                             .put("id", p.dhis2Uid())
                             .put("displayName", p.displayName()));
-                    item.set("dataElement", MAPPER.createObjectNode()
+                    final ObjectNode deObj = MAPPER.createObjectNode()
                             .put("id", deId)
                             .put("displayName", deName)
-                            .put("valueType", valueType));
+                            .put("valueType", valueType);
+                    final JsonNode dePayload = mirroredDe != null ? mirroredDe.payload() : deNode;
+                    final String aggType = dePayload.path("aggregationType").asText("SUM");
+                    deObj.put("aggregationType", aggType);
+                    item.put("aggregationType", aggType);
+                    final JsonNode os = dePayload.get("optionSet");
+                    if (os != null && os.isObject() && !os.path("id").asText("").isEmpty()) {
+                        deObj.set("optionSet", os);
+                        deObj.put("optionSetValue", true);
+                        item.set("optionSet", os);
+                        item.put("optionSetId", os.path("id").asText());
+                        item.put("optionSetValue", true);
+                    } else {
+                        deObj.put("optionSetValue", false);
+                        item.put("optionSetValue", false);
+                    }
+                    item.set("dataElement", deObj);
                     result.add(item);
                 }
             }
@@ -618,10 +635,16 @@ public class MetadataDiscoveryController {
         return ResponseEntity.ok(out);
     }
 
+    private static final java.util.Set<String> ARTIFACT_RESOURCES = java.util.Set.of(
+            "dashboards", "visualizations", "maps", "eventVisualizations",
+            "eventCharts", "eventReports", "charts", "reports", "reportTables",
+            "expressionDimensionItems", "externalMapLayers", "routes");
+
     @PostMapping(path = "/metadata", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> importMetadata(
             final Authentication auth,
             @RequestParam(name = "dryRun", defaultValue = "false") final boolean dryRun,
+            @RequestParam(name = "async", defaultValue = "false") final boolean async,
             @RequestBody(required = false) final Map<String, Object> body) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
@@ -636,6 +659,7 @@ public class MetadataDiscoveryController {
                     continue;
                 }
                 final String resource = entry.getKey();
+                final boolean isArtifact = ARTIFACT_RESOURCES.contains(resource);
                 int resCreated = 0;
                 int resUpdated = 0;
                 int resIgnored = 0;
@@ -657,23 +681,44 @@ public class MetadataDiscoveryController {
                         resCreated++;
                     } else {
                         try {
-                            final Integer exists = jdbc.queryForObject(
-                                    "SELECT count(*) FROM der.metadata_catalog_item "
-                                            + "WHERE resource = ? AND dhis2_uid = ?",
-                                    Integer.class, resource, uid);
                             final String json = MAPPER.writeValueAsString(clean);
-                            jdbc.update(
-                                    "INSERT INTO der.metadata_catalog_item "
-                                            + "(resource, dhis2_uid, display_name, payload) "
-                                            + "VALUES (?, ?, ?, ?::jsonb) "
-                                            + "ON CONFLICT (resource, dhis2_uid) DO UPDATE SET "
-                                            + "display_name = EXCLUDED.display_name, "
-                                            + "payload = EXCLUDED.payload",
-                                    resource, uid, name, json);
-                            if (exists != null && exists > 0) {
-                                resUpdated++;
+                            if (isArtifact) {
+                                final Integer exists = jdbc.queryForObject(
+                                        "SELECT count(*) FROM der.metadata_artifact "
+                                                + "WHERE resource = ? AND uid = ?",
+                                        Integer.class, resource, uid);
+                                jdbc.update(
+                                        "INSERT INTO der.metadata_artifact "
+                                                + "(resource, uid, display_name, created_by, updated_by, payload) "
+                                                + "VALUES (?, ?, ?, ?, ?, ?::jsonb) "
+                                                + "ON CONFLICT (resource, uid) DO UPDATE SET "
+                                                + "display_name = EXCLUDED.display_name, "
+                                                + "updated_by = EXCLUDED.updated_by, "
+                                                + "updated_at = now(), payload = EXCLUDED.payload",
+                                        resource, uid, name, principal.userId(), principal.userId(), json);
+                                if (exists != null && exists > 0) {
+                                    resUpdated++;
+                                } else {
+                                    resCreated++;
+                                }
                             } else {
-                                resCreated++;
+                                final Integer exists = jdbc.queryForObject(
+                                        "SELECT count(*) FROM der.metadata_catalog_item "
+                                                + "WHERE resource = ? AND dhis2_uid = ?",
+                                        Integer.class, resource, uid);
+                                jdbc.update(
+                                        "INSERT INTO der.metadata_catalog_item "
+                                                + "(resource, dhis2_uid, display_name, payload) "
+                                                + "VALUES (?, ?, ?, ?::jsonb) "
+                                                + "ON CONFLICT (resource, dhis2_uid) DO UPDATE SET "
+                                                + "display_name = EXCLUDED.display_name, "
+                                                + "payload = EXCLUDED.payload",
+                                        resource, uid, name, json);
+                                if (exists != null && exists > 0) {
+                                    resUpdated++;
+                                } else {
+                                    resCreated++;
+                                }
                             }
                         } catch (final Exception ex) {
                             resIgnored++;
@@ -704,6 +749,19 @@ public class MetadataDiscoveryController {
         SystemTasksController.recordTask(jdbc, principal, "METADATA_IMPORT", jobId,
                 (dryRun ? "Validated " : "Imported ") + total + " metadata objects on edge", true);
         SystemTasksController.recordSummary(jdbc, principal, "METADATA_IMPORT", jobId, importReport);
+        if (async) {
+            return ResponseEntity.ok(Map.of(
+                    "httpStatus", "OK",
+                    "httpStatusCode", 200,
+                    "status", "OK",
+                    "message", "Initiated METADATA_IMPORT",
+                    "response", Map.of(
+                            "responseType", "JobConfiguration",
+                            "id", jobId,
+                            "name", "metadataImport",
+                            "jobType", "METADATA_IMPORT",
+                            "relativeNotifierEndpoint", "/api/system/tasks/METADATA_IMPORT/" + jobId)));
+        }
         return ResponseEntity.ok(Map.of(
                 "httpStatus", "OK",
                 "httpStatusCode", 200,
@@ -712,6 +770,21 @@ public class MetadataDiscoveryController {
                         ? "Metadata dry-run validated (" + total + " objects)."
                         : "Metadata imported on DER edge (" + created + " created, " + updated + " updated).",
                 "response", importReport));
+    }
+
+    private String resolveDefaultCocUid() {
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT dhis2_uid FROM der.metadata_category_option_combo "
+                            + "WHERE lower(display_name) = 'default' LIMIT 1",
+                    String.class);
+            if (!rows.isEmpty() && rows.get(0) != null && !rows.get(0).isBlank()) {
+                return rows.get(0);
+            }
+        } catch (final Exception ignored) {
+            // fallback in unit tests
+        }
+        return "HllvX50cXC0";
     }
 
     // ---- helpers ----

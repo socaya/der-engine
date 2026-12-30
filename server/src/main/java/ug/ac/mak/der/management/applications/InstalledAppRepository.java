@@ -72,6 +72,47 @@ public class InstalledAppRepository {
         }
     }
 
+    public Optional<InstalledApp> findByKeyAndHostKind(
+            final String appKey, final InstalledApp.HostKind hostKind) {
+        try {
+            return Optional.ofNullable(jdbc.queryForObject(
+                    "SELECT " + COLS + " FROM der.installed_app "
+                            + "WHERE app_key = ? AND host_kind = ? AND enabled = TRUE "
+                            + "ORDER BY installed_at DESC LIMIT 1",
+                    rowMapper(), appKey, hostKind.name()));
+        } catch (EmptyResultDataAccessException ex) {
+            return Optional.empty();
+        }
+    }
+
+    /** Lookup regardless of enabled flag so re-installs always update in place. */
+    public Optional<InstalledApp> findByKeyAndHostKindAny(
+            final String appKey, final InstalledApp.HostKind hostKind) {
+        try {
+            return Optional.ofNullable(jdbc.queryForObject(
+                    "SELECT " + COLS + " FROM der.installed_app "
+                            + "WHERE app_key = ? AND host_kind = ? "
+                            + "ORDER BY installed_at DESC LIMIT 1",
+                    rowMapper(), appKey, hostKind.name()));
+        } catch (EmptyResultDataAccessException ex) {
+            return Optional.empty();
+        }
+    }
+
+    public int updateInstallation(final InstalledApp updated) {
+        return jdbc.update(
+                "UPDATE der.installed_app SET version = ?, display_name = ?, "
+                        + "manifest_json = CAST(? AS jsonb), install_path = ?, "
+                        + "installed_by = ?, installed_at = ?, enabled = ?, "
+                        + "source = ?, trust_level = ?, central_app_id = COALESCE(?, central_app_id) "
+                        + "WHERE app_id = ?",
+                updated.version(), updated.displayName(), updated.manifestJson(),
+                updated.installPath(), updated.installedBy(),
+                Timestamp.from(updated.installedAt()), updated.enabled(),
+                updated.source().name(), updated.trustLevel().name(),
+                updated.centralAppId(), updated.appId());
+    }
+
     public int setEnabled(final UUID appId, final boolean enabled) {
         return jdbc.update("UPDATE der.installed_app SET enabled = ? WHERE app_id = ?",
                 enabled, appId);

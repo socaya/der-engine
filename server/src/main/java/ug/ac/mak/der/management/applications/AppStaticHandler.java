@@ -126,7 +126,9 @@ public class AppStaticHandler {
         if (!isAuthenticated()) {
             return ResponseEntity.status(401).build();
         }
-        final Optional<InstalledApp> maybe = repository.findByKey(appKey);
+        final Optional<InstalledApp> maybe = repository
+                .findByKeyAndHostKind(appKey, InstalledApp.HostKind.DHIS2_IFRAME)
+                .or(() -> repository.findByKey(appKey));
         if (maybe.isEmpty() || !maybe.get().enabled()) {
             return ResponseEntity.notFound().build();
         }
@@ -160,13 +162,13 @@ public class AppStaticHandler {
                         .location(URI.create("/apps/" + appKey))
                         .build();
             }
-            relative = "index.html";
+            relative = resolveLaunchPath(app);
         }
         if ("manifest.webapp".equals(relative)) {
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
                     .cacheControl(CacheControl.noCache())
-                    .body(app.manifestJson().getBytes(StandardCharsets.UTF_8));
+                    .body(rewriteManifestHref(app.manifestJson()).getBytes(StandardCharsets.UTF_8));
         }
         // DHIS2_IFRAME apps can live in either of two storage worlds:
         //   - ADR-0037 signed-bundle path: `installPath` is a db://
@@ -257,9 +259,13 @@ public class AppStaticHandler {
             // app's new URL(base) sees the browser's real origin.
             // Placeholder stays in the meta tag as a readable default
             // in case the script fails.
-            if (html.contains("__DHIS2_BASE_URL__")) {
-                // Leave the placeholder in the meta; the bootstrap
-                // script below rewrites it on load.
+            // DHIS2 base-url meta rewriting across DHIS2 2.40–2.44 apps:
+            // Modern apps use __DHIS2_BASE_URL__, while 2.40–2.42 builds often ship
+            // content=".." or content="/" or content=".". Inject a tiny synchronous
+            // boot script before </head> whenever a dhis2-base-url meta tag or
+            // __DHIS2_BASE_URL__ placeholder is present so every /api call stays
+            // strictly same-origin with the active browser origin (Vite :5174 or nginx).
+            if (html.contains("__DHIS2_BASE_URL__") || html.contains("dhis2-base-url")) {
                 final String baseScript = "<script>(function(){var m="
                         + "document.querySelector('meta[name=\"dhis2-base-url\"]');"
                         + "if(m)m.content=window.location.origin;})();</script>";
@@ -269,8 +275,6 @@ public class AppStaticHandler {
                     html = html.substring(0, headEnd) + baseScript
                             + html.substring(headEnd);
                 } else {
-                    // No </head> — fall back to replacing with the
-                    // request Host and hope it matches (legacy path).
                     final String origin = request.getScheme() + "://"
                             + request.getHeader("Host");
                     html = html.replace("__DHIS2_BASE_URL__", origin);
@@ -435,12 +439,13 @@ public class AppStaticHandler {
 
     private boolean isCoiEnabled(final InstalledApp app) {
         final String path = app.installPath();
-        if (path == null || path.startsWith("db://") || path.startsWith("zip://")) {
-            // Zip-backed apps would need us to peek into the archive.
-            // Deferred — on-disk extraction covers the real-world case
-            // (AppInstaller unpacks every upload; signed-bundle apps
-            // ship their own SW scope and don't need our header).
+        if (path == null) {
             return false;
+        }
+        if (path.startsWith("db://") || path.startsWith("zip://")) {
+            final String cacheKey = app.appId() + ":" + app.version();
+            return coiCache.computeIfAbsent(cacheKey, k ->
+                    serveFromZip(app, "coi-serviceworker.js").isPresent());
         }
         return coiCache.computeIfAbsent(path, (p) -> {
             try {
@@ -449,6 +454,59 @@ public class AppStaticHandler {
                 return false;
             }
         });
+    }
+
+    private static String resolveLaunchPath(final InstalledApp app) {
+        if (app.manifestJson() != null && !app.manifestJson().isBlank()) {
+            try {
+                final var node = new com.fasterxml.jackson.databind.ObjectMapper()
+                        .readTree(app.manifestJson());
+                final var lp = node.path("launch_path");
+                if (lp.isTextual() && !lp.asText().isBlank()) {
+                    String p = lp.asText().trim();
+                    while (p.startsWith("./")) {
+                        p = p.substring(2);
+                    }
+                    while (p.startsWith("/")) {
+                        p = p.substring(1);
+                    }
+                    if (!p.isEmpty() && !p.contains("..")) {
+                        return p;
+                    }
+                }
+            } catch (IOException ignored) {
+                // fall back to index.html
+            }
+        }
+        return "index.html";
+    }
+
+    /** Ensure older DHIS2 2.40–2.42 apps reading manifest.webapp activities.dhis.href
+     *  never point at an external origin or wildcard "*" instead of same-origin "..". */
+    private static String rewriteManifestHref(final String manifestJson) {
+        if (manifestJson == null || manifestJson.isBlank()) {
+            return "{}";
+        }
+        try {
+            final var om = new com.fasterxml.jackson.databind.ObjectMapper();
+            final var tree = om.readTree(manifestJson);
+            if (tree instanceof com.fasterxml.jackson.databind.node.ObjectNode root) {
+                final var act = root.get("activities");
+                if (act instanceof com.fasterxml.jackson.databind.node.ObjectNode actObj) {
+                    final var dhis = actObj.get("dhis");
+                    if (dhis instanceof com.fasterxml.jackson.databind.node.ObjectNode dhisObj) {
+                        final String href = dhisObj.path("href").asText("");
+                        if ("*".equals(href) || href.startsWith("http://") || href.startsWith("https://")) {
+                            dhisObj.put("href", "..");
+                            return om.writeValueAsString(root);
+                        }
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            // return raw manifest
+        }
+        return manifestJson;
     }
 
     /**

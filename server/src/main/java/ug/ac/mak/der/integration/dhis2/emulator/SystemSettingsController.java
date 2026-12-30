@@ -35,7 +35,7 @@ public class SystemSettingsController {
     }
 
     /** Backward-compatible 0-arg helper for direct Java unit tests. */
-    public ResponseEntity<Map<String, String>> readAll() {
+    public ResponseEntity<Map<String, Object>> readAll() {
         return readAll(null);
     }
 
@@ -47,34 +47,89 @@ public class SystemSettingsController {
      * Settings, and User Profile).
      */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, String>> readAll(
+    public ResponseEntity<Map<String, Object>> readAll(
             @RequestParam(name = "key", required = false) final java.util.List<String> keys) {
         final Map<String, String> stored = repo.readAll();
         if (keys != null && !keys.isEmpty()) {
-            final Map<String, String> filtered = new java.util.LinkedHashMap<>();
+            final Map<String, Object> filtered = new java.util.LinkedHashMap<>();
             for (final String raw : keys) {
                 if (raw == null || raw.isBlank()) {
                     continue;
                 }
                 for (final String k : raw.split(",")) {
                     final String trimmed = k.trim();
-                    if (trimmed.isEmpty()) {
+                    if (trimmed.isEmpty() || isInternalKey(trimmed)) {
                         continue;
                     }
                     final String val = stored.containsKey(trimmed)
                             ? stored.get(trimmed) : defaultFor(trimmed);
-                    filtered.put(trimmed, val);
+                    filtered.put(trimmed, typedValue(trimmed, val));
                 }
             }
             return ResponseEntity.ok(filtered);
         }
-        final Map<String, String> merged = new java.util.LinkedHashMap<>();
+        final Map<String, Object> merged = new java.util.LinkedHashMap<>();
         for (final String k : KNOWN_DEFAULTED_KEYS) {
-            merged.put(k, defaultFor(k));
+            merged.put(k, typedValue(k, defaultFor(k)));
         }
-        merged.putAll(stored);
+        for (final Map.Entry<String, String> e : stored.entrySet()) {
+            if (!isInternalKey(e.getKey())) {
+                merged.put(e.getKey(), typedValue(e.getKey(), e.getValue()));
+            }
+        }
         return ResponseEntity.ok(merged);
     }
+
+    private static boolean isInternalKey(final String key) {
+        return key == null
+                || key.startsWith("staticContent:")
+                || key.startsWith("sharing:")
+                || key.startsWith("configuration:")
+                || key.startsWith("dbLocale:")
+                || key.startsWith("maintenance:")
+                || key.startsWith("ouProfile:")
+                || key.startsWith("stat:")
+                || key.startsWith("followup:")
+                || key.startsWith("approval:");
+    }
+
+    private static Object typedValue(final String key, final String raw) {
+        if (raw == null) {
+            return "";
+        }
+        final String trimmed = raw.trim();
+        if (BOOLEAN_KEYS.contains(key)) {
+            return Boolean.parseBoolean(trimmed);
+        }
+        if (INTEGER_KEYS.contains(key)) {
+            try {
+                return Integer.parseInt(trimmed);
+            } catch (final NumberFormatException ignored) {
+                return trimmed;
+            }
+        }
+        return raw;
+    }
+
+    private static final java.util.Set<String> BOOLEAN_KEYS = java.util.Set.of(
+            "keyHideDailyPeriods", "keyHideWeeklyPeriods", "keyHideBiWeeklyPeriods",
+            "keyHideMonthlyPeriods", "keyHideBiMonthlyPeriods",
+            "keyRespectMetaDataStartEndDatesInAnalyticsTableExport",
+            "keyHideUnapprovedDataInAnalytics", "keyAcceptanceRequiredForApproval",
+            "keyDashboardContextMenuItemSwitchViewType",
+            "keyDashboardContextMenuItemOpenInRelevantApp",
+            "keyDashboardContextMenuItemShowInterpretationsAndDetails",
+            "keyDashboardContextMenuItemViewFullscreen",
+            "keyAllowObjectAssignment", "keyCustomTranslationsEnabled",
+            "keyDataImportStrictPeriods", "keyDataImportStrictDataElements",
+            "keyDataImportStrictCategoryOptionCombos",
+            "keyDataImportStrictOrganisationUnits",
+            "keyDataImportRequireCategoryOptionCombo",
+            "keyDataImportRequireAttributeOptionCombo");
+
+    private static final java.util.Set<String> INTEGER_KEYS = java.util.Set.of(
+            "keyIgnoreAnalyticsApprovalYearThreshold",
+            "keyMinPasswordLength", "keyMaxPasswordLength");
 
     private static final java.util.List<String> KNOWN_DEFAULTED_KEYS =
             java.util.List.of(
@@ -133,7 +188,7 @@ public class SystemSettingsController {
             // downstream in hasLevelPrefix.
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of(key, value));
+                    .body(Map.of(key, typedValue(key, value)));
         }
         return ResponseEntity.ok()
                 .contentType(MediaType.TEXT_PLAIN)

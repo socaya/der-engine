@@ -32,7 +32,8 @@ public final class MetadataFilterEngine {
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
-        final boolean hasFilters = filters != null && !filters.isEmpty();
+        final List<String> normalized = normalizeFilters(filters);
+        final boolean hasFilters = !normalized.isEmpty();
         final boolean hasQuery = query != null && !query.isBlank();
         if (!hasFilters && !hasQuery) {
             return new ArrayList<>(rows);
@@ -47,12 +48,70 @@ public final class MetadataFilterEngine {
             if (hasQuery && !matchesIdentifiableToken(node, qLower)) {
                 continue;
             }
-            if (hasFilters && !matchesFilters(node, filters, orMode)) {
+            if (hasFilters && !matchesFilters(node, normalized, orMode)) {
                 continue;
             }
             out.add(node);
         }
         return out;
+    }
+
+    /**
+     * Reconstruct bracketed filter expressions (e.g. {@code id:in:[a,b,c]}) that
+     * Spring MVC's default {@code StringToCollectionConverter} splits on commas
+     * when a single {@code filter=} query parameter is bound to {@code List<String>}.
+     */
+    static List<String> normalizeFilters(final List<String> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return List.of();
+        }
+        final List<String> out = new ArrayList<>(raw.size());
+        StringBuilder acc = null;
+        int bracketDepth = 0;
+        for (final String item : raw) {
+            if (item == null || item.isBlank()) {
+                continue;
+            }
+            if (acc != null) {
+                acc.append(',').append(item);
+                bracketDepth += bracketDelta(item);
+                if (bracketDepth <= 0) {
+                    out.add(acc.toString());
+                    acc = null;
+                    bracketDepth = 0;
+                }
+            } else {
+                final int delta = bracketDelta(item);
+                if (delta > 0) {
+                    acc = new StringBuilder(item);
+                    bracketDepth = delta;
+                } else if (!item.contains(":") && !out.isEmpty()) {
+                    // Spring MVC split an unbracketed comma inside a filter value
+                    // (e.g. filter=displayName:ilike:Kampala, Uganda).
+                    final int last = out.size() - 1;
+                    out.set(last, out.get(last) + "," + item);
+                } else {
+                    out.add(item);
+                }
+            }
+        }
+        if (acc != null) {
+            out.add(acc.toString());
+        }
+        return out;
+    }
+
+    private static int bracketDelta(final String s) {
+        int d = 0;
+        for (int i = 0; i < s.length(); i++) {
+            final char c = s.charAt(i);
+            if (c == '[') {
+                d++;
+            } else if (c == ']') {
+                d--;
+            }
+        }
+        return d;
     }
 
     public static List<JsonNode> sort(final List<JsonNode> rows, final List<String> orders) {
@@ -86,17 +145,37 @@ public final class MetadataFilterEngine {
                 if (vb == null) {
                     return -1;
                 }
-                return ci ? va.compareToIgnoreCase(vb) : va.compareTo(vb);
+                final int rawCmp;
+                final Double na = tryParseDouble(va);
+                final Double nb = tryParseDouble(vb);
+                if (na != null && nb != null) {
+                    rawCmp = Double.compare(na, nb);
+                } else {
+                    rawCmp = ci ? va.compareToIgnoreCase(vb) : va.compareTo(vb);
+                }
+                return desc ? -rawCmp : rawCmp;
             };
-            if (desc) {
-                cmp = cmp.reversed();
-            }
             combined = combined == null ? cmp : combined.thenComparing(cmp);
         }
         if (combined != null) {
             copy.sort(combined);
         }
         return copy;
+    }
+
+    private static Double tryParseDouble(final String s) {
+        if (s == null || s.isEmpty()) {
+            return null;
+        }
+        final char first = s.charAt(0);
+        if ((first < '0' || first > '9') && first != '-' && first != '+') {
+            return null;
+        }
+        try {
+            return Double.parseDouble(s);
+        } catch (final NumberFormatException ex) {
+            return null;
+        }
     }
 
     public static Map<String, Object> paginate(final String resourceKey,
@@ -132,17 +211,22 @@ public final class MetadataFilterEngine {
      * directives in {@code fields} (e.g. {@code favorite~rename(starred)},
      * {@code dashboardItems[width~rename(w),height~rename(h),visualization[displayName~rename(name)]]}).
      */
+    private static boolean hasTransformers(final String fields) {
+        return fields != null && (fields.contains("~") || fields.contains("::"));
+    }
+
     public static List<JsonNode> postProcess(final List<JsonNode> rows, final String fields) {
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
-        final RenameSpec spec = (fields != null
-                && (fields.contains("~rename(") || fields.contains("~size")))
-                ? parseRenameSpec(fields)
+        final RenameSpec spec = hasTransformers(fields)
+                ? parseRenameSpec(fields.replace("::", "~"))
                 : RenameSpec.EMPTY;
+        final boolean ensureTranslations = fields != null && fields.contains("translations");
+        final boolean ensureAttrValues = fields != null && fields.contains("attributeValues");
         final List<JsonNode> out = new ArrayList<>(rows.size());
         for (final JsonNode node : rows) {
-            out.add(postProcessNode(node, spec));
+            out.add(postProcessNode(node, spec, ensureTranslations, ensureAttrValues));
         }
         return out;
     }
@@ -152,11 +236,12 @@ public final class MetadataFilterEngine {
         if (node == null) {
             return null;
         }
-        final RenameSpec spec = (fields != null
-                && (fields.contains("~rename(") || fields.contains("~size")))
-                ? parseRenameSpec(fields)
+        final RenameSpec spec = hasTransformers(fields)
+                ? parseRenameSpec(fields.replace("::", "~"))
                 : RenameSpec.EMPTY;
-        return postProcessNode(node, spec);
+        final boolean ensureTranslations = fields != null && fields.contains("translations");
+        final boolean ensureAttrValues = fields != null && fields.contains("attributeValues");
+        return postProcessNode(node, spec, ensureTranslations, ensureAttrValues);
     }
 
     /**
@@ -169,18 +254,21 @@ public final class MetadataFilterEngine {
         return postProcess(rows, fields);
     }
 
-    private static JsonNode postProcessNode(final JsonNode node, final RenameSpec spec) {
+    private static JsonNode postProcessNode(final JsonNode node,
+                                            final RenameSpec spec,
+                                            final boolean ensureTranslations,
+                                            final boolean ensureAttrValues) {
         if (node == null) {
             return null;
         }
         if (node.isArray()) {
-            if (spec.isEmpty()) {
+            if (spec.isEmpty() && !ensureTranslations && !ensureAttrValues) {
                 return node;
             }
             final com.fasterxml.jackson.databind.node.ArrayNode arr =
                     ((com.fasterxml.jackson.databind.node.ArrayNode) node).deepCopy();
             for (int i = 0; i < arr.size(); i++) {
-                arr.set(i, postProcessNode(arr.get(i), spec));
+                arr.set(i, postProcessNode(arr.get(i), spec, ensureTranslations, ensureAttrValues));
             }
             return arr;
         }
@@ -193,7 +281,12 @@ public final class MetadataFilterEngine {
         final boolean needRename = !spec.isEmpty();
         final boolean needNameFallback = !node.hasNonNull("name") && node.hasNonNull("displayName");
         final boolean needDisplayFallback = !node.hasNonNull("displayName") && node.hasNonNull("name");
-        if (!needHrefRewrite && !needRename && !needNameFallback && !needDisplayFallback) {
+        final boolean needTrans = ensureTranslations && node.hasNonNull("id")
+                && (!node.has("translations") || !node.get("translations").isArray());
+        final boolean needAttrVals = ensureAttrValues && node.hasNonNull("id")
+                && (!node.has("attributeValues") || !node.get("attributeValues").isArray());
+        if (!needHrefRewrite && !needRename && !needNameFallback && !needDisplayFallback
+                && !needTrans && !needAttrVals) {
             return node;
         }
         final com.fasterxml.jackson.databind.node.ObjectNode copy =
@@ -206,6 +299,14 @@ public final class MetadataFilterEngine {
         }
         if (needDisplayFallback) {
             copy.set("displayName", node.get("name"));
+        }
+        if (needTrans) {
+            copy.set("translations",
+                    com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode());
+        }
+        if (needAttrVals) {
+            copy.set("attributeValues",
+                    com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode());
         }
         for (final String[] pair : spec.renames) {
             final JsonNode val = copy.get(pair[0]);
@@ -223,40 +324,89 @@ public final class MetadataFilterEngine {
                 copy.put(sizePair[1], 0);
             }
         }
+        for (final String[] pluckPair : spec.plucks) {
+            final JsonNode val = copy.get(pluckPair[0]);
+            final String pluckField = pluckPair.length > 2 && !pluckPair[2].isEmpty()
+                    ? pluckPair[2] : "id";
+            if (val != null && val.isArray()) {
+                final com.fasterxml.jackson.databind.node.ArrayNode plucked =
+                        com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
+                for (final JsonNode el : val) {
+                    if (el != null && el.isObject() && el.hasNonNull(pluckField)) {
+                        plucked.add(el.get(pluckField));
+                    } else if (el != null && el.isTextual()) {
+                        plucked.add(el);
+                    }
+                }
+                copy.set(pluckPair[1], plucked);
+            }
+        }
+        for (final String[] boolPair : spec.isNotEmpties) {
+            final JsonNode val = copy.get(boolPair[0]);
+            final boolean nonEmpty = val != null && !val.isNull()
+                    && (val.isArray() ? !val.isEmpty()
+                    : val.isObject() ? !val.isEmpty()
+                    : val.isTextual() ? !val.asText().isEmpty() : true);
+            copy.put(boolPair[1], nonEmpty);
+        }
+        for (final String[] boolPair : spec.isEmpties) {
+            final JsonNode val = copy.get(boolPair[0]);
+            final boolean empty = val == null || val.isNull()
+                    || (val.isArray() && val.isEmpty())
+                    || (val.isObject() && val.isEmpty())
+                    || (val.isTextual() && val.asText().isEmpty());
+            copy.put(boolPair[1], empty);
+        }
         for (final Map.Entry<String, RenameSpec> child : spec.children.entrySet()) {
             final JsonNode childNode = copy.get(child.getKey());
             if (childNode != null && !childNode.isNull()) {
-                copy.set(child.getKey(), postProcessNode(childNode, child.getValue()));
+                copy.set(child.getKey(),
+                        postProcessNode(childNode, child.getValue(),
+                                ensureTranslations, ensureAttrValues));
             }
         }
         return copy;
     }
 
     private static final class RenameSpec {
-        static final RenameSpec EMPTY = new RenameSpec(List.of(), List.of(), Map.of());
+        static final RenameSpec EMPTY = new RenameSpec(
+                List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
         final List<String[]> renames;
         final List<String[]> sizes;
+        final List<String[]> plucks;
+        final List<String[]> isNotEmpties;
+        final List<String[]> isEmpties;
         final Map<String, RenameSpec> children;
 
         RenameSpec(final List<String[]> renames,
                    final List<String[]> sizes,
+                   final List<String[]> plucks,
+                   final List<String[]> isNotEmpties,
+                   final List<String[]> isEmpties,
                    final Map<String, RenameSpec> children) {
             this.renames = renames;
             this.sizes = sizes;
+            this.plucks = plucks;
+            this.isNotEmpties = isNotEmpties;
+            this.isEmpties = isEmpties;
             this.children = children;
         }
 
         boolean isEmpty() {
-            return renames.isEmpty() && sizes.isEmpty() && children.isEmpty();
+            return renames.isEmpty() && sizes.isEmpty() && plucks.isEmpty()
+                    && isNotEmpties.isEmpty() && isEmpties.isEmpty() && children.isEmpty();
         }
     }
 
     private static RenameSpec parseRenameSpec(final String fields) {
-        if (fields == null || (!fields.contains("~rename(") && !fields.contains("~size"))) {
+        if (fields == null || !fields.contains("~")) {
             return RenameSpec.EMPTY;
         }
         final List<String[]> renames = new ArrayList<>();
         final List<String[]> sizes = new ArrayList<>();
+        final List<String[]> plucks = new ArrayList<>();
+        final List<String[]> isNotEmpties = new ArrayList<>();
+        final List<String[]> isEmpties = new ArrayList<>();
         final Map<String, RenameSpec> children = new LinkedHashMap<>();
         int depth = 0;
         final StringBuilder token = new StringBuilder();
@@ -271,12 +421,14 @@ public final class MetadataFilterEngine {
             } else if (c == ',' && depth == 0) {
                 final String part = token.toString().trim();
                 token.setLength(0);
-                if (part.isEmpty() || (!part.contains("~rename(") && !part.contains("~size"))) {
+                if (part.isEmpty() || !part.contains("~")) {
                     continue;
                 }
                 final int bracket = part.indexOf('[');
-                if (bracket > 0 && part.endsWith("]")) {
+                final int closeBracket = part.lastIndexOf(']');
+                if (bracket > 0 && closeBracket > bracket) {
                     String key = part.substring(0, bracket).trim();
+                    final String trailing = part.substring(closeBracket + 1).trim();
                     final int renameBeforeBracket = key.indexOf("~rename(");
                     if (renameBeforeBracket > 0) {
                         final int end = key.indexOf(')', renameBeforeBracket + 8);
@@ -289,44 +441,104 @@ public final class MetadataFilterEngine {
                             key = dst;
                         }
                     }
-                    final String inner = part.substring(bracket + 1, part.length() - 1);
+                    final String inner = part.substring(bracket + 1, closeBracket);
                     final RenameSpec childSpec = parseRenameSpec(inner);
                     if (!childSpec.isEmpty() && !key.isEmpty()) {
                         children.put(key, childSpec);
                     }
-                } else {
-                    final int sizeIdx = part.indexOf("~size");
-                    final int renIdx = part.indexOf("~rename(");
-                    if (sizeIdx > 0) {
-                        final String src = part.substring(0, sizeIdx).trim();
-                        String dst = src;
-                        if (renIdx > sizeIdx) {
-                            final int end = part.indexOf(')', renIdx + 8);
-                            if (end > renIdx + 8) {
-                                dst = part.substring(renIdx + 8, end).trim();
-                            }
-                        }
-                        if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
-                            sizes.add(new String[]{src, dst});
-                        }
-                    } else if (renIdx > 0) {
-                        final int end = part.indexOf(')', renIdx + 8);
-                        if (end > renIdx + 8) {
-                            final String src = part.substring(0, renIdx).trim();
-                            final String dst = part.substring(renIdx + 8, end).trim();
-                            if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
-                                renames.add(new String[]{src, dst});
-                            }
-                        }
+                    if (!trailing.isEmpty() && !key.isEmpty()) {
+                        parseSimpleTransformer(key + trailing, renames, sizes, plucks,
+                                isNotEmpties, isEmpties);
                     }
+                } else {
+                    parseSimpleTransformer(part, renames, sizes, plucks, isNotEmpties, isEmpties);
                 }
             } else {
                 token.append(c);
             }
         }
-        return (renames.isEmpty() && sizes.isEmpty() && children.isEmpty())
+        return (renames.isEmpty() && sizes.isEmpty() && plucks.isEmpty()
+                && isNotEmpties.isEmpty() && isEmpties.isEmpty() && children.isEmpty())
                 ? RenameSpec.EMPTY
-                : new RenameSpec(renames, sizes, children);
+                : new RenameSpec(renames, sizes, plucks, isNotEmpties, isEmpties, children);
+    }
+
+    private static void parseSimpleTransformer(final String part,
+                                               final List<String[]> renames,
+                                               final List<String[]> sizes,
+                                               final List<String[]> plucks,
+                                               final List<String[]> isNotEmpties,
+                                               final List<String[]> isEmpties) {
+        final int sizeIdx = part.indexOf("~size");
+        final int pluckIdx = part.indexOf("~pluck");
+        final int notEmptyIdx = part.indexOf("~isNotEmpty");
+        final int emptyIdx = part.indexOf("~isEmpty");
+        final int renIdx = part.indexOf("~rename(");
+        if (pluckIdx > 0) {
+            final String src = part.substring(0, pluckIdx).trim();
+            String pluckField = "id";
+            if (part.startsWith("~pluck(", pluckIdx)) {
+                final int end = part.indexOf(')', pluckIdx + 7);
+                if (end > pluckIdx + 7) {
+                    pluckField = part.substring(pluckIdx + 7, end).trim();
+                }
+            }
+            String dst = src;
+            if (renIdx > pluckIdx) {
+                final int end = part.indexOf(')', renIdx + 8);
+                if (end > renIdx + 8) {
+                    dst = part.substring(renIdx + 8, end).trim();
+                }
+            }
+            if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
+                plucks.add(new String[]{src, dst, pluckField});
+            }
+        } else if (sizeIdx > 0) {
+            final String src = part.substring(0, sizeIdx).trim();
+            String dst = src;
+            if (renIdx > sizeIdx) {
+                final int end = part.indexOf(')', renIdx + 8);
+                if (end > renIdx + 8) {
+                    dst = part.substring(renIdx + 8, end).trim();
+                }
+            }
+            if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
+                sizes.add(new String[]{src, dst});
+            }
+        } else if (notEmptyIdx > 0) {
+            final String src = part.substring(0, notEmptyIdx).trim();
+            String dst = src;
+            if (renIdx > notEmptyIdx) {
+                final int end = part.indexOf(')', renIdx + 8);
+                if (end > renIdx + 8) {
+                    dst = part.substring(renIdx + 8, end).trim();
+                }
+            }
+            if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
+                isNotEmpties.add(new String[]{src, dst});
+            }
+        } else if (emptyIdx > 0) {
+            final String src = part.substring(0, emptyIdx).trim();
+            String dst = src;
+            if (renIdx > emptyIdx) {
+                final int end = part.indexOf(')', renIdx + 8);
+                if (end > renIdx + 8) {
+                    dst = part.substring(renIdx + 8, end).trim();
+                }
+            }
+            if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
+                isEmpties.add(new String[]{src, dst});
+            }
+        } else if (renIdx > 0) {
+            final int end = part.indexOf(')', renIdx + 8);
+            if (end > renIdx + 8) {
+                final String src = part.substring(0, renIdx).trim();
+                final String dst = part.substring(renIdx + 8, end).trim();
+                if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
+                    renames.add(new String[]{src, dst});
+                }
+            }
+        }
     }
 
     private static String rewriteCentralHref(final String href) {
@@ -415,6 +627,7 @@ public final class MetadataFilterEngine {
                     && (!t.isTextual() || !t.asText().isEmpty()));
             case "eq" -> targets.stream().anyMatch(t -> equalsScalar(t, value, false));
             case "ieq" -> targets.stream().anyMatch(t -> equalsScalar(t, value, true));
+            case "!ieq" -> targets.stream().noneMatch(t -> equalsScalar(t, value, true));
             case "!eq", "ne" -> targets.stream().noneMatch(t -> equalsScalar(t, value, false));
             case "like" -> targets.stream().anyMatch(t -> scalarText(t).contains(value));
             case "!like" -> targets.stream().noneMatch(t -> scalarText(t).contains(value));
@@ -429,20 +642,44 @@ public final class MetadataFilterEngine {
                         scalarText(t).toLowerCase(Locale.ROOT).contains(lv));
             }
             case "$like" -> targets.stream().anyMatch(t -> scalarText(t).startsWith(value));
+            case "!$like" -> targets.stream().noneMatch(t -> scalarText(t).startsWith(value));
             case "$ilike" -> {
                 final String lv = value.toLowerCase(Locale.ROOT);
                 yield targets.stream().anyMatch(t ->
                         scalarText(t).toLowerCase(Locale.ROOT).startsWith(lv));
             }
+            case "!$ilike" -> {
+                final String lv = value.toLowerCase(Locale.ROOT);
+                yield targets.stream().noneMatch(t ->
+                        scalarText(t).toLowerCase(Locale.ROOT).startsWith(lv));
+            }
             case "like$" -> targets.stream().anyMatch(t -> scalarText(t).endsWith(value));
+            case "!like$" -> targets.stream().noneMatch(t -> scalarText(t).endsWith(value));
             case "ilike$" -> {
                 final String lv = value.toLowerCase(Locale.ROOT);
                 yield targets.stream().anyMatch(t ->
                         scalarText(t).toLowerCase(Locale.ROOT).endsWith(lv));
             }
+            case "!ilike$" -> {
+                final String lv = value.toLowerCase(Locale.ROOT);
+                yield targets.stream().noneMatch(t ->
+                        scalarText(t).toLowerCase(Locale.ROOT).endsWith(lv));
+            }
             case "token" -> {
                 final String[] tokens = value.toLowerCase(Locale.ROOT).split("\\s+");
                 yield targets.stream().anyMatch(t -> {
+                    final String s = scalarText(t).toLowerCase(Locale.ROOT);
+                    for (final String tok : tokens) {
+                        if (!tok.isEmpty() && !s.contains(tok)) {
+                            return false;
+                        }
+                    }
+                    return true;
+                });
+            }
+            case "!token" -> {
+                final String[] tokens = value.toLowerCase(Locale.ROOT).split("\\s+");
+                yield targets.stream().noneMatch(t -> {
                     final String s = scalarText(t).toLowerCase(Locale.ROOT);
                     for (final String tok : tokens) {
                         if (!tok.isEmpty() && !s.contains(tok)) {
@@ -460,24 +697,44 @@ public final class MetadataFilterEngine {
                 final Set<String> disallowed = parseBracketList(value);
                 yield targets.stream().noneMatch(t -> disallowed.contains(scalarText(t)));
             }
-            case "gt" -> compareNumericOrText(targets, value) > 0;
-            case "ge", "gte" -> compareNumericOrText(targets, value) >= 0;
-            case "lt" -> compareNumericOrText(targets, value) < 0;
-            case "le", "lte" -> compareNumericOrText(targets, value) <= 0;
+            case "gt" -> anyCompare(targets, value, 1, false);
+            case "ge", "gte" -> anyCompare(targets, value, 1, true);
+            case "lt" -> anyCompare(targets, value, -1, false);
+            case "le", "lte" -> anyCompare(targets, value, -1, true);
             default -> true;
         };
     }
 
-    private static int compareNumericOrText(final List<JsonNode> targets, final String value) {
+    private static boolean anyCompare(final List<JsonNode> targets, final String value,
+                                      final int expectedSign, final boolean allowEqual) {
         if (targets.isEmpty()) {
-            return Integer.MIN_VALUE;
+            return false;
         }
-        final String left = scalarText(targets.get(0));
-        try {
-            return Double.compare(Double.parseDouble(left), Double.parseDouble(value));
-        } catch (final NumberFormatException ex) {
-            return left.compareTo(value);
+        for (final JsonNode t : targets) {
+            if (t == null || t.isNull()) {
+                continue;
+            }
+            final String left = scalarText(t);
+            if (left.isEmpty()) {
+                continue;
+            }
+            int cmp;
+            try {
+                cmp = Double.compare(Double.parseDouble(left), Double.parseDouble(value));
+            } catch (final NumberFormatException ex) {
+                cmp = left.compareTo(value);
+            }
+            if (allowEqual && cmp == 0) {
+                return true;
+            }
+            if (expectedSign > 0 && cmp > 0) {
+                return true;
+            }
+            if (expectedSign < 0 && cmp < 0) {
+                return true;
+            }
         }
+        return false;
     }
 
     private static boolean equalsScalar(final JsonNode t, final String value, final boolean ignoreCase) {

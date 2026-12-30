@@ -226,6 +226,26 @@ public class FileResourceController {
         }
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/{uid}")
+    public ResponseEntity<Map<String, Object>> deleteFileResource(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final int n = jdbc.update(
+                "DELETE FROM der.app_file_resource WHERE file_resource_uid = ?", uid);
+        if (n == 0) {
+            return ResponseEntity.status(404).body(dhis2Error(404, "NotFound",
+                    "fileResource " + uid + " does not exist on this edge."));
+        }
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK",
+                "httpStatusCode", 200,
+                "status", "OK",
+                "message", "fileResource " + uid + " deleted"));
+    }
+
     // ---- helpers ----
 
     private static final char[] UID_ALPHABET =

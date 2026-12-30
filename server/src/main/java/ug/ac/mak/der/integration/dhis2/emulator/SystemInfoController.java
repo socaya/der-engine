@@ -74,11 +74,14 @@ public class SystemInfoController {
         }
         final Instant now = Instant.now(clock);
         final java.time.ZoneId tz = clock.getZone();
+        // Browser Intl.DateTimeFormat rejects "Z" (ZoneOffset.UTC.getId());
+        // emit canonical IANA "UTC" so DHIS2 Capture/DV time-offset math works.
+        final String tzId = "Z".equals(tz.getId()) ? "UTC" : tz.getId();
         body.put("version", observedVersion);
         body.put("revision", info.commit());
         body.put("buildTime", info.buildTime().toString());
         body.put("serverDate", now.toString());
-        body.put("serverTimeZoneId", tz.getId());
+        body.put("serverTimeZoneId", tzId);
         body.put("serverTimeZoneDisplayName",
                 tz.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH));
         // Required by @dhis2/app-runtime, @dhis2/multi-calendar-dates, Capture,

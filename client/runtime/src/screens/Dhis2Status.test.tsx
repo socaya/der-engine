@@ -82,6 +82,28 @@ const fullDetails: Dhis2DetailsSnapshot = {
       trackedEntityTypes: 3,
     },
   },
+  supportedApis: {
+    totalEndpoints: 2,
+    supportedDhis2Versions: '2.41 – 2.44',
+    supportedApiVersions: ['40', '41', '42', '43', '44'],
+    domains: ['Analytics & Maps', 'Tracker & Events'],
+    endpoints: [
+      {
+        path: '/api/analytics',
+        methods: ['GET'],
+        domain: 'Analytics & Maps',
+        controller: 'AnalyticsQueryController',
+        versioned: true,
+      },
+      {
+        path: '/api/tracker/trackedEntities',
+        methods: ['GET', 'POST'],
+        domain: 'Tracker & Events',
+        controller: 'TrackerListController',
+        versioned: true,
+      },
+    ],
+  },
 };
 
 afterEach(() => { vi.restoreAllMocks(); });
@@ -115,6 +137,15 @@ describe('Dhis2Status', () => {
     fireEvent.click(screen.getByTestId('dhis2-tab-metadata'));
     expect(screen.getByTestId('dhis2-metadata-snapshot')).toHaveTextContent('#7');
     expect(screen.getByTestId('dhis2-meta-ous')).toHaveTextContent('142');
+
+    fireEvent.click(screen.getByTestId('dhis2-tab-apis'));
+    expect(screen.getByTestId('dhis2-apis-count')).toHaveTextContent('2 across 2 domains');
+    expect(screen.getByText('/api/analytics')).toBeInTheDocument();
+    expect(screen.getByText('/api/tracker/trackedEntities')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('dhis2-apis-search'), { target: { value: 'tracker' } });
+    expect(screen.getByTestId('dhis2-apis-shown')).toHaveTextContent('Showing 1 of 2');
+    expect(screen.queryByText('/api/analytics')).not.toBeInTheDocument();
   });
 
   it('falls back cleanly to ping + compat when dhis2Details is absent', async () => {
@@ -168,6 +199,18 @@ describe('Dhis2Status', () => {
     renderWithProviders(<Dhis2Status api={api as never} />);
     await waitFor(() =>
       expect(screen.getByTestId('dhis2-status-error')).toBeInTheDocument());
+  });
+
+  it('treats typical WAN latency (491 ms) as Normal rather than High latency', async () => {
+    const api = {
+      dhis2Ping: vi.fn().mockResolvedValue({ ...ping, latencyMs: 491 }),
+      dhis2Compat: vi.fn().mockResolvedValue(compat),
+    };
+    renderWithProviders(<Dhis2Status api={api as never} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('dhis2-ping-latency')).toHaveTextContent('491 ms'));
+    expect(screen.getByTestId('dhis2-ping-latency')).toHaveTextContent('Normal');
+    expect(screen.getByTestId('dhis2-ping-latency')).not.toHaveTextContent('High latency');
   });
 
   it('non-Error rejection surfaces as string', async () => {

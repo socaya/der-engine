@@ -147,14 +147,20 @@ export async function fetchAppCatalogue(): Promise<CatalogueApp[]> {
 
   const signed = sanitize(signedRes.data);
   const dhis2 = sanitizeDhis2(dhis2Res.data);
-  // Dedupe on (hostKind, appKey) so a DER-native app (DER_ESM) and an
-  // installed DHIS2 app with the same key (e.g. `capture`) can both
-  // appear cleanly in their own launcher sections without shadowing.
-  const seen = new Set<string>(signed.map((a) => `${a.hostKind}:${a.appKey}`));
-  const merged = [
-    ...signed,
-    ...dhis2.filter((a) => !seen.has(`${a.hostKind}:${a.appKey}`)),
-  ];
+  // Dedupe strictly by (hostKind, appKey) across both lists AND within each
+  // list so a DER-native app (DER_ESM) and an installed DHIS2 app with the
+  // same key (e.g. `capture`) appear once each in their own launcher section.
+  const byHostAndKey = new Map<string, CatalogueApp>();
+  for (const app of signed) {
+    byHostAndKey.set(`${app.hostKind}:${app.appKey}`, app);
+  }
+  for (const app of dhis2) {
+    const k = `${app.hostKind}:${app.appKey}`;
+    if (!byHostAndKey.has(k)) {
+      byHostAndKey.set(k, app);
+    }
+  }
+  const merged = Array.from(byHostAndKey.values());
   if (merged.length > 0) {
     void vaultSet(CATALOGUE_VAULT_NS, CATALOGUE_VAULT_KEY, merged).catch(() => undefined);
   }
@@ -188,6 +194,13 @@ function sanitizeDhis2(raw: unknown): CatalogueApp[] {
     if (typeof o.appId !== 'string'
       || typeof o.appKey !== 'string'
       || typeof o.version !== 'string') {
+      return [];
+    }
+    // /edge-api/v1/apps/installed returns all installed_app rows including
+    // DER_ESM bundles and disabled apps. Never re-tag DER_ESM rows as
+    // DHIS2_IFRAME (that produced duplicate `dhis2-app-capture` keys in
+    // DerAppLauncher) and omit disabled apps.
+    if (o.enabled === false || o.hostKind === 'DER_ESM') {
       return [];
     }
     const displayName = typeof o.displayName === 'string'

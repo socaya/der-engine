@@ -216,9 +216,17 @@ public class AppsController {
      * Only {@code https://} URLs are accepted; file size cap is enforced
      * by the installer. Response matches {@code /install}.
      */
+    private static final int MAX_REDIRECTS = 5;
+
     @PostMapping(path = "/install-from-url", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Object> installFromUrl(final Authentication authentication,
                                                    @RequestBody final InstallFromUrlRequest body) {
+        return doInstallFromUrl(authentication, body, false);
+    }
+
+    private ResponseEntity<Object> doInstallFromUrl(final Authentication authentication,
+                                                     final InstallFromUrlRequest body,
+                                                     final boolean allowHttp) {
         if (!(authentication instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
@@ -229,30 +237,55 @@ public class AppsController {
             return ResponseEntity.badRequest().body(java.util.Map.of(
                     "error", "url required"));
         }
-        final URI target;
+        URI target;
         try {
-            target = new URI(body.url());
+            target = new URI(body.url().trim());
         } catch (URISyntaxException ex) {
             return ResponseEntity.badRequest().body(java.util.Map.of(
                     "error", "invalid URL: " + ex.getMessage()));
         }
-        if (!"https".equalsIgnoreCase(target.getScheme())) {
+        final String initialScheme = target.getScheme();
+        final boolean allowedScheme = "https".equalsIgnoreCase(initialScheme)
+                || (allowHttp && "http".equalsIgnoreCase(initialScheme));
+        if (!allowedScheme) {
             return ResponseEntity.badRequest().body(java.util.Map.of(
-                    "error", "only https:// URLs are accepted"));
+                    "error", allowHttp
+                            ? "only http:// or https:// URLs are accepted"
+                            : "only https:// URLs are accepted"));
         }
         try {
-            final HttpRequest req = HttpRequest.newBuilder(target)
-                    .timeout(Duration.ofSeconds(60))
-                    .header("Accept", "application/zip, application/octet-stream, */*")
-                    .GET()
-                    .build();
-            final HttpResponse<byte[]> resp = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
-            if (resp.statusCode() >= 400) {
-                return ResponseEntity.status(502).body(java.util.Map.of(
-                        "error", "upstream returned HTTP " + resp.statusCode()));
+            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                final HttpRequest req = HttpRequest.newBuilder(target)
+                        .timeout(Duration.ofSeconds(60))
+                        .header("Accept", "application/zip, application/octet-stream, */*")
+                        .GET()
+                        .build();
+                final HttpResponse<byte[]> resp = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
+                final int status = resp.statusCode();
+                if ((status == 301 || status == 302 || status == 303
+                        || status == 307 || status == 308) && hop < MAX_REDIRECTS) {
+                    final String loc = resp.headers().firstValue("Location").orElse(null);
+                    if (loc != null && !loc.isBlank()) {
+                        target = target.resolve(loc);
+                        final String nextScheme = target.getScheme();
+                        final boolean nextOk = "https".equalsIgnoreCase(nextScheme)
+                                || (allowHttp && "http".equalsIgnoreCase(nextScheme));
+                        if (!nextOk) {
+                            return ResponseEntity.status(502).body(java.util.Map.of(
+                                    "error", "upstream redirected to disallowed scheme: " + nextScheme));
+                        }
+                        continue;
+                    }
+                }
+                if (status < 200 || status >= 300) {
+                    return ResponseEntity.status(502).body(java.util.Map.of(
+                            "error", "upstream returned HTTP " + status));
+                }
+                final InstalledApp app = installer.install(resp.body(), principal.userId());
+                return ResponseEntity.ok(app);
             }
-            final InstalledApp app = installer.install(resp.body(), principal.userId());
-            return ResponseEntity.ok(app);
+            return ResponseEntity.status(502).body(java.util.Map.of(
+                    "error", "too many redirects downloading app bundle"));
         } catch (AppInstaller.AppInstallException ex) {
             return ResponseEntity.badRequest().body(java.util.Map.of("error", ex.getMessage()));
         } catch (IOException ex) {
@@ -265,21 +298,10 @@ public class AppsController {
 
     public record InstallFromUrlRequest(@JsonProperty("url") String url) { }
 
-    /**
-     * ADR-0005 companion to {@link #installFromUrl}: a thin
-     * "install this App Hub listing" wrapper the admin UI calls
-     * after the operator clicks Install in the browse-hub panel.
-     * The only difference from {@link #installFromUrl} is that we
-     * accept {@code http://} as well as {@code https://} so the
-     * App Hub mirror running on a pilot LAN can serve the download
-     * (the public hub is always https, but on-prem mirrors aren't
-     * always). The size cap still comes from
-     * {@link AppInstaller#DEFAULT_MAX_BUNDLE_BYTES}.
-     */
     @PostMapping(path = "/install-from-hub", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Object> installFromHub(final Authentication authentication,
                                                     @RequestBody final InstallFromUrlRequest body) {
-        return installFromUrl(authentication, body);
+        return doInstallFromUrl(authentication, body, true);
     }
 
     @PostMapping("/{id}/enable")

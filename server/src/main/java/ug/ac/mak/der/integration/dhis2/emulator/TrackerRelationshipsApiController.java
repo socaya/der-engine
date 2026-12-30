@@ -97,11 +97,13 @@ public class TrackerRelationshipsApiController {
         pager.put("pageCount", total == 0 ? 1 : (total + safeSize - 1) / safeSize);
         pager.put("total", total);
 
+        final List<Map<String, Object>> serialized = rows.stream()
+                .map(TrackerRelationshipsApiController::toJson)
+                .toList();
         final Map<String, Object> body = new LinkedHashMap<>();
         body.put("pager", pager);
-        body.put("relationships", rows.stream()
-                .map(TrackerRelationshipsApiController::toJson)
-                .toList());
+        body.put("relationships", serialized);
+        body.put("instances", serialized);
         return ResponseEntity.ok(body);
     }
 

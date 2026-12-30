@@ -124,14 +124,13 @@ public class PeriodsController {
                     DayOfWeek.SUNDAY, "WeeklySunday", "SunW");
             case "BiWeekly" -> {
                 LocalDate cursor = start.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-                int biweek = ((cursor.getDayOfYear() - 1) / 14) + 1;
                 while (!cursor.isAfter(end)) {
                     final LocalDate periodEnd = cursor.plusDays(13);
                     final int year = cursor.getYear();
+                    final int biweek = Math.min(26, ((cursor.getDayOfYear() - 1) / 14) + 1);
                     out.add(period(year + "BiW" + biweek, "BiWeekly",
                             year + " Bi-Week " + biweek, cursor, periodEnd));
                     cursor = cursor.plusDays(14);
-                    biweek++;
                 }
             }
             case "Monthly" -> enumerateMonths(out, start, end);

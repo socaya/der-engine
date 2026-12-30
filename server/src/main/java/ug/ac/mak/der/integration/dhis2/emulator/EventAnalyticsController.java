@@ -239,36 +239,39 @@ public class EventAnalyticsController {
 
         final Map<String, String> ouNames = lookupNames("der.metadata_organisation_unit",
                 slice.stream().map(UnifiedEvent::orgUnitUid).toList());
+        final Map<String, OuGeoInfo> ouGeo = lookupOrgUnitGeo(
+                slice.stream().map(UnifiedEvent::orgUnitUid).toList());
         final Map<String, String> deNames = lookupExtraColumnNames(extraCols);
 
         final List<Map<String, Object>> headers = new ArrayList<>();
-        headers.add(header("psi", "Event", "TEXT"));
-        headers.add(header("ps", "Program stage", "TEXT"));
-        headers.add(header("eventdate", "Event date", "DATETIME"));
-        headers.add(header("longitude", "Longitude", "NUMBER"));
-        headers.add(header("latitude", "Latitude", "NUMBER"));
-        headers.add(header("ouname", "Organisation unit name", "TEXT"));
-        headers.add(header("oucode", "Organisation unit code", "TEXT"));
-        headers.add(header("ou", "Organisation unit", "TEXT"));
-        headers.add(header("eventstatus", "Event status", "TEXT"));
-        headers.add(header("geometry", "Geometry", "TEXT"));
+        headers.add(queryHeader("psi", "Event", "TEXT"));
+        headers.add(queryHeader("ps", "Program stage", "TEXT"));
+        headers.add(queryHeader("eventdate", "Event date", "DATETIME"));
+        headers.add(queryHeader("longitude", "Longitude", "NUMBER"));
+        headers.add(queryHeader("latitude", "Latitude", "NUMBER"));
+        headers.add(queryHeader("ouname", "Organisation unit name", "TEXT"));
+        headers.add(queryHeader("oucode", "Organisation unit code", "TEXT"));
+        headers.add(queryHeader("ou", "Organisation unit", "TEXT"));
+        headers.add(queryHeader("eventstatus", "Event status", "TEXT"));
+        headers.add(queryHeader("geometry", "Geometry", "TEXT"));
         for (final String col : extraCols) {
-            headers.add(header(col, deNames.getOrDefault(col, col), "TEXT"));
+            headers.add(queryHeader(col, deNames.getOrDefault(col, col), "TEXT"));
         }
 
         final List<List<Object>> rows = new ArrayList<>(slice.size());
         for (final UnifiedEvent ev : slice) {
+            final OuGeoInfo geo = ouGeo.get(ev.orgUnitUid());
             final List<Object> row = new ArrayList<>(headers.size());
             row.add(ev.eventUid());
             row.add(ev.programStageUid());
             row.add(ev.occurredAt());
-            row.add("");
-            row.add("");
+            row.add(geo != null ? geo.lon : "");
+            row.add(geo != null ? geo.lat : "");
             row.add(ouNames.getOrDefault(ev.orgUnitUid(), ev.orgUnitUid()));
-            row.add("");
+            row.add(geo != null ? geo.code : "");
             row.add(ev.orgUnitUid());
             row.add(ev.status());
-            row.add("");
+            row.add(geo != null ? geo.geometryJson : "");
             for (final String col : extraCols) {
                 final String bareUid = col.contains(".") ? col.substring(col.lastIndexOf('.') + 1) : col;
                 row.add(ev.dataValues().getOrDefault(bareUid, ev.dataValues().getOrDefault(col, "")));
@@ -785,8 +788,18 @@ public class EventAnalyticsController {
             final String ymd = ym + isoDay.substring(8, 10);
             final int month = Integer.parseInt(isoDay.substring(5, 7));
             final String yq = y + "Q" + (((month - 1) / 3) + 1);
+            final String ys = y + "S" + (month <= 6 ? 1 : 2);
+            final String yb = y + "0" + (((month - 1) / 2) + 1) + "B";
+            final java.time.LocalDate ld = java.time.LocalDate.parse(isoDay.substring(0, 10));
+            final java.time.temporal.WeekFields wf = java.time.temporal.WeekFields.ISO;
+            final String yw = ld.get(wf.weekBasedYear()) + "W" + ld.get(wf.weekOfWeekBasedYear());
+            final String ybw = y + "BiW" + Math.min(26, ((ld.getDayOfYear() - 1) / 14) + 1);
+            final int fyJuly = month >= 7 ? Integer.parseInt(y) : Integer.parseInt(y) - 1;
+            final String yFyJuly = fyJuly + "July";
             for (final String p : periods) {
-                if (p.equals(y) || p.equals(ym) || p.equals(ymd) || p.equals(yq)) {
+                if (p.equals(y) || p.equals(ym) || p.equals(ymd) || p.equals(yq)
+                        || p.equals(ys) || p.equals(yb) || p.equals(yw)
+                        || p.equals(ybw) || p.equals(yFyJuly)) {
                     return true;
                 }
             }
@@ -803,25 +816,59 @@ public class EventAnalyticsController {
         final OrgUnitBindingService svc = bindingProvider == null ? null : bindingProvider.getIfAvailable();
         final EdgeOrgUnitBinding binding = svc == null ? null : svc.current();
         final String bound = binding != null && binding.isBound() ? binding.orgUnitId() : null;
-        final List<String> resolved = new ArrayList<>();
+        final Set<String> seed = new LinkedHashSet<>();
         for (final String tok : ou) {
             if ("USER_ORGUNIT".equals(tok)) {
                 if (bound != null) {
-                    resolved.add(bound);
+                    seed.add(bound);
                 }
             } else if ("USER_ORGUNIT_CHILDREN".equals(tok)) {
                 if (bound != null) {
                     try {
-                        resolved.addAll(jdbc.queryForList(
+                        seed.addAll(jdbc.queryForList(
                                 "SELECT dhis2_uid FROM der.metadata_organisation_unit WHERE parent_uid = ?",
                                 String.class, bound));
                     } catch (final RuntimeException ignored) { }
                 }
+            } else if ("USER_ORGUNIT_GRANDCHILDREN".equals(tok)) {
+                if (bound != null) {
+                    try {
+                        seed.addAll(jdbc.queryForList(
+                                "SELECT c.dhis2_uid FROM der.metadata_organisation_unit c "
+                                        + "JOIN der.metadata_organisation_unit p ON c.parent_uid = p.dhis2_uid "
+                                        + "WHERE p.parent_uid = ?",
+                                String.class, bound));
+                    } catch (final RuntimeException ignored) { }
+                }
+            } else if (tok.startsWith("LEVEL-")) {
+                try {
+                    final int lvl = Integer.parseInt(tok.substring("LEVEL-".length()));
+                    seed.addAll(jdbc.queryForList(
+                            "SELECT dhis2_uid FROM der.metadata_organisation_unit WHERE level = ?",
+                            String.class, lvl));
+                } catch (final RuntimeException ignored) { }
+            } else if (tok.startsWith("OU_GROUP-")) {
+                final String gid = tok.substring("OU_GROUP-".length()).replace("\"", "");
+                try {
+                    seed.addAll(jdbc.queryForList(
+                            "SELECT dhis2_uid FROM der.metadata_organisation_unit "
+                                    + "WHERE payload->'organisationUnitGroups' @> ?::jsonb",
+                            String.class, "[{\"id\":\"" + gid + "\"}]"));
+                } catch (final RuntimeException ignored) { }
             } else if (!tok.startsWith("USER_ORGUNIT")) {
-                resolved.add(tok);
+                seed.add(tok);
             }
         }
-        dims.put("ou", resolved);
+        // Expand descendants so querying a district/region finds facility events & enrollments.
+        final Set<String> expanded = new LinkedHashSet<>(seed);
+        for (final String uid : seed) {
+            try {
+                expanded.addAll(jdbc.queryForList(
+                        "SELECT dhis2_uid FROM der.metadata_organisation_unit WHERE path LIKE ?",
+                        String.class, "%/" + uid + "/%"));
+            } catch (final RuntimeException ignored) { }
+        }
+        dims.put("ou", new ArrayList<>(expanded));
     }
 
     private Map<String, String> lookupNames(final String table, final List<String> uids) {
@@ -1011,15 +1058,24 @@ public class EventAnalyticsController {
     }
 
     private static void resolveRelativePeriods(final Map<String, List<String>> dims) {
-        final List<String> pe = dims.get("pe");
-        if (pe == null || pe.isEmpty()) {
-            return;
+        for (final String dateKey : List.of("pe", "eventDate", "enrollmentDate", "incidentDate")) {
+            final List<String> tokens = dims.get(dateKey);
+            if (tokens == null || tokens.isEmpty()) {
+                continue;
+            }
+            final List<String> resolved = new ArrayList<>();
+            for (final String t : tokens) {
+                try {
+                    resolved.addAll(RelativePeriodResolver.resolve(t));
+                } catch (final IllegalArgumentException ignored) {
+                    resolved.add(t);
+                }
+            }
+            dims.put(dateKey, resolved);
+            if (!"pe".equals(dateKey)) {
+                dims.computeIfAbsent("pe", k -> new ArrayList<>()).addAll(resolved);
+            }
         }
-        final List<String> resolved = new ArrayList<>();
-        for (final String t : pe) {
-            resolved.addAll(RelativePeriodResolver.resolve(t));
-        }
-        dims.put("pe", resolved);
     }
 
     private static List<String> mergeLists(final List<String> a, final List<String> b) {
@@ -1098,7 +1154,7 @@ public class EventAnalyticsController {
         }
         final Map<String, String> ouNames = lookupNames("der.metadata_organisation_unit",
                 new ArrayList<>(ouIds));
-        final Map<String, Object> items = buildMetaItems(ouNames, Map.of(), byAxis);
+        final Map<String, Object> items = buildMetaItems(ouNames, extraNames, byAxis);
         final Map<String, Object> body = new LinkedHashMap<>();
         body.put("headers", headers);
         body.put("metaData", Map.of("dimensions", byAxis, "items", items));
@@ -1106,6 +1162,167 @@ public class EventAnalyticsController {
         body.put("width", axes.size() + 1);
         body.put("height", rows.size());
         return body;
+    }
+
+    /** Maps 101+ Event Layer count probe ({@code GET /api/analytics/events/count/{program}}). */
+    @GetMapping("/events/count/{program}")
+    public ResponseEntity<Map<String, Object>> eventsCount(
+            final Authentication auth,
+            @PathVariable("program") final String program,
+            @RequestParam(name = "dimension", required = false) final List<String> dimensions,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "stage", required = false) final String stage,
+            @RequestParam(name = "programStage", required = false) final String programStage,
+            @RequestParam(name = "startDate", required = false) final String startDate,
+            @RequestParam(name = "endDate", required = false) final String endDate) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, List<String>> dims = parseDimensions(dimensions);
+        final Map<String, List<String>> flt = parseDimensions(filters);
+        resolveRelativePeriods(dims);
+        resolveRelativePeriods(flt);
+        resolveUserOrgUnits(dims);
+        resolveUserOrgUnits(flt);
+        final String effStage = stage != null && !stage.isBlank() ? stage : programStage;
+        final List<UnifiedEvent> events = loadUnifiedEvents(program, effStage,
+                mergeLists(dims.get("ou"), flt.get("ou")),
+                mergeLists(dims.get("pe"), flt.get("pe")),
+                startDate, endDate);
+        return ResponseEntity.ok(Map.of("count", events.size(), "extent", ""));
+    }
+
+    /** Maps 101+ Event Layer cluster endpoint ({@code GET /api/analytics/events/cluster/{program}}). */
+    @GetMapping("/events/cluster/{program}")
+    public ResponseEntity<Map<String, Object>> eventsCluster(
+            final Authentication auth,
+            @PathVariable("program") final String program,
+            @RequestParam(name = "dimension", required = false) final List<String> dimensions,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "stage", required = false) final String stage,
+            @RequestParam(name = "programStage", required = false) final String programStage,
+            @RequestParam(name = "startDate", required = false) final String startDate,
+            @RequestParam(name = "endDate", required = false) final String endDate) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, List<String>> dims = parseDimensions(dimensions);
+        final Map<String, List<String>> flt = parseDimensions(filters);
+        resolveRelativePeriods(dims);
+        resolveRelativePeriods(flt);
+        resolveUserOrgUnits(dims);
+        resolveUserOrgUnits(flt);
+        final String effStage = stage != null && !stage.isBlank() ? stage : programStage;
+        final List<UnifiedEvent> events = loadUnifiedEvents(program, effStage,
+                mergeLists(dims.get("ou"), flt.get("ou")),
+                mergeLists(dims.get("pe"), flt.get("pe")),
+                startDate, endDate);
+        final Map<String, OuGeoInfo> ouGeo = lookupOrgUnitGeo(
+                events.stream().map(UnifiedEvent::orgUnitUid).toList());
+        final Map<String, List<UnifiedEvent>> byOu = new LinkedHashMap<>();
+        for (final UnifiedEvent ev : events) {
+            byOu.computeIfAbsent(ev.orgUnitUid(), k -> new ArrayList<>()).add(ev);
+        }
+        final List<Map<String, Object>> headers = List.of(
+                queryHeader("count", "Count", "INTEGER"),
+                queryHeader("center", "Center", "TEXT"),
+                queryHeader("extent", "Extent", "TEXT"),
+                queryHeader("points", "Points", "TEXT"));
+        final List<List<Object>> rows = new ArrayList<>();
+        for (final Map.Entry<String, List<UnifiedEvent>> e : byOu.entrySet()) {
+            final OuGeoInfo geo = ouGeo.get(e.getKey());
+            if (geo == null || geo.lon.isEmpty() || geo.lat.isEmpty()) {
+                continue;
+            }
+            final String pt = "POINT(" + geo.lon + " " + geo.lat + ")";
+            rows.add(List.of(Integer.toString(e.getValue().size()), pt, "", pt));
+        }
+        return ResponseEntity.ok(Map.of(
+                "headers", headers,
+                "rows", rows,
+                "width", headers.size(),
+                "height", rows.size()));
+    }
+
+    /** Maps 101+ Enrollment count probe ({@code GET /api/analytics/enrollments/count/{program}}). */
+    @GetMapping("/enrollments/count/{program}")
+    public ResponseEntity<Map<String, Object>> enrollmentsCount(
+            final Authentication auth,
+            @PathVariable("program") final String program,
+            @RequestParam(name = "dimension", required = false) final List<String> dimensions,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "startDate", required = false) final String startDate,
+            @RequestParam(name = "endDate", required = false) final String endDate) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, List<String>> dims = parseDimensions(dimensions);
+        final Map<String, List<String>> flt = parseDimensions(filters);
+        resolveRelativePeriods(dims);
+        resolveRelativePeriods(flt);
+        resolveUserOrgUnits(dims);
+        resolveUserOrgUnits(flt);
+        final List<UnifiedEnrollment> ens = loadUnifiedEnrollments(program,
+                mergeLists(dims.get("ou"), flt.get("ou")),
+                mergeLists(dims.get("pe"), flt.get("pe")),
+                startDate, endDate);
+        return ResponseEntity.ok(Map.of("count", ens.size(), "extent", ""));
+    }
+
+    private Map<String, OuGeoInfo> lookupOrgUnitGeo(final List<String> ouUids) {
+        final Set<String> distinct = new LinkedHashSet<>(ouUids);
+        final Map<String, OuGeoInfo> out = new LinkedHashMap<>();
+        if (distinct.isEmpty()) {
+            return out;
+        }
+        try {
+            final List<String> list = new ArrayList<>(distinct);
+            final StringBuilder ph = new StringBuilder();
+            for (int i = 0; i < list.size(); i++) {
+                if (i > 0) {
+                    ph.append(',');
+                }
+                ph.append('?');
+            }
+            jdbc.query(
+                    "SELECT dhis2_uid, payload::text AS payload FROM der.metadata_organisation_unit "
+                            + "WHERE dhis2_uid IN (" + ph + ")",
+                    rs -> {
+                        try {
+                            final JsonNode payload = MAPPER.readTree(rs.getString("payload"));
+                            final String code = payload.path("code").asText("");
+                            final JsonNode geom = payload.path("geometry");
+                            String lon = "";
+                            String lat = "";
+                            String geomStr = "";
+                            if (geom != null && geom.isObject()) {
+                                geomStr = geom.toString();
+                                if ("Point".equals(geom.path("type").asText(""))) {
+                                    final JsonNode c = geom.path("coordinates");
+                                    if (c.isArray() && c.size() >= 2) {
+                                        lon = c.get(0).asText("");
+                                        lat = c.get(1).asText("");
+                                    }
+                                }
+                            }
+                            out.put(rs.getString("dhis2_uid"), new OuGeoInfo(lon, lat, code, geomStr));
+                        } catch (final Exception ignored) {
+                            // skip malformed
+                        }
+                    }, list.toArray());
+        } catch (final RuntimeException ignored) {
+            // mock tests
+        }
+        return out;
+    }
+
+    private record OuGeoInfo(String lon, String lat, String code, String geometryJson) { }
+
+    private static Map<String, Object> queryHeader(final String name, final String column,
+                                                   final String valueType) {
+        final Map<String, Object> m = header(name, column, valueType);
+        m.put("meta", false);
+        return m;
     }
 
     private static Map<String, Object> header(final String name, final String column,

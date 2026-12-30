@@ -253,10 +253,23 @@ public class AppCatalogueController {
                             + "required for .js uploads"));
         }
         final byte[] bytes = file.getBytes();
-        final Optional<InstalledApp> existing = installedApps.findByKey(appKey);
+        final Optional<InstalledApp> existing =
+                installedApps.findByKeyAndHostKindAny(appKey, InstalledApp.HostKind.DER_ESM)
+                        .or(() -> installedApps.findByKey(appKey)
+                                .filter(a -> a.hostKind() == InstalledApp.HostKind.DER_ESM));
         final UUID appId;
         if (existing.isPresent()) {
-            appId = existing.get().appId();
+            final InstalledApp prev = existing.get();
+            appId = prev.appId();
+            installedApps.updateInstallation(new InstalledApp(
+                    appId, appKey, version, displayName,
+                    manifestJson(module, iconSvg),
+                    "db://" + appKey,
+                    userId, java.time.Instant.now(), true,
+                    InstalledApp.HostKind.DER_ESM,
+                    InstalledApp.Source.MANUAL_UPLOAD,
+                    InstalledApp.TrustLevel.SIGNED,
+                    prev.lastOpenedAt(), prev.centralAppId()));
         } else {
             appId = UUID.randomUUID();
             // Raw .js uploads are the DER-native ESM path — host is DER_ESM
@@ -461,13 +474,37 @@ public class AppCatalogueController {
                                              final InstalledApp.Source source,
                                              final String centralAppId,
                                              final UUID userId) {
-        final Optional<InstalledApp> existing = installedApps.findByKey(parsed.manifest.name);
+        final Optional<InstalledApp> existing =
+                installedApps.findByKeyAndHostKindAny(parsed.manifest.name, parsed.hostKind)
+                        .or(() -> installedApps.findByKey(parsed.manifest.name)
+                                .filter(a -> a.hostKind() == parsed.hostKind));
+        final InstalledApp.TrustLevel trust =
+                parsed.hostKind == InstalledApp.HostKind.DER_ESM
+                        ? InstalledApp.TrustLevel.SIGNED
+                        : InstalledApp.TrustLevel.UNSIGNED;
+        final String installPath =
+                parsed.hostKind == InstalledApp.HostKind.DHIS2_IFRAME
+                        ? "zip://" + parsed.manifest.name
+                        : "db://" + parsed.manifest.name;
         final UUID appId;
+        final String storedManifest =
+                parsed.hostKind == InstalledApp.HostKind.DHIS2_IFRAME
+                        ? parsed.manifestJsonRaw
+                        : manifestJson(parsed.manifest.module, null);
         if (existing.isPresent()) {
-            appId = existing.get().appId();
-            if (!existing.get().displayName().equals(parsed.manifest.displayName)) {
+            final InstalledApp prev = existing.get();
+            appId = prev.appId();
+            if (!prev.displayName().equals(parsed.manifest.displayName)) {
                 installedApps.updateDisplayName(appId, parsed.manifest.displayName);
             }
+            installedApps.updateInstallation(new InstalledApp(
+                    appId, parsed.manifest.name, parsed.manifest.version,
+                    parsed.manifest.displayName,
+                    storedManifest,
+                    installPath,
+                    userId, java.time.Instant.now(), true,
+                    parsed.hostKind, source, trust,
+                    prev.lastOpenedAt(), centralAppId));
         } else {
             appId = UUID.randomUUID();
             // Trust tiers (per D2): DER_ESM zips carry a signable
@@ -476,18 +513,10 @@ public class AppCatalogueController {
             // signature, so UNSIGNED. installPath carries a `zip://`
             // sentinel on DHIS2_IFRAME so AppStaticHandler knows to
             // read bundle_bytes rather than the filesystem.
-            final InstalledApp.TrustLevel trust =
-                    parsed.hostKind == InstalledApp.HostKind.DER_ESM
-                            ? InstalledApp.TrustLevel.SIGNED
-                            : InstalledApp.TrustLevel.UNSIGNED;
-            final String installPath =
-                    parsed.hostKind == InstalledApp.HostKind.DHIS2_IFRAME
-                            ? "zip://" + parsed.manifest.name
-                            : "db://" + parsed.manifest.name;
             installedApps.insert(new InstalledApp(
                     appId, parsed.manifest.name, parsed.manifest.version,
                     parsed.manifest.displayName,
-                    manifestJson(parsed.manifest.module, null),
+                    storedManifest,
                     installPath,
                     userId, java.time.Instant.now(), true,
                     parsed.hostKind,
@@ -655,10 +684,6 @@ public class AppCatalogueController {
         if (isBlank(manifest.name)) {
             throw new ValidationFailure(400, "manifest.webapp missing required field: name");
         }
-        if (isBlank(manifest.displayName)) {
-            throw new ValidationFailure(400,
-                    "manifest.webapp missing required field: displayName");
-        }
         if (isBlank(manifest.version)) {
             throw new ValidationFailure(400,
                     "manifest.webapp missing required field: version");
@@ -670,6 +695,10 @@ public class AppCatalogueController {
         final byte[] bundleJsBytes = archive.entry("bundle.js");
         final byte[] indexHtmlBytes = archive.entry("index.html");
         if (bundleJsBytes != null) {
+            if (isBlank(manifest.displayName)) {
+                throw new ValidationFailure(400,
+                        "manifest.webapp missing required field: displayName");
+            }
             if (bundleJsBytes.length > MAX_BUNDLE_BYTES) {
                 throw new ValidationFailure(413, "bundle.js exceeds "
                         + MAX_BUNDLE_BYTES + " bytes");
@@ -687,6 +716,20 @@ public class AppCatalogueController {
             throw new ValidationFailure(400,
                     "zip must contain either bundle.js (DER-native) "
                             + "or index.html (stock DHIS2)");
+        }
+        // Stock DHIS2 manifests omit displayName (they put the human title in name
+        // and the URL slug in short_name). Normalize cleanly so any official DHIS2
+        // core app zip installs seamlessly.
+        if (isBlank(manifest.displayName)) {
+            manifest.displayName = manifest.name;
+        }
+        final String keySource = !isBlank(manifest.shortName) ? manifest.shortName : manifest.name;
+        final String slug = keySource.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+", "")
+                .replaceAll("-+$", "");
+        if (!slug.isEmpty()) {
+            manifest.name = slug;
         }
         // Stock DHIS2 — zip is the artifact. Skip icon extraction; we
         // serve the icon via /dhis-web-<key>/ directly from the zip.

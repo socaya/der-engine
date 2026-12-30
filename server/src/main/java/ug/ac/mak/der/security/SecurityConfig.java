@@ -197,6 +197,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET,
                                 "/edge-api/v1/dhis2/ping",
                                 "/edge-api/v1/dhis2/details",
+                                "/edge-api/v1/dhis2/apis",
                                 "/edge-api/v1/dhis2/reachability").authenticated()
                         .requestMatchers("/edge-api/v1/dhis2/**").hasAuthority("der.dhis2.connection.write")
                         .requestMatchers("/edge-api/v1/provisioning/**").hasAuthority("der.users.create")

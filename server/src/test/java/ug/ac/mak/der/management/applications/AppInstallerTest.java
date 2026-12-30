@@ -127,13 +127,22 @@ class AppInstallerTest {
     }
 
     @Test
-    void rejectsDuplicateInstall(@org.junit.jupiter.api.io.TempDir final Path tmp) throws Exception {
+    void reinstallUpdatesExistingAppInPlaceWithoutDuplicates(
+            @org.junit.jupiter.api.io.TempDir final Path tmp) throws Exception {
         final InstalledAppRepository repo = mock(InstalledAppRepository.class);
         when(repo.insert(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(repo.findByKeyAndHostKindAny("e", InstalledApp.HostKind.DHIS2_IFRAME))
+                .thenReturn(java.util.Optional.empty());
         final AppInstaller installer = newInstaller(tmp, 50 * 1024 * 1024L, repo);
-        installer.install(goodZip("E", "1"), UUID.randomUUID());
-        assertThatThrownBy(() -> installer.install(goodZip("E", "1"), UUID.randomUUID()))
-                .isInstanceOf(AppInstaller.AppInstallException.class);
+        final InstalledApp first = installer.install(goodZip("E", "1"), UUID.randomUUID());
+
+        when(repo.findByKeyAndHostKindAny("e", InstalledApp.HostKind.DHIS2_IFRAME))
+                .thenReturn(java.util.Optional.of(first));
+        final InstalledApp upgraded = installer.install(goodZip("E", "2"), UUID.randomUUID());
+        assertThat(upgraded.appId()).isEqualTo(first.appId());
+        assertThat(upgraded.version()).isEqualTo("2");
+        assertThat(Files.exists(Path.of(upgraded.installPath(), "manifest.webapp"))).isTrue();
+        assertThat(Files.exists(Path.of(first.installPath()))).isFalse();
     }
 
     @Test

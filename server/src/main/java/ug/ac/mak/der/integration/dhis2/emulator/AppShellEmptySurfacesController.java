@@ -14,7 +14,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import ug.ac.mak.der.data.aggregate.AggregateDataValue;
 import ug.ac.mak.der.data.aggregate.AggregateDataValueRepository;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
@@ -183,19 +181,19 @@ public class AppShellEmptySurfacesController {
         stats.put("executedAt", Instant.now().toString());
         stats.put("status", "COMPLETED");
         stats.put("aggregateValues", safeCount("der.aggregate_data_value"));
-        stats.put("events", safeCount("der.tracker_event"));
-        stats.put("trackedEntities", safeCount("der.tracker_tracked_entity"));
+        stats.put("events", safeCount("der.event") + safeCount("der.edge_tracker_event"));
+        stats.put("trackedEntities", safeCount("der.tracked_entity"));
         stats.put("dataElements", safeCount("der.metadata_data_element"));
         stats.put("organisationUnits", safeCount("der.metadata_organisation_unit"));
         saveArtifact("resourceTables", jobId, "Analytics/ResourceTables " + jobId, principal, stats);
-        final String category = params.containsKey("skipAggregate") ? "ANALYTICS_TABLE" : "RESOURCE_TABLE";
-        SystemTasksController.recordTask(jdbc, principal, category, jobId,
-                "Refreshed edge analytics & resource summary ("
-                        + stats.get("aggregateValues") + " aggregate values, "
-                        + stats.get("events") + " events)", true);
-        SystemTasksController.recordTask(jdbc, principal, "ANALYTICS_TABLE", jobId,
-                "Refreshed edge analytics index", true);
-        SystemTasksController.recordSummary(jdbc, principal, category, jobId, stats);
+        final String msg = "Refreshed edge analytics & resource summary ("
+                + stats.get("aggregateValues") + " aggregate values, "
+                + stats.get("events") + " events, "
+                + stats.get("trackedEntities") + " tracked entities)";
+        SystemTasksController.recordTask(jdbc, principal, "RESOURCE_TABLE", jobId, msg, true);
+        SystemTasksController.recordTask(jdbc, principal, "ANALYTICS_TABLE", jobId, msg, true);
+        SystemTasksController.recordSummary(jdbc, principal, "RESOURCE_TABLE", jobId, stats);
+        SystemTasksController.recordSummary(jdbc, principal, "ANALYTICS_TABLE", jobId, stats);
         return ResponseEntity.ok(Map.of(
                 "httpStatus", "OK",
                 "httpStatusCode", 200,
@@ -204,129 +202,7 @@ public class AppShellEmptySurfacesController {
                 "response", stats));
     }
 
-    // ---- Min-Max Data Element Values (Data Administration & Aggregate Data Entry) ----
-
-    @GetMapping({"/api/minMaxValues", "/api/minMaxDataElements"})
-    public ResponseEntity<Map<String, Object>> listMinMax(
-            final Authentication auth,
-            @RequestParam(name = "fields", required = false) final String fields,
-            @RequestParam(name = "filter", required = false) final List<String> filters,
-            @RequestParam(name = "paging", defaultValue = "true") final boolean paging,
-            @RequestParam(name = "page", defaultValue = "1") final int page,
-            @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize) {
-        if (!(auth instanceof EdgeUserPrincipal)) {
-            return ResponseEntity.status(401).build();
-        }
-        List<JsonNode> list = loadArtifacts("minMaxDataElements");
-        list = MetadataFilterEngine.filter(list, filters, "AND", null);
-        list = MetadataFilterEngine.postProcess(list, fields);
-        return ResponseEntity.ok(MetadataFilterEngine.paginate(
-                "minMaxDataElements", list, paging, page, pageSize));
-    }
-
-    @PostMapping({"/api/minMaxValues", "/api/minMaxDataElements"})
-    public ResponseEntity<Map<String, Object>> generateMinMax(
-            final Authentication auth,
-            @RequestBody(required = false) final Map<String, Object> body) {
-        if (!(auth instanceof EdgeUserPrincipal principal)) {
-            return ResponseEntity.status(401).build();
-        }
-        final String jobId = MetadataDiscoveryController.generateUid();
-        // Direct single MinMaxDataElement upsert (from Aggregate Data Entry)
-        if (body != null && body.containsKey("dataElement") && body.containsKey("min") && body.containsKey("max")) {
-            final String deId = extractId(body.get("dataElement"));
-            final String ouId = extractId(body.get("source"));
-            final String cocId = extractId(body.get("optionCombo"));
-            final String uid = deId + ":" + ouId + ":" + cocId;
-            final Map<String, Object> record = new LinkedHashMap<>(body);
-            record.put("id", uid);
-            record.put("generated", false);
-            saveArtifact("minMaxDataElements", uid, uid, principal, record);
-            return ResponseEntity.status(201).body(Map.of(
-                    "httpStatus", "Created", "httpStatusCode", 201, "status", "OK",
-                    "response", record));
-        }
-
-        // Batch statistical min/max generation from local aggregate history
-        final String ouFilter = body != null && body.get("organisationUnit") instanceof String s ? s : null;
-        final List<AggregateDataValue> history = aggregates.findByFilter(ouFilter, null, 5000);
-        final Map<String, List<Double>> series = new LinkedHashMap<>();
-        final Map<String, AggregateDataValue> sampleMeta = new LinkedHashMap<>();
-        for (final AggregateDataValue v : history) {
-            if (v.valueText() == null) {
-                continue;
-            }
-            try {
-                final double num = Double.parseDouble(v.valueText().trim());
-                final String key = v.dataElementUid() + ":" + v.orgUnitUid() + ":" + v.categoryOptionComboUid();
-                series.computeIfAbsent(key, k -> new ArrayList<>()).add(num);
-                sampleMeta.putIfAbsent(key, v);
-            } catch (final NumberFormatException ignored) {
-                // skip non-numeric
-            }
-        }
-        int generated = 0;
-        for (final Map.Entry<String, List<Double>> entry : series.entrySet()) {
-            final List<Double> vals = entry.getValue();
-            final double mean = vals.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
-            double variance = 0.0;
-            for (final double x : vals) {
-                variance += (x - mean) * (x - mean);
-            }
-            final double sd = vals.size() > 1 ? Math.sqrt(variance / vals.size()) : Math.max(1.0, mean * 0.25);
-            final int minVal = (int) Math.max(0, Math.floor(mean - 2.0 * sd));
-            final int maxVal = (int) Math.max(minVal + 1, Math.ceil(mean + 2.0 * sd));
-            final AggregateDataValue sample = sampleMeta.get(entry.getKey());
-            final Map<String, Object> record = new LinkedHashMap<>();
-            record.put("id", entry.getKey());
-            record.put("dataElement", Map.of("id", sample.dataElementUid()));
-            record.put("source", Map.of("id", sample.orgUnitUid()));
-            record.put("optionCombo", Map.of("id", sample.categoryOptionComboUid()));
-            record.put("min", minVal);
-            record.put("max", maxVal);
-            record.put("generated", true);
-            saveArtifact("minMaxDataElements", entry.getKey(), entry.getKey(), principal, record);
-            generated++;
-        }
-        SystemTasksController.recordTask(jdbc, principal, "MIN_MAX_GENERATION", jobId,
-                "Generated " + generated + " statistical min-max bounds from local data", true);
-        return ResponseEntity.ok(Map.of(
-                "httpStatus", "OK",
-                "httpStatusCode", 200,
-                "status", "OK",
-                "message", "Generated " + generated + " min-max data element bounds.",
-                "response", Map.of("name", "minMaxValueGeneration", "id", jobId, "generated", generated)));
-    }
-
-    @DeleteMapping({"/api/minMaxValues", "/api/minMaxDataElements"})
-    public ResponseEntity<Map<String, Object>> removeMinMax(
-            final Authentication auth,
-            @RequestParam(name = "de", required = false) final String de,
-            @RequestParam(name = "ou", required = false) final String ou,
-            @RequestParam(name = "co", required = false) final String co) {
-        if (!(auth instanceof EdgeUserPrincipal)) {
-            return ResponseEntity.status(401).build();
-        }
-        int deleted;
-        if (de != null && ou != null && co != null) {
-            deleted = jdbc.update(
-                    "DELETE FROM der.metadata_artifact WHERE resource = 'minMaxDataElements' AND uid = ?",
-                    de + ":" + ou + ":" + co);
-        } else if (ou != null && !ou.isBlank()) {
-            deleted = jdbc.update(
-                    "DELETE FROM der.metadata_artifact WHERE resource = 'minMaxDataElements' "
-                            + "AND payload->'source'->>'id' = ?", ou);
-        } else {
-            deleted = jdbc.update(
-                    "DELETE FROM der.metadata_artifact WHERE resource = 'minMaxDataElements'");
-        }
-        return ResponseEntity.ok(Map.of(
-                "httpStatus", "OK",
-                "httpStatusCode", 200,
-                "status", "OK",
-                "deleted", deleted,
-                "message", "Removed " + deleted + " min-max bounds."));
-    }
+    // ---- Min-Max Data Element Values are owned canonically by DataValuesController ----
 
     // ---- Dimensions Recommendations ----
 
@@ -467,7 +343,10 @@ public class AppShellEmptySurfacesController {
             return ResponseEntity.status(401).build();
         }
         if (body != null) {
-            saveArtifact("periodTypeTranslations", name, name, principal, body);
+            final Map<String, Object> record = new LinkedHashMap<>(body);
+            record.put("periodType", name);
+            final String safeUid = SystemTasksController.normalizeArtifactUid("pt:" + name);
+            saveArtifact("periodTypeTranslations", safeUid, name, principal, record);
         }
         return ResponseEntity.ok(Map.of("httpStatus", "OK",
                 "message", "Translations for " + name + " saved"));
@@ -540,15 +419,64 @@ public class AppShellEmptySurfacesController {
         }
         final Object obj = body != null && body.containsKey("object") ? body.get("object") : body;
         try {
-            settings.upsert(SHARING_NS + type + ":" + id,
-                    MAPPER.writeValueAsString(obj == null ? Map.of() : obj),
-                    principal.userId());
+            final String json = MAPPER.writeValueAsString(obj == null ? Map.of() : obj);
+            settings.upsert(SHARING_NS + type + ":" + id, json, principal.userId());
+            if (id != null && !id.isBlank() && obj instanceof Map<?, ?> sharingMap) {
+                syncSharingToStoredObject(id, sharingMap);
+            }
         } catch (final Exception ex) {
             throw new IllegalStateException("failed to persist sharing for " + type + ":" + id, ex);
         }
         return ResponseEntity.ok(Map.of(
                 "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
                 "message", "Sharing settings saved."));
+    }
+
+    private void syncSharingToStoredObject(final String uid, final Map<?, ?> obj) {
+        try {
+            final Map<String, Object> sharing = new LinkedHashMap<>();
+            sharing.put("public", obj.get("publicAccess") != null
+                    ? obj.get("publicAccess").toString() : "rwrw----");
+            sharing.put("external", Boolean.TRUE.equals(obj.get("externalAccess")));
+            final Map<String, Object> users = new LinkedHashMap<>();
+            if (obj.get("userAccesses") instanceof List<?> uas) {
+                for (final Object u : uas) {
+                    if (u instanceof Map<?, ?> m && m.get("id") != null) {
+                        users.put(m.get("id").toString(), Map.of(
+                                "id", m.get("id").toString(),
+                                "access", String.valueOf(m.get("access"))));
+                    }
+                }
+            }
+            sharing.put("users", users);
+            final Map<String, Object> userGroups = new LinkedHashMap<>();
+            if (obj.get("userGroupAccesses") instanceof List<?> gas) {
+                for (final Object g : gas) {
+                    if (g instanceof Map<?, ?> m && m.get("id") != null) {
+                        userGroups.put(m.get("id").toString(), Map.of(
+                                "id", m.get("id").toString(),
+                                "access", String.valueOf(m.get("access"))));
+                    }
+                }
+            }
+            sharing.put("userGroups", userGroups);
+            final String sharingJson = MAPPER.writeValueAsString(sharing);
+            final String pubAccess = sharing.get("public").toString();
+            jdbc.update(
+                    "UPDATE der.metadata_artifact "
+                            + "SET payload = jsonb_set(jsonb_set(payload, '{sharing}', ?::jsonb, true), "
+                            + "'{publicAccess}', to_jsonb(?::text), true), updated_at = now() "
+                            + "WHERE uid = ?",
+                    sharingJson, pubAccess, uid);
+            jdbc.update(
+                    "UPDATE der.metadata_catalog_item "
+                            + "SET payload = jsonb_set(jsonb_set(payload, '{sharing}', ?::jsonb, true), "
+                            + "'{publicAccess}', to_jsonb(?::text), true) "
+                            + "WHERE dhis2_uid = ?",
+                    sharingJson, pubAccess, uid);
+        } catch (final Exception ignored) {
+            // mock tests or table absent
+        }
     }
 
     @GetMapping("/api/sharing/search")
@@ -563,14 +491,15 @@ public class AppShellEmptySurfacesController {
         final List<Map<String, Object>> userGroups = new ArrayList<>();
         try {
             jdbc.query(
-                    "SELECT user_id::text, username, display_name FROM der.edge_user ORDER BY username",
+                    "SELECT COALESCE(NULLIF(dhis2_user_uid, ''), user_id::text) AS uid, "
+                            + "username, display_name FROM der.edge_user ORDER BY username",
                     (rs, i) -> {
                         final String uname = rs.getString("username");
                         final String dname = rs.getString("display_name");
                         if (ql.isEmpty() || uname.toLowerCase(Locale.ROOT).contains(ql)
                                 || (dname != null && dname.toLowerCase(Locale.ROOT).contains(ql))) {
                             final String label = dname != null && !dname.isBlank() ? dname : uname;
-                            users.add(Map.of("id", rs.getString("user_id"),
+                            users.add(Map.of("id", rs.getString("uid"),
                                     "name", label, "displayName", label, "username", uname));
                         }
                         return null;
@@ -599,29 +528,36 @@ public class AppShellEmptySurfacesController {
 
     // ---- Real Tracker Ownership Transfer & Audited Override ----
 
-    @PostMapping("/api/tracker/ownership/transfer")
+    @org.springframework.web.bind.annotation.RequestMapping(
+            path = "/api/tracker/ownership/transfer",
+            method = {
+                    org.springframework.web.bind.annotation.RequestMethod.PUT,
+                    org.springframework.web.bind.annotation.RequestMethod.POST
+            })
     public ResponseEntity<Map<String, Object>> transferOwnership(
             final Authentication auth,
             @RequestParam(name = "trackedEntityInstance", required = false) final String teiUid,
             @RequestParam(name = "trackedEntity", required = false) final String teiAlt,
             @RequestParam(name = "program", required = false) final String programUid,
-            @RequestParam(name = "ou", required = false) final String targetOu) {
+            @RequestParam(name = "ou", required = false) final String targetOu,
+            @RequestParam(name = "orgUnit", required = false) final String targetOuAlt) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
         final String tei = teiUid != null && !teiUid.isBlank() ? teiUid : teiAlt;
+        final String ou = targetOu != null && !targetOu.isBlank() ? targetOu : targetOuAlt;
         int updated = 0;
-        if (tei != null && !tei.isBlank() && targetOu != null && !targetOu.isBlank()) {
+        if (tei != null && !tei.isBlank() && ou != null && !ou.isBlank()) {
             try {
                 updated += jdbc.update(
-                        "UPDATE der.tracker_tracked_entity SET org_unit_uid = ?, updated_at = now() "
+                        "UPDATE der.tracked_entity SET org_unit_uid = ?, updated_at = now() "
                                 + "WHERE tei_uid = ?",
-                        targetOu, tei);
+                        ou, tei);
                 if (programUid != null && !programUid.isBlank()) {
                     updated += jdbc.update(
-                            "UPDATE der.tracker_enrollment SET org_unit_uid = ?, updated_at = now() "
+                            "UPDATE der.edge_enrollment SET org_unit_uid = ?, updated_at = now() "
                                     + "WHERE tei_uid = ? AND program_uid = ?",
-                            targetOu, tei, programUid);
+                            ou, tei, programUid);
                 }
             } catch (final Exception ignored) {
                 // mock tests
@@ -630,7 +566,7 @@ public class AppShellEmptySurfacesController {
                     "Transfer " + tei, principal, Map.of(
                             "trackedEntity", tei,
                             "program", programUid == null ? "" : programUid,
-                            "targetOrgUnit", targetOu,
+                            "targetOrgUnit", ou,
                             "transferredAt", Instant.now().toString()));
         }
         return ResponseEntity.ok(Map.of(

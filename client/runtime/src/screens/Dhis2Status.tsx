@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Button,
   DataTable,
@@ -27,7 +27,7 @@ export interface Dhis2StatusProps {
     & Pick<typeof edgeApi, 'dhis2Ping' | 'dhis2Compat'>;
 }
 
-type Dhis2Tab = 'connection' | 'instance' | 'compat' | 'metadata';
+type Dhis2Tab = 'connection' | 'instance' | 'compat' | 'metadata' | 'apis';
 
 function statusText(s: string): JSX.Element {
   const upper = s.toUpperCase();
@@ -86,6 +86,8 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Dhis2Tab>('connection');
+  const [apiSearch, setApiSearch] = useState('');
+  const [apiDomain, setApiDomain] = useState('ALL');
 
   const fetchAll = useCallback(async (forceRefresh: boolean): Promise<Dhis2DetailsSnapshot> => {
     if (typeof api.dhis2Details === 'function') {
@@ -120,6 +122,21 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
     return () => { cancelled = true; };
   }, [fetchAll]);
 
+  const apiEndpoints = useMemo(() => details?.supportedApis?.endpoints ?? [], [details]);
+  const apiDomains = useMemo(() => details?.supportedApis?.domains ?? [], [details]);
+
+  const filteredApis = useMemo(() => {
+    const q = apiSearch.trim().toLowerCase();
+    return apiEndpoints.filter((ep) => {
+      if (apiDomain !== 'ALL' && ep.domain !== apiDomain) return false;
+      if (!q) return true;
+      return ep.path.toLowerCase().includes(q)
+        || ep.domain.toLowerCase().includes(q)
+        || ep.methods.some((m) => m.toLowerCase().includes(q))
+        || (ep.controller?.toLowerCase().includes(q) ?? false);
+    });
+  }, [apiEndpoints, apiDomain, apiSearch]);
+
   if (error) {
     return (
       <div className="der-module-status der-pro-page">
@@ -138,7 +155,7 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
     return <LoadingBlock testId="dhis2-status-loading" />;
   }
 
-  const { reachability: ping, instance, connection, compatibility: compat, metadata } = details;
+  const { reachability: ping, instance, connection, compatibility: compat, metadata, supportedApis } = details;
   const compatOk = compat.status === 'COMPATIBLE' || compat.status === 'OK' || compat.status === 'UP';
   const compatWarn = compat.status === 'DEGRADED' || compat.status === 'WARNING' || compat.status === 'MISMATCH_ALLOWED';
   const latencyInfo = describeLatency(ping.latencyMs);
@@ -210,6 +227,16 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
           onClick={() => setTab('metadata')}
         >
           Metadata mirror
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'apis'}
+          data-test="dhis2-tab-apis"
+          className={`der-tab${tab === 'apis' ? ' der-tab--active' : ''}`}
+          onClick={() => setTab('apis')}
+        >
+          DHIS2 APIs{apiEndpoints.length > 0 ? ` (${apiEndpoints.length})` : ''}
         </button>
       </nav>
 
@@ -606,6 +633,130 @@ export function Dhis2Status({ api = edgeApi }: Dhis2StatusProps = {}): JSX.Eleme
                 </>
               )}
             </dl>
+          )}
+        </section>
+      )}
+
+      {tab === 'apis' && (
+        <section className="der-panel" data-test="dhis2-status-apis">
+          <dl className="der-kv-list" style={{ marginBottom: 14 }}>
+            <div className="der-kv-row">
+              <dt>Supported DHIS2</dt>
+              <dd data-test="dhis2-apis-versions">
+                <code className="der-code-chip">
+                  {supportedApis?.supportedDhis2Versions ?? '2.41 – 2.44'}
+                </code>
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>API version prefixes</dt>
+              <dd>
+                <code className="der-code-chip">
+                  /api/{'{'}
+                  {(supportedApis?.supportedApiVersions ?? ['40', '41', '42', '43', '44']).join(',')}
+                  {'}'}/* &amp; /api/*
+                </code>
+              </dd>
+            </div>
+            <div className="der-kv-row">
+              <dt>Registered endpoints</dt>
+              <dd data-test="dhis2-apis-count">
+                {apiEndpoints.length.toLocaleString()} across {apiDomains.length} domains
+              </dd>
+            </div>
+          </dl>
+
+          {apiEndpoints.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--der-ink-500)' }} data-test="dhis2-apis-empty">
+              No DHIS2 emulator endpoints reported by this server.
+            </p>
+          ) : (
+            <>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 10,
+                  marginBottom: 12,
+                }}
+              >
+                <input
+                  type="search"
+                  data-test="dhis2-apis-search"
+                  aria-label="Filter DHIS2 API endpoints"
+                  placeholder="Filter by path, method, or domain…"
+                  value={apiSearch}
+                  onChange={(e) => setApiSearch(e.target.value)}
+                  style={{
+                    flex: '1 1 240px',
+                    minWidth: 200,
+                    padding: '6px 10px',
+                    fontSize: 13,
+                    border: '1px solid var(--der-border, #d5dde5)',
+                    background: 'transparent',
+                    color: 'inherit',
+                  }}
+                />
+                <select
+                  data-test="dhis2-apis-domain"
+                  aria-label="Filter by API domain"
+                  value={apiDomain}
+                  onChange={(e) => setApiDomain(e.target.value)}
+                  style={{
+                    padding: '6px 10px',
+                    fontSize: 13,
+                    border: '1px solid var(--der-border, #d5dde5)',
+                    background: 'transparent',
+                    color: 'inherit',
+                  }}
+                >
+                  <option value="ALL">All domains ({apiEndpoints.length})</option>
+                  {apiDomains.map((d) => {
+                    const count = apiEndpoints.filter((ep) => ep.domain === d).length;
+                    return (
+                      <option key={d} value={d}>
+                        {d} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+                <span style={{ fontSize: 12.5, color: 'var(--der-ink-500)' }} data-test="dhis2-apis-shown">
+                  Showing {filteredApis.length} of {apiEndpoints.length}
+                </span>
+              </div>
+
+              <DataTable layout="fixed" width="100%">
+                <DataTableHead>
+                  <DataTableRow>
+                    <DataTableColumnHeader width="46%">Endpoint</DataTableColumnHeader>
+                    <DataTableColumnHeader width="20%">Methods</DataTableColumnHeader>
+                    <DataTableColumnHeader width="22%">Domain</DataTableColumnHeader>
+                    <DataTableColumnHeader width="12%">API Prefix</DataTableColumnHeader>
+                  </DataTableRow>
+                </DataTableHead>
+                <DataTableBody>
+                  {filteredApis.map((ep) => (
+                    <DataTableRow key={ep.path}>
+                      <DataTableCell>
+                        <code className="der-code-chip">{ep.path}</code>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <span style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                          {ep.methods.join(' · ')}
+                        </span>
+                      </DataTableCell>
+                      <DataTableCell>{ep.domain}</DataTableCell>
+                      <DataTableCell>
+                        <span style={{ fontSize: 12, color: 'var(--der-ink-500)' }}>
+                          {ep.versioned ? 'v40–v44' : 'App shell'}
+                        </span>
+                      </DataTableCell>
+                    </DataTableRow>
+                  ))}
+                </DataTableBody>
+              </DataTable>
+            </>
           )}
         </section>
       )}

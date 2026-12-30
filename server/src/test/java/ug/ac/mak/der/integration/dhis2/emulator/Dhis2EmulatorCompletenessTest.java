@@ -258,9 +258,9 @@ class Dhis2EmulatorCompletenessTest {
         final HttpServletRequest gistReq = mock(HttpServletRequest.class);
         when(gistReq.getRequestURI()).thenReturn("/api/organisationUnits/gist");
         final var gistRes = listCtl.resourceGist(op, gistReq, "id,displayName,children~size",
-                null, null, null, 1, 50);
+                null, null, null, true, false, 1, 50);
         assertThat(gistRes.getStatusCode().value()).isEqualTo(200);
-        final List<JsonNode> gistOus = (List<JsonNode>) gistRes.getBody().get("organisationUnits");
+        final List<JsonNode> gistOus = (List<JsonNode>) ((Map<?, ?>) gistRes.getBody()).get("organisationUnits");
         assertThat(gistOus).hasSize(1);
         assertThat(gistOus.get(0).path("children").asInt()).isEqualTo(2);
 

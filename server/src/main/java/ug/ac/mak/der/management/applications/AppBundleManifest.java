@@ -24,7 +24,11 @@ public final class AppBundleManifest {
     /** DHIS2 app key — used as {@code installed_app.app_key}. Required. */
     public String name;
 
-    /** Human-visible label. Required. */
+    /** DHIS2 canonical URL slug ({@code short_name} in manifest.webapp). Optional. */
+    @JsonProperty("short_name")
+    public String shortName;
+
+    /** Human-visible label. Required for DER_ESM; falls back to {@code name} on stock DHIS2 apps. */
     public String displayName;
 
     /** Semver string. Required. */

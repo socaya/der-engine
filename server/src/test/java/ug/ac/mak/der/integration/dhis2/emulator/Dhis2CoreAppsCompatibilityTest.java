@@ -196,7 +196,8 @@ class Dhis2CoreAppsCompatibilityTest {
         assertThat(getRes.getStatusCode().value()).isEqualTo(200);
         assertThat(getRes.getBody()).isEqualTo(List.of("42"));
 
-        assertThat(ctl.dataApprovals(op).getBody()).containsEntry("mayReadData", true);
+        assertThat(ctl.dataApprovals(op, null, null, null, null, null).getBody())
+                .containsEntry("mayReadData", true);
     }
 
     @Test
@@ -688,7 +689,7 @@ class Dhis2CoreAppsCompatibilityTest {
         final Map<String, Object> deCheck = (Map<String, Object>) diSummary.getBody()
                 .get("data_elements_without_groups");
         assertThat(deCheck).containsEntry("count", 1);
-        final var diRun = diCtl.runDetails(op, null);
+        final var diRun = diCtl.runDetails(op, null, null);
         assertThat(diRun.getStatusCode().value()).isEqualTo(200);
         assertThat(((Map<?, ?>) diRun.getBody().get("response")).get("checksRun")).isEqualTo(7);
 
@@ -701,15 +702,17 @@ class Dhis2CoreAppsCompatibilityTest {
                         "COC1", "AOC1", "20", null, op.userId(), now, 1, "DS1", null),
                 new AggregateDataValue(UUID.randomUUID(), "DE000000001", "OU1", "202603",
                         "COC1", "AOC1", "30", null, op.userId(), now, 1, "DS1", null)));
-        final var edgeOps = new AppShellEmptySurfacesController(jdbc, aggRepo, sysSettings);
-        final var mmGen = edgeOps.generateMinMax(op, Map.of("organisationUnit", "OU1"));
+        final var dvCtl = new DataValuesController(
+                mock(AggregateDataValueService.class), aggRepo, mirror, sysSettings, jdbc);
+        final var mmGen = dvCtl.saveMinMax(op, Map.of("organisationUnit", "OU1"));
         assertThat(((Map<?, ?>) mmGen.getBody().get("response")).get("generated")).isEqualTo(1);
+        final var edgeOps = new AppShellEmptySurfacesController(jdbc, aggRepo, sysSettings);
         assertThat(edgeOps.runMaintenance(op, Map.of("cacheClear", "true")).getStatusCode().value()).isEqualTo(200);
         assertThat(edgeOps.runResourceTables(op, Map.of()).getStatusCode().value()).isEqualTo(200);
         assertThat(edgeOps.putSharing(op, "visualization", "VIS1", Map.of("publicAccess", "r-------"))
                 .getStatusCode().value()).isEqualTo(200);
         verify(sysSettings).upsert(eq("sharing:visualization:VIS1"), anyString(), eq(op.userId()));
-        assertThat(edgeOps.transferOwnership(op, "TEI1", null, "PR1", "OU2").getStatusCode().value()).isEqualTo(200);
+        assertThat(edgeOps.transferOwnership(op, "TEI1", null, "PR1", "OU2", null).getStatusCode().value()).isEqualTo(200);
 
         // 3. Real Maintenance Metadata CRUD (POST/PUT/DELETE) & Real POST /api/metadata Import
         final var listCtl = new MetadataListController(mirror, jdbc, providerOf(null));
@@ -719,7 +722,7 @@ class Dhis2CoreAppsCompatibilityTest {
         assertThat(createdGrp.getStatusCode().value()).isEqualTo(201);
 
         final var discCtl = new MetadataDiscoveryController(mirror, jdbc, providerOf(null));
-        final var imported = discCtl.importMetadata(op, false, Map.of(
+        final var imported = discCtl.importMetadata(op, false, false, Map.of(
                 "indicators", List.of(Map.of("id", "IND00000001", "name", "ANC 4th Visit Rate"))));
         final Map<String, Object> impResp = (Map<String, Object>) imported.getBody().get("response");
         assertThat((Map<String, Object>) impResp.get("stats")).containsEntry("created", 1);

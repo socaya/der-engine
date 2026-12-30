@@ -1035,52 +1035,31 @@ dd{margin:0;color:var(--der-ink-900);font-size:var(--fs-md);font-weight:500}
   min-height:100dvh;
   overflow-x:hidden;
   background:
-    radial-gradient(1200px 700px at 50% -220px,
-      rgba(29,78,216,0.09), transparent 62%),
-    radial-gradient(900px 540px at 85% 110%,
-      rgba(13,148,136,0.07), transparent 65%),
-    linear-gradient(180deg, #f6f9fc 0%, #eef2f7 100%);
-  background-size:cover;
-  background-position:center;
+    url('/admin/brand/signin-health-bg.svg'),
+    linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+  background-size:cover, auto;
+  background-position:center, 0 0;
+  background-repeat:no-repeat, no-repeat;
 }
-/* A soft overlay fades in only when an admin-uploaded image is
- * applied via inline style (ea-sign-in[style*="background-image"]).
- * Kept gentle so the image still reads through the frosted card. */
-.ea-sign-in[style*="background-image"]::before{
+/* Keep full-bleed background photography bright, crisp, and unobstructed. */
+.ea-sign-in::before{
   content:'';position:absolute;inset:0;z-index:0;
-  background:linear-gradient(
-    180deg,
-    rgba(10,26,54,0.28) 0%,
-    rgba(10,26,54,0.12) 50%,
-    rgba(10,26,54,0.32) 100%);
+  background:transparent;
   pointer-events:none;
 }
 .ea-sign-in-card{
   position:relative;z-index:1;
   box-sizing:border-box;
-  width:100%;max-width:420px;
+  width:100%;max-width:410px;
   border-radius: 0;
-  background:rgba(255,255,255,0.86);
-  -webkit-backdrop-filter:saturate(1.2) blur(10px);
-  backdrop-filter:saturate(1.2) blur(10px);
-  border:1px solid rgba(255,255,255,0.75);
+  background:rgba(8,20,38,0.24);
+  -webkit-backdrop-filter:blur(5px) saturate(1.18);
+  backdrop-filter:blur(5px) saturate(1.18);
+  border:1px solid rgba(255,255,255,0.38);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.75),
-    0 24px 60px -24px rgba(10,26,54,0.45),
-    0 2px 8px rgba(10,26,54,0.12);
-  color:var(--der-ink-900, #0f172a);
-}
-/* When no custom background is set, give the card a crisp opaque
- * surface so it reads as a solid institutional card on the soft
- * default canvas instead of looking washed-out. */
-.ea-sign-in:not([style*="background-image"]) .ea-sign-in-card{
-  background:rgba(255,255,255,0.97);
-  border-color:var(--der-border-subtle, #e5e7eb);
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
-  box-shadow:
-    0 24px 60px -24px rgba(10,26,54,0.25),
-    0 2px 8px rgba(10,26,54,0.06);
+    inset 0 1px 0 rgba(255,255,255,0.42),
+    0 20px 56px rgba(0,0,0,0.38);
+  color:#ffffff;
 }
 .ea-sign-in-pad{padding:var(--sp-7) var(--sp-6) var(--sp-5);box-sizing:border-box}
 .ea-sign-in-brand{display:flex;justify-content:center;margin-bottom:var(--sp-2)}
@@ -1090,34 +1069,43 @@ dd{margin:0;color:var(--der-ink-900);font-size:var(--fs-md);font-weight:500}
   background:var(--der-primary);
   color:#fff;font-weight:700;font-size:var(--fs-md);letter-spacing:0.5px;
 }
-/* Full brand lockup — der-logo.svg at ~ 180 px wide is tall enough
- * to read clearly without dominating the card. On narrow viewports
- * the max-width:80% keeps it from touching the card gutter. */
+/* Full brand lockup — white negative logo with subtle drop shadow over glass. */
 .ea-sign-in-logo-img{
-  width:auto;height:72px;max-width:80%;
+  width:auto;height:66px;max-width:80%;
   object-fit:contain;display:block;
+  filter:drop-shadow(0 1px 4px rgba(0,0,0,0.45));
 }
 .ea-sign-in-wordmark{
   text-align:center;
-  color:var(--der-ink-500, #475569);
+  color:rgba(255,255,255,0.92);
   font-size:var(--fs-sm, 12px);
   text-transform:uppercase;
   letter-spacing:2.5px;
   font-weight:600;
-  margin:var(--sp-1) 0 var(--sp-5);
+  margin:var(--sp-1) 0 var(--sp-4);
+  text-shadow:0 1px 3px rgba(0,0,0,0.65);
 }
 .ea-sign-in-title{
   font-size:var(--fs-xl);font-weight:700;text-align:center;
-  margin:0 0 var(--sp-1);color:var(--der-ink-900);letter-spacing:-0.015em;
+  margin:0 0 var(--sp-1);color:#ffffff;letter-spacing:-0.015em;
   line-height:1.2;overflow-wrap:break-word;
+  text-shadow:0 1px 5px rgba(0,0,0,0.7);
 }
-.ea-sign-in-sub{font-size:var(--fs-md);text-align:center;color:var(--der-ink-400);margin:0 0 var(--sp-5);overflow-wrap:break-word}
+.ea-sign-in-sub{
+  font-size:var(--fs-md);text-align:center;color:rgba(255,255,255,0.9);
+  margin:0 0 var(--sp-5);overflow-wrap:break-word;
+  text-shadow:0 1px 3px rgba(0,0,0,0.65);
+}
 .ea-sign-in-alert{margin:0 0 var(--sp-4)}
 .ea-sign-in-banner{margin:0 0 var(--sp-4)}
 .ea-sign-in-spacer{height:var(--sp-3)}
 .ea-sign-in-form{min-width:0;display:flex;flex-direction:column}
 .ea-sign-in-form .ea-field{min-width:0;display:flex;flex-direction:column;gap:6px}
-.ea-sign-in-form .ea-field-label{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-sm, 13px);font-weight:600;color:var(--der-ink-700, #334155)}
+.ea-sign-in-form .ea-field-label{
+  display:inline-flex;align-items:center;gap:3px;
+  font-size:var(--fs-sm, 13px);font-weight:600;color:#ffffff;
+  text-shadow:0 1px 3px rgba(0,0,0,0.7);
+}
 .ea-sign-in-form input.ea-input{
   display:block;
   width:100%;min-width:0;max-width:100%;
@@ -1125,21 +1113,33 @@ dd{margin:0;color:var(--der-ink-900);font-size:var(--fs-md);font-weight:500}
   box-sizing:border-box;
   padding:8px 12px;
   font-size:14px;line-height:1.4;
-  color:var(--der-ink-900, #0f172a);
-  border:1px solid var(--der-border, #cbd5e1);
+  color:#ffffff;
+  caret-color:#ffffff;
+  border:1px solid rgba(255,255,255,0.5);
   border-radius: 0;
-  background:#fff;
+  background:rgba(255,255,255,0.14);
   box-shadow:none;
+  text-shadow:0 1px 2px rgba(0,0,0,0.45);
+  transition:background 0.15s ease, border-color 0.15s ease;
 }
+.ea-sign-in-form input.ea-input::placeholder{color:rgba(255,255,255,0.72)}
 .ea-sign-in-form input.ea-input:focus{
   outline:none;
-  border-color:var(--der-primary, #1d4ed8);
-  box-shadow:0 0 0 2px rgba(29,78,216,0.16);
+  background:rgba(8,20,38,0.42);
+  border-color:#ffffff;
+  box-shadow:0 0 0 2px rgba(255,255,255,0.22);
+}
+.ea-sign-in-form input.ea-input:-webkit-autofill,
+.ea-sign-in-form input.ea-input:-webkit-autofill:hover,
+.ea-sign-in-form input.ea-input:-webkit-autofill:focus{
+  -webkit-text-fill-color:#ffffff;
+  -webkit-box-shadow:0 0 0 1000px rgba(8,20,38,0.52) inset;
+  transition:background-color 9999s ease-in-out 0s;
 }
 .ea-sign-in-form input.ea-sign-in-pw-input{padding-right:42px}
 .ea-sign-in-form .ea-sign-in-submit-btn{display:flex;width:100%;height:42px;justify-content:center;align-items:center;padding:0 16px;font-size:var(--fs-md, 14px);border-radius: 0}
 
-/* Password reveal toggle — icon only, no border or box chrome. */
+/* Password reveal toggle — crisp white icon over glass input. */
 .ea-sign-in-pw-wrap{position:relative;display:flex;align-items:stretch;width:100%;min-width:0}
 .ea-sign-in-pw-input{padding-right:42px;flex:1;min-width:0;width:100%}
 .ea-sign-in-form button.ea-sign-in-pw-toggle{
@@ -1149,19 +1149,28 @@ dd{margin:0;color:var(--der-ink-900);font-size:var(--fs-md);font-weight:500}
   display:inline-flex;align-items:center;justify-content:center;
   border:0;outline:none;box-shadow:none;
   background:transparent;
-  color:var(--der-ink-400, #64748b);
+  color:rgba(255,255,255,0.85);
   cursor:pointer;border-radius: 0;
   transition:color 0.12s ease;
 }
-.ea-sign-in-form button.ea-sign-in-pw-toggle:hover{color:var(--der-ink-900, #0f172a);background:transparent}
-.ea-sign-in-form button.ea-sign-in-pw-toggle:focus-visible{outline:2px solid var(--der-primary);outline-offset:1px}
+.ea-sign-in-form button.ea-sign-in-pw-toggle:hover{color:#ffffff;background:transparent}
+.ea-sign-in-form button.ea-sign-in-pw-toggle:focus-visible{outline:2px solid #ffffff;outline-offset:1px}
 
-/* Development-only credentials block — same visual language but
- * visually subordinate to the primary form; placed below submit. */
-.ea-sign-in-dev-hint{margin:var(--sp-5) 0 0;opacity:0.9;min-width:0;overflow-wrap:anywhere}
-.ea-sign-in-dev-hint-row{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--der-ink-500);margin:var(--sp-1) 0;flex-wrap:wrap;min-width:0}
-.ea-sign-in-dev-hint-row > span:first-child{min-width:70px;color:var(--der-ink-400);font-size:var(--fs-xs);letter-spacing:0.4px;text-transform:uppercase;font-weight:600}
-.ea-sign-in-dev-hint-row code{font-size:var(--fs-sm);padding:2px var(--sp-2);background:rgba(255,255,255,0.6);border:1px solid var(--der-border-subtle);word-break:break-all;max-width:100%}
+/* Development-only credentials block — transparent inset inside glass card. */
+.ea-sign-in-dev-hint{margin:var(--sp-5) 0 0;min-width:0;overflow-wrap:anywhere}
+.ea-sign-in-dev-hint .ea-state-block{
+  background:rgba(8,20,38,0.22);
+  border-color:rgba(255,255,255,0.28);
+  color:#ffffff;
+}
+.ea-sign-in-dev-hint .ea-state-block-title,
+.ea-sign-in-dev-hint .ea-state-block-icon{
+  color:#ffffff;
+  text-shadow:0 1px 3px rgba(0,0,0,0.6);
+}
+.ea-sign-in-dev-hint-row{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:#ffffff;margin:var(--sp-1) 0;flex-wrap:wrap;min-width:0;text-shadow:0 1px 2px rgba(0,0,0,0.55)}
+.ea-sign-in-dev-hint-row > span:first-child{min-width:70px;color:rgba(255,255,255,0.86);font-size:var(--fs-xs);letter-spacing:0.4px;text-transform:uppercase;font-weight:600}
+.ea-sign-in-dev-hint-row code{font-size:var(--fs-sm);padding:2px var(--sp-2);background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.32);color:#ffffff;word-break:break-all;max-width:100%}
 .ea-sign-in-dev-fill{
   background:var(--der-primary);
   color:#fff;border:0;padding:4px var(--sp-3);border-radius: 0;
@@ -1169,8 +1178,47 @@ dd{margin:0;color:var(--der-ink-900);font-size:var(--fs-md);font-weight:500}
   transition:background var(--t-fast) var(--ease);
 }
 .ea-sign-in-dev-fill:hover{background:var(--der-primary-ink)}
-.ea-sign-in-dev-hint-note{margin:var(--sp-2) 0 0;font-size:var(--fs-xs);color:var(--der-ink-400);overflow-wrap:anywhere}
-.ea-sign-in-footnote{text-align:center;color:var(--der-ink-300);font-size:var(--fs-xs);letter-spacing:0.5px;margin:var(--sp-5) 0 0}
+.ea-sign-in-dev-hint-note{margin:var(--sp-2) 0 0;font-size:var(--fs-xs);color:rgba(255,255,255,0.86);overflow-wrap:anywhere;text-shadow:0 1px 2px rgba(0,0,0,0.55)}
+.ea-sign-in-footnote{text-align:center;color:rgba(255,255,255,0.88);font-size:var(--fs-xs);letter-spacing:0.5px;margin:var(--sp-5) 0 0;text-shadow:0 1px 3px rgba(0,0,0,0.65)}
+.ea-sign-in-footnote a{color:#ffffff;font-weight:600}
+
+/* Dark theme smoked glass variant for Admin UI */
+[data-theme="dark"] .ea-sign-in-card{
+  background:rgba(8,16,32,0.34);
+  border-color:rgba(255,255,255,0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.24),
+    0 20px 56px rgba(0,0,0,0.55);
+  color:#ffffff;
+}
+[data-theme="dark"] .ea-sign-in-wordmark,
+[data-theme="dark"] .ea-sign-in-title,
+[data-theme="dark"] .ea-sign-in-sub,
+[data-theme="dark"] .ea-sign-in-form .ea-field-label,
+[data-theme="dark"] .ea-sign-in-dev-hint-row,
+[data-theme="dark"] .ea-sign-in-dev-hint-row > span:first-child,
+[data-theme="dark"] .ea-sign-in-dev-hint-note,
+[data-theme="dark"] .ea-sign-in-footnote{
+  color:#ffffff;
+}
+[data-theme="dark"] .ea-sign-in-form input.ea-input{
+  background:rgba(255,255,255,0.12);
+  border-color:rgba(255,255,255,0.38);
+  color:#ffffff;
+}
+[data-theme="dark"] .ea-sign-in-form input.ea-input:focus{
+  background:rgba(8,16,32,0.52);
+  border-color:#ffffff;
+}
+[data-theme="dark"] .ea-sign-in-dev-hint .ea-state-block{
+  background:rgba(8,16,32,0.32);
+  border-color:rgba(255,255,255,0.22);
+}
+[data-theme="dark"] .ea-sign-in-dev-hint-row code{
+  background:rgba(255,255,255,0.12);
+  border-color:rgba(255,255,255,0.26);
+  color:#ffffff;
+}
 
 /* Responsive phone layout (320px–520px): edge-safe margins, touch-sized
  * inputs (16px prevents iOS zoom), compact header lockup, zero overflow. */

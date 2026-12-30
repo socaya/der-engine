@@ -56,6 +56,104 @@ export interface DomainQueueSnapshot {
 const P2P_VAULT_NS = 'handovers';
 const P2P_VAULT_KEY = 'p2p-incoming';
 
+// ── Cross-tab singleton SSE leader for /edge-api/v1/workflows/queue/stream ──
+// HTTP/1.1 browsers cap connections at 6 per origin. Opening one EventSource
+// per React component or per tab starves /api/* requests in embedded DHIS2
+// apps (Capture, Data Visualizer, Dashboard). We elect ONE leader tab across
+// the entire browser via navigator.locks and fan out invalidation signals to
+// every tab & component via BroadcastChannel + local listener Set.
+const queueListeners = new Set<() => void>();
+let queueChannel: BroadcastChannel | null = null;
+let queueSseStarted = false;
+let queueSseActive: EventSource | null = null;
+let queueLeaderRelease: (() => void) | null = null;
+
+function notifyQueueListeners(): void {
+  for (const fn of queueListeners) {
+    try { fn(); } catch { /* ignore */ }
+  }
+}
+
+function closeActiveQueueSse(): void {
+  if (queueSseActive) {
+    try { queueSseActive.close(); } catch { /* ignore */ }
+    queueSseActive = null;
+  }
+  if (queueLeaderRelease) {
+    const rel = queueLeaderRelease;
+    queueLeaderRelease = null;
+    rel();
+  }
+}
+
+function openQueueEventSource(): void {
+  if (queueSseActive || typeof EventSource === 'undefined') return;
+  try {
+    const es = new EventSource('/edge-api/v1/workflows/queue/stream', { withCredentials: true });
+    es.addEventListener('queue.invalidate', () => {
+      notifyQueueListeners();
+      try { queueChannel?.postMessage('queue.invalidate'); } catch { /* ignore */ }
+    });
+    queueSseActive = es;
+  } catch { /* test env or EventSource unavailable */ }
+}
+
+function ensureQueueSseBus(): void {
+  if (queueSseStarted || typeof window === 'undefined') return;
+  queueSseStarted = true;
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      queueChannel = new BroadcastChannel('der-queue-sse-v1');
+      queueChannel.onmessage = () => notifyQueueListeners();
+    } catch { /* ignore */ }
+  }
+
+  window.addEventListener('pagehide', closeActiveQueueSse);
+  window.addEventListener('beforeunload', closeActiveQueueSse);
+
+  const locks = (navigator as unknown as {
+    locks?: {
+      request: (
+        name: string,
+        cb: () => Promise<void>,
+      ) => Promise<void>;
+    };
+  }).locks;
+
+  if (locks && typeof locks.request === 'function') {
+    void locks.request('der-queue-sse-leader', () => new Promise<void>((resolve) => {
+      queueLeaderRelease = resolve;
+      if (queueListeners.size > 0) {
+        openQueueEventSource();
+      }
+    })).catch(() => {
+      openQueueEventSource();
+    });
+  } else {
+    openQueueEventSource();
+  }
+}
+
+/**
+ * Subscribe to server-pushed queue/handover invalidations using the shared
+ * cross-tab singleton SSE stream (at most 1 HTTP/1.1 connection browser-wide).
+ */
+export function subscribeQueueInvalidate(listener: () => void): () => void {
+  queueListeners.add(listener);
+  ensureQueueSseBus();
+  if (queueLeaderRelease && !queueSseActive) {
+    openQueueEventSource();
+  }
+  return () => {
+    queueListeners.delete(listener);
+    if (queueListeners.size === 0 && queueSseActive) {
+      try { queueSseActive.close(); } catch { /* ignore */ }
+      queueSseActive = null;
+    }
+  };
+}
+
 function deviceHeaders(): Record<string, string> {
   const h: Record<string, string> = { Accept: 'application/json' };
   try {
@@ -323,16 +421,10 @@ export function useDomainHandovers(
     void refresh();
     const onP2p = (): void => { void refresh(); };
     window.addEventListener('der:p2p-handover', onP2p);
-    let es: EventSource | null = null;
-    if (typeof EventSource !== 'undefined') {
-      try {
-        es = new EventSource('/edge-api/v1/workflows/queue/stream', { withCredentials: true });
-        es.addEventListener('queue.invalidate', () => { void refresh(); });
-      } catch { /* test env */ }
-    }
+    const unsubSse = subscribeQueueInvalidate(() => { void refresh(); });
     return () => {
       window.removeEventListener('der:p2p-handover', onP2p);
-      es?.close();
+      unsubSse();
     };
   }, [refresh]);
 

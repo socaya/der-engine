@@ -54,6 +54,7 @@ export function AppHost(): JSX.Element {
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
 
   useEffect(() => {
+    setStatus({ kind: 'loading' });
     const entry = hostFilter === 'dhis2'
       ? (apps.find((a) => a.appKey === appKey && a.hostKind === 'DHIS2_IFRAME')
          ?? apps.find((a) => a.appKey === appKey))
@@ -116,7 +117,7 @@ export function AppHost(): JSX.Element {
       revoked = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [appKey, apps]);
+  }, [appKey, hostFilter, apps]);
 
   if (status.kind === 'loading') {
     return <div className="der-apphost der-apphost--loading"

@@ -462,47 +462,8 @@ public class AppShellStubsController {
                 "imported", res.imported(), "deleted", res.deleted()));
     }
 
-    /** Write path for DHIS2 Data Entry Beta &amp; eRegisters {@code POST /api/dataEntry/dataSetCompletion}. */
-    @org.springframework.web.bind.annotation.PostMapping(
-            path = "/api/dataEntry/dataSetCompletion",
-            produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> postDataSetCompletion(
-            final Authentication auth,
-            @RequestParam(name = "ds", required = false) final String dsParam,
-            @RequestParam(name = "ou", required = false) final String ouParam,
-            @RequestParam(name = "pe", required = false) final String peParam,
-            @RequestParam(name = "ao", required = false) final String aoParam,
-            @RequestParam(name = "completed", required = false) final Boolean completedParam,
-            @org.springframework.web.bind.annotation.RequestBody(required = false)
-                final Map<String, Object> body) {
-        if (!(auth instanceof EdgeUserPrincipal principal)) {
-            return ResponseEntity.status(401).build();
-        }
-        final String ds = firstStr(dsParam, body, "ds", "dataSet");
-        final String ou = firstStr(ouParam, body, "ou", "organisationUnit");
-        final String pe = firstStr(peParam, body, "pe", "period");
-        final String ao = defaultIfBlank(firstStr(aoParam, body, "ao", "attributeOptionCombo"),
-                AggregateDataValue.DEFAULT_COC);
-        final boolean completed = completedParam != null ? completedParam
-                : body == null || !Boolean.FALSE.equals(body.get("completed"));
-        if (ds == null || ou == null || pe == null) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "httpStatus", "BadRequest", "httpStatusCode", 400,
-                    "status", "ERROR", "message", "ds, ou, and pe are required."));
-        }
-        jdbc.update(
-                "INSERT INTO der.dataset_completion "
-                        + "(data_set_uid, org_unit_uid, period_iso, attribute_option_combo, "
-                        + "completed, completed_by, completed_at) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, now()) "
-                        + "ON CONFLICT (data_set_uid, org_unit_uid, period_iso, attribute_option_combo) "
-                        + "DO UPDATE SET completed = EXCLUDED.completed, "
-                        + "completed_by = EXCLUDED.completed_by, completed_at = now()",
-                ds, ou, pe, ao, completed, principal.user().userId());
-        return ResponseEntity.ok(Map.of(
-                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
-                "dataSet", ds, "organisationUnit", ou, "period", pe, "completed", completed));
-    }
+    /* POST /api/dataEntry/dataSetCompletion is owned canonically by
+     * CompleteDataSetRegistrationsController (also enqueues journal ops). */
 
     @org.springframework.web.bind.annotation.DeleteMapping(
             path = "/api/dataEntry/dataSetCompletion",

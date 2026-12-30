@@ -64,18 +64,26 @@ public final class RelativePeriodResolver {
             // Weeks
             case "THIS_WEEK" -> List.of(fmtWeek(today));
             case "LAST_WEEK" -> List.of(fmtWeek(today.minusWeeks(1)));
+            case "LAST_2_WEEKS" -> lastWeeks(today, 2);
             case "LAST_4_WEEKS" -> lastWeeks(today, 4);
             case "LAST_12_WEEKS" -> lastWeeks(today, 12);
             case "LAST_52_WEEKS" -> lastWeeks(today, 52);
             case "WEEKS_THIS_YEAR" -> weeksOfYear(today.getYear(), today);
+            case "WEEKS_LAST_YEAR" -> weeksOfYear(today.getYear() - 1, today);
+            // Biweeks
+            case "THIS_BIWEEK" -> List.of(fmtBiweek(today));
+            case "LAST_BIWEEK" -> List.of(fmtBiweek(today.minusWeeks(2)));
+            case "LAST_4_BIWEEKS" -> lastBiweeks(today, 4);
             // Bimonths
             case "THIS_BIMONTH" -> List.of(fmtBimonth(today));
             case "LAST_BIMONTH" -> List.of(fmtBimonth(today.minusMonths(2)));
             case "LAST_6_BIMONTHS" -> lastBimonths(today, 6);
             case "BIMONTHS_THIS_YEAR" -> bimonthsOfYear(today.getYear());
+            case "BIMONTHS_LAST_YEAR" -> bimonthsOfYear(today.getYear() - 1);
             // Months
             case "THIS_MONTH" -> List.of(today.format(YYYY_MM));
             case "LAST_MONTH" -> List.of(today.minusMonths(1).format(YYYY_MM));
+            case "LAST_2_MONTHS" -> lastMonths(today, 2);
             case "LAST_3_MONTHS" -> lastMonths(today, 3);
             case "LAST_6_MONTHS" -> lastMonths(today, 6);
             case "LAST_12_MONTHS" -> lastMonths(today, 12);
@@ -85,6 +93,7 @@ public final class RelativePeriodResolver {
             case "THIS_QUARTER" -> List.of(fmtQuarter(today));
             case "LAST_QUARTER" -> List.of(fmtQuarter(today.minusMonths(3)));
             case "LAST_4_QUARTERS" -> lastQuarters(today, 4);
+            case "LAST_12_QUARTERS" -> lastQuarters(today, 12);
             case "QUARTERS_THIS_YEAR" -> quartersOfYear(today.getYear());
             case "QUARTERS_LAST_YEAR" -> quartersOfYear(today.getYear() - 1);
             // Six-months
@@ -94,12 +103,10 @@ public final class RelativePeriodResolver {
             // Years
             case "THIS_YEAR" -> List.of(Integer.toString(today.getYear()));
             case "LAST_YEAR" -> List.of(Integer.toString(today.getYear() - 1));
+            case "LAST_2_YEARS" -> lastYears(today, 2);
             case "LAST_5_YEARS" -> lastYears(today, 5);
             case "LAST_10_YEARS" -> lastYears(today, 10);
-            // Financial years (July-start — the DHIS2 default when the
-            // caller doesn't specify; FinancialApril/Nov variants land
-            // in a follow-up batch along with the central-side
-            // financial-year-anchor system setting).
+            // Financial years (July-start default)
             case "THIS_FINANCIAL_YEAR" -> List.of(fmtFinancialYear(today, 7));
             case "LAST_FINANCIAL_YEAR" -> List.of(fmtFinancialYear(today.minusYears(1), 7));
             case "LAST_5_FINANCIAL_YEARS" -> lastFinancialYears(today, 5, 7);
@@ -109,13 +116,18 @@ public final class RelativePeriodResolver {
         };
     }
 
-    /** True for YYYYMMDD / YYYYMM / YYYY / YYYYWnn / YYYYQn / YYYYSn. */
+    /** True for literal DHIS2 ISO periods (daily, weekly, biweekly, monthly,
+     *  bimonthly, quarterly, six-monthly, yearly, and financial years). */
     private static boolean isLiteralPeriod(final String t) {
         return t.matches("\\d{4}(\\d{2}(\\d{2})?)?"
-                + "|\\d{4}W\\d{1,2}"
+                + "|\\d{4}(Wed|Thu|Sat|Sun)?W\\d{1,2}"
+                + "|\\d{4}BiW\\d{1,2}"
                 + "|\\d{4}Q[1-4]"
-                + "|\\d{4}S[1-2]"
-                + "|\\d{4}B\\d{1,2}");
+                + "|\\d{4}(Nov)?Q[1-4]"
+                + "|\\d{4}(April|Nov)?S[1-2]"
+                + "|\\d{4}0[1-6]B"
+                + "|\\d{4}B\\d{1,2}"
+                + "|\\d{4}(April|July|Oct|Nov)");
     }
 
     private static String fmtDay(final LocalDate d) {
@@ -147,12 +159,32 @@ public final class RelativePeriodResolver {
 
     private static List<String> weeksOfYear(final int year, final LocalDate today) {
         final List<String> out = new ArrayList<>(53);
-        final int maxWeek = LocalDate.of(year, 12, 28)
-                .get(WeekFields.ISO.weekOfWeekBasedYear());
-        final int upTo = (today.getYear() == year)
-                ? today.get(WeekFields.ISO.weekOfWeekBasedYear()) : maxWeek;
+        final WeekFields wf = WeekFields.ISO;
+        final int maxWeek = LocalDate.of(year, 12, 28).get(wf.weekOfWeekBasedYear());
+        final int todayWeekYear = today.get(wf.weekBasedYear());
+        final int upTo;
+        if (todayWeekYear == year) {
+            upTo = today.get(wf.weekOfWeekBasedYear());
+        } else if (todayWeekYear > year) {
+            upTo = maxWeek;
+        } else {
+            upTo = 0;
+        }
         for (int w = 1; w <= upTo; w++) {
             out.add(year + "W" + w);
+        }
+        return out;
+    }
+
+    private static String fmtBiweek(final LocalDate d) {
+        final int bw = Math.min(26, ((d.getDayOfYear() - 1) / 14) + 1);
+        return d.getYear() + "BiW" + bw;
+    }
+
+    private static List<String> lastBiweeks(final LocalDate today, final int n) {
+        final List<String> out = new ArrayList<>(n);
+        for (int i = n; i >= 1; i--) {
+            out.add(fmtBiweek(today.minusWeeks(2L * i)));
         }
         return out;
     }

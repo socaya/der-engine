@@ -23,18 +23,45 @@ import { broadcastRunAdvance } from './bus';
  */
 
 let eventSource: EventSource | null = null;
+let started = false;
+let leaderRelease: (() => void) | null = null;
 let backoffMs = 1000;
 const MAX_BACKOFF_MS = 30_000;
 
 export function startContributionSubscriber(): void {
-  if (eventSource) return;
-  connect();
+  if (started || eventSource) return;
+  started = true;
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', stopContributionSubscriber);
+    window.addEventListener('beforeunload', stopContributionSubscriber);
+  }
+  // Elect a single browser-wide leader via Web Locks so multiple open tabs
+  // never consume multiple HTTP/1.1 slots (Chrome caps at 6 per origin).
+  const locks = (typeof navigator !== 'undefined'
+    ? (navigator as unknown as {
+      locks?: { request: (name: string, cb: () => Promise<void>) => Promise<void> };
+    }).locks
+    : undefined);
+  if (locks && typeof locks.request === 'function') {
+    void locks.request('der-contribution-sse-leader', () => new Promise<void>((resolve) => {
+      leaderRelease = resolve;
+      connect();
+    })).catch(() => connect());
+  } else {
+    connect();
+  }
 }
 
 export function stopContributionSubscriber(): void {
+  started = false;
   if (eventSource) {
     eventSource.close();
     eventSource = null;
+  }
+  if (leaderRelease) {
+    const rel = leaderRelease;
+    leaderRelease = null;
+    rel();
   }
 }
 

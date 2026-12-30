@@ -2,14 +2,21 @@ package ug.ac.mak.der.sync.pull;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import ug.ac.mak.der.integration.dhis2.Dhis2ReferenceClient;
@@ -64,6 +71,7 @@ public class AggregatePuller {
     private final ObjectMapper mapper;
     private final Clock clock;
     private volatile Fetcher fetcher;
+    private JdbcTemplate jdbc;
 
     public AggregatePuller(final AggregateDataValueRepository values,
                              final OperationJournalRepository journal,
@@ -78,6 +86,12 @@ public class AggregatePuller {
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.fetcher = this::defaultFetch;
+    }
+
+    /** Optional JDBC handle for reading mirrored dataset UIDs. */
+    @Autowired(required = false)
+    public void setJdbc(final JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
     }
 
     /** Test seam. */
@@ -303,9 +317,48 @@ public class AggregatePuller {
     }
 
     private JsonNode defaultFetch(final String orgUnitUid, final Instant since) throws Exception {
-        final String lu = since == null ? "" : "&lastUpdated=" + since.toString();
-        return dhis2.fetchJson("/api/dataValueSets?orgUnit=" + orgUnitUid
-                + "&children=true" + lu);
+        final List<String> dataSetUids = loadMirroredDataSetUids();
+        if (dataSetUids.isEmpty()) {
+            final ObjectNode empty = mapper.createObjectNode();
+            empty.set("dataValues", mapper.createArrayNode());
+            return empty;
+        }
+        final ObjectNode merged = mapper.createObjectNode();
+        final ArrayNode allValues = mapper.createArrayNode();
+        final LocalDate today = LocalDate.now(clock.withZone(ZoneOffset.UTC));
+        final String rangeParam = since != null
+                ? "&lastUpdated=" + since.toString()
+                : "&startDate=" + today.minusDays(90) + "&endDate=" + today;
+        // Batch dataSets (20 per request) to stay well within URL length limits.
+        for (int i = 0; i < dataSetUids.size(); i += 20) {
+            final List<String> batch = dataSetUids.subList(i, Math.min(i + 20, dataSetUids.size()));
+            final StringBuilder path = new StringBuilder("/api/dataValueSets?orgUnit=")
+                    .append(orgUnitUid).append("&children=true").append(rangeParam);
+            for (final String ds : batch) {
+                path.append("&dataSet=").append(ds);
+            }
+            final JsonNode page = dhis2.fetchJson(path.toString());
+            final JsonNode dvs = page == null ? null : page.path("dataValues");
+            if (dvs != null && dvs.isArray()) {
+                dvs.forEach(allValues::add);
+            }
+        }
+        merged.set("dataValues", allValues);
+        return merged;
+    }
+
+    private List<String> loadMirroredDataSetUids() {
+        if (jdbc == null) {
+            return List.of();
+        }
+        try {
+            return jdbc.queryForList(
+                    "SELECT dhis2_uid FROM der.metadata_data_set ORDER BY dhis2_uid",
+                    String.class);
+        } catch (final Exception ex) {
+            LOG.debug("could not list mirrored datasets for aggregate pull: {}", ex.getMessage());
+            return List.of();
+        }
     }
 
     private static String textOrNull(final JsonNode n, final String field) {

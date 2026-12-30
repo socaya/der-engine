@@ -126,40 +126,64 @@ public class AccountController {
     public ResponseEntity<Map<String, Object>> validatePassword(
             @RequestBody(required = false) final String password,
             @RequestParam(value = "password", required = false) final String queryPassword) {
-        final String p = password != null && !password.isBlank() ? password : queryPassword;
+        final String p = extractScalarOrJson(password, queryPassword, "password");
         if (p == null || p.isBlank()) {
-            return ResponseEntity.ok(Map.of("valid", false,
+            return ResponseEntity.ok(Map.of("response", "ERROR", "valid", false,
                     "message", "password required"));
         }
         final String violation = validatePasswordInternal(p);
         if (violation != null) {
-            return ResponseEntity.ok(Map.of("valid", false, "message", violation));
+            return ResponseEntity.ok(Map.of("response", "ERROR", "valid", false,
+                    "message", violation));
         }
-        return ResponseEntity.ok(Map.of("valid", true));
+        return ResponseEntity.ok(Map.of("response", "OK", "valid", true));
     }
 
     @PostMapping("/validateUsername")
     public ResponseEntity<Map<String, Object>> validateUsername(
             @RequestBody(required = false) final String username,
             @RequestParam(value = "username", required = false) final String queryUsername) {
-        final String u = username != null && !username.isBlank()
-                ? username : queryUsername;
+        final String u = extractScalarOrJson(username, queryUsername, "username");
         if (u == null || u.isBlank()) {
-            return ResponseEntity.ok(Map.of("valid", false,
+            return ResponseEntity.ok(Map.of("response", "ERROR", "valid", false,
                     "message", "username required"));
         }
         if (!u.equals(u.toLowerCase(Locale.ROOT))) {
-            return ResponseEntity.ok(Map.of("valid", false,
+            return ResponseEntity.ok(Map.of("response", "ERROR", "valid", false,
                     "message", "username must be lower-case"));
         }
         if (u.length() < 3 || u.length() > 255) {
-            return ResponseEntity.ok(Map.of("valid", false,
+            return ResponseEntity.ok(Map.of("response", "ERROR", "valid", false,
                     "message", "username must be 3-255 characters"));
         }
         final boolean taken = users.findByUsername(u).isPresent();
-        return ResponseEntity.ok(Map.of("valid", !taken,
+        return ResponseEntity.ok(Map.of(
+                "response", taken ? "ERROR" : "OK",
+                "valid", !taken,
                 "available", !taken,
                 "message", taken ? "username already taken" : ""));
+    }
+
+    private static String extractScalarOrJson(final String body, final String query,
+                                              final String field) {
+        if (body != null && !body.isBlank()) {
+            final String trimmed = body.trim();
+            if (trimmed.startsWith("{")) {
+                try {
+                    final com.fasterxml.jackson.databind.JsonNode n =
+                            new com.fasterxml.jackson.databind.ObjectMapper().readTree(trimmed);
+                    if (n.has(field) && !n.get(field).isNull()) {
+                        return n.get(field).asText();
+                    }
+                } catch (final Exception ignored) {
+                    // fall back to raw body
+                }
+            } else if (trimmed.startsWith("\"") && trimmed.endsWith("\"") && trimmed.length() >= 2) {
+                return trimmed.substring(1, trimmed.length() - 1);
+            }
+            return trimmed;
+        }
+        return query;
     }
 
     /** DER doesn't support DHIS2's "link multiple central accounts to one

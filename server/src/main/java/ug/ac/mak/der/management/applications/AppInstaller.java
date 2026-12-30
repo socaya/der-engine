@@ -66,7 +66,16 @@ public class AppInstaller {
              ZipInputStream zip = new ZipInputStream(in)) {
             extractInto(zip, staging);
         }
-        final Path manifestFile = staging.resolve("manifest.webapp");
+        Path contentRoot = staging;
+        Path manifestFile = contentRoot.resolve("manifest.webapp");
+        if (!Files.isRegularFile(manifestFile)) {
+            // Some DHIS2 core app archives wrap their files in a single top-level directory.
+            final Path nested = findSingleNestedManifestRoot(staging);
+            if (nested != null) {
+                contentRoot = nested;
+                manifestFile = contentRoot.resolve("manifest.webapp");
+            }
+        }
         if (!Files.isRegularFile(manifestFile)) {
             cleanup(staging);
             throw new AppInstallException("bundle missing manifest.webapp at root");
@@ -78,22 +87,53 @@ public class AppInstaller {
         }
         final String name = manifest.get("name").asText();
         final String version = manifest.get("version").asText();
-        final String appKey = toAppKey(name);
+        final String shortName = manifest.hasNonNull("short_name")
+                ? manifest.get("short_name").asText().trim() : "";
+        final String appKey = !shortName.isEmpty() ? toAppKey(shortName) : toAppKey(name);
         final Path target = appsRoot.resolve(appKey).resolve(version);
         Files.createDirectories(target.getParent());
+        // Always update in place for the same (DHIS2_IFRAME, appKey): replace any
+        // existing extracted directory for this version so re-uploads and upgrades
+        // never create duplicate apps or fail with "already installed".
         if (Files.exists(target)) {
-            cleanup(staging);
-            throw new AppInstallException(
-                    "app " + appKey + " version " + version + " already installed");
+            deleteRecursive(target);
         }
-        Files.move(staging, target);
+        Files.move(contentRoot, target);
+        if (!contentRoot.equals(staging)) {
+            cleanup(staging);
+        }
+        final String displayName = manifest.has("displayName")
+                ? manifest.get("displayName").asText() : name;
+        final String manifestRaw = mapper.writeValueAsString(manifest);
+        final Instant now = Instant.now();
+
+        final java.util.Optional<InstalledApp> existing =
+                repository.findByKeyAndHostKindAny(appKey, InstalledApp.HostKind.DHIS2_IFRAME);
+        if (existing != null && existing.isPresent()) {
+            final InstalledApp prev = existing.get();
+            final String oldPath = prev.installPath();
+            if (oldPath != null && !oldPath.equals(target.toString())
+                    && !oldPath.startsWith("db://") && !oldPath.startsWith("zip://")) {
+                final Path prevDir = Paths.get(oldPath).toAbsolutePath().normalize();
+                if (prevDir.startsWith(appsRoot) && Files.exists(prevDir)) {
+                    cleanup(prevDir);
+                }
+            }
+            final InstalledApp updated = new InstalledApp(prev.appId(), appKey, version,
+                    displayName, manifestRaw, target.toString(), installedBy, now, true,
+                    InstalledApp.HostKind.DHIS2_IFRAME,
+                    InstalledApp.Source.MANUAL_UPLOAD,
+                    InstalledApp.TrustLevel.UNSIGNED,
+                    prev.lastOpenedAt(), prev.centralAppId());
+            repository.updateInstallation(updated);
+            return updated;
+        }
         // Filesystem install path is used for DHIS2 .zip bundles today — the
         // manifest.webapp shape plus the extracted asset tree means this is
         // a DHIS2_IFRAME install by construction.
         final InstalledApp app = new InstalledApp(UUID.randomUUID(), appKey, version,
-                manifest.has("displayName") ? manifest.get("displayName").asText() : name,
-                mapper.writeValueAsString(manifest),
-                target.toString(), installedBy, Instant.now(), true,
+                displayName, manifestRaw,
+                target.toString(), installedBy, now, true,
                 InstalledApp.HostKind.DHIS2_IFRAME,
                 InstalledApp.Source.MANUAL_UPLOAD,
                 InstalledApp.TrustLevel.UNSIGNED,
@@ -130,6 +170,19 @@ public class AppInstaller {
             }
             zip.closeEntry();
         }
+    }
+
+    private static Path findSingleNestedManifestRoot(final Path staging) throws IOException {
+        try (java.util.stream.Stream<Path> kids = Files.list(staging)) {
+            final java.util.List<Path> list = kids
+                    .filter(p -> !p.getFileName().toString().equals("__MACOSX"))
+                    .toList();
+            if (list.size() == 1 && Files.isDirectory(list.get(0))
+                    && Files.isRegularFile(list.get(0).resolve("manifest.webapp"))) {
+                return list.get(0);
+            }
+        }
+        return null;
     }
 
     private static String toAppKey(final String name) {

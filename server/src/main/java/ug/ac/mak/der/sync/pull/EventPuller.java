@@ -77,7 +77,9 @@ public class EventPuller {
         int rowsPulled = 0;
         int conflicts = 0;
         Instant maxLastUpdated = null;
-        final JsonNode arr = response == null ? null : response.path("events");
+        final JsonNode arr = response == null ? null
+                : (response.has("events") && response.path("events").isArray()
+                        ? response.path("events") : response.path("instances"));
         if (arr != null && arr.isArray()) {
             for (final JsonNode e : arr) {
                 final MergeOutcome o = mergeOne(e);
@@ -281,9 +283,18 @@ public class EventPuller {
     }
 
     private JsonNode defaultFetch(final String orgUnitUid, final Instant since) throws Exception {
-        final String lu = since == null ? "" : "&lastUpdated=" + since.toString();
-        return dhis2.fetchJson("/api/events?orgUnit=" + orgUnitUid
-                + "&orgUnitMode=DESCENDANTS" + lu);
+        final String lu = since == null ? "" : "&updatedAfter=" + since.toString();
+        try {
+            return dhis2.fetchJson("/api/tracker/events?orgUnit=" + orgUnitUid
+                    + "&orgUnitMode=DESCENDANTS&ouMode=DESCENDANTS&fields=*" + lu);
+        } catch (final Exception ex) {
+            if (ex.getMessage() != null && ex.getMessage().contains("404")) {
+                final String legacyLu = since == null ? "" : "&lastUpdated=" + since.toString();
+                return dhis2.fetchJson("/api/events?orgUnit=" + orgUnitUid
+                        + "&ouMode=DESCENDANTS" + legacyLu);
+            }
+            throw ex;
+        }
     }
 
     private static String textOrNull(final JsonNode n, final String field) {

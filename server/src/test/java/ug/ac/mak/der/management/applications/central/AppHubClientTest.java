@@ -148,6 +148,37 @@ class AppHubClientTest {
     }
 
     @Test
+    void compatibleHandlesSnapshotAndShortMinorAndPatchOrdering() {
+        final var v = new AppHubClient.HubVersion();
+        v.version = "101.6.5";
+        v.downloadUrl = "https://x/a.zip";
+        v.minDhisVersion = "2.41";
+        v.maxDhisVersion = "2.44";
+        assertThat(AppHubClient.compatible(v, "2.44-SNAPSHOT")).isTrue();
+        assertThat(AppHubClient.compatible(v, "41")).isTrue();
+        assertThat(AppHubClient.compareFullVersion("101.6.12", "101.6.5")).isGreaterThan(0);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void fetchBundleFollowsHttp302Redirects() throws Exception {
+        final HttpClient http = mock(HttpClient.class);
+        final HttpResponse<byte[]> redir = mock(HttpResponse.class);
+        final HttpResponse<byte[]> ok = mock(HttpResponse.class);
+        when(redir.statusCode()).thenReturn(302);
+        when(redir.headers()).thenReturn(java.net.http.HttpHeaders.of(
+                java.util.Map.of("Location", List.of("https://cdn.example.org/app.zip")),
+                (a, b) -> true));
+        when(ok.statusCode()).thenReturn(200);
+        when(ok.body()).thenReturn("ZIPBYTES".getBytes());
+        when(http.<byte[]>send(any(), any())).thenReturn(redir, ok);
+        final var client = new AppHubClient(http, new ObjectMapper(),
+                props("2.44"), "https://apps.dhis2.org/api/v1");
+        assertThat(client.fetchBundle("https://apps.dhis2.org/download/app.zip"))
+                .isEqualTo("ZIPBYTES".getBytes());
+    }
+
+    @Test
     void fetchBundleRejectsRelativeUrls() {
         final var client = new AppHubClient(mock(HttpClient.class),
                 new ObjectMapper(), props("2.44"), "https://apps.dhis2.org/api/v1");

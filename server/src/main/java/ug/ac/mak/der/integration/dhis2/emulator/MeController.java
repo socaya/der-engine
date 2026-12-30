@@ -50,7 +50,7 @@ public class MeController {
             "firstName", "surname", "email", "phoneNumber", "introduction",
             "jobTitle", "employer", "education", "interests", "languages",
             "birthday", "nationality", "gender", "whatsApp", "facebookMessenger",
-            "skype", "telegram", "twitter");
+            "skype", "telegram", "twitter", "avatar");
 
     private static final List<String> OPERATOR_AUTHORITIES = List.of(
             "F_DATAVALUE_ADD", "F_DATAVALUE_DELETE",
@@ -86,6 +86,7 @@ public class MeController {
     private final ObjectProvider<OrgUnitBindingService> bindingProvider;
     private final MetadataMirrorRepository mirror;
     private final ObjectProvider<UserSettingsRepository> userSettingsProvider;
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Autowired
     public MeController(final ObjectProvider<OrgUnitBindingService> bindingProvider,
@@ -101,9 +102,17 @@ public class MeController {
         this(bindingProvider, mirror, null);
     }
 
+    @Autowired(required = false)
+    public void setJdbc(final org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
     private List<Map<String, String>> programRefs() {
         final List<Map<String, String>> refs = new ArrayList<>();
         for (final MirroredProgram p : mirror.findAllPrograms()) {
+            if (isStubProgram(p)) {
+                continue;
+            }
             refs.add(Map.of("id", p.dhis2Uid()));
         }
         return refs;
@@ -112,9 +121,22 @@ public class MeController {
     private List<String> programIds() {
         final List<String> ids = new ArrayList<>();
         for (final MirroredProgram p : mirror.findAllPrograms()) {
+            if (isStubProgram(p)) {
+                continue;
+            }
             ids.add(p.dhis2Uid());
         }
         return ids;
+    }
+
+    private static boolean isStubProgram(final MirroredProgram p) {
+        if (p == null || p.payload() == null || !p.payload().isObject()) {
+            return true;
+        }
+        final String pt = p.payload().path("programType").asText("");
+        final String name = p.payload().path("displayName")
+                .asText(p.payload().path("name").asText(""));
+        return pt.isBlank() && name.isBlank();
     }
 
     private List<String> dataSetIds() {
@@ -132,11 +154,14 @@ public class MeController {
         }
         final EdgeUser user = principal.user();
         final Map<String, String> storedSettings = loadUserSettings(user);
+        final String canonicalId = user.externalUid() != null && !user.externalUid().isBlank()
+                ? user.externalUid() : user.userId().toString();
         final Map<String, Object> body = new LinkedHashMap<>();
-        body.put("id", user.userId().toString());
+        body.put("id", canonicalId);
         body.put("username", user.username());
         body.put("displayName", user.displayName());
         body.put("name", user.displayName());
+        body.put("twoFactorEnabled", false);
 
         final String defaultFirst = user.displayName() == null ? "" : user.displayName();
         body.put("firstName", storedSettings.getOrDefault(PROFILE_NS + "firstName", defaultFirst));
@@ -168,10 +193,10 @@ public class MeController {
         body.put("teiSearchOrganisationUnits", ous);
         body.put("programs", programIds());
         body.put("dataSets", dataSetIds());
-        body.put("userGroups", List.<Object>of());
+        body.put("userGroups", loadUserGroups(storedSettings));
         body.put("userRoles", userRoles);
         body.put("userCredentials", Map.of(
-                "id", user.userId().toString(),
+                "id", canonicalId,
                 "username", user.username(),
                 "disabled", false,
                 "userRoles", userRoles));
@@ -232,9 +257,32 @@ public class MeController {
         if (!(authentication instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
+        int unreadMessages = 0;
+        int unreadInterpretations = 0;
+        if (jdbc != null) {
+            try {
+                final Integer m = jdbc.queryForObject(
+                        "SELECT count(*) FROM der.metadata_artifact "
+                                + "WHERE resource = 'messageConversations' "
+                                + "AND COALESCE((payload->>'read')::boolean, false) = false",
+                        Integer.class);
+                unreadMessages = m == null ? 0 : m;
+            } catch (final Exception ignored) {
+                // table absent in unit tests
+            }
+            try {
+                final Integer i = jdbc.queryForObject(
+                        "SELECT count(*) FROM der.metadata_artifact "
+                                + "WHERE resource = 'interpretations'",
+                        Integer.class);
+                unreadInterpretations = i == null ? 0 : i;
+            } catch (final Exception ignored) {
+                // table absent in unit tests
+            }
+        }
         return ResponseEntity.ok(Map.of(
-                "unreadMessageConversations", 0,
-                "unreadInterpretations", 0));
+                "unreadMessageConversations", unreadMessages,
+                "unreadInterpretations", unreadInterpretations));
     }
 
     @GetMapping("/organisationUnits")
@@ -254,6 +302,7 @@ public class MeController {
             return ResponseEntity.status(401).build();
         }
         return ResponseEntity.ok(Map.of("programs", mirror.findAllPrograms().stream()
+                .filter(p -> !isStubProgram(p))
                 .map(MirroredProgram::payload).toList()));
     }
 
@@ -289,11 +338,32 @@ public class MeController {
         out.put("keyMessageSmsNotification", false);
         out.put("keyStyle", "light_blue/light_blue.css");
         for (final Map.Entry<String, String> e : stored.entrySet()) {
-            if (!e.getKey().startsWith(PROFILE_NS)) {
-                out.put(e.getKey(), e.getValue());
+            final String k = e.getKey();
+            if (!k.startsWith(PROFILE_NS) && !k.startsWith("uds:") && !k.startsWith("pat:")) {
+                if ("keyMessageEmailNotification".equals(k)
+                        || "keyMessageSmsNotification".equals(k)) {
+                    out.put(k, Boolean.parseBoolean(e.getValue()));
+                } else {
+                    out.put(k, e.getValue());
+                }
             }
         }
         return out;
+    }
+
+    private List<Map<String, Object>> loadUserGroups(final Map<String, String> stored) {
+        final String raw = stored.get(PROFILE_NS + "userGroups");
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        final List<Map<String, Object>> groups = new ArrayList<>();
+        for (final String id : raw.split(",")) {
+            final String t = id.trim();
+            if (!t.isEmpty()) {
+                groups.add(Map.of("id", t));
+            }
+        }
+        return groups;
     }
 
     private static List<Map<String, Object>> ouList(
@@ -316,6 +386,14 @@ public class MeController {
             ou.put("name", b.orgUnitDisplayName());
             ou.put("path", b.orgUnitPath());
         }
+        final String path = String.valueOf(ou.getOrDefault("path", ""));
+        if (!path.isBlank()) {
+            final int level = (int) path.chars().filter(ch -> ch == '/').count();
+            if (level > 0) {
+                ou.put("level", level);
+            }
+        }
+        ou.put("children", List.of());
         return List.of(ou);
     }
 

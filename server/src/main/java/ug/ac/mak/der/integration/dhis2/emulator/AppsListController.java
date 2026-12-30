@@ -2,24 +2,37 @@ package ug.ac.mak.der.integration.dhis2.emulator;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import ug.ac.mak.der.management.applications.AppInstaller;
 import ug.ac.mak.der.management.applications.InstalledApp;
 import ug.ac.mak.der.management.applications.InstalledAppRepository;
+import ug.ac.mak.der.management.applications.central.AppHubClient;
+import ug.ac.mak.der.security.EdgeRole;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /**
@@ -33,20 +46,31 @@ import ug.ac.mak.der.security.EdgeUserPrincipal;
  * and {@code key}) work without modification. Only enabled apps are returned.</p>
  */
 @RestController
-@RequestMapping(path = { "/api/apps", "/api/apps/" },
-        produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(produces = MediaType.APPLICATION_JSON_VALUE)
 public class AppsListController {
 
     private final InstalledAppRepository repository;
     private final ObjectMapper mapper;
+    private final ObjectProvider<AppInstaller> installerProvider;
+    private final ObjectProvider<AppHubClient> hubProvider;
+
+    @Autowired
+    public AppsListController(final InstalledAppRepository repository,
+                                final ObjectMapper mapper,
+                                final ObjectProvider<AppInstaller> installerProvider,
+                                final ObjectProvider<AppHubClient> hubProvider) {
+        this.repository = Objects.requireNonNull(repository, "repository");
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.installerProvider = installerProvider;
+        this.hubProvider = hubProvider;
+    }
 
     public AppsListController(final InstalledAppRepository repository,
                                 final ObjectMapper mapper) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this(repository, mapper, null, null);
     }
 
-    @GetMapping
+    @GetMapping(path = { "/api/apps", "/api/apps/" })
     public ResponseEntity<List<Map<String, Object>>> list(final Authentication authentication,
                                                             final HttpServletRequest request) {
         if (!(authentication instanceof EdgeUserPrincipal)) {
@@ -61,6 +85,171 @@ public class AppsListController {
             out.add(toDhis2Shape(app, base));
         }
         return ResponseEntity.ok(out);
+    }
+
+    /** Official DHIS2 App Management app ZIP upload: {@code POST /api/apps}. */
+    @PostMapping(path = { "/api/apps", "/api/apps/" },
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Object> uploadApp(final Authentication authentication,
+                                             @RequestParam("file") final MultipartFile file,
+                                             final HttpServletRequest request) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!principal.user().roles().contains(EdgeRole.ADMIN)) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "httpStatus", "Forbidden", "httpStatusCode", 403, "status", "ERROR",
+                    "message", "ADMIN role required to install DHIS2 apps"));
+        }
+        final AppInstaller installer = installerProvider == null ? null : installerProvider.getIfAvailable();
+        if (installer == null) {
+            return ResponseEntity.status(503).body(Map.of(
+                    "httpStatus", "Service Unavailable", "httpStatusCode", 503,
+                    "status", "ERROR", "message", "App installer unavailable"));
+        }
+        if (file == null || file.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "httpStatus", "Bad Request", "httpStatusCode", 400,
+                    "status", "ERROR", "message", "file is required"));
+        }
+        try {
+            final InstalledApp installed = installer.install(file.getBytes(), principal.userId());
+            return ResponseEntity.status(201).body(toDhis2Shape(installed, baseUrl(request)));
+        } catch (AppInstaller.AppInstallException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "httpStatus", "Bad Request", "httpStatusCode", 400,
+                    "status", "ERROR", "message", ex.getMessage()));
+        } catch (IOException ex) {
+            return ResponseEntity.status(500).body(Map.of(
+                    "httpStatus", "Internal Server Error", "httpStatusCode", 500,
+                    "status", "ERROR", "message", ex.getMessage()));
+        }
+    }
+
+    /** Official DHIS2 App Management app reload: {@code PUT /api/apps}. */
+    @PutMapping(path = { "/api/apps", "/api/apps/" })
+    public ResponseEntity<Map<String, Object>> reloadApps(final Authentication authentication) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!principal.user().roles().contains(EdgeRole.ADMIN)) {
+            return ResponseEntity.status(403).build();
+        }
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "message", "Apps reloaded", "count", repository.findAll().size()));
+    }
+
+    /** Official DHIS2 App Management app uninstall: {@code DELETE /api/apps/{appKey}}. */
+    @DeleteMapping(path = "/api/apps/{appKey}")
+    public ResponseEntity<Object> uninstallApp(final Authentication authentication,
+                                                @PathVariable("appKey") final String appKey) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!principal.user().roles().contains(EdgeRole.ADMIN)) {
+            return ResponseEntity.status(403).build();
+        }
+        final Optional<InstalledApp> maybe = repository
+                .findByKeyAndHostKindAny(appKey, InstalledApp.HostKind.DHIS2_IFRAME)
+                .or(() -> repository.findByKey(appKey));
+        if (maybe.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        final InstalledApp app = maybe.get();
+        final AppInstaller installer = installerProvider == null ? null : installerProvider.getIfAvailable();
+        try {
+            if (installer != null && app.installPath() != null
+                    && !app.installPath().startsWith("db://")
+                    && !app.installPath().startsWith("zip://")) {
+                installer.uninstall(app);
+            } else {
+                repository.delete(app.appId());
+            }
+            return ResponseEntity.noContent().build();
+        } catch (IOException | AppInstaller.AppInstallException ex) {
+            return ResponseEntity.status(500).body(Map.of(
+                    "httpStatus", "Internal Server Error", "httpStatusCode", 500,
+                    "status", "ERROR", "message", ex.getMessage()));
+        }
+    }
+
+    /** Official DHIS2 App Management app Hub browser proxy: {@code GET /api/appHub/**}. */
+    @GetMapping(path = { "/api/appHub", "/api/appHub/**" })
+    public ResponseEntity<byte[]> appHubProxy(final Authentication authentication,
+                                               final HttpServletRequest request) {
+        if (!(authentication instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final AppHubClient hub = hubProvider == null ? null : hubProvider.getIfAvailable();
+        if (hub == null) {
+            return ResponseEntity.status(503)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"httpStatus\":\"Service Unavailable\",\"message\":\"App Hub unavailable\"}"
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        final String uri = request.getRequestURI();
+        String rel = uri.length() > "/api/appHub".length()
+                ? uri.substring("/api/appHub".length()) : "apps";
+        if (rel.isBlank() || "/".equals(rel)) {
+            rel = "apps";
+        }
+        final String qs = request.getQueryString();
+        if (qs != null && !qs.isBlank()) {
+            rel = rel + "?" + qs;
+        }
+        try {
+            final HttpResponse<byte[]> resp = hub.proxyGet(rel);
+            final MediaType ct = resp.headers().firstValue("Content-Type")
+                    .map(MediaType::parseMediaType)
+                    .orElse(MediaType.APPLICATION_JSON);
+            return ResponseEntity.status(resp.statusCode())
+                    .contentType(ct)
+                    .body(resp.body() == null ? new byte[0] : resp.body());
+        } catch (IOException ex) {
+            return ResponseEntity.status(502)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(("{\"httpStatus\":\"Bad Gateway\",\"message\":\"App Hub unreachable: "
+                            + ex.getMessage().replace("\"", "'") + "\"}")
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Official DHIS2 App Management app Hub one-click install: {@code POST /api/appHub/{versionId}}. */
+    @PostMapping(path = "/api/appHub/{versionId}")
+    public ResponseEntity<Object> installFromAppHub(final Authentication authentication,
+                                                     @PathVariable("versionId") final String versionId,
+                                                     final HttpServletRequest request) {
+        if (!(authentication instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!principal.user().roles().contains(EdgeRole.ADMIN)) {
+            return ResponseEntity.status(403).build();
+        }
+        final AppHubClient hub = hubProvider == null ? null : hubProvider.getIfAvailable();
+        final AppInstaller installer = installerProvider == null ? null : installerProvider.getIfAvailable();
+        if (hub == null || installer == null) {
+            return ResponseEntity.status(503).body(Map.of("message", "App Hub installer unavailable"));
+        }
+        try {
+            final String downloadUrl = hub.resolveDownloadUrlForVersion(versionId);
+            if (downloadUrl == null) {
+                return ResponseEntity.status(404).body(Map.of(
+                        "httpStatus", "Not Found", "httpStatusCode", 404,
+                        "status", "ERROR", "message", "App Hub version not found: " + versionId));
+            }
+            final byte[] bundle = hub.fetchBundle(downloadUrl);
+            final InstalledApp installed = installer.install(bundle, principal.userId());
+            return ResponseEntity.status(201).body(toDhis2Shape(installed, baseUrl(request)));
+        } catch (AppInstaller.AppInstallException ex) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "httpStatus", "Bad Request", "httpStatusCode", 400,
+                    "status", "ERROR", "message", ex.getMessage()));
+        } catch (IOException ex) {
+            return ResponseEntity.status(502).body(Map.of(
+                    "httpStatus", "Bad Gateway", "httpStatusCode", 502,
+                    "status", "ERROR", "message", ex.getMessage()));
+        }
     }
 
     private Map<String, Object> toDhis2Shape(final InstalledApp app, final String base) {

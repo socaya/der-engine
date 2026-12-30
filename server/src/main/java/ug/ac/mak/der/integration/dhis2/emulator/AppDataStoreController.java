@@ -103,11 +103,20 @@ public class AppDataStoreController {
             keys = centralSync.pullNamespaceOnMiss(namespace);
         }
         if (keys.isEmpty()) {
-            if ("custom-translations".equals(namespace)) {
-                return ResponseEntity.ok(fields == null || fields.isBlank()
-                        ? List.of()
-                        : Map.of("pager", Map.of("page", 1, "pageSize", pageSize, "total", 0, "pageCount", 0),
-                                "entries", List.of()));
+            // DHIS2 2.40+ paginated entries query (?fields=.) returns an empty
+            // entries page (200 OK) rather than 404 — Capture's
+            // useEnrollmentPageLayout relies on 200 {entries: []} to fall back
+            // to DefaultPageLayout (a 404 skips React Query's `select` and
+            // crashes useWidgetColumns with undefined pageLayout).
+            if (fields != null && !fields.isBlank()) {
+                final int safeSize = Math.max(1, Math.min(pageSize, 500));
+                return ResponseEntity.ok(Map.of(
+                        "pager", Map.of("page", Math.max(1, page), "pageSize", safeSize,
+                                "total", 0, "pageCount", 0),
+                        "entries", List.of()));
+            }
+            if ("custom-translations".equals(namespace) || "capture".equals(namespace)) {
+                return ResponseEntity.ok(List.of());
             }
             return notFound("dataStore", "namespace " + namespace);
         }

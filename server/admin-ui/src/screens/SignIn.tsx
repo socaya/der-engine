@@ -91,7 +91,7 @@ export function SignIn(): JSX.Element {
           <div className="ea-sign-in-brand" aria-hidden="true">
             <img
               className="ea-sign-in-logo-img"
-              src="/admin/assets/der-logo.svg"
+              src="/admin/brand/der-logo-white.svg"
               alt="DER — DHIS2 Edge Runtime"
               onError={(e) => {
                 /* Fall back to the single-colour icon-only mark if
@@ -100,7 +100,7 @@ export function SignIn(): JSX.Element {
                 const img = e.currentTarget as HTMLImageElement;
                 if (!img.dataset.fellback) {
                   img.dataset.fellback = 'true';
-                  img.src = '/brand/der-icon-navy.svg';
+                  img.src = '/brand/der-icon-white.svg';
                 } else {
                   img.style.display = 'none';
                 }

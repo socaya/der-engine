@@ -215,6 +215,18 @@ public class EventsReadController {
                 for (final String ou : expandedOus) {
                     teRows.addAll(teRepo.findByProgramAndOrgUnit(program, ou, fetchCap));
                 }
+            } else if (hasProgram && jdbc != null) {
+                try {
+                    final List<String> uids = jdbc.queryForList(
+                            "SELECT event_uid FROM der.edge_tracker_event "
+                                    + "WHERE program_uid = ? ORDER BY occurred_date DESC LIMIT ?",
+                            String.class, program, fetchCap);
+                    for (final String uid : uids) {
+                        teRepo.findById(uid).ifPresent(teRows::add);
+                    }
+                } catch (final RuntimeException ignored) {
+                    // mock tests
+                }
             }
             for (final var te : teRows) {
                 if (hasProgram && !program.equals(te.programUid())) {
@@ -231,8 +243,13 @@ public class EventsReadController {
                         || !enrollmentMatchesTei(jdbc, te.enrollmentUid(), trackedEntity))) {
                     continue;
                 }
-                if (parsedStatus != null && !parsedStatus.name().equals(te.status().name())) {
-                    continue;
+                if (parsedStatus != null) {
+                    final String teStatusWire = te.status()
+                            == ug.ac.mak.der.data.tracker.TrackerEvent.Status.SCHEDULED
+                            ? "SCHEDULE" : te.status().name();
+                    if (!parsedStatus.name().equals(teStatusWire)) {
+                        continue;
+                    }
                 }
                 final String dateStr = te.occurredDate().toString();
                 if (!withinDateBounds(dateStr, occurredAfter, occurredBefore)) {

@@ -91,24 +91,60 @@ public class DataIntegrityController {
         return ResponseEntity.ok(detailsByCode);
     }
 
+    @GetMapping({"/summary/completed", "/details/completed"})
+    public ResponseEntity<List<String>> completedChecks(final Authentication auth) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final List<String> codes = checkDescriptors().stream()
+                .map(d -> String.valueOf(d.get("name")))
+                .toList();
+        return ResponseEntity.ok(codes);
+    }
+
+    @GetMapping({"/summary/running", "/details/running"})
+    public ResponseEntity<List<String>> runningChecks(final Authentication auth) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(List.of());
+    }
+
     @PostMapping("/summary")
     public ResponseEntity<Map<String, Object>> runSummary(
             final Authentication auth,
-            @RequestParam(name = "checks", required = false) final List<String> checks) {
+            @RequestParam(name = "checks", required = false) final List<String> checks,
+            @org.springframework.web.bind.annotation.RequestBody(required = false)
+                final List<String> bodyChecks) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        return executeAndRecord(principal, checks, false);
+        final List<String> merged = mergeCheckLists(checks, bodyChecks);
+        return executeAndRecord(principal, merged, false);
     }
 
     @PostMapping("/details")
     public ResponseEntity<Map<String, Object>> runDetails(
             final Authentication auth,
-            @RequestParam(name = "checks", required = false) final List<String> checks) {
+            @RequestParam(name = "checks", required = false) final List<String> checks,
+            @org.springframework.web.bind.annotation.RequestBody(required = false)
+                final List<String> bodyChecks) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        return executeAndRecord(principal, checks, true);
+        final List<String> merged = mergeCheckLists(checks, bodyChecks);
+        return executeAndRecord(principal, merged, true);
+    }
+
+    private static List<String> mergeCheckLists(final List<String> a, final List<String> b) {
+        final List<String> out = new ArrayList<>();
+        if (a != null) {
+            out.addAll(a);
+        }
+        if (b != null) {
+            out.addAll(b);
+        }
+        return out.isEmpty() ? null : out;
     }
 
     private ResponseEntity<Map<String, Object>> executeAndRecord(

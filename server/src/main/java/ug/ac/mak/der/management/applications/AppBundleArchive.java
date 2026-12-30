@@ -36,20 +36,15 @@ import java.util.zip.ZipInputStream;
  */
 public final class AppBundleArchive {
 
-    /** Hard cap on the decompressed archive. Bumped to accommodate
-     *  stock DHIS2 Hub bundles (Capture + Data Visualizer run
-     *  15–40 MB uncompressed). Admin-only path, so the ceiling is
-     *  generous. */
-    public static final int MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
+    /** Hard cap on the decompressed archive. Accommodates stock DHIS2 core
+     *  apps (Maps, Capture, Maintenance, Data Visualizer). */
+    public static final int MAX_ARCHIVE_BYTES = 80 * 1024 * 1024;
 
-    /** Per-entry decompressed cap — same as the single-file bundle
-     *  cap. Unchanged from the Phase 02 value: no DHIS2 chunk in
-     *  current stock bundles exceeds this. */
-    public static final int MAX_ENTRY_BYTES = 5 * 1024 * 1024;
+    /** Per-entry decompressed cap — covers large DHIS2 core JS chunks (Maps/Capture). */
+    public static final int MAX_ENTRY_BYTES = 16 * 1024 * 1024;
 
-    /** Entry count cap. Bumped from 20 — stock DHIS2 bundles ship
-     *  hundreds of chunked JS files, CSS, images, i18n packs. */
-    public static final int MAX_ENTRIES = 500;
+    /** Entry count cap — covers stock DHIS2 bundles with locale packs &amp; split chunks. */
+    public static final int MAX_ENTRIES = 2500;
 
     /** Icon byte cap, measured on the decompressed entry. */
     public static final int MAX_ICON_BYTES = 256 * 1024;
@@ -91,9 +86,15 @@ public final class AppBundleArchive {
                     throw new ArchiveException("zip has too many entries (max "
                             + MAX_ENTRIES + ")");
                 }
-                final String name = entry.getName();
+                String name = entry.getName();
                 if (!isPathSafe(name)) {
                     throw new ArchiveException("unsafe entry name: " + name);
+                }
+                while (name.startsWith("./")) {
+                    name = name.substring(2);
+                }
+                if (name.isEmpty()) {
+                    continue;
                 }
                 final byte[] bytes = readLimited(zis, MAX_ENTRY_BYTES, name);
                 cumulative += bytes.length;

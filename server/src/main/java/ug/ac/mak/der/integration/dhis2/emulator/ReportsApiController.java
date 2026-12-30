@@ -120,6 +120,7 @@ public class ReportsApiController {
         headers.add(Map.of("name", "total", "column", "Total",
                 "type", "java.lang.Integer", "hidden", false, "meta", false));
 
+        final Map<String, java.util.Set<String>> groupMembers = loadGroupMemberships();
         final List<List<Object>> gridRows = new ArrayList<>();
         final List<MirroredOrganisationUnit> targetParents = roots.isEmpty()
                 ? allOus.stream().limit(20).toList()
@@ -134,8 +135,13 @@ public class ReportsApiController {
             row.add(parent.displayName());
             for (final Map<String, String> g : groups) {
                 final String gid = g.get("id");
+                final java.util.Set<String> reverseMembers = groupMembers.getOrDefault(gid, java.util.Set.of());
                 long cnt = 0;
                 for (final MirroredOrganisationUnit o : subtree) {
+                    if (reverseMembers.contains(o.dhis2Uid())) {
+                        cnt++;
+                        continue;
+                    }
                     final JsonNode ogs = o.payload().get("organisationUnitGroups");
                     if (ogs != null && ogs.isArray()) {
                         for (final JsonNode gn : ogs) {
@@ -175,7 +181,7 @@ public class ReportsApiController {
         for (final MirroredDataElement de : mirror.findAllDataElements()) {
             deNames.put(de.dhis2Uid(), de.displayName());
         }
-        final List<AggregateDataValue> rows = values.findByFilter(orgUnit, period, 500);
+        final List<AggregateDataValue> rows = values.findByFilter(orgUnit, period, 2000);
         final List<Map<String, Object>> dataRows = new ArrayList<>(rows.size());
         for (final AggregateDataValue v : rows) {
             final Map<String, Object> row = new LinkedHashMap<>();
@@ -214,30 +220,78 @@ public class ReportsApiController {
         return Map.of("id", uid);
     }
 
+    private Map<String, java.util.Set<String>> loadGroupMemberships() {
+        final Map<String, java.util.Set<String>> out = new LinkedHashMap<>();
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM der.metadata_catalog_item "
+                            + "WHERE resource = 'organisationUnitGroups'",
+                    String.class);
+            for (final String r : rows) {
+                final JsonNode g = MAPPER.readTree(r);
+                final String gid = g.path("id").asText("");
+                final JsonNode ous = g.get("organisationUnits");
+                if (!gid.isEmpty() && ous != null && ous.isArray()) {
+                    final java.util.Set<String> set = new java.util.LinkedHashSet<>();
+                    for (final JsonNode o : ous) {
+                        final String oid = o.path("id").asText("");
+                        if (!oid.isEmpty()) {
+                            set.add(oid);
+                        }
+                    }
+                    out.put(gid, set);
+                }
+            }
+        } catch (final Exception ignored) {
+            // mock tests
+        }
+        return out;
+    }
+
     private List<Map<String, String>> loadGroupsForGroupSet(final String groupSetUid) {
         final List<Map<String, String>> out = new ArrayList<>();
+        final Map<String, String> allGroupNames = new LinkedHashMap<>();
+        try {
+            jdbc.query(
+                    "SELECT dhis2_uid, display_name FROM der.metadata_catalog_item "
+                            + "WHERE resource = 'organisationUnitGroups' ORDER BY display_name",
+                    rs -> {
+                        allGroupNames.put(rs.getString("dhis2_uid"), rs.getString("display_name"));
+                    });
+        } catch (final Exception ignored) {
+            // mock tests
+        }
         try {
             if (groupSetUid != null && !groupSetUid.isBlank()) {
-                final String raw = jdbc.queryForObject(
-                        "SELECT payload::text FROM der.metadata_catalog_item "
-                                + "WHERE resource = 'organisationUnitGroupSets' AND dhis2_uid = ?",
-                        String.class, groupSetUid);
-                if (raw != null) {
-                    final JsonNode gs = MAPPER.readTree(raw);
-                    final JsonNode groups = gs.get("organisationUnitGroups");
-                    if (groups != null && groups.isArray()) {
-                        for (final JsonNode g : groups) {
-                            final String id = g.path("id").asText("");
-                            final String name = g.path("displayName").asText(g.path("name").asText(id));
-                            if (!id.isEmpty()) {
-                                out.add(Map.of("id", id, "name", name));
+                for (final String gsUid : groupSetUid.split("[;,]")) {
+                    final String trimmed = gsUid.trim();
+                    if (trimmed.isEmpty()) {
+                        continue;
+                    }
+                    final String raw = jdbc.queryForObject(
+                            "SELECT payload::text FROM der.metadata_catalog_item "
+                                    + "WHERE resource = 'organisationUnitGroupSets' AND dhis2_uid = ?",
+                            String.class, trimmed);
+                    if (raw != null) {
+                        final JsonNode gs = MAPPER.readTree(raw);
+                        final JsonNode groups = gs.get("organisationUnitGroups");
+                        if (groups != null && groups.isArray()) {
+                            for (final JsonNode g : groups) {
+                                final String id = g.path("id").asText("");
+                                final String name = g.path("displayName").asText(
+                                        g.path("name").asText(allGroupNames.getOrDefault(id, id)));
+                                if (!id.isEmpty()) {
+                                    out.add(Map.of("id", id, "name", name));
+                                }
                             }
                         }
                     }
                 }
+            } else {
+                allGroupNames.forEach((id, name) -> out.add(Map.of("id", id, "name", name)));
             }
         } catch (final Exception ignored) {
-            // fall through with empty list
+            // fall through with collected list
         }
         return out;
     }

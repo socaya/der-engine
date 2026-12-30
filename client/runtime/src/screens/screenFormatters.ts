@@ -120,7 +120,8 @@ export function humanizeKey(key: string): string {
 }
 
 export function describeLatency(ms: number): { label: string; tone: 'ok' | 'warn' | 'danger' } {
-  if (ms < 100) return { label: 'Excellent', tone: 'ok' };
-  if (ms < 300) return { label: 'Moderate', tone: 'warn' };
+  if (ms < 150) return { label: 'Fast', tone: 'ok' };
+  if (ms < 600) return { label: 'Normal', tone: 'ok' };
+  if (ms < 1500) return { label: 'Elevated', tone: 'warn' };
   return { label: 'High latency', tone: 'danger' };
 }

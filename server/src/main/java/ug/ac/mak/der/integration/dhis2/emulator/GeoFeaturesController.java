@@ -113,7 +113,8 @@ public class GeoFeaturesController {
 
         final Map<String, Map<String, Object>> deduped = new LinkedHashMap<>();
         // When both LEVEL-N and parent UIDs (e.g. LEVEL-2;USER_ORGUNIT) are given,
-        // DHIS2 returns all org units at level N under those parent UIDs!
+        // DHIS2 returns all org units at level N under those parent UIDs — NEVER fall
+        // through to country-wide byLevel if that intersection happens to be empty!
         if (!requestedLevels.isEmpty() && !resolvedUids.isEmpty()) {
             for (final int lvl : requestedLevels) {
                 for (final String parent : resolvedUids) {
@@ -122,9 +123,7 @@ public class GeoFeaturesController {
                     }
                 }
             }
-            if (!deduped.isEmpty()) {
-                return ResponseEntity.ok(new ArrayList<>(deduped.values()));
-            }
+            return ResponseEntity.ok(new ArrayList<>(deduped.values()));
         }
 
         for (final String ls : levelSpecs) {
@@ -255,10 +254,10 @@ public class GeoFeaturesController {
                 return null;
             }
             final String type = geom.path("type").asText("");
+            // DHIS2 GeoFeature uses TYPE_POINT=1 and TYPE_POLYGON=2 for BOTH Polygon and MultiPolygon.
             final int ty = switch (type) {
                 case "Point" -> 1;
-                case "Polygon" -> 2;
-                case "MultiPolygon" -> 3;
+                case "Polygon", "MultiPolygon" -> 2;
                 default -> 0;
             };
             if (ty == 0) {
@@ -274,8 +273,8 @@ public class GeoFeaturesController {
             f.put("id", uid);
             f.put("code", payload.path("code").asText(""));
             f.put("na", name);
-            f.put("hcd", "false");
-            f.put("hcu", "false");
+            f.put("hcd", false);
+            f.put("hcu", false);
             f.put("le", level);
             f.put("pg", path == null ? "" : stripLeadingSlash(path));
             f.put("pi", parentUid == null ? "" : parentUid);
@@ -286,6 +285,76 @@ public class GeoFeaturesController {
         } catch (final Exception ex) {
             return null;
         }
+    }
+
+    /** Maps 101+ GeoJSON FeatureCollection endpoint ({@code GET /api/organisationUnits.geojson}). */
+    @GetMapping(path = "/organisationUnits.geojson",
+            produces = {"application/geo+json", MediaType.APPLICATION_JSON_VALUE})
+    public ResponseEntity<Map<String, Object>> organisationUnitsGeoJson(
+            final Authentication auth,
+            @RequestParam(name = "level", required = false) final List<Integer> levels,
+            @RequestParam(name = "parent", required = false) final List<String> parents) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final StringBuilder sql = new StringBuilder(
+                "SELECT dhis2_uid, display_name, parent_uid, path, level, payload "
+                        + "FROM der.metadata_organisation_unit "
+                        + "WHERE payload->>'geometry' IS NOT NULL");
+        final List<Object> args = new ArrayList<>();
+        if (levels != null && !levels.isEmpty()) {
+            sql.append(" AND level IN (");
+            for (int i = 0; i < levels.size(); i++) {
+                if (i > 0) {
+                    sql.append(',');
+                }
+                sql.append('?');
+                args.add(levels.get(i));
+            }
+            sql.append(')');
+        }
+        if (parents != null && !parents.isEmpty()) {
+            sql.append(" AND (");
+            for (int i = 0; i < parents.size(); i++) {
+                if (i > 0) {
+                    sql.append(" OR ");
+                }
+                sql.append("path LIKE ? OR dhis2_uid = ?");
+                args.add("%/" + parents.get(i) + "/%");
+                args.add(parents.get(i));
+            }
+            sql.append(')');
+        }
+        final List<Map<String, Object>> features = new ArrayList<>();
+        try {
+            jdbc.query(sql.toString(), rs -> {
+                try {
+                    final JsonNode payload = MAPPER.readTree(rs.getString("payload"));
+                    final JsonNode geom = payload.path("geometry");
+                    if (geom.isMissingNode() || geom.isNull()) {
+                        return;
+                    }
+                    final Map<String, Object> props = new LinkedHashMap<>();
+                    props.put("name", rs.getString("display_name"));
+                    props.put("code", payload.path("code").asText(""));
+                    props.put("level", rs.getInt("level"));
+                    props.put("parent", rs.getString("parent_uid"));
+                    final Map<String, Object> feat = new LinkedHashMap<>();
+                    feat.put("type", "Feature");
+                    feat.put("id", rs.getString("dhis2_uid"));
+                    feat.put("geometry", geom);
+                    feat.put("properties", props);
+                    features.add(feat);
+                } catch (final Exception ignored) {
+                    // skip malformed geometry
+                }
+            }, args.toArray());
+        } catch (final RuntimeException ignored) {
+            // mock tests
+        }
+        return ResponseEntity.ok(Map.of(
+                "type", "FeatureCollection",
+                "features", features));
     }
 
     private static String stripLeadingSlash(final String s) {

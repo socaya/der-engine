@@ -1,10 +1,16 @@
 package ug.ac.mak.der.integration.dhis2;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -13,12 +19,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import ug.ac.mak.der.integration.dhis2.compatibility.CapabilitySnapshot;
 import ug.ac.mak.der.integration.dhis2.compatibility.CapabilitySnapshotRepository;
@@ -48,9 +59,11 @@ public class Dhis2CompatibilityController {
     private final ObjectProvider<CapabilitySnapshotRepository> capabilityRepoProvider;
     private final ObjectProvider<MetadataSnapshotRepository> metadataRepoProvider;
     private final ObjectProvider<OrgUnitBindingService> orgUnitBindingProvider;
+    private final ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider;
 
     private final AtomicReference<PingSnapshot> lastPing = new AtomicReference<>();
     private final AtomicReference<CachedInfo> lastSystemInfo = new AtomicReference<>();
+    private final AtomicReference<Map<String, Object>> cachedSupportedApis = new AtomicReference<>();
 
     @Autowired
     public Dhis2CompatibilityController(
@@ -61,7 +74,9 @@ public class Dhis2CompatibilityController {
             final ObjectProvider<Dhis2Properties> propertiesProvider,
             final ObjectProvider<CapabilitySnapshotRepository> capabilityRepoProvider,
             final ObjectProvider<MetadataSnapshotRepository> metadataRepoProvider,
-            final ObjectProvider<OrgUnitBindingService> orgUnitBindingProvider) {
+            final ObjectProvider<OrgUnitBindingService> orgUnitBindingProvider,
+            @Qualifier("requestMappingHandlerMapping")
+            final ObjectProvider<RequestMappingHandlerMapping> handlerMappingProvider) {
         this.guard = guard;
         this.dhis2 = dhis2;
         this.reachability = reachability;
@@ -70,12 +85,26 @@ public class Dhis2CompatibilityController {
         this.capabilityRepoProvider = capabilityRepoProvider;
         this.metadataRepoProvider = metadataRepoProvider;
         this.orgUnitBindingProvider = orgUnitBindingProvider;
+        this.handlerMappingProvider = handlerMappingProvider;
+    }
+
+    public Dhis2CompatibilityController(
+            final Dhis2CompatibilityGuard guard,
+            final Dhis2ReferenceClient dhis2,
+            final CentralReachabilityGate reachability,
+            final ObjectProvider<Dhis2ConnectionConfigRepository> configRepoProvider,
+            final ObjectProvider<Dhis2Properties> propertiesProvider,
+            final ObjectProvider<CapabilitySnapshotRepository> capabilityRepoProvider,
+            final ObjectProvider<MetadataSnapshotRepository> metadataRepoProvider,
+            final ObjectProvider<OrgUnitBindingService> orgUnitBindingProvider) {
+        this(guard, dhis2, reachability, configRepoProvider, propertiesProvider,
+                capabilityRepoProvider, metadataRepoProvider, orgUnitBindingProvider, null);
     }
 
     public Dhis2CompatibilityController(final Dhis2CompatibilityGuard guard,
                                         final Dhis2ReferenceClient dhis2,
                                         final CentralReachabilityGate reachability) {
-        this(guard, dhis2, reachability, null, null, null, null, null);
+        this(guard, dhis2, reachability, null, null, null, null, null, null);
     }
 
     @GetMapping("/compatibility")
@@ -134,7 +163,19 @@ public class Dhis2CompatibilityController {
         out.put("connection", buildConnectionSection(cfg, props, binding));
         out.put("compatibility", buildCompatibilitySection(cfg, props, capSnap));
         out.put("metadata", buildMetadataSection(metaSnap));
+        out.put("supportedApis", buildSupportedApisSection(cfg, props));
         return ResponseEntity.ok(out);
+    }
+
+    /**
+     * Dynamically introspected catalog of every DHIS2 Web API endpoint
+     * registered on this DER Server emulator across DHIS2 2.41–2.44.
+     */
+    @GetMapping("/apis")
+    public ResponseEntity<Map<String, Object>> supportedApis() {
+        final Dhis2ConnectionConfig cfg = readConnectionConfig();
+        final Dhis2Properties props = propertiesProvider == null ? null : propertiesProvider.getIfAvailable();
+        return ResponseEntity.ok(buildSupportedApisSection(cfg, props));
     }
 
     @GetMapping("/reachability")
@@ -171,7 +212,14 @@ public class Dhis2CompatibilityController {
         } catch (Exception ex) {
             message = ex.getClass().getSimpleName() + ": " + ex.getMessage();
         }
-        final long rttMs = (System.nanoTime() - t0) / 1_000_000L;
+        final long infoMs = (System.nanoTime() - t0) / 1_000_000L;
+        long rttMs = infoMs;
+        if (reachable) {
+            final long warmPing = dhis2.measurePingMillis();
+            if (warmPing > 0) {
+                rttMs = warmPing;
+            }
+        }
         final PingSnapshot snap = new PingSnapshot(reachable, observedVersion,
                 rttMs, Instant.now().toString(), System.currentTimeMillis(), message);
         lastPing.set(snap);
@@ -209,7 +257,14 @@ public class Dhis2CompatibilityController {
         } catch (Exception ex) {
             message = ex.getClass().getSimpleName() + ": " + ex.getMessage();
         }
-        final long rttMs = (System.nanoTime() - t0) / 1_000_000L;
+        final long infoMs = (System.nanoTime() - t0) / 1_000_000L;
+        long rttMs = infoMs;
+        if (reachable) {
+            final long warmPing = dhis2.measurePingMillis();
+            if (warmPing > 0) {
+                rttMs = warmPing;
+            }
+        }
         final PingSnapshot snap = new PingSnapshot(reachable, observedVersion,
                 rttMs, Instant.now().toString(), System.currentTimeMillis(), message);
         lastPing.set(snap);
@@ -398,6 +453,172 @@ public class Dhis2CompatibilityController {
         counts.put("trackedEntityTypes", s.counts().trackedEntityTypes());
         m.put("counts", counts);
         return m;
+    }
+
+    private Map<String, Object> buildSupportedApisSection(
+            final Dhis2ConnectionConfig cfg,
+            final Dhis2Properties props) {
+        final Map<String, Object> cached = cachedSupportedApis.get();
+        if (cached != null) {
+            return cached;
+        }
+        final RequestMappingHandlerMapping mapping = handlerMappingProvider == null
+                ? null : handlerMappingProvider.getIfAvailable();
+        final Map<String, ApiRouteAccumulator> byPath = new TreeMap<>();
+        if (mapping != null) {
+            for (final Map.Entry<RequestMappingInfo, HandlerMethod> entry
+                    : mapping.getHandlerMethods().entrySet()) {
+                final RequestMappingInfo info = entry.getKey();
+                final HandlerMethod handler = entry.getValue();
+                final String controller = handler.getBeanType().getSimpleName();
+                final Set<String> patterns = info.getPatternValues();
+                final Set<RequestMethod> methods = info.getMethodsCondition().getMethods();
+                for (final String rawPattern : patterns) {
+                    if (rawPattern == null || rawPattern.isBlank()) {
+                        continue;
+                    }
+                    final boolean isDhis2Surface = rawPattern.startsWith("/api/")
+                            || rawPattern.equals("/api")
+                            || rawPattern.startsWith("/dhis-web-commons/")
+                            || rawPattern.startsWith("/dhis-web-apps/");
+                    if (!isDhis2Surface) {
+                        continue;
+                    }
+                    final String normalized = rawPattern.length() > 1 && rawPattern.endsWith("/")
+                            ? rawPattern.substring(0, rawPattern.length() - 1) : rawPattern;
+                    if ("/api/404".equals(normalized) || normalized.startsWith("/api/v")) {
+                        continue;
+                    }
+                    final ApiRouteAccumulator acc = byPath.computeIfAbsent(
+                            normalized, p -> new ApiRouteAccumulator(p, classifyApiDomain(p, controller), controller));
+                    if (methods.isEmpty()) {
+                        acc.methods.add("GET");
+                    } else {
+                        for (final RequestMethod m : methods) {
+                            acc.methods.add(m.name());
+                        }
+                    }
+                }
+            }
+        }
+
+        final List<Map<String, Object>> endpoints = new ArrayList<>(byPath.size());
+        final Set<String> domains = new TreeSet<>();
+        byPath.values().stream()
+                .sorted(Comparator.comparing((ApiRouteAccumulator a) -> a.domain)
+                        .thenComparing(a -> a.path))
+                .forEach(acc -> {
+                    domains.add(acc.domain);
+                    final Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("path", acc.path);
+                    row.put("methods", new ArrayList<>(acc.methods));
+                    row.put("domain", acc.domain);
+                    row.put("controller", acc.controller);
+                    row.put("versioned", acc.path.startsWith("/api/"));
+                    endpoints.add(row);
+                });
+
+        final Dhis2Properties.Compatibility cp = props == null ? null : props.compatibility();
+        final String minVer = firstNonBlank(
+                cfg == null ? null : cfg.minSupportedVersion(),
+                cp == null ? null : cp.minSupportedVersion(),
+                "2.41");
+        final String maxVer = firstNonBlank(
+                cfg == null ? null : cfg.maxTestedVersion(),
+                cp == null ? null : cp.maxTestedVersion(),
+                "2.44");
+
+        final Map<String, Object> out = new LinkedHashMap<>();
+        out.put("totalEndpoints", endpoints.size());
+        out.put("supportedDhis2Versions", minVer + " – " + maxVer);
+        out.put("supportedApiVersions", List.of("40", "41", "42", "43", "44"));
+        out.put("domains", new ArrayList<>(domains));
+        out.put("endpoints", endpoints);
+        if (mapping != null) {
+            cachedSupportedApis.compareAndSet(null, out);
+        }
+        return out;
+    }
+
+    private static String classifyApiDomain(final String path, final String controller) {
+        final String p = path.toLowerCase(Locale.ROOT);
+        if (p.startsWith("/api/analytics") || p.startsWith("/api/geofeatures")
+                || p.startsWith("/api/organisationunits.geojson")
+                || p.startsWith("/api/organisationunitprofile")
+                || p.startsWith("/api/maps") || p.startsWith("/api/externalmaplayers")
+                || p.startsWith("/api/period")) {
+            return "Analytics & Maps";
+        }
+        if (p.startsWith("/api/tracker") || p.startsWith("/api/events")
+                || p.startsWith("/api/trackedentity") || p.startsWith("/api/enrollments")
+                || p.startsWith("/api/relationships")) {
+            return "Tracker & Events";
+        }
+        if (p.startsWith("/api/datavalue") || p.startsWith("/api/dataentry")
+                || p.startsWith("/api/completedataset") || p.startsWith("/api/dataapproval")
+                || p.startsWith("/api/minmax") || p.startsWith("/api/datasets/")
+                || p.startsWith("/api/lockexception")) {
+            return "Aggregate Data";
+        }
+        if (p.startsWith("/api/dashboard") || p.startsWith("/api/visualization")
+                || p.startsWith("/api/eventvisualization") || p.startsWith("/api/eventchart")
+                || p.startsWith("/api/eventreport") || p.startsWith("/api/reporttable")
+                || p.startsWith("/api/dimension") || p.startsWith("/api/routes")) {
+            return "Dashboards & Visualizations";
+        }
+        if (p.startsWith("/api/datastore") || p.startsWith("/api/userdatastore")) {
+            return "Data Store";
+        }
+        if (p.startsWith("/api/users") || p.startsWith("/api/userroles")
+                || p.startsWith("/api/usergroups") || p.startsWith("/api/sharing")
+                || p.startsWith("/api/account")) {
+            return "Users & Sharing";
+        }
+        if (p.startsWith("/api/interpretation") || p.startsWith("/api/messageconversation")
+                || p.startsWith("/api/comment")) {
+            return "Collaboration";
+        }
+        if (p.startsWith("/api/apps") || p.startsWith("/api/apphub")
+                || p.startsWith("/api/fileresource") || p.startsWith("/api/staticcontent")
+                || p.startsWith("/dhis-web-")) {
+            return "Apps & Files";
+        }
+        if (p.startsWith("/api/validation") || p.startsWith("/api/report")
+                || p.startsWith("/api/sqlview") || p.startsWith("/api/dataintegrity")
+                || p.startsWith("/api/datasummary") || p.startsWith("/api/audit")) {
+            return "Reports & Validation";
+        }
+        if (p.startsWith("/api/scheduler") || p.startsWith("/api/jobconfiguration")
+                || p.startsWith("/api/maintenance") || p.startsWith("/api/resourcetable")
+                || p.startsWith("/api/gateway") || p.startsWith("/api/sms")
+                || p.startsWith("/api/expression") || p.startsWith("/api/predictor")) {
+            return "Administration & Ops";
+        }
+        if (p.startsWith("/api/me") || p.startsWith("/api/system")
+                || p.startsWith("/api/ping") || p.startsWith("/api/login")
+                || p.startsWith("/api/auth") || p.startsWith("/api/configuration")
+                || p.startsWith("/api/usersettings") || p.startsWith("/api/i18n")
+                || p.startsWith("/api/locales") || p.startsWith("/api/tokens")) {
+            return "System & Auth";
+        }
+        if (controller.contains("Metadata") || controller.contains("Schema")
+                || p.startsWith("/api/metadata") || p.startsWith("/api/schema")) {
+            return "Metadata & Schemas";
+        }
+        return "Metadata & Schemas";
+    }
+
+    private static final class ApiRouteAccumulator {
+        final String path;
+        final String domain;
+        final String controller;
+        final Set<String> methods = new TreeSet<>();
+
+        ApiRouteAccumulator(final String path, final String domain, final String controller) {
+            this.path = path;
+            this.domain = domain;
+            this.controller = controller;
+        }
     }
 
     private static Map<String, Object> probeOutcomeJson(final ProbeOutcome o) {

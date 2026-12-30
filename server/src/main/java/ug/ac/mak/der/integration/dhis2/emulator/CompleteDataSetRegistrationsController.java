@@ -60,35 +60,77 @@ public class CompleteDataSetRegistrationsController {
             final Authentication auth,
             @RequestParam(name = "dataSet", required = false) final List<String> dataSets,
             @RequestParam(name = "period", required = false) final List<String> periods,
-            @RequestParam(name = "orgUnit", required = false) final List<String> orgUnits) {
+            @RequestParam(name = "orgUnit", required = false) final List<String> orgUnits,
+            @RequestParam(name = "children", defaultValue = "false") final boolean children,
+            @RequestParam(name = "startDate", required = false) final String startDate,
+            @RequestParam(name = "endDate", required = false) final String endDate,
+            @RequestParam(name = "limit", defaultValue = "500") final int limit) {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
+        final List<String> effectiveOus = (children && orgUnits != null && !orgUnits.isEmpty())
+                ? OrgUnitTreeHelper.expand(jdbc, orgUnits, "DESCENDANTS", null)
+                : orgUnits;
         final StringBuilder sql = new StringBuilder(
-                "SELECT data_set_uid, org_unit_uid, period_iso, attribute_option_combo, "
-                        + "completed, completed_by, completed_at "
-                        + "FROM der.dataset_completion WHERE completed = true");
+                "SELECT c.data_set_uid, c.org_unit_uid, c.period_iso, c.attribute_option_combo, "
+                        + "c.completed, c.completed_by, c.completed_at, u.username "
+                        + "FROM der.dataset_completion c "
+                        + "LEFT JOIN der.edge_user u ON u.user_id = c.completed_by "
+                        + "WHERE c.completed = true");
         final List<Object> args = new ArrayList<>();
-        appendIn(sql, args, "data_set_uid", dataSets);
-        appendIn(sql, args, "period_iso", periods);
-        appendIn(sql, args, "org_unit_uid", orgUnits);
-        sql.append(" ORDER BY completed_at DESC LIMIT 500");
+        appendIn(sql, args, "c.data_set_uid", dataSets);
+        appendIn(sql, args, "c.period_iso", periods);
+        appendIn(sql, args, "c.org_unit_uid", effectiveOus);
+        final int safeLimit = Math.max(1, Math.min(limit, 5000));
+        sql.append(" ORDER BY c.completed_at DESC LIMIT ").append(safeLimit);
 
-        final List<Map<String, Object>> regs = jdbc.query(sql.toString(), (rs, i) -> {
+        final List<Map<String, Object>> regs = new ArrayList<>();
+        jdbc.query(sql.toString(), rs -> {
+            final String pe = rs.getString("period_iso");
+            if (!matchesRange(pe, startDate, endDate)) {
+                return;
+            }
             final Map<String, Object> m = new LinkedHashMap<>();
             m.put("dataSet", rs.getString("data_set_uid"));
-            m.put("period", rs.getString("period_iso"));
+            m.put("period", pe);
             m.put("organisationUnit", rs.getString("org_unit_uid"));
             m.put("attributeOptionCombo", rs.getString("attribute_option_combo"));
             m.put("completed", rs.getBoolean("completed"));
+            final String uname = rs.getString("username");
             final Object by = rs.getObject("completed_by");
-            m.put("storedBy", by == null ? "edge" : by.toString());
+            m.put("storedBy", uname != null && !uname.isBlank()
+                    ? uname : (by == null ? "edge" : by.toString()));
             final String ts = rs.getTimestamp("completed_at").toInstant().toString();
             m.put("date", ts);
             m.put("lastUpdated", ts);
-            return m;
+            regs.add(m);
         }, args.toArray());
         return ResponseEntity.ok(Map.of("completeDataSetRegistrations", regs));
+    }
+
+    private static boolean matchesRange(final String pe, final String startDate, final String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return true;
+        }
+        if (pe == null || pe.length() < 4) {
+            return true;
+        }
+        final String approx = pe.matches("\\d{8}")
+                ? pe.substring(0, 4) + "-" + pe.substring(4, 6) + "-" + pe.substring(6, 8)
+                : pe.matches("\\d{6}") ? pe.substring(0, 4) + "-" + pe.substring(4, 6) + "-01"
+                : pe.matches("\\d{4}") ? pe + "-01-01" : null;
+        if (approx == null) {
+            return true;
+        }
+        if (startDate != null && startDate.length() >= 10
+                && approx.compareTo(startDate.substring(0, 10)) < 0) {
+            return false;
+        }
+        if (endDate != null && endDate.length() >= 10
+                && approx.compareTo(endDate.substring(0, 10)) > 0) {
+            return false;
+        }
+        return true;
     }
 
     @PostMapping({"/completeDataSetRegistrations", "/dataEntry/dataSetCompletion"})

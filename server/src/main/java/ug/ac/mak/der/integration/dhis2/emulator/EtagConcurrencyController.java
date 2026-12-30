@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,8 @@ import ug.ac.mak.der.data.event.EventRepository;
 import ug.ac.mak.der.data.event.EventService;
 import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
 import ug.ac.mak.der.data.tracker.TrackedEntityRepository.TrackedEntity;
+import ug.ac.mak.der.data.tracker.TrackerEvent;
+import ug.ac.mak.der.data.tracker.TrackerEventRepository;
 
 /**
  * DER-APPS-DHIS2-001 FR-EMU-005 — If-Match / ETag optimistic
@@ -64,6 +67,7 @@ public class EtagConcurrencyController {
     private final OperationJournalRepository journal;
     private final ObjectMapper jsonMapper;
     private final Clock clock;
+    private TrackerEventRepository trackerEvents;
 
     public EtagConcurrencyController(final EventRepository events,
                                         final EventService eventService,
@@ -79,24 +83,33 @@ public class EtagConcurrencyController {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
+    @Autowired(required = false)
+    public void setTrackerEvents(final TrackerEventRepository trackerEvents) {
+        this.trackerEvents = trackerEvents;
+    }
+
     // ---- events -------------------------------------------------------
 
     @GetMapping(path = "/api/events/{eventId}",
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> getEvent(
             @PathVariable("eventId") final String eventIdString) {
-        final UUID eventId;
         try {
-            eventId = UUID.fromString(eventIdString);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.notFound().build();
+            final UUID eventId = UUID.fromString(eventIdString);
+            final Optional<Event> found = events.findById(eventId);
+            if (found.isPresent()) {
+                return withEtag(toEventJson(found.get()), etag(found.get().eventVersion()));
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Fall through to 11-char DHIS2 tracker event lookup.
         }
-        final Optional<Event> found = events.findById(eventId);
-        if (found.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        if (trackerEvents != null) {
+            final Optional<TrackerEvent> te = trackerEvents.findById(eventIdString);
+            if (te.isPresent()) {
+                return withEtag(toTrackerEventJson(te.get()), etag(te.get().version()));
+            }
         }
-        return withEtag(toEventJson(found.get()),
-                etag(found.get().eventVersion()));
+        return ResponseEntity.notFound().build();
     }
 
     /** DHIS2-shape delete with optional If-Match. The pre-existing
@@ -113,27 +126,60 @@ public class EtagConcurrencyController {
         if (!(authentication instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        final UUID eventId;
         try {
-            eventId = UUID.fromString(eventIdString);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.notFound().build();
+            final UUID eventId = UUID.fromString(eventIdString);
+            final Optional<Event> existing = events.findById(eventId);
+            if (existing.isPresent()) {
+                final String current = etag(existing.get().eventVersion());
+                if (!matches(ifMatch, current)) {
+                    return preconditionFailed("/api/events/" + eventIdString, current);
+                }
+                final boolean deleted = eventService.deleteEvent(eventId);
+                if (!deleted) {
+                    return ResponseEntity.notFound().build();
+                }
+                enqueueEventDeleteTombstone(existing.get(), principal.userId());
+                return ResponseEntity.ok(Map.of("deleted", true, "eventId", eventIdString));
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Fall through to 11-char DHIS2 tracker event lookup.
         }
-        final Optional<Event> existing = events.findById(eventId);
-        if (existing.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        if (trackerEvents != null) {
+            final Optional<TrackerEvent> te = trackerEvents.findById(eventIdString);
+            if (te.isPresent()) {
+                final String current = etag(te.get().version());
+                if (!matches(ifMatch, current)) {
+                    return preconditionFailed("/api/events/" + eventIdString, current);
+                }
+                trackerEvents.delete(eventIdString);
+                return ResponseEntity.ok(Map.of("deleted", true, "eventId", eventIdString));
+            }
         }
-        final String current = etag(existing.get().eventVersion());
-        if (!matches(ifMatch, current)) {
-            return preconditionFailed("/api/events/" + eventIdString, current);
+        return ResponseEntity.notFound().build();
+    }
+
+    private Map<String, Object> toTrackerEventJson(final TrackerEvent te) {
+        final Map<String, Object> out = new LinkedHashMap<>();
+        out.put("event", te.eventUid());
+        if (te.enrollmentUid() != null) {
+            out.put("enrollment", te.enrollmentUid());
         }
-        final boolean deleted = eventService.deleteEvent(eventId);
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
+        out.put("program", te.programUid());
+        out.put("programStage", te.programStageUid());
+        out.put("orgUnit", te.orgUnitUid());
+        final String dateStr = te.occurredDate() != null ? te.occurredDate().toString() : "";
+        out.put("occurredAt", dateStr);
+        out.put("eventDate", dateStr);
+        final String wireStatus = te.status() == TrackerEvent.Status.SCHEDULED
+                ? "SCHEDULE" : te.status().name();
+        out.put("status", wireStatus);
+        final List<Map<String, Object>> dvs = new ArrayList<>();
+        if (te.dataValues() != null) {
+            te.dataValues().forEach((k, v) -> dvs.add(Map.of(
+                    "dataElement", k, "value", v == null ? "" : v.toString())));
         }
-        enqueueEventDeleteTombstone(existing.get(), principal.userId());
-        return ResponseEntity.ok(Map.of("deleted", true,
-                "eventId", eventIdString));
+        out.put("dataValues", dvs);
+        return out;
     }
 
     private void enqueueEventDeleteTombstone(final Event e, final UUID actor) {

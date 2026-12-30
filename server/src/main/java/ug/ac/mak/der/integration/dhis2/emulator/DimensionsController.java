@@ -169,15 +169,36 @@ public class DimensionsController {
         return ok("Dimension " + uid + " replaced");
     }
 
-    @PatchMapping("/{uid}")
+    @PatchMapping(path = "/{uid}",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, "application/json-patch+json"})
+    @SuppressWarnings("unchecked")
     public ResponseEntity<Map<String, Object>> patchByUid(
             final Authentication auth,
             @PathVariable("uid") final String uid,
-            @RequestBody(required = false) final Map<String, Object> body) {
+            @RequestBody(required = false) final Object patchBody) {
         if (!(auth instanceof EdgeUserPrincipal principal)) {
             return ResponseEntity.status(401).build();
         }
-        persist(NS + uid, body, principal);
+        final String existingRaw = repo.read(NS + uid);
+        final Map<String, Object> merged = existingRaw != null
+                ? new java.util.LinkedHashMap<>(parseOrWrap(existingRaw, uid))
+                : new java.util.LinkedHashMap<>();
+        if (patchBody instanceof Map<?, ?> mapPatch) {
+            mapPatch.forEach((k, v) -> merged.put(String.valueOf(k), v));
+        } else if (patchBody instanceof List<?> ops) {
+            for (final Object o : ops) {
+                if (o instanceof Map<?, ?> op) {
+                    final String opName = String.valueOf(op.get("op"));
+                    final String path = String.valueOf(op.get("path")).replaceFirst("^/", "");
+                    if ("remove".equals(opName)) {
+                        merged.remove(path);
+                    } else if (!path.isEmpty()) {
+                        merged.put(path, op.get("value"));
+                    }
+                }
+            }
+        }
+        persist(NS + uid, merged, principal);
         return ok("Dimension " + uid + " patched");
     }
 

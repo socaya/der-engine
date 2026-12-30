@@ -107,16 +107,29 @@ public class MapsSupportController {
         }
 
         final Map<String, Object> config = readProfileConfig();
+        final java.util.Set<String> allowedAttrIds = new java.util.LinkedHashSet<>();
+        if (config.get("attributes") instanceof List<?> configuredAttrs) {
+            for (final Object a : configuredAttrs) {
+                if (a != null && !a.toString().isBlank()) {
+                    allowedAttrIds.add(a.toString());
+                }
+            }
+        }
         final List<Map<String, Object>> attributes = new ArrayList<>();
         if (ouNode.has("attributeValues") && ouNode.get("attributeValues").isArray()) {
             for (final JsonNode av : ouNode.get("attributeValues")) {
+                final String attrId = av.path("attribute").path("id").asText("");
+                if (!allowedAttrIds.isEmpty() && !allowedAttrIds.contains(attrId)) {
+                    continue;
+                }
                 attributes.add(Map.of(
-                        "id", av.path("attribute").path("id").asText(""),
-                        "label", av.path("attribute").path("displayName")
-                                .asText(av.path("attribute").path("id").asText("")),
+                        "id", attrId,
+                        "label", av.path("attribute").path("displayName").asText(attrId),
                         "value", av.path("value").asText("")));
             }
         }
+
+        final List<Map<String, Object>> groupSets = resolveGroupSets(ouNode, config);
 
         final List<Map<String, Object>> dataItems = new ArrayList<>();
         if (config.get("dataItems") instanceof List<?> configuredItems) {
@@ -135,9 +148,58 @@ public class MapsSupportController {
         final Map<String, Object> out = new LinkedHashMap<>();
         out.put("info", info);
         out.put("attributes", attributes);
-        out.put("groupSets", List.of());
+        out.put("groupSets", groupSets);
         out.put("dataItems", dataItems);
         return ResponseEntity.ok(out);
+    }
+
+    private List<Map<String, Object>> resolveGroupSets(final JsonNode ouNode,
+                                                       final Map<String, Object> config) {
+        final List<Map<String, Object>> out = new ArrayList<>();
+        if (!(config.get("groupSets") instanceof List<?> configuredGs) || configuredGs.isEmpty()) {
+            return out;
+        }
+        final java.util.Set<String> ouGroupIds = new java.util.LinkedHashSet<>();
+        if (ouNode.has("organisationUnitGroups") && ouNode.get("organisationUnitGroups").isArray()) {
+            for (final JsonNode g : ouNode.get("organisationUnitGroups")) {
+                final String gid = g.path("id").asText("");
+                if (!gid.isEmpty()) {
+                    ouGroupIds.add(gid);
+                }
+            }
+        }
+        for (final Object rawGsId : configuredGs) {
+            final String gsId = rawGsId == null ? "" : rawGsId.toString().trim();
+            if (gsId.isEmpty()) {
+                continue;
+            }
+            try {
+                final String raw = jdbc.queryForObject(
+                        "SELECT payload::text FROM der.metadata_catalog_item "
+                                + "WHERE resource = 'organisationUnitGroupSets' AND dhis2_uid = ?",
+                        String.class, gsId);
+                if (raw == null) {
+                    continue;
+                }
+                final JsonNode gs = MAPPER.readTree(raw);
+                final String label = gs.path("displayName").asText(gs.path("name").asText(gsId));
+                String matched = "";
+                final JsonNode groups = gs.get("organisationUnitGroups");
+                if (groups != null && groups.isArray()) {
+                    for (final JsonNode g : groups) {
+                        final String gid = g.path("id").asText("");
+                        if (ouGroupIds.contains(gid)) {
+                            matched = g.path("displayName").asText(g.path("name").asText(gid));
+                            break;
+                        }
+                    }
+                }
+                out.add(Map.of("id", gsId, "label", label, "value", matched));
+            } catch (final Exception ignored) {
+                // group set absent
+            }
+        }
+        return out;
     }
 
     @GetMapping("/tokens/google")

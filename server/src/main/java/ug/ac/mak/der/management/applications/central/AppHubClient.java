@@ -16,10 +16,14 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import ug.ac.mak.der.integration.dhis2.Dhis2Properties;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityEngine;
+import ug.ac.mak.der.integration.dhis2.compatibility.Dhis2CompatibilityUnavailableException;
 
 /**
  * Central-sync upstream for the DHIS2 App Hub
@@ -52,15 +56,20 @@ public class AppHubClient {
 
     private static final Logger LOG = LoggerFactory.getLogger(AppHubClient.class);
 
+    private static final int MAX_REDIRECTS = 5;
+
     private final HttpClient http;
     private final ObjectMapper json;
     private final String baseUrl;
     private final int connectTimeoutMillis;
-    private final String derCompatVersion;
+    private final String fallbackCompatVersion;
+    private final ObjectProvider<Dhis2CompatibilityEngine> compatEngineProvider;
 
+    @Autowired
     public AppHubClient(final HttpClient http,
                           final ObjectMapper json,
                           final Dhis2Properties props,
+                          final ObjectProvider<Dhis2CompatibilityEngine> compatEngineProvider,
                           @Value("${der.apps.central-sync.app-hub-base-url:"
                                   + "https://apps.dhis2.org/api/v1}") final String baseUrl) {
         this.http = Objects.requireNonNull(http, "http");
@@ -68,8 +77,37 @@ public class AppHubClient {
         this.baseUrl = stripTrailingSlash(baseUrl);
         this.connectTimeoutMillis = Math.max(1000,
                 props.central().connectTimeoutMillis());
-        this.derCompatVersion = Objects.requireNonNull(
+        this.fallbackCompatVersion = Objects.requireNonNull(
                 props.compatibility().maxTestedVersion(), "maxTestedVersion");
+        this.compatEngineProvider = compatEngineProvider;
+    }
+
+    public AppHubClient(final HttpClient http,
+                          final ObjectMapper json,
+                          final Dhis2Properties props,
+                          final String baseUrl) {
+        this(http, json, props, null, baseUrl);
+    }
+
+    /** Active DHIS2 version used to negotiate compatible App Hub releases. */
+    public String activeCompatVersion() {
+        final Dhis2CompatibilityEngine engine = compatEngineProvider == null
+                ? null : compatEngineProvider.getIfAvailable();
+        if (engine != null) {
+            try {
+                final String observed = engine.current().centralVersion();
+                if (observed != null && !observed.isBlank()) {
+                    return observed;
+                }
+            } catch (Dhis2CompatibilityUnavailableException ignored) {
+                // fall back to configured maxTestedVersion
+            }
+        }
+        return fallbackCompatVersion;
+    }
+
+    public String baseUrl() {
+        return baseUrl;
     }
 
     public List<CentralApp> listApps() throws IOException {
@@ -106,27 +144,89 @@ public class AppHubClient {
             throw new IOException("app-hub downloadUrl must be absolute: "
                     + downloadUrl);
         }
-        final URI target;
+        URI current;
         try {
-            target = new URI(downloadUrl);
+            current = new URI(downloadUrl);
         } catch (URISyntaxException ex) {
             throw new IOException("invalid app-hub downloadUrl", ex);
         }
+        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            final HttpRequest req = HttpRequest.newBuilder(current)
+                    .timeout(Duration.ofMillis(Math.max(connectTimeoutMillis, 60_000)))
+                    .GET().build();
+            final HttpResponse<byte[]> resp;
+            try {
+                resp = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted fetching app-hub bundle", ex);
+            }
+            final int status = resp.statusCode();
+            if (status >= 200 && status < 300) {
+                return resp.body();
+            }
+            if ((status == 301 || status == 302 || status == 303
+                    || status == 307 || status == 308) && hop < MAX_REDIRECTS) {
+                final String loc = resp.headers().firstValue("Location").orElse(null);
+                if (loc != null && !loc.isBlank()) {
+                    current = current.resolve(loc);
+                    final String scheme = current.getScheme();
+                    if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+                        throw new IOException("app-hub redirect used unsafe scheme: " + scheme);
+                    }
+                    continue;
+                }
+            }
+            throw new IOException("app-hub bundle fetch returned " + status);
+        }
+        throw new IOException("app-hub bundle fetch exceeded redirect limit");
+    }
+
+    /** Raw GET proxy for DHIS2 App Management app ({@code /api/appHub/**}). */
+    public HttpResponse<byte[]> proxyGet(final String relativePath) throws IOException {
+        if (baseUrl == null || baseUrl.isBlank()) {
+            throw new IOException("app-hub base-url not configured");
+        }
+        final String rel = relativePath == null ? "" : relativePath.replaceFirst("^/+", "");
+        final URI target;
+        try {
+            target = new URI(baseUrl + (rel.isEmpty() ? "" : "/" + rel));
+        } catch (URISyntaxException ex) {
+            throw new IOException("invalid app-hub path: " + relativePath, ex);
+        }
         final HttpRequest req = HttpRequest.newBuilder(target)
                 .timeout(Duration.ofMillis(connectTimeoutMillis))
+                .header("Accept", "application/json")
                 .GET().build();
-        final HttpResponse<byte[]> resp;
         try {
-            resp = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            return http.send(req, HttpResponse.BodyHandlers.ofByteArray());
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new IOException("interrupted fetching app-hub bundle", ex);
+            throw new IOException("interrupted calling app hub", ex);
         }
-        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            throw new IOException("app-hub bundle fetch returned "
-                    + resp.statusCode());
+    }
+
+    /** Resolve the downloadUrl for a specific App Hub version ID. */
+    public String resolveDownloadUrlForVersion(final String versionId) throws IOException {
+        if (versionId == null || versionId.isBlank()) {
+            return null;
         }
-        return resp.body();
+        final HttpResponse<byte[]> resp = proxyGet("apps");
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300 || resp.body() == null) {
+            return null;
+        }
+        final HubApp[] raw = json.readValue(resp.body(), HubApp[].class);
+        for (final HubApp app : raw) {
+            if (app == null || app.versions == null) {
+                continue;
+            }
+            for (final HubVersion v : app.versions) {
+                if (v != null && versionId.equals(v.id) && v.downloadUrl != null) {
+                    return v.downloadUrl;
+                }
+            }
+        }
+        return null;
     }
 
     private List<CentralApp> parse(final byte[] body) throws IOException {
@@ -142,7 +242,7 @@ public class AppHubClient {
             final HubVersion v = pickVersion(app);
             if (v == null) {
                 LOG.info("app-hub app {} has no version compatible with DHIS2 {}",
-                        app.name, derCompatVersion);
+                        app.name, activeCompatVersion());
                 continue;
             }
             final String key = app.key == null || app.key.isBlank()
@@ -165,15 +265,16 @@ public class AppHubClient {
         if (app.versions == null) {
             return null;
         }
+        final String targetVersion = activeCompatVersion();
         HubVersion best = null;
         for (final HubVersion v : app.versions) {
             if (v == null || v.version == null || v.downloadUrl == null) {
                 continue;
             }
-            if (!compatible(v, derCompatVersion)) {
+            if (!compatible(v, targetVersion)) {
                 continue;
             }
-            if (best == null || compareSemver(v.version, best.version) > 0) {
+            if (best == null || compareFullVersion(v.version, best.version) > 0) {
                 best = v;
             }
         }
@@ -181,15 +282,62 @@ public class AppHubClient {
     }
 
     static boolean compatible(final HubVersion v, final String derVersion) {
+        final String normDer = normalizeDhisVersion(derVersion);
         if (v.minDhisVersion != null && !v.minDhisVersion.isBlank()
-                && compareSemver(derVersion, v.minDhisVersion) < 0) {
+                && compareSemver(normDer, normalizeDhisVersion(v.minDhisVersion)) < 0) {
             return false;
         }
         if (v.maxDhisVersion != null && !v.maxDhisVersion.isBlank()
-                && compareSemver(derVersion, v.maxDhisVersion) > 0) {
+                && compareSemver(normDer, normalizeDhisVersion(v.maxDhisVersion)) > 0) {
             return false;
         }
         return true;
+    }
+
+    /** Normalize DHIS2 version strings ({@code "2.44-SNAPSHOT"} -&gt; {@code "2.44"},
+     *  {@code "41"} -&gt; {@code "2.41"}) for compatibility range checks. */
+    static String normalizeDhisVersion(final String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String s = raw.trim();
+        final int dash = s.indexOf('-');
+        if (dash > 0) {
+            s = s.substring(0, dash);
+        }
+        if (s.matches("^\\d{2,3}$")) {
+            return "2." + s;
+        }
+        return s;
+    }
+
+    /** Three-segment semver comparison so app patch releases (e.g. 101.6.12 vs 101.6.5) order properly. */
+    static int compareFullVersion(final String left, final String right) {
+        if (left == null) {
+            return right == null ? 0 : -1;
+        }
+        if (right == null) {
+            return 1;
+        }
+        final String[] l = normalizeDhisVersion(left).split("\\.", -1);
+        final String[] r = normalizeDhisVersion(right).split("\\.", -1);
+        final int len = Math.max(l.length, r.length);
+        for (int i = 0; i < len; i++) {
+            final String ls = i < l.length ? l[i] : "0";
+            final String rs = i < r.length ? r[i] : "0";
+            try {
+                final int cmp = Integer.compare(Integer.parseInt(ls), Integer.parseInt(rs));
+                if (cmp != 0) {
+                    return cmp;
+                }
+            } catch (NumberFormatException ex) {
+                final int cmp = ls.compareTo(rs);
+                if (cmp != 0) {
+                    return cmp;
+                }
+            }
+        }
+        return 0;
     }
 
     /**

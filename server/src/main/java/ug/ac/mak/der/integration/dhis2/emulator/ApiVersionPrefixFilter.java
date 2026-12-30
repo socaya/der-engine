@@ -66,7 +66,7 @@ public class ApiVersionPrefixFilter extends OncePerRequestFilter {
      *  back to {@code /api/...}. DER mirrors that rewrite so
      *  legacy apps work unmodified. */
     private static final Pattern APP_BASE_PREFIX =
-            Pattern.compile("^/dhis-web-[a-zA-Z0-9_-]+/api/(.*)$");
+            Pattern.compile("^/dhis-web-[a-zA-Z0-9_-]+/(?:[a-zA-Z0-9_-]+/)?api/(.*)$");
 
     @Override
     protected void doFilterInternal(final HttpServletRequest request,
@@ -91,11 +91,15 @@ public class ApiVersionPrefixFilter extends OncePerRequestFilter {
             uri = "/api/" + ver.group(2);
             rewrote = true;
         }
-        // 3. Strip a trailing .json content-type sugar suffix. Applied
-        //    AFTER the version strip so the combined form works:
-        //    `/api/44/programRules.json` → `/api/programRules`.
+        // 3. Strip a trailing .json content-type sugar suffix (except for
+        //    dataStore / userDataStore keys which may legitimately end in .json).
+        final boolean isDataStoreKey =
+                (uri.startsWith("/api/dataStore/")
+                        && uri.indexOf('/', "/api/dataStore/".length()) > 0)
+                || (uri.startsWith("/api/userDataStore/")
+                        && uri.indexOf('/', "/api/userDataStore/".length()) > 0);
         final Matcher sfx = JSON_SUFFIX.matcher(uri);
-        if (sfx.matches()) {
+        if (!isDataStoreKey && sfx.matches()) {
             uri = sfx.group(1);
             rewrote = true;
         }

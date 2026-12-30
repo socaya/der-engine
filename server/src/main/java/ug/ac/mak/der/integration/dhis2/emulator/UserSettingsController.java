@@ -53,12 +53,12 @@ public class UserSettingsController {
      * the central contract.
      */
     /** Backward-compatible 1-arg helper for direct Java unit tests. */
-    public ResponseEntity<Map<String, String>> readAll(final Authentication auth) {
+    public ResponseEntity<Map<String, Object>> readAll(final Authentication auth) {
         return readAll(auth, null);
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, String>> readAll(
+    public ResponseEntity<Map<String, Object>> readAll(
             final Authentication auth,
             @org.springframework.web.bind.annotation.RequestParam(
                     name = "key", required = false) final java.util.List<String> keys) {
@@ -67,30 +67,49 @@ public class UserSettingsController {
         }
         final Map<String, String> stored = repo.readAll(principal.user().userId());
         if (keys != null && !keys.isEmpty()) {
-            final Map<String, String> filtered = new java.util.LinkedHashMap<>();
+            final Map<String, Object> filtered = new java.util.LinkedHashMap<>();
             for (final String raw : keys) {
                 if (raw == null || raw.isBlank()) {
                     continue;
                 }
                 for (final String k : raw.split(",")) {
                     final String t = k.trim();
-                    if (!t.isEmpty()) {
-                        filtered.put(t, stored.containsKey(t) ? stored.get(t) : defaultFor(t));
+                    if (!t.isEmpty() && !isInternalKey(t)) {
+                        final String val = stored.containsKey(t) ? stored.get(t) : defaultFor(t);
+                        filtered.put(t, typedValue(t, val));
                     }
                 }
             }
             return ResponseEntity.ok(filtered);
         }
-        final Map<String, String> merged = new java.util.LinkedHashMap<>();
+        final Map<String, Object> merged = new java.util.LinkedHashMap<>();
         for (final String k : KNOWN_DEFAULTED_KEYS) {
-            merged.put(k, defaultFor(k));
+            merged.put(k, typedValue(k, defaultFor(k)));
         }
         for (final Map.Entry<String, String> e : stored.entrySet()) {
-            if (!e.getKey().startsWith("profile:")) {
-                merged.put(e.getKey(), e.getValue());
+            if (!isInternalKey(e.getKey())) {
+                merged.put(e.getKey(), typedValue(e.getKey(), e.getValue()));
             }
         }
         return ResponseEntity.ok(merged);
+    }
+
+    private static boolean isInternalKey(final String key) {
+        return key == null
+                || key.startsWith("profile:")
+                || key.startsWith("uds:")
+                || key.startsWith("pat:");
+    }
+
+    private static Object typedValue(final String key, final String raw) {
+        if (raw == null) {
+            return "";
+        }
+        if ("keyMessageEmailNotification".equals(key)
+                || "keyMessageSmsNotification".equals(key)) {
+            return Boolean.parseBoolean(raw.trim());
+        }
+        return raw;
     }
 
     private static final java.util.List<String> KNOWN_DEFAULTED_KEYS =
