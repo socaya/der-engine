@@ -48,3 +48,18 @@
 | 22 | **Translations** | `dhis2/translations-app` | `/api/locales/db` returned empty `[]` even when `dbLocales` existed; artifact `/translations` PUT missing. | `OpsAndAdminAppsController`, `AnalyticsArtifactsController`. |
 | 23 | **Login** | `dhis2/login-app` | `/api/loginConfig` had SQL column bug (`value`/`key` instead of `setting_value`/`setting_key`), always ignoring stored branding/locale settings. | `AppShellStubsController`. |
 | 24 | **Cache Cleaner** | `dhis2/cache-cleaner-app` | Relies on `/api/me`, `/api/system/info`, `/api/userSettings`, `/api/systemSettings` + browser storage; unblocked by core shell fixes above. | `MeController`, `SystemInfoController`, `UserSettingsController`, `SystemSettingsController`. |
+
+---
+
+## Custom DHIS2 Apps, Central DataStore Mirror & Shell Enhancements (2026-12-30)
+
+1. **Central `dataStore` Mirror (`CentralDataStoreSyncService`, ADR-0044)**:
+   - Custom DHIS2 apps (`mu-hiv-tracker`, `eregisters`, `adex-flow`) read application configuration and definitions from `/api/dataStore/{namespace}/{key}` (e.g., `nas-data-entry/config`, `nas-data-entry/definitions`, `eregisters/stage-hierarchy`).
+   - `CentralDataStoreSyncService` mirrors all Central DHIS2 namespaces into `der.app_data_store` at startup, after metadata sync (`MetadataSyncService`), and on read-through cache miss in `AppDataStoreController` (guarded by a 60-second negative cache for genuinely missing keys). Verified live mirroring 16 Central namespaces / 44 keys with 0 failures.
+   - Prerequisite: custom apps operate fully on DER whenever their referenced metadata and `dataStore` namespaces exist on the paired Central DHIS2 instance; hardcoded UIDs absent from Central cannot be synthesised locally.
+2. **Deterministic App Icon Fallbacks**:
+   - `AppStaticHandler`, `AppsController`, and `DerAppLauncher.tsx` serve an inline SVG fallback when an installed app bundle omits `icon.png`, eliminating 404 console errors.
+3. **Separated Client App Launcher & Dual-Host Isolation**:
+   - `DerAppLauncher.tsx` and `catalogue.ts` separate **DER Modules**, **DER Apps**, and **DHIS2 Apps**, keying catalogue entries by `(hostKind, appKey)` so DHIS2 Capture (`/apps/capture?host=dhis2`) is never shadowed by DER Capture.
+4. **Real-Time Local Analytics & Program Indicators (`V144`)**:
+   - Data Visualizer, Dashboard, Maps, and Line Listing execute against live local aggregate, event, enrolment, and Program Indicator data via `LocalAnalyticsEvaluator`, `AnalyticsWriteEpoch` LRU caching, and `QueryGovernor` without requiring Central DHIS2 analytics table rebuilds.

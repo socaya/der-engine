@@ -14,9 +14,11 @@ This folder focuses on **what DER is and how to use it**. Development-cycle plan
 |---|---|
 | **What does DER do?** | `DER_System_Documentation.md` section 1 + the [root README](../README.md) |
 | **Where does feature X live?** | `DER_System_Documentation.md` section 4 (feature -> source index) |
-| **Can I use FR or NFR N?** | [`requirements/functional-requirements.md`](requirements/functional-requirements.md) + [`requirements/non-functional-requirements.md`](requirements/non-functional-requirements.md) + [`requirements/traceability-matrix.csv`](requirements/traceability-matrix.csv) |
-| **What's the architecture decision log?** | [`architecture/decisions/`](architecture/decisions/) -- 42 ADRs |
-| **DHIS2-compat API behaviour** | `DER_System_Documentation.md` sections 10 and 17 + [`dhis2-apps-req.md`](dhis2-apps-req.md) (DER-APPS-DHIS2-001) |
+| **Can I use FR or NFR N?** | [`requirements/functional-requirements.md`](requirements/functional-requirements.md) + [`requirements/non-functional-requirements.md`](requirements/non-functional-requirements.md) + [`verification/traceability-matrix.csv`](verification/traceability-matrix.csv) |
+| **What's the architecture decision log?** | [`architecture/decisions/`](architecture/decisions/) -- 44 ADRs (ADR-0001 -> ADR-0044) |
+| **DHIS2-compat API behaviour & core apps** | `DER_System_Documentation.md` sections 10 and 17 + [`compat/dhis2-core-apps-review.md`](compat/dhis2-core-apps-review.md) + [`dhis2-apps-req.md`](dhis2-apps-req.md) |
+| **Real-time on-edge analytics** | `DER_System_Documentation.md` section 13 + [`analytics/ARCHITECTURE.md`](analytics/ARCHITECTURE.md) + [`analytics/IMPLEMENTATION_INVENTORY.md`](analytics/IMPLEMENTATION_INVENTORY.md) |
+| **Policy workflows & multi-protocol handovers** | `DER_System_Documentation.md` section 8 + [`architecture/decisions/0043-policy-driven-workflows-and-multi-protocol-handovers.md`](architecture/decisions/0043-policy-driven-workflows-and-multi-protocol-handovers.md) |
 | **DER-native `/edge-api/v1/*`** | `DER_System_Documentation.md` section 17 + [`evidence/phase1_controllers_matrix.md`](evidence/phase1_controllers_matrix.md) (89 controllers mapped) |
 | **How do I build + run locally?** | `DER_System_Documentation.md` section 18 + [root README](../README.md#quick-start) |
 | **UI screen specs** | [`ui/`](ui/) + [`ui/screens/`](ui/screens/) |
@@ -34,7 +36,8 @@ docs/
 +-- analytics/                        # Analytics specs
 +-- apps/                             # Per-DER-app specs (data-entry, capture, analytics, visualiser)
 +-- architecture/                     # Architecture + ADRs
-|   `-- decisions/                    # 42 ADRs
+|   `-- decisions/                    # 44 ADRs (ADR-0001..ADR-0044)
++-- compat/                           # DHIS2 API matrix & 24 core apps audit
 +-- delivery/                         # Milestone + release methodology
 +-- evaluation/                       # Research protocol + per-commit evidence
 +-- evidence/                         # Restructuring provenance (phase 0 + phase 1 matrices)
@@ -99,4 +102,4 @@ In a conflict, stop and request a documented decision rather than silently expan
 - `verified` -- evidence-backed tests pass.
 - `released` -- a tagged build is packaged.
 
-At time of writing the system is `implemented` + `verified` on `main` for the 2 925 server tests + 1 758 admin-UI tests + 678 client tests; pilot `release` evidence is the responsibility of the Phase 8 research-protocol run.
+At time of writing (`2026-12-30`, commit `de83ac86`, Flyway `V146`), the system is `implemented` + `verified` on `main` across Server (`0` Checkstyle violations, `1 243` analytics+emulator and `464` workflow+emulator suites verified on top of the `2 925` full-suite baseline), Admin-UI (`1 767` tests + build), Web Client (`728` tests + `tsc -b && vite build`), and Native Android (all 9 Gradle modules compiled + `:core:sync` unit tests passing); pilot `release` evidence is the responsibility of the Phase 8 research-protocol run.

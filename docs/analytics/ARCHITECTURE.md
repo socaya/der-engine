@@ -251,3 +251,35 @@ The columnar engine reads these; the row-store oracle is unaffected.
 - **Multi-tenant site isolation.** Single-tenant today. When a
   multi-site deployment lands, segments namespace on `site` already;
   caches will need site-scoped keys (SRS NFR-SEC-07).
+
+---
+
+## 9. Real-time on-edge analytics & DHIS2 emulator integration (V144, ADR-0044)
+
+Added in `2026-12-30` to serve live DHIS2 Data Visualizer, Dashboard, Maps, and Line Listing queries directly from local operational captures without waiting for Central DHIS2 analytics table rebuilds or saturating edge hardware:
+
+```
+Aggregate / Event / Enrolment / TEI / Metadata write
+   │
+   ├──► AnalyticsWriteEpoch.bump()  (O(1) atomic invalidation of query LRU cache)
+   └──► AnalyticsLiveIngester (bounded async coalescing micro-batch queue)
+           ├─ Filter-flip retraction & tombstone retraction on edits/deletes
+           └─ Single-event (der.event) + tracker-event (der.edge_tracker_event)
+
+DHIS2 /api/analytics & /api/analytics/events query
+   │
+   ▼
+QueryGovernor (concurrency + duration budget)
+   │
+   ▼
+Write-epoch-keyed LRU cache  ──► hit: O(1) response
+   │ (miss)
+   ▼
+LocalAnalyticsEvaluator + CompiledProgramIndicatorCache
+   ├─ Full 20-function DHIS2 d2:* Evaluator (EVENT & ENROLLMENT PIs)
+   ├─ Distinct V{tei_count}, analyticsPeriodBoundaries, SQL date bounds
+   └─ Monthly -> Quarterly / Yearly period roll-ups
+```
+
+- **Write isolation:** Capture transactions never block on analytics recomputation; coalescing micro-batches collapse bursts on the same entity before materialisation.
+- **Database support (`V144__analytics_realtime_indexes.sql`):** Composite indexes on `der.aggregate_data_value`, `der.event`, `der.edge_tracker_event`, and `der.edge_enrollment` accelerate live queries on resource-constrained clinic appliances.

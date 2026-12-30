@@ -240,3 +240,19 @@ Row-store reference engine is profile-agnostic.
 
 All seven stay intact behind Gates 2-6 -- the columnar pipeline mirrors
 the row-store's semantics and the oracle verifier is the live proof.
+
+---
+
+## 7. Real-time live analytics & DHIS2 emulator integration (2026-12-30, V144)
+
+| Component | Path | Role |
+|---|---|---|
+| `V144__analytics_realtime_indexes.sql` | `server/src/main/resources/db/migration/` | Composite indexes for live aggregate, event, enrolment, and PI queries |
+| `AnalyticsWriteEpoch` | `analytics/engine/` | Atomic write-epoch counter bumped on every local data/metadata mutation |
+| `CompiledProgramIndicatorCache` | `analytics/engine/` | Compiled AST cache for Program Indicator expressions and filters |
+| `AnalyticsLiveIngester` | `analytics/engine/` | Async coalescing micro-batch queue with filter-flip + tombstone retraction + single-event support |
+| `Evaluator` & `ExpressionContext` | `analytics/expression/` | Full 20 DHIS2 `d2:*` function set (`daysBetween`, `yearsBetween`, `monthsBetween`, `weeksBetween`, `minutesBetween`, `hasValue`, `condition`, `oizp`, `zing`, `zpvc`, `round`, `ceil`, `floor`, `modulus`, `concatenate`, `left`, `right`, `length`, `substring`, `validatePattern`) |
+| `ProgramIndicatorSyncService` & `AnalyticsDefinitionService` | `analytics/engine/` | Persists `source_uid` and `analyticsPeriodBoundaries` from Central DHIS2 metadata |
+| `LocalAnalyticsEvaluator` | `integration/dhis2/emulator/` | Live on-the-fly `EVENT` and `ENROLLMENT` Program Indicator evaluator with distinct `V{tei_count}` and SQL date bounds |
+| `AnalyticsQueryController` & `EventAnalyticsController` | `integration/dhis2/emulator/` | `QueryGovernor`-bounded execution, write-epoch-keyed LRU cache, monthly -> quarterly/yearly roll-ups, `value=`/`aggregationType=`/PI support |
+| `RealtimeAnalyticsAndPiTest` | `server/src/test/java/.../emulator/` | Regression verification suite (`1 243/1 243` analytics + emulator tests green) |

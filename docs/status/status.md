@@ -13,6 +13,18 @@ code paths, test coverage, and sequencing of the work still open.
 It replaces the ad-hoc understanding that lived in individual phase
 release notes.
 
+### Latest milestone update (2026-12-30, commit `de83ac86`, Flyway `V146`)
+
+Shipped and verified across **Server**, **Admin-UI**, **Web Client**, and **Native Android** (see [`docs/releases/der-2.3.124-realtime-analytics-policy-handovers.md`](../releases/der-2.3.124-realtime-analytics-policy-handovers.md)):
+
+- **DHIS2 Core Apps & Central DataStore Mirror (ADR-0044):** Full compatibility verified across all 24 official DHIS2 core apps (`docs/compat/dhis2-core-apps-review.md`), plus `CentralDataStoreSyncService` mirroring Central `/api/dataStore/{ns}/{key}` into `der.app_data_store` (startup + post-metadata-sync + read-through with 60 s negative cache) and deterministic SVG app icon fallbacks.
+- **Real-Time On-Edge Analytics (`V144`, ADR-0044):** Coalescing async `AnalyticsLiveIngester`, 20-function DHIS2 `d2:*` Program Indicator engine (`LocalAnalyticsEvaluator` + `CompiledProgramIndicatorCache`), `AnalyticsWriteEpoch` LRU caching, `QueryGovernor` concurrency caps, and monthly -> quarterly/yearly period roll-ups.
+- **Policy-Driven Workflows & Multi-Protocol Domain Handovers (`V145`/`V146`, ADR-0043):** Session-bound device enforcement (`SessionDeviceBindingFilter`), implicit advancement on DHIS2-native writes (`ImplicitWorkflowAdvancer`), supervisor approval gates, data-domain classification (`AGGREGATE | EVENT | TRACKER`), and non-overlay inline Queue & Handovers + dedicated `/handovers` workspace over LAN HTTP/SSE, WebRTC DPP/1 P2P Mesh, and Offline Vault on both Web and Android.
+- **Institutional Flat UI Overhaul:** Enforced `0px` border-radius, removed AI pastel fills/chips, redesigned Admin Overview KPI dashboard, upgraded Web utility/status/recent/network screens, and separated App Launcher (`DER Modules`, `DER Apps`, `DHIS2 Apps`).
+- **Verification:** Server Checkstyle `0` violations + `1 243/1 243` analytics+emulator tests + `464/464` workflow+emulator tests · Admin-UI `1 767/1 767` + build · Web Client `728/728` + `tsc -b && vite build` · Android all 9 Gradle modules compiled + `:core:sync:testDebugUnitTest` passed · Live server running `V146` (`UP`).
+
+---
+
 ### Progress since baseline (2026-11-03 autonomous arc)
 
 Phases 7-14 shipped end-to-end plus three polish items (E5, E6, E8).
