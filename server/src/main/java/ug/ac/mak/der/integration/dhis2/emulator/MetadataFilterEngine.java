@@ -128,18 +128,20 @@ public final class MetadataFilterEngine {
     /**
      * Post-process a list of DHIS2 metadata objects before returning:
      * rewrites stale upstream central {@code href} URLs to relative {@code /api/...}
-     * paths and honours top-level {@code src~rename(dst)} directives in {@code fields}.
+     * paths and honours both top-level and nested {@code src~rename(dst)}
+     * directives in {@code fields} (e.g. {@code favorite~rename(starred)},
+     * {@code dashboardItems[width~rename(w),height~rename(h),visualization[displayName~rename(name)]]}).
      */
     public static List<JsonNode> postProcess(final List<JsonNode> rows, final String fields) {
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
-        final List<String[]> renames = (fields != null && fields.contains("~rename("))
-                ? parseTopLevelRenames(fields)
-                : List.of();
+        final RenameSpec spec = (fields != null && fields.contains("~rename("))
+                ? parseRenameSpec(fields)
+                : RenameSpec.EMPTY;
         final List<JsonNode> out = new ArrayList<>(rows.size());
         for (final JsonNode node : rows) {
-            out.add(postProcessNode(node, renames));
+            out.add(postProcessNode(node, spec));
         }
         return out;
     }
@@ -149,14 +151,14 @@ public final class MetadataFilterEngine {
         if (node == null) {
             return null;
         }
-        final List<String[]> renames = (fields != null && fields.contains("~rename("))
-                ? parseTopLevelRenames(fields)
-                : List.of();
-        return postProcessNode(node, renames);
+        final RenameSpec spec = (fields != null && fields.contains("~rename("))
+                ? parseRenameSpec(fields)
+                : RenameSpec.EMPTY;
+        return postProcessNode(node, spec);
     }
 
     /**
-     * Honour DHIS2 top-level {@code src~rename(dst)} directives inside a
+     * Honour DHIS2 {@code src~rename(dst)} directives inside a
      * {@code fields=...} parameter (e.g. {@code displayName~rename(name)},
      * {@code dimensionItem~rename(id)}) without stripping sibling properties.
      */
@@ -165,14 +167,28 @@ public final class MetadataFilterEngine {
         return postProcess(rows, fields);
     }
 
-    private static JsonNode postProcessNode(final JsonNode node, final List<String[]> renames) {
-        if (node == null || !node.isObject()) {
+    private static JsonNode postProcessNode(final JsonNode node, final RenameSpec spec) {
+        if (node == null) {
+            return null;
+        }
+        if (node.isArray()) {
+            if (spec.isEmpty()) {
+                return node;
+            }
+            final com.fasterxml.jackson.databind.node.ArrayNode arr =
+                    ((com.fasterxml.jackson.databind.node.ArrayNode) node).deepCopy();
+            for (int i = 0; i < arr.size(); i++) {
+                arr.set(i, postProcessNode(arr.get(i), spec));
+            }
+            return arr;
+        }
+        if (!node.isObject()) {
             return node;
         }
         final String href = node.path("href").asText("");
         final String rewrittenHref = rewriteCentralHref(href);
         final boolean needHrefRewrite = rewrittenHref != null;
-        final boolean needRename = !renames.isEmpty();
+        final boolean needRename = !spec.isEmpty();
         final boolean needNameFallback = !node.hasNonNull("name") && node.hasNonNull("displayName");
         final boolean needDisplayFallback = !node.hasNonNull("displayName") && node.hasNonNull("name");
         if (!needHrefRewrite && !needRename && !needNameFallback && !needDisplayFallback) {
@@ -189,13 +205,98 @@ public final class MetadataFilterEngine {
         if (needDisplayFallback) {
             copy.set("displayName", node.get("name"));
         }
-        for (final String[] pair : renames) {
+        for (final String[] pair : spec.renames) {
             final JsonNode val = copy.get(pair[0]);
             if (val != null && !val.isNull()) {
                 copy.set(pair[1], val);
             }
         }
+        for (final Map.Entry<String, RenameSpec> child : spec.children.entrySet()) {
+            final JsonNode childNode = copy.get(child.getKey());
+            if (childNode != null && !childNode.isNull()) {
+                copy.set(child.getKey(), postProcessNode(childNode, child.getValue()));
+            }
+        }
         return copy;
+    }
+
+    private static final class RenameSpec {
+        static final RenameSpec EMPTY = new RenameSpec(List.of(), Map.of());
+        final List<String[]> renames;
+        final Map<String, RenameSpec> children;
+
+        RenameSpec(final List<String[]> renames, final Map<String, RenameSpec> children) {
+            this.renames = renames;
+            this.children = children;
+        }
+
+        boolean isEmpty() {
+            return renames.isEmpty() && children.isEmpty();
+        }
+    }
+
+    private static RenameSpec parseRenameSpec(final String fields) {
+        if (fields == null || !fields.contains("~rename(")) {
+            return RenameSpec.EMPTY;
+        }
+        final List<String[]> renames = new ArrayList<>();
+        final Map<String, RenameSpec> children = new LinkedHashMap<>();
+        int depth = 0;
+        final StringBuilder token = new StringBuilder();
+        for (int i = 0; i <= fields.length(); i++) {
+            final char c = i < fields.length() ? fields.charAt(i) : ',';
+            if (c == '[') {
+                depth++;
+                token.append(c);
+            } else if (c == ']') {
+                depth = Math.max(0, depth - 1);
+                token.append(c);
+            } else if (c == ',' && depth == 0) {
+                final String part = token.toString().trim();
+                token.setLength(0);
+                if (part.isEmpty() || !part.contains("~rename(")) {
+                    continue;
+                }
+                final int bracket = part.indexOf('[');
+                if (bracket > 0 && part.endsWith("]")) {
+                    String key = part.substring(0, bracket).trim();
+                    final int renameBeforeBracket = key.indexOf("~rename(");
+                    if (renameBeforeBracket > 0) {
+                        final int end = key.indexOf(')', renameBeforeBracket + 8);
+                        if (end > renameBeforeBracket + 8) {
+                            final String src = key.substring(0, renameBeforeBracket).trim();
+                            final String dst = key.substring(renameBeforeBracket + 8, end).trim();
+                            if (!src.isEmpty() && !dst.isEmpty()) {
+                                renames.add(new String[]{src, dst});
+                            }
+                            key = dst;
+                        }
+                    }
+                    final String inner = part.substring(bracket + 1, part.length() - 1);
+                    final RenameSpec childSpec = parseRenameSpec(inner);
+                    if (!childSpec.isEmpty() && !key.isEmpty()) {
+                        children.put(key, childSpec);
+                    }
+                } else {
+                    final int idx = part.indexOf("~rename(");
+                    if (idx > 0) {
+                        final int end = part.indexOf(')', idx + 8);
+                        if (end > idx + 8) {
+                            final String src = part.substring(0, idx).trim();
+                            final String dst = part.substring(idx + 8, end).trim();
+                            if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
+                                renames.add(new String[]{src, dst});
+                            }
+                        }
+                    }
+                }
+            } else {
+                token.append(c);
+            }
+        }
+        return (renames.isEmpty() && children.isEmpty())
+                ? RenameSpec.EMPTY
+                : new RenameSpec(renames, children);
     }
 
     private static String rewriteCentralHref(final String href) {
@@ -228,39 +329,6 @@ public final class MetadataFilterEngine {
             return sn != null ? sn : firstText(node, "displayName");
         }
         return direct;
-    }
-
-    private static List<String[]> parseTopLevelRenames(final String fields) {
-        final List<String[]> renames = new ArrayList<>();
-        int depth = 0;
-        final StringBuilder token = new StringBuilder();
-        for (int i = 0; i <= fields.length(); i++) {
-            final char c = i < fields.length() ? fields.charAt(i) : ',';
-            if (c == '[') {
-                depth++;
-                token.append(c);
-            } else if (c == ']') {
-                depth = Math.max(0, depth - 1);
-                token.append(c);
-            } else if (c == ',' && depth == 0) {
-                final String part = token.toString().trim();
-                token.setLength(0);
-                final int idx = part.indexOf("~rename(");
-                if (idx > 0) {
-                    final int end = part.indexOf(')', idx + 8);
-                    if (end > idx + 8) {
-                        final String src = part.substring(0, idx).trim();
-                        final String dst = part.substring(idx + 8, end).trim();
-                        if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
-                            renames.add(new String[]{src, dst});
-                        }
-                    }
-                }
-            } else {
-                token.append(c);
-            }
-        }
-        return renames;
     }
 
     private static boolean matchesFilters(final JsonNode node,

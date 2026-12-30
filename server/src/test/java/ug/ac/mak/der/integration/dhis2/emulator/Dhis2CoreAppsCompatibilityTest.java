@@ -732,4 +732,144 @@ class Dhis2CoreAppsCompatibilityTest {
                 .containsEntry("description", "OPD Visits + 5");
         assertThat((List<?>) opsCtl.cacheStats(op).getBody().get("caches")).hasSize(5);
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void dashboardAppCreateSaveSearchHydrationAndPluginResolutionWork() throws Exception {
+        final EdgeUserPrincipal op = principal();
+
+        // 1. AppsListController exposes short_name + pluginLaunchUrl using browser-visible origin
+        final var appsRepo = mock(ug.ac.mak.der.management.applications.InstalledAppRepository.class);
+        final String dvManifest = "{\"short_name\":\"data-visualizer\",\"launch_path\":\"index.html\","
+                + "\"plugin_launch_path\":\"plugin.html\",\"plugin_type\":\"DASHBOARD\",\"core_app\":true}";
+        final var dvApp = ug.ac.mak.der.management.applications.InstalledApp.legacy(
+                UUID.randomUUID(), "data-visualizer", "101.6.5", "Data Visualizer",
+                dvManifest, "/tmp/dv", op.user().userId(), Instant.now(FIXED_CLOCK), true);
+        when(appsRepo.findAll()).thenReturn(List.of(dvApp));
+        final jakarta.servlet.http.HttpServletRequest proxyReq =
+                mock(jakarta.servlet.http.HttpServletRequest.class);
+        when(proxyReq.getScheme()).thenReturn("http");
+        when(proxyReq.getServerName()).thenReturn("127.0.0.1");
+        when(proxyReq.getServerPort()).thenReturn(8085);
+        when(proxyReq.getHeader("Referer")).thenReturn("http://localhost:5174/dhis-web-dashboard/");
+
+        final var appsCtl = new AppsListController(appsRepo, MAPPER);
+        final var appsRes = appsCtl.list(op, proxyReq);
+        assertThat(appsRes.getStatusCode().value()).isEqualTo(200);
+        assertThat(appsRes.getBody()).hasSize(1);
+        final Map<String, Object> dvEntry = appsRes.getBody().get(0);
+        assertThat(dvEntry).containsEntry("short_name", "data-visualizer");
+        assertThat(dvEntry).containsEntry("plugin_type", "DASHBOARD");
+        assertThat(dvEntry).containsEntry("pluginLaunchUrl",
+                "http://localhost:5174/dhis-web-data-visualizer/plugin.html");
+
+        // 2. AnalyticsArtifactsController: create, rename (PUT), search with enum max, and hydrate items
+        final Map<String, String> store = new LinkedHashMap<>();
+        store.put("visualizations:VIS_CHART_1",
+                "{\"id\":\"VIS_CHART_1\",\"name\":\"ANC Coverage\",\"displayName\":\"ANC Coverage\","
+                        + "\"type\":\"BAR\",\"rows\":[{\"dimension\":\"pe\",\"items\":[{\"id\":\"LAST_6_MONTHS\"}]}]}");
+
+        final JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.update(anyString(), any(), any(), any(), any(), any(), any())).thenAnswer(inv -> {
+            final String resource = inv.getArgument(1);
+            final String uid = inv.getArgument(2);
+            final String payload = inv.getArgument(6);
+            store.put(resource + ":" + uid, payload);
+            return 1;
+        });
+        when(jdbc.queryForObject(anyString(), eq(String.class), any(), any())).thenAnswer(inv -> {
+            final String sql = inv.getArgument(0);
+            if (sql.contains("metadata_catalog_item")) {
+                return null;
+            }
+            final String resource = inv.getArgument(2);
+            final String uid = inv.getArgument(3);
+            return store.get(resource + ":" + uid);
+        });
+        when(jdbc.queryForList(anyString(), eq(String.class), anyString())).thenAnswer(inv -> {
+            final String sql = inv.getArgument(0);
+            if (sql.contains("metadata_catalog_item")) {
+                return List.of();
+            }
+            final String resource = inv.getArgument(2);
+            final List<String> rows = new java.util.ArrayList<>();
+            for (final Map.Entry<String, String> e : store.entrySet()) {
+                if (e.getKey().startsWith(resource + ":")) {
+                    rows.add(e.getValue());
+                }
+            }
+            return rows;
+        });
+
+        final var ctl = new AnalyticsArtifactsController(jdbc, providerOf(appsRepo));
+
+        // 2a. Search with DHIS2 Dashboard's string enum max=VISUALIZATION + empty max= (no 400!)
+        final var searchRes = ctl.searchDashboardItems(
+                op, "ANC", null, 11, List.of("VISUALIZATION", ""));
+        assertThat(searchRes.getStatusCode().value()).isEqualTo(200);
+        final List<Map<String, Object>> foundVis =
+                (List<Map<String, Object>>) searchRes.getBody().get("visualizations");
+        assertThat(foundVis).hasSize(1);
+        assertThat(foundVis.get(0)).containsEntry("id", "VIS_CHART_1")
+                .containsEntry("type", "BAR");
+
+        // 2b. Create dashboard with a stub visualization reference (exact Dashboard App POST shape)
+        final Map<String, Object> createPayload = new LinkedHashMap<>();
+        createPayload.put("name", "Maternal Dashboard");
+        createPayload.put("description", "Initial description");
+        createPayload.put("dashboardItems", List.of(Map.of(
+                "type", "VISUALIZATION",
+                "x", 0, "y", 0, "width", 20, "height", 29,
+                "visualization", Map.of("id", "VIS_CHART_1"))));
+        final var created = ctl.create(op, "dashboards", createPayload);
+        assertThat(created.getStatusCode().value()).isEqualTo(201);
+        final String dashId = (String) ((Map<?, ?>) created.getBody().get("response")).get("uid");
+        assertThat(dashId).isNotBlank();
+
+        // 2c. GET dashboard hydrates visualization.type + applies nested ~rename(w/h/starred/name)
+        final var fetched = ctl.getByUid(op, "dashboards", dashId,
+                "id,displayName,favorite~rename(starred),dashboardItems[id,type,width~rename(w),"
+                        + "height~rename(h),visualization[id,displayName~rename(name),type]]");
+        assertThat(fetched.getStatusCode().value()).isEqualTo(200);
+        final JsonNode dash = fetched.getBody();
+        assertThat(dash.path("displayName").asText()).isEqualTo("Maternal Dashboard");
+        assertThat(dash.path("starred").asBoolean()).isFalse();
+        final JsonNode item0 = dash.path("dashboardItems").get(0);
+        assertThat(item0.path("id").asText()).isNotBlank();
+        assertThat(item0.path("w").asInt()).isEqualTo(20);
+        assertThat(item0.path("h").asInt()).isEqualTo(29);
+        assertThat(item0.path("visualization").path("type").asText()).isEqualTo("BAR");
+        assertThat(item0.path("visualization").path("name").asText()).isEqualTo("ANC Coverage");
+
+        // 2d. PUT dashboard updates name -> displayName + description -> displayDescription
+        final Map<String, Object> updatePayload = new LinkedHashMap<>();
+        updatePayload.put("name", "Maternal Dashboard v2");
+        updatePayload.put("displayName", "Maternal Dashboard"); // stale displayName from prior GET
+        updatePayload.put("description", "Updated description");
+        updatePayload.put("dashboardItems", List.of(Map.of(
+                "id", item0.path("id").asText(),
+                "type", "VISUALIZATION",
+                "x", 0, "y", 0, "w", 24, "h", 30,
+                "visualization", Map.of("id", "VIS_CHART_1"))));
+        final var updated = ctl.replace(op, "dashboards", dashId, updatePayload);
+        assertThat(updated.getStatusCode().value()).isEqualTo(200);
+        assertThat(((Map<?, ?>) updated.getBody().get("response")).get("uid")).isEqualTo(dashId);
+
+        final var refetched = ctl.getByUid(op, "dashboards", dashId, null);
+        assertThat(refetched.getBody().path("displayName").asText()).isEqualTo("Maternal Dashboard v2");
+        assertThat(refetched.getBody().path("displayDescription").asText()).isEqualTo("Updated description");
+
+        // 2e. Cascade sharing succeeds with countUpdatedDashboardItems
+        final var cascade = ctl.cascadeSharing(op, dashId);
+        assertThat(cascade.getStatusCode().value()).isEqualTo(200);
+        assertThat(cascade.getBody()).containsEntry("countUpdatedDashboardItems", 1);
+
+        // 3. Single-favorite dataStatistics lookup
+        final var sysSettings = mock(SystemSettingsRepository.class);
+        when(sysSettings.readAll()).thenReturn(Map.of("stat:VISUALIZATION_VIEW:VIS_CHART_1", "7"));
+        final var collabCtl = new CollaborationApiController(jdbc, sysSettings);
+        final var favStat = collabCtl.favoriteStatisticByUid(op, "VIS_CHART_1");
+        assertThat(favStat.getStatusCode().value()).isEqualTo(200);
+        assertThat(favStat.getBody()).containsEntry("id", "VIS_CHART_1").containsEntry("views", 7L);
+    }
 }

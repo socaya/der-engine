@@ -463,6 +463,28 @@ public class CollaborationApiController {
         return ResponseEntity.ok(out.subList(0, Math.min(out.size(), Math.max(1, pageSize))));
     }
 
+    @GetMapping("/dataStatistics/favorites/{uid}")
+    public ResponseEntity<Map<String, Object>> favoriteStatisticByUid(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        long views = 0;
+        for (final Map.Entry<String, String> e : settings.readAll().entrySet()) {
+            if (e.getKey().startsWith(STAT_NS) && e.getKey().endsWith(":" + uid)) {
+                try {
+                    views += Long.parseLong(e.getValue());
+                } catch (final NumberFormatException ignored) { }
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "id", uid,
+                "name", uid,
+                "views", views,
+                "position", 1));
+    }
+
     // ---- helpers ----
 
     private ResponseEntity<Map<String, Object>> setReadFlag(
