@@ -54,21 +54,34 @@ public class AppShellStubsController {
     private final AggregateDataValueRepository aggregates;
     private final org.springframework.beans.factory.ObjectProvider<
             ug.ac.mak.der.management.applications.InstalledAppRepository> installedApps;
+    private final org.springframework.beans.factory.ObjectProvider<
+            ug.ac.mak.der.data.aggregate.AggregateDataValueService> aggregateService;
 
     @org.springframework.beans.factory.annotation.Autowired
     public AppShellStubsController(
             final JdbcTemplate jdbc,
             final AggregateDataValueRepository aggregates,
             final org.springframework.beans.factory.ObjectProvider<
-                    ug.ac.mak.der.management.applications.InstalledAppRepository> installedApps) {
+                    ug.ac.mak.der.management.applications.InstalledAppRepository> installedApps,
+            final org.springframework.beans.factory.ObjectProvider<
+                    ug.ac.mak.der.data.aggregate.AggregateDataValueService> aggregateService) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.aggregates = Objects.requireNonNull(aggregates, "aggregates");
         this.installedApps = installedApps;
+        this.aggregateService = aggregateService;
+    }
+
+    public AppShellStubsController(
+            final JdbcTemplate jdbc,
+            final AggregateDataValueRepository aggregates,
+            final org.springframework.beans.factory.ObjectProvider<
+                    ug.ac.mak.der.management.applications.InstalledAppRepository> installedApps) {
+        this(jdbc, aggregates, installedApps, null);
     }
 
     public AppShellStubsController(final JdbcTemplate jdbc,
                                       final AggregateDataValueRepository aggregates) {
-        this(jdbc, aggregates, null);
+        this(jdbc, aggregates, null, null);
     }
 
     /**
@@ -397,6 +410,139 @@ public class AppShellStubsController {
         body.put("minMaxValues", List.of());
         body.put("lockStatus", "OPEN");
         return ResponseEntity.ok(body);
+    }
+
+    /** Write path for DHIS2 Data Entry Beta &amp; eRegisters {@code POST /api/dataEntry/dataValues}. */
+    @org.springframework.web.bind.annotation.PostMapping(
+            path = "/api/dataEntry/dataValues",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> postDataEntryDataValue(
+            final Authentication auth,
+            @RequestParam(name = "de", required = false) final String deParam,
+            @RequestParam(name = "ou", required = false) final String ouParam,
+            @RequestParam(name = "pe", required = false) final String peParam,
+            @RequestParam(name = "co", required = false) final String coParam,
+            @RequestParam(name = "ao", required = false) final String aoParam,
+            @RequestParam(name = "ds", required = false) final String dsParam,
+            @RequestParam(name = "value", required = false) final String valueParam,
+            @RequestParam(name = "comment", required = false) final String commentParam,
+            @org.springframework.web.bind.annotation.RequestBody(required = false)
+                final Map<String, Object> body,
+            final jakarta.servlet.http.HttpServletRequest http) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String de = firstStr(deParam, body, "de", "dataElement");
+        final String ou = firstStr(ouParam, body, "ou", "orgUnit");
+        final String pe = firstStr(peParam, body, "pe", "period");
+        final String co = defaultIfBlank(firstStr(coParam, body, "co", "categoryOptionCombo"),
+                AggregateDataValue.DEFAULT_COC);
+        final String ao = defaultIfBlank(firstStr(aoParam, body, "ao", "attributeOptionCombo"),
+                AggregateDataValue.DEFAULT_COC);
+        final String ds = firstStr(dsParam, body, "ds", "dataSet");
+        final String val = firstStr(valueParam, body, "value", "value");
+        final String comment = firstStr(commentParam, body, "comment", "comment");
+        if (de == null || ou == null || pe == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "httpStatus", "BadRequest", "httpStatusCode", 400,
+                    "status", "ERROR", "message", "de, ou, and pe are required."));
+        }
+        final var svc = aggregateService == null ? null : aggregateService.getIfAvailable();
+        if (svc == null) {
+            return ResponseEntity.status(503).body(Map.of("message", "aggregate service unavailable"));
+        }
+        final var input = new ug.ac.mak.der.data.aggregate.AggregateDataValueService.DataValueInput(
+                de, ou, pe, co, ao, val == null ? "" : val, comment, ds, null);
+        final var res = svc.submit(List.of(input), principal.user().userId(),
+                http == null ? null : http.getRemoteAddr(),
+                http == null ? null : http.getHeader("User-Agent"),
+                null, null);
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "imported", res.imported(), "deleted", res.deleted()));
+    }
+
+    /** Write path for DHIS2 Data Entry Beta &amp; eRegisters {@code POST /api/dataEntry/dataSetCompletion}. */
+    @org.springframework.web.bind.annotation.PostMapping(
+            path = "/api/dataEntry/dataSetCompletion",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> postDataSetCompletion(
+            final Authentication auth,
+            @RequestParam(name = "ds", required = false) final String dsParam,
+            @RequestParam(name = "ou", required = false) final String ouParam,
+            @RequestParam(name = "pe", required = false) final String peParam,
+            @RequestParam(name = "ao", required = false) final String aoParam,
+            @RequestParam(name = "completed", required = false) final Boolean completedParam,
+            @org.springframework.web.bind.annotation.RequestBody(required = false)
+                final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String ds = firstStr(dsParam, body, "ds", "dataSet");
+        final String ou = firstStr(ouParam, body, "ou", "organisationUnit");
+        final String pe = firstStr(peParam, body, "pe", "period");
+        final String ao = defaultIfBlank(firstStr(aoParam, body, "ao", "attributeOptionCombo"),
+                AggregateDataValue.DEFAULT_COC);
+        final boolean completed = completedParam != null ? completedParam
+                : body == null || !Boolean.FALSE.equals(body.get("completed"));
+        if (ds == null || ou == null || pe == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "httpStatus", "BadRequest", "httpStatusCode", 400,
+                    "status", "ERROR", "message", "ds, ou, and pe are required."));
+        }
+        jdbc.update(
+                "INSERT INTO der.dataset_completion "
+                        + "(data_set_uid, org_unit_uid, period_iso, attribute_option_combo, "
+                        + "completed, completed_by, completed_at) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, now()) "
+                        + "ON CONFLICT (data_set_uid, org_unit_uid, period_iso, attribute_option_combo) "
+                        + "DO UPDATE SET completed = EXCLUDED.completed, "
+                        + "completed_by = EXCLUDED.completed_by, completed_at = now()",
+                ds, ou, pe, ao, completed, principal.user().userId());
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "dataSet", ds, "organisationUnit", ou, "period", pe, "completed", completed));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping(
+            path = "/api/dataEntry/dataSetCompletion",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> deleteDataSetCompletion(
+            final Authentication auth,
+            @RequestParam(name = "ds") final String ds,
+            @RequestParam(name = "ou") final String ou,
+            @RequestParam(name = "pe") final String pe,
+            @RequestParam(name = "ao", required = false) final String ao) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String aoc = defaultIfBlank(ao, AggregateDataValue.DEFAULT_COC);
+        jdbc.update(
+                "DELETE FROM der.dataset_completion WHERE data_set_uid = ? "
+                        + "AND org_unit_uid = ? AND period_iso = ? AND attribute_option_combo = ?",
+                ds, ou, pe, aoc);
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK"));
+    }
+
+    private static String firstStr(final String param, final Map<String, Object> body,
+                                   final String k1, final String k2) {
+        if (param != null && !param.isBlank()) {
+            return param;
+        }
+        if (body != null) {
+            if (body.get(k1) != null && !body.get(k1).toString().isBlank()) {
+                return body.get(k1).toString();
+            }
+            if (body.get(k2) != null && !body.get(k2).toString().isBlank()) {
+                return body.get(k2).toString();
+            }
+        }
+        return null;
+    }
+
+    private static String defaultIfBlank(final String value, final String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
     }
 
     // ---- helpers ----

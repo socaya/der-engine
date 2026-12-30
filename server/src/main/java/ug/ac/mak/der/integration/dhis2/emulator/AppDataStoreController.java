@@ -94,6 +94,12 @@ public class AppDataStoreController {
         }
         final List<String> keys = repo.listKeys(namespace);
         if (keys.isEmpty()) {
+            if ("custom-translations".equals(namespace)) {
+                return ResponseEntity.ok(fields == null || fields.isBlank()
+                        ? List.of()
+                        : Map.of("pager", Map.of("page", 1, "pageSize", pageSize, "total", 0, "pageCount", 0),
+                                "entries", List.of()));
+            }
             return notFound("dataStore", "namespace " + namespace);
         }
         if (fields == null || fields.isBlank()) {
@@ -137,6 +143,11 @@ public class AppDataStoreController {
         }
         final Optional<String> value = repo.findValue(namespace, key);
         if (value.isEmpty()) {
+            if ("custom-translations".equals(namespace) && "controller".equals(key)) {
+                return ResponseEntity.ok()
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"locales\":[],\"apps\":{}}");
+            }
             return notFound("dataStore", namespace + "/" + key);
         }
         // Serve the raw JSON so the body shape matches DHIS2

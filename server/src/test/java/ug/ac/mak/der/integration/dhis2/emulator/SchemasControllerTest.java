@@ -68,11 +68,12 @@ class SchemasControllerTest {
     @Test
     void unmirroredSchemaReturnsFrEmu007Envelope() {
         final ResponseEntity<Map<String, Object>> res =
-                ctl.one("dataApprovalWorkflow", req());
+                ctl.one("nonExistentSchema", req());
         assertThat(res.getStatusCode().value()).isEqualTo(404);
         assertThat(res.getBody()).containsEntry("code", "EMULATOR_NOT_IMPLEMENTED");
         assertThat(res.getBody()).containsEntry("endpoint",
-                "/api/schemas/dataApprovalWorkflow");
+                "/api/schemas/nonExistentSchema");
+        assertThat(ctl.one("dataApprovalWorkflow", req()).getStatusCode().value()).isEqualTo(200);
     }
 
     @Test

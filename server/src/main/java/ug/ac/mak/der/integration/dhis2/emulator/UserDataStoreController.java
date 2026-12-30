@@ -93,6 +93,26 @@ public class UserDataStoreController {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(val);
     }
 
+    @GetMapping("/{namespace}/{key}/metaData")
+    public ResponseEntity<?> readMetadata(final Authentication auth,
+                                          @PathVariable final String namespace,
+                                          @PathVariable final String key) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String val = repo.read(principal.user().userId(), storageKey(namespace, key));
+        if (val == null) {
+            return notFound(namespace + "/" + key);
+        }
+        final Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", namespace + ":" + key);
+        m.put("namespace", namespace);
+        m.put("key", key);
+        m.put("publicAccess", "--------");
+        m.put("externalAccess", false);
+        return ResponseEntity.ok(m);
+    }
+
     @PostMapping(path = "/{namespace}/{key}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> create(final Authentication auth,
                                     @PathVariable final String namespace,

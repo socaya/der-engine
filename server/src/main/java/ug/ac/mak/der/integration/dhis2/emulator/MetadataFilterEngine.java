@@ -136,7 +136,8 @@ public final class MetadataFilterEngine {
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
-        final RenameSpec spec = (fields != null && fields.contains("~rename("))
+        final RenameSpec spec = (fields != null
+                && (fields.contains("~rename(") || fields.contains("~size")))
                 ? parseRenameSpec(fields)
                 : RenameSpec.EMPTY;
         final List<JsonNode> out = new ArrayList<>(rows.size());
@@ -151,7 +152,8 @@ public final class MetadataFilterEngine {
         if (node == null) {
             return null;
         }
-        final RenameSpec spec = (fields != null && fields.contains("~rename("))
+        final RenameSpec spec = (fields != null
+                && (fields.contains("~rename(") || fields.contains("~size")))
                 ? parseRenameSpec(fields)
                 : RenameSpec.EMPTY;
         return postProcessNode(node, spec);
@@ -211,6 +213,16 @@ public final class MetadataFilterEngine {
                 copy.set(pair[1], val);
             }
         }
+        for (final String[] sizePair : spec.sizes) {
+            final JsonNode val = copy.get(sizePair[0]);
+            if (val != null) {
+                final int sz = val.isArray() || val.isObject() ? val.size()
+                        : val.isTextual() ? val.asText().length() : 0;
+                copy.put(sizePair[1], sz);
+            } else {
+                copy.put(sizePair[1], 0);
+            }
+        }
         for (final Map.Entry<String, RenameSpec> child : spec.children.entrySet()) {
             final JsonNode childNode = copy.get(child.getKey());
             if (childNode != null && !childNode.isNull()) {
@@ -221,25 +233,30 @@ public final class MetadataFilterEngine {
     }
 
     private static final class RenameSpec {
-        static final RenameSpec EMPTY = new RenameSpec(List.of(), Map.of());
+        static final RenameSpec EMPTY = new RenameSpec(List.of(), List.of(), Map.of());
         final List<String[]> renames;
+        final List<String[]> sizes;
         final Map<String, RenameSpec> children;
 
-        RenameSpec(final List<String[]> renames, final Map<String, RenameSpec> children) {
+        RenameSpec(final List<String[]> renames,
+                   final List<String[]> sizes,
+                   final Map<String, RenameSpec> children) {
             this.renames = renames;
+            this.sizes = sizes;
             this.children = children;
         }
 
         boolean isEmpty() {
-            return renames.isEmpty() && children.isEmpty();
+            return renames.isEmpty() && sizes.isEmpty() && children.isEmpty();
         }
     }
 
     private static RenameSpec parseRenameSpec(final String fields) {
-        if (fields == null || !fields.contains("~rename(")) {
+        if (fields == null || (!fields.contains("~rename(") && !fields.contains("~size"))) {
             return RenameSpec.EMPTY;
         }
         final List<String[]> renames = new ArrayList<>();
+        final List<String[]> sizes = new ArrayList<>();
         final Map<String, RenameSpec> children = new LinkedHashMap<>();
         int depth = 0;
         final StringBuilder token = new StringBuilder();
@@ -254,7 +271,7 @@ public final class MetadataFilterEngine {
             } else if (c == ',' && depth == 0) {
                 final String part = token.toString().trim();
                 token.setLength(0);
-                if (part.isEmpty() || !part.contains("~rename(")) {
+                if (part.isEmpty() || (!part.contains("~rename(") && !part.contains("~size"))) {
                     continue;
                 }
                 final int bracket = part.indexOf('[');
@@ -278,12 +295,25 @@ public final class MetadataFilterEngine {
                         children.put(key, childSpec);
                     }
                 } else {
-                    final int idx = part.indexOf("~rename(");
-                    if (idx > 0) {
-                        final int end = part.indexOf(')', idx + 8);
-                        if (end > idx + 8) {
-                            final String src = part.substring(0, idx).trim();
-                            final String dst = part.substring(idx + 8, end).trim();
+                    final int sizeIdx = part.indexOf("~size");
+                    final int renIdx = part.indexOf("~rename(");
+                    if (sizeIdx > 0) {
+                        final String src = part.substring(0, sizeIdx).trim();
+                        String dst = src;
+                        if (renIdx > sizeIdx) {
+                            final int end = part.indexOf(')', renIdx + 8);
+                            if (end > renIdx + 8) {
+                                dst = part.substring(renIdx + 8, end).trim();
+                            }
+                        }
+                        if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
+                            sizes.add(new String[]{src, dst});
+                        }
+                    } else if (renIdx > 0) {
+                        final int end = part.indexOf(')', renIdx + 8);
+                        if (end > renIdx + 8) {
+                            final String src = part.substring(0, renIdx).trim();
+                            final String dst = part.substring(renIdx + 8, end).trim();
                             if (!src.isEmpty() && !dst.isEmpty() && !src.contains("[")) {
                                 renames.add(new String[]{src, dst});
                             }
@@ -294,9 +324,9 @@ public final class MetadataFilterEngine {
                 token.append(c);
             }
         }
-        return (renames.isEmpty() && children.isEmpty())
+        return (renames.isEmpty() && sizes.isEmpty() && children.isEmpty())
                 ? RenameSpec.EMPTY
-                : new RenameSpec(renames, children);
+                : new RenameSpec(renames, sizes, children);
     }
 
     private static String rewriteCentralHref(final String href) {

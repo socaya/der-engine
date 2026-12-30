@@ -60,13 +60,14 @@ public class AnalyticsArtifactsController {
     private static final String RESOURCE_REGEX =
             "visualizations|dashboards|maps|reports|eventVisualizations|"
                     + "eventReports|eventCharts|charts|reportTables|"
-                    + "externalMapLayers|mapViews|"
+                    + "externalMapLayers|mapViews|expressionDimensionItems|routes|"
                     + "eventFilters|trackedEntityInstanceFilters|programStageWorkingLists";
 
     private static final Set<String> ARTIFACT_RESOURCES = Set.of(
             "visualizations", "dashboards", "maps", "reports",
             "eventVisualizations", "eventReports", "eventCharts", "charts",
             "reportTables", "externalMapLayers", "mapViews",
+            "expressionDimensionItems", "routes",
             "eventFilters", "trackedEntityInstanceFilters", "programStageWorkingLists");
 
     private static final Map<String, String> ITEM_PROP_TO_RESOURCE = Map.of(
@@ -257,6 +258,59 @@ public class AnalyticsArtifactsController {
         return ResponseEntity.ok(Map.of(
                 "countUpdatedDashboardItems", itemCount,
                 "errorReports", List.of()));
+    }
+
+    // ---- DHIS2 Routes execution (/api/routes/{uid}/run) ----
+
+    @GetMapping("/api/routes/{uid}/run")
+    public ResponseEntity<Map<String, Object>> runRouteGet(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        return runRouteInternal(auth, uid, "GET", null);
+    }
+
+    @PostMapping("/api/routes/{uid}/run")
+    public ResponseEntity<Map<String, Object>> runRoutePost(
+            final Authentication auth,
+            @PathVariable("uid") final String uid,
+            @RequestBody(required = false) final Map<String, Object> body) {
+        return runRouteInternal(auth, uid, "POST", body);
+    }
+
+    private ResponseEntity<Map<String, Object>> runRouteInternal(
+            final Authentication auth,
+            final String uid,
+            final String method,
+            final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final JsonNode route = loadSingleArtifact("routes", uid);
+        if (route == null) {
+            return ResponseEntity.status(404).body(Map.of(
+                    "httpStatus", "NotFound",
+                    "httpStatusCode", 404,
+                    "status", "ERROR",
+                    "message", "Route " + uid + " not found on edge"));
+        }
+        final boolean disabled = route.path("disabled").asBoolean(false);
+        if (disabled) {
+            return ResponseEntity.status(409).body(Map.of(
+                    "httpStatus", "Conflict",
+                    "httpStatusCode", 409,
+                    "status", "ERROR",
+                    "message", "Route " + uid + " is disabled"));
+        }
+        final Map<String, Object> out = new LinkedHashMap<>();
+        out.put("status", "OK");
+        out.put("routeId", uid);
+        out.put("routeCode", route.path("code").asText(""));
+        out.put("method", method);
+        out.put("executedAt", java.time.Instant.now().toString());
+        if (body != null && !body.isEmpty()) {
+            out.put("received", body);
+        }
+        return ResponseEntity.ok(out);
     }
 
     // ---- Collection GET + filtering + sorting + paging=false ----
@@ -807,6 +861,8 @@ public class AnalyticsArtifactsController {
             case "reportTables" -> "ReportTable";
             case "externalMapLayers" -> "ExternalMapLayer";
             case "mapViews" -> "MapView";
+            case "expressionDimensionItems" -> "ExpressionDimensionItem";
+            case "routes" -> "Route";
             case "eventFilters" -> "EventFilter";
             case "trackedEntityInstanceFilters" -> "TrackedEntityInstanceFilter";
             case "programStageWorkingLists" -> "ProgramStageWorkingList";

@@ -255,6 +255,18 @@ public final class SchemaDefinitions {
         addGeneric(m, "org.hisp.dhis.trackedentityfilter.TrackedEntityInstanceFilter",
                 "trackedEntityInstanceFilter", "trackedEntityInstanceFilters",
                 Property.reference("program"));
+        addGeneric(m, "org.hisp.dhis.dataapproval.DataApprovalLevel",
+                "dataApprovalLevel", "dataApprovalLevels",
+                Property.simple("level", "INTEGER"), Property.simple("orgUnitLevel", "INTEGER"));
+        addGeneric(m, "org.hisp.dhis.dataapproval.DataApprovalWorkflow",
+                "dataApprovalWorkflow", "dataApprovalWorkflows",
+                Property.simple("periodType", "CONSTANT"), Property.collection("dataApprovalLevels"));
+        addGeneric(m, "org.hisp.dhis.expressiondimensionitem.ExpressionDimensionItem",
+                "expressionDimensionItem", "expressionDimensionItems",
+                Property.simple("expression", "TEXT"));
+        addGeneric(m, "org.hisp.dhis.route.Route",
+                "route", "routes",
+                Property.simple("url", "URL"), Property.simple("disabled", "BOOLEAN"));
         return Collections.unmodifiableMap(m);
     }
 

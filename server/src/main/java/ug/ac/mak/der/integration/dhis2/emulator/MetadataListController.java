@@ -1620,4 +1620,111 @@ public class MetadataListController {
             throw new IllegalStateException("could not parse catalog payload", ex);
         }
     }
+
+    /**
+     * DHIS2 2.41–2.44 Gist API for core metadata collections
+     * ({@code GET /api/{resource}/gist} and {@code GET /api/metadata/gist}).
+     * Supports {@code fields}, {@code filter}, {@code rootJunction},
+     * {@code order}, {@code page}, {@code pageSize}, and {@code total}.
+     */
+    @GetMapping({
+            "/organisationUnits/gist", "/dataElements/gist", "/dataSets/gist",
+            "/programs/gist", "/programStages/gist", "/trackedEntityAttributes/gist",
+            "/trackedEntityTypes/gist", "/indicators/gist", "/indicatorGroups/gist",
+            "/dataElementGroups/gist", "/organisationUnitGroups/gist",
+            "/organisationUnitLevels/gist", "/optionSets/gist",
+            "/userGroups/gist", "/userRoles/gist",
+            "/categoryCombos/gist", "/categories/gist", "/categoryOptions/gist",
+            "/legendSets/gist", "/validationRules/gist"
+    })
+    public ResponseEntity<Map<String, Object>> resourceGist(
+            final Authentication auth,
+            final HttpServletRequest request,
+            @RequestParam(name = "fields", required = false) final String fields,
+            @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "rootJunction", required = false) final String rootJunction,
+            @RequestParam(name = "order", required = false) final List<String> order,
+            @RequestParam(name = "page", defaultValue = "1") final int page,
+            @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String uri = request.getRequestURI();
+        final String withoutGist = uri.substring(0, uri.lastIndexOf("/gist"));
+        final String resource = withoutGist.substring(withoutGist.lastIndexOf('/') + 1);
+        final List<JsonNode> raw = loadNodesForGist(resource);
+        List<JsonNode> filtered = MetadataFilterEngine.filter(raw, filters, rootJunction, null);
+        filtered = MetadataFilterEngine.sort(filtered, order);
+        filtered = MetadataFilterEngine.postProcess(filtered, fields);
+        return ResponseEntity.ok(MetadataFilterEngine.paginate(
+                resource, filtered, true, page, pageSize));
+    }
+
+    @GetMapping("/metadata/gist")
+    public ResponseEntity<Map<String, Object>> metadataGist(
+            final Authentication auth,
+            @RequestParam(name = "fields", required = false) final String fields,
+            @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final Map<String, Object> out = new LinkedHashMap<>();
+        out.put("organisationUnits", MetadataFilterEngine.postProcess(
+                loadNodesForGist("organisationUnits"), fields));
+        out.put("dataElements", MetadataFilterEngine.postProcess(
+                loadNodesForGist("dataElements"), fields));
+        out.put("dataSets", MetadataFilterEngine.postProcess(
+                loadNodesForGist("dataSets"), fields));
+        out.put("programs", MetadataFilterEngine.postProcess(
+                loadNodesForGist("programs"), fields));
+        return ResponseEntity.ok(out);
+    }
+
+    private List<JsonNode> loadNodesForGist(final String resource) {
+        return switch (resource) {
+            case "organisationUnits" -> mirror.findAllOrganisationUnits().stream()
+                    .map(MirroredEntity::payload).toList();
+            case "dataElements" -> mirror.findAllDataElements().stream()
+                    .map(MirroredEntity::payload).toList();
+            case "dataSets" -> mirror.findAllDataSets().stream()
+                    .map(MirroredEntity::payload).toList();
+            case "programs" -> mirror.findAllPrograms().stream()
+                    .map(MirroredEntity::payload).toList();
+            case "trackedEntityTypes" -> mirror.findAllTrackedEntityTypes().stream()
+                    .map(MirroredEntity::payload).toList();
+            case "programStages" -> loadTablePayloads("der.metadata_program_stage");
+            case "trackedEntityAttributes" -> loadTablePayloads("der.metadata_tracked_entity_attribute");
+            default -> {
+                final List<JsonNode> out = new ArrayList<>();
+                try {
+                    final List<String> rows = jdbc.queryForList(
+                            "SELECT payload::text FROM der.metadata_catalog_item "
+                                    + "WHERE resource = ? ORDER BY coalesce(display_name, dhis2_uid)",
+                            String.class, resource);
+                    for (final String r : rows) {
+                        out.add(parseJson(r));
+                    }
+                } catch (final Exception ignored) {
+                    // unseeded catalog
+                }
+                yield out;
+            }
+        };
+    }
+
+    private List<JsonNode> loadTablePayloads(final String table) {
+        final List<JsonNode> out = new ArrayList<>();
+        try {
+            final List<String> rows = jdbc.queryForList(
+                    "SELECT payload::text FROM " + table
+                            + " ORDER BY coalesce(display_name, dhis2_uid)",
+                    String.class);
+            for (final String r : rows) {
+                out.add(parseJson(r));
+            }
+        } catch (final Exception ignored) {
+            // unseeded table in isolated unit tests
+        }
+        return out;
+    }
 }

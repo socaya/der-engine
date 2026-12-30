@@ -202,6 +202,35 @@ public class TrackerEntityLookupController {
         return ResponseEntity.ok(out);
     }
 
+    /**
+     * DHIS2 {@code GET /api/trackedEntityAttributes/{uid}/requiredValues} —
+     * called by Capture before {@code /generate} to learn which runtime
+     * variables (e.g. {@code ORG_UNIT_CODE}) the attribute's text pattern requires.
+     */
+    @GetMapping("/trackedEntityAttributes/{uid}/requiredValues")
+    public ResponseEntity<Map<String, Object>> requiredValues(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        final String pattern = loadTeaPattern(uid);
+        final List<String> required = new ArrayList<>();
+        if (pattern != null && pattern.contains("ORG_UNIT_CODE(")) {
+            required.add("ORG_UNIT_CODE");
+        }
+        if (pattern != null && pattern.contains("ATTRIBUTE(")) {
+            final Matcher m = Pattern.compile("ATTRIBUTE\\(([^)]+)\\)").matcher(pattern);
+            while (m.find()) {
+                final String attrRef = m.group(1).trim();
+                if (!attrRef.isEmpty() && !required.contains(attrRef)) {
+                    required.add(attrRef);
+                }
+            }
+        }
+        return ResponseEntity.ok(Map.of("REQUIRED", required));
+    }
+
     // ---- helpers ----
 
     private String loadTeaPattern(final String uid) {

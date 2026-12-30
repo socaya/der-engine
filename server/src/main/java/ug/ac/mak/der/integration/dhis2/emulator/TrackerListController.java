@@ -1,6 +1,7 @@
 package ug.ac.mak.der.integration.dhis2.emulator;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,17 +26,21 @@ import ug.ac.mak.der.data.tracker.EnrollmentRepository;
 import ug.ac.mak.der.data.tracker.TrackedEntityRepository;
 import ug.ac.mak.der.data.tracker.TrackedEntityRepository.TrackedEntity;
 import ug.ac.mak.der.data.tracker.TrackerEventRepository;
+import ug.ac.mak.der.metadata.organisation.OrgUnitBindingService;
 import ug.ac.mak.der.security.EdgeUserPrincipal;
 
 /**
  * DHIS2 {@code /api/tracker/trackedEntities} list &amp; search emulator.
  *
- * <p>Supports DHIS2 2.41-2.44 Capture App working lists &amp; Search queries:
- * {@code program}, {@code orgUnit}/{@code orgUnits}, {@code trackedEntityType},
- * {@code trackedEntities}, {@code filter} (attribute filters like
- * {@code attrUid:like:val} / {@code attrUid:eq:val}), {@code programStatus}/
- * {@code enrollmentStatus}, {@code page}, {@code pageSize}, and nested
- * {@code enrollments} + {@code events} hydration.</p>
+ * <p>Supports DHIS2 2.41–2.44 Capture App working lists &amp; Search queries:
+ * {@code program}, {@code orgUnit}/{@code orgUnits} (multi-OU CSV),
+ * {@code orgUnitMode}/{@code ouMode} ({@code SELECTED}, {@code CHILDREN},
+ * {@code DESCENDANTS}, {@code ACCESSIBLE}, {@code ALL}),
+ * {@code trackedEntityType}, {@code trackedEntities}, {@code filter} and
+ * legacy {@code attribute} filters, {@code programStatus}/
+ * {@code enrollmentStatus}, {@code updatedAfter}, {@code order},
+ * {@code page}, {@code pageSize}, and nested {@code enrollments} +
+ * {@code events} hydration.</p>
  */
 @RestController
 @RequestMapping(path = "/api/tracker/trackedEntities",
@@ -44,19 +50,32 @@ public class TrackerListController {
     private final TrackedEntityRepository teis;
     private final ObjectProvider<EnrollmentRepository> enrollmentRepo;
     private final ObjectProvider<TrackerEventRepository> trackerEventRepo;
+    private final ObjectProvider<JdbcTemplate> jdbcProvider;
+    private final ObjectProvider<OrgUnitBindingService> bindingProvider;
 
     @Autowired
     public TrackerListController(
             final TrackedEntityRepository teis,
             final ObjectProvider<EnrollmentRepository> enrollmentRepo,
-            final ObjectProvider<TrackerEventRepository> trackerEventRepo) {
+            final ObjectProvider<TrackerEventRepository> trackerEventRepo,
+            final ObjectProvider<JdbcTemplate> jdbcProvider,
+            final ObjectProvider<OrgUnitBindingService> bindingProvider) {
         this.teis = Objects.requireNonNull(teis, "teis");
         this.enrollmentRepo = enrollmentRepo;
         this.trackerEventRepo = trackerEventRepo;
+        this.jdbcProvider = jdbcProvider;
+        this.bindingProvider = bindingProvider;
+    }
+
+    public TrackerListController(
+            final TrackedEntityRepository teis,
+            final ObjectProvider<EnrollmentRepository> enrollmentRepo,
+            final ObjectProvider<TrackerEventRepository> trackerEventRepo) {
+        this(teis, enrollmentRepo, trackerEventRepo, null, null);
     }
 
     public TrackerListController(final TrackedEntityRepository teis) {
-        this(teis, null, null);
+        this(teis, null, null, null, null);
     }
 
     /** Backward-compatible 7-arg helper for direct Java unit tests. */
@@ -68,8 +87,8 @@ public class TrackerListController {
             final int page,
             final int pageSize,
             final String updatedAfter) {
-        return list(auth, programUid, orgUnit, null, trackedEntityType,
-                null, null, null, null, page, pageSize, updatedAfter);
+        return list(auth, programUid, orgUnit, null, null, null, trackedEntityType,
+                null, null, null, null, null, null, page, pageSize, updatedAfter);
     }
 
     @GetMapping
@@ -78,11 +97,15 @@ public class TrackerListController {
             @RequestParam(name = "program", required = false) final String programUid,
             @RequestParam(name = "orgUnit", required = false) final String orgUnit,
             @RequestParam(name = "orgUnits", required = false) final String orgUnits,
+            @RequestParam(name = "orgUnitMode", required = false) final String orgUnitMode,
+            @RequestParam(name = "ouMode", required = false) final String ouMode,
             @RequestParam(name = "trackedEntityType", required = false) final String trackedEntityType,
             @RequestParam(name = "trackedEntities", required = false) final String trackedEntitiesCsv,
             @RequestParam(name = "filter", required = false) final List<String> filters,
+            @RequestParam(name = "attribute", required = false) final List<String> legacyAttributes,
             @RequestParam(name = "programStatus", required = false) final String programStatus,
             @RequestParam(name = "enrollmentStatus", required = false) final String enrollmentStatus,
+            @RequestParam(name = "order", required = false) final String order,
             @RequestParam(name = "page", defaultValue = "1") final int page,
             @RequestParam(name = "pageSize", defaultValue = "50") final int pageSize,
             @RequestParam(name = "updatedAfter", required = false) final String updatedAfter) {
@@ -92,9 +115,27 @@ public class TrackerListController {
         final int safePage = Math.max(1, page);
         final int safeSize = Math.max(1, Math.min(pageSize, 200));
         final int fetch = Math.max(safePage * safeSize, 200);
-        final String effectiveOu = firstOrgUnit(orgUnit, orgUnits);
-        List<TrackedEntity> rows = teis.search(
-                trackedEntityType, effectiveOu, Map.of(), fetch, programUid);
+
+        final JdbcTemplate jdbc = jdbcProvider == null ? null : jdbcProvider.getIfAvailable();
+        final OrgUnitBindingService binding = bindingProvider == null ? null : bindingProvider.getIfAvailable();
+        final String mode = (orgUnitMode != null && !orgUnitMode.isBlank()) ? orgUnitMode : ouMode;
+        final List<String> expandedOus = OrgUnitTreeHelper.expand(
+                jdbc, OrgUnitTreeHelper.parseOrgUnits(orgUnit, orgUnits), mode, binding);
+
+        List<TrackedEntity> rows;
+        if (expandedOus.isEmpty()) {
+            rows = teis.search(trackedEntityType, null, Map.of(), fetch, programUid);
+        } else if (expandedOus.size() == 1) {
+            rows = teis.search(trackedEntityType, expandedOus.get(0), Map.of(), fetch, programUid);
+        } else {
+            final Map<String, TrackedEntity> merged = new LinkedHashMap<>();
+            for (final String ou : expandedOus) {
+                for (final TrackedEntity t : teis.search(trackedEntityType, ou, Map.of(), fetch, programUid)) {
+                    merged.putIfAbsent(t.teiUid(), t);
+                }
+            }
+            rows = new ArrayList<>(merged.values());
+        }
 
         if (trackedEntitiesCsv != null && !trackedEntitiesCsv.isBlank()) {
             final Set<String> wanted = new LinkedHashSet<>();
@@ -105,8 +146,21 @@ public class TrackerListController {
             }
             rows = rows.stream().filter(t -> wanted.contains(t.teiUid())).toList();
         }
-        if (filters != null && !filters.isEmpty()) {
-            rows = rows.stream().filter(t -> matchesAttributeFilters(t, filters)).toList();
+        final List<String> allFilters = new ArrayList<>();
+        if (filters != null) {
+            allFilters.addAll(filters);
+        }
+        if (legacyAttributes != null) {
+            allFilters.addAll(legacyAttributes);
+        }
+        if (!allFilters.isEmpty()) {
+            rows = rows.stream().filter(t -> matchesAttributeFilters(t, allFilters)).toList();
+        }
+        if (updatedAfter != null && !updatedAfter.isBlank()) {
+            rows = rows.stream()
+                    .filter(t -> t.updatedAt() != null
+                            && t.updatedAt().toString().compareTo(updatedAfter) >= 0)
+                    .toList();
         }
 
         final String statusFilter = enrollmentStatus != null && !enrollmentStatus.isBlank()
@@ -125,6 +179,18 @@ public class TrackerListController {
             hydrated.add(dto);
         }
 
+        if (order != null && !order.isBlank() && hydrated.size() > 1) {
+            final String[] parts = order.split(":", 2);
+            final String field = parts[0].trim();
+            final boolean desc = parts.length > 1 && "desc".equalsIgnoreCase(parts[1].trim());
+            Comparator<Map<String, Object>> cmp = Comparator.comparing(
+                    m -> String.valueOf(m.getOrDefault(field, "")), String::compareToIgnoreCase);
+            if (desc) {
+                cmp = cmp.reversed();
+            }
+            hydrated.sort(cmp);
+        }
+
         final int total = hydrated.size();
         final int from = Math.min((safePage - 1) * safeSize, total);
         final int to = Math.min(from + safeSize, total);
@@ -140,19 +206,6 @@ public class TrackerListController {
         body.put("trackedEntities", pageSlice);
         body.put("instances", pageSlice);
         return ResponseEntity.ok(body);
-    }
-
-    private static String firstOrgUnit(final String singular, final String plural) {
-        if (singular != null && !singular.isBlank()) {
-            return singular.trim();
-        }
-        if (plural != null && !plural.isBlank()) {
-            final String[] parts = plural.split("[,;]");
-            if (parts.length > 0 && !parts[0].isBlank()) {
-                return parts[0].trim();
-            }
-        }
-        return null;
     }
 
     private static boolean matchesAttributeFilters(final TrackedEntity tei, final List<String> filters) {

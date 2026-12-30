@@ -143,6 +143,211 @@ public class UsersApiController {
         return ResponseEntity.ok(Map.of("users", out));
     }
 
+    @GetMapping("/userLookup/{uid}")
+    public ResponseEntity<?> userLookupByUid(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal)) {
+            return ResponseEntity.status(401).build();
+        }
+        for (final JsonNode u : loadUsers()) {
+            if (uid.equals(u.path("id").asText("")) || uid.equals(u.path("username").asText(""))) {
+                final String uname = u.path("username").asText("");
+                final String dname = u.path("displayName").asText(uname);
+                return ResponseEntity.ok(Map.of(
+                        "id", u.path("id").asText(""),
+                        "username", uname,
+                        "firstName", u.path("firstName").asText(dname),
+                        "surname", u.path("surname").asText(""),
+                        "displayName", dname));
+            }
+        }
+        return ResponseEntity.status(404).body(Map.of(
+                "httpStatus", "NotFound", "httpStatusCode", 404,
+                "status", "ERROR", "message", "User " + uid + " not found"));
+    }
+
+    @PostMapping(path = "/users", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> createUser(
+            final Authentication auth,
+            @RequestBody final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!isAdmin(principal)) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "httpStatus", "Forbidden", "httpStatusCode", 403,
+                    "status", "ERROR", "message", "ADMIN role required to create users"));
+        }
+        final String username = extractUsername(body);
+        if (username == null || username.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "httpStatus", "BadRequest", "httpStatusCode", 400,
+                    "status", "ERROR", "message", "username is required"));
+        }
+        final String dhis2Uid = body.get("id") instanceof String s && !s.isBlank()
+                ? s : MetadataDiscoveryController.generateUid();
+        final String displayName = extractDisplayName(body, username);
+        final boolean enabled = !Boolean.TRUE.equals(body.get("disabled"));
+        final java.util.UUID userId = java.util.UUID.randomUUID();
+        final String passwordHash = "{noop}edge-managed-" + userId;
+        try {
+            jdbc.update(
+                    "INSERT INTO der.edge_user (user_id, username, display_name, password_hash, "
+                            + "dhis2_user_uid, enabled, origin) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, 'EDGE_LOCAL')",
+                    userId, username, displayName, passwordHash, dhis2Uid, enabled);
+        } catch (final org.springframework.dao.DataAccessException ex) {
+            return ResponseEntity.status(409).body(Map.of(
+                    "httpStatus", "Conflict", "httpStatusCode", 409,
+                    "status", "ERROR", "message", "Could not create user: " + ex.getMostSpecificCause().getMessage()));
+        }
+        return ResponseEntity.status(201).body(Map.of(
+                "httpStatus", "Created", "httpStatusCode", 201, "status", "OK",
+                "message", "User " + dhis2Uid + " created",
+                "response", Map.of("uid", dhis2Uid, "responseType", "ObjectReport", "status", "OK")));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping(
+            path = "/users/{uid}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> updateUser(
+            final Authentication auth,
+            @PathVariable("uid") final String uid,
+            @RequestBody final Map<String, Object> body) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!isAdmin(principal)) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "httpStatus", "Forbidden", "httpStatusCode", 403,
+                    "status", "ERROR", "message", "ADMIN role required to update users"));
+        }
+        final String displayName = extractDisplayName(body, uid);
+        final boolean enabled = !Boolean.TRUE.equals(body.get("disabled"));
+        final int updated = jdbc.update(
+                "UPDATE der.edge_user SET display_name = ?, enabled = ?, updated_at = now() "
+                        + "WHERE dhis2_user_uid = ? OR user_id::text = ? OR username = ?",
+                displayName, enabled, uid, uid, uid);
+        if (updated == 0) {
+            return ResponseEntity.status(404).body(Map.of(
+                    "httpStatus", "NotFound", "httpStatusCode", 404,
+                    "status", "ERROR", "message", "User " + uid + " not found"));
+        }
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "message", "User " + uid + " updated",
+                "response", Map.of("uid", uid, "responseType", "ObjectReport", "status", "OK")));
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping(
+            path = "/users/{uid}",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, "application/json-patch+json"})
+    public ResponseEntity<Map<String, Object>> patchUser(
+            final Authentication auth,
+            @PathVariable("uid") final String uid,
+            @RequestBody(required = false) final Object patchBody) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!isAdmin(principal)) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "httpStatus", "Forbidden", "httpStatusCode", 403,
+                    "status", "ERROR", "message", "ADMIN role required to update users"));
+        }
+        final Map<String, Object> flat = new LinkedHashMap<>();
+        if (patchBody instanceof Map<?, ?> m) {
+            m.forEach((k, v) -> flat.put(String.valueOf(k), v));
+        } else if (patchBody instanceof List<?> ops) {
+            for (final Object o : ops) {
+                if (o instanceof Map<?, ?> op) {
+                    final String path = String.valueOf(op.get("path")).replaceFirst("^/", "");
+                    if (!path.isEmpty()) {
+                        flat.put(path, op.get("value"));
+                    }
+                }
+            }
+        }
+        if (flat.containsKey("disabled")) {
+            final boolean enabled = !Boolean.TRUE.equals(flat.get("disabled"));
+            jdbc.update(
+                    "UPDATE der.edge_user SET enabled = ?, updated_at = now() "
+                            + "WHERE dhis2_user_uid = ? OR user_id::text = ? OR username = ?",
+                    enabled, uid, uid, uid);
+        }
+        if (flat.containsKey("firstName") || flat.containsKey("surname") || flat.containsKey("displayName")) {
+            final String displayName = extractDisplayName(flat, uid);
+            jdbc.update(
+                    "UPDATE der.edge_user SET display_name = ?, updated_at = now() "
+                            + "WHERE dhis2_user_uid = ? OR user_id::text = ? OR username = ?",
+                    displayName, uid, uid, uid);
+        }
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "message", "User " + uid + " patched",
+                "response", Map.of("uid", uid, "responseType", "ObjectReport", "status", "OK")));
+    }
+
+    @DeleteMapping("/users/{uid}")
+    public ResponseEntity<Map<String, Object>> deleteUser(
+            final Authentication auth,
+            @PathVariable("uid") final String uid) {
+        if (!(auth instanceof EdgeUserPrincipal principal)) {
+            return ResponseEntity.status(401).build();
+        }
+        if (!isAdmin(principal)) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "httpStatus", "Forbidden", "httpStatusCode", 403,
+                    "status", "ERROR", "message", "ADMIN role required to delete users"));
+        }
+        final int updated = jdbc.update(
+                "UPDATE der.edge_user SET enabled = false, updated_at = now() "
+                        + "WHERE dhis2_user_uid = ? OR user_id::text = ? OR username = ?",
+                uid, uid, uid);
+        if (updated == 0) {
+            return ResponseEntity.status(404).body(Map.of(
+                    "httpStatus", "NotFound", "httpStatusCode", 404,
+                    "status", "ERROR", "message", "User " + uid + " not found"));
+        }
+        return ResponseEntity.ok(Map.of(
+                "httpStatus", "OK", "httpStatusCode", 200, "status", "OK",
+                "message", "User " + uid + " disabled"));
+    }
+
+    private static boolean isAdmin(final EdgeUserPrincipal principal) {
+        return principal.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    private static String extractUsername(final Map<String, Object> body) {
+        if (body == null) {
+            return null;
+        }
+        if (body.get("username") instanceof String s && !s.isBlank()) {
+            return s.trim();
+        }
+        if (body.get("userCredentials") instanceof Map<?, ?> creds
+                && creds.get("username") instanceof String s && !s.isBlank()) {
+            return s.trim();
+        }
+        return null;
+    }
+
+    private static String extractDisplayName(final Map<String, Object> body, final String fallback) {
+        if (body == null) {
+            return fallback;
+        }
+        final String first = body.get("firstName") instanceof String f ? f.trim() : "";
+        final String sur = body.get("surname") instanceof String s ? s.trim() : "";
+        final String full = (first + " " + sur).trim();
+        if (!full.isEmpty()) {
+            return full;
+        }
+        if (body.get("displayName") instanceof String dn && !dn.isBlank()) {
+            return dn.trim();
+        }
+        return fallback;
+    }
+
     @GetMapping("/authorities")
     public ResponseEntity<Map<String, Object>> authorities(final Authentication auth) {
         if (!(auth instanceof EdgeUserPrincipal)) {

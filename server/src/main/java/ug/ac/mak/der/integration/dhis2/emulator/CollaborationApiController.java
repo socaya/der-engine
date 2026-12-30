@@ -423,7 +423,69 @@ public class CollaborationApiController {
         if (!(auth instanceof EdgeUserPrincipal)) {
             return ResponseEntity.status(401).build();
         }
-        return ResponseEntity.ok(List.of());
+        long mapViews = 0;
+        long visViews = 0;
+        long dashboardViews = 0;
+        long eventVisViews = 0;
+        for (final Map.Entry<String, String> e : settings.readAll().entrySet()) {
+            if (!e.getKey().startsWith(STAT_NS)) {
+                continue;
+            }
+            long n = 0;
+            try {
+                n = Long.parseLong(e.getValue());
+            } catch (final NumberFormatException ignored) { }
+            final String rest = e.getKey().substring(STAT_NS.length());
+            if (rest.startsWith("MAP_VIEW:")) {
+                mapViews += n;
+            } else if (rest.startsWith("DASHBOARD_VIEW:")) {
+                dashboardViews += n;
+            } else if (rest.startsWith("EVENT_VISUALIZATION_VIEW:")
+                    || rest.startsWith("EVENT_REPORT_VIEW:")
+                    || rest.startsWith("EVENT_CHART_VIEW:")) {
+                eventVisViews += n;
+            } else {
+                visViews += n;
+            }
+        }
+        final long totalViews = mapViews + visViews + dashboardViews + eventVisViews;
+        final Map<String, Object> bucket = new LinkedHashMap<>();
+        final java.time.LocalDate today = java.time.LocalDate.now();
+        bucket.put("year", today.getYear());
+        bucket.put("month", today.getMonthValue());
+        bucket.put("day", today.getDayOfMonth());
+        bucket.put("mapViews", mapViews);
+        bucket.put("visualizationViews", visViews);
+        bucket.put("eventVisualizationViews", eventVisViews);
+        bucket.put("dashboardViews", dashboardViews);
+        bucket.put("totalViews", totalViews);
+        bucket.put("savedVisualizations", safeArtifactCount("visualizations"));
+        bucket.put("savedMaps", safeArtifactCount("maps"));
+        bucket.put("savedDashboards", safeArtifactCount("dashboards"));
+        bucket.put("savedEventVisualizations", safeArtifactCount("eventVisualizations"));
+        bucket.put("activeUsers", safeTableCount("der.edge_user WHERE enabled = true"));
+        bucket.put("users", safeTableCount("der.edge_user"));
+        return ResponseEntity.ok(List.of(bucket));
+    }
+
+    private long safeArtifactCount(final String resource) {
+        try {
+            final Long c = jdbc.queryForObject(
+                    "SELECT count(*) FROM der.metadata_artifact WHERE resource = ?",
+                    Long.class, resource);
+            return c == null ? 0L : c;
+        } catch (final Exception ignored) {
+            return 0L;
+        }
+    }
+
+    private long safeTableCount(final String tableExpr) {
+        try {
+            final Long c = jdbc.queryForObject("SELECT count(*) FROM " + tableExpr, Long.class);
+            return c == null ? 0L : c;
+        } catch (final Exception ignored) {
+            return 0L;
+        }
     }
 
     @GetMapping("/dataStatistics/favorites")

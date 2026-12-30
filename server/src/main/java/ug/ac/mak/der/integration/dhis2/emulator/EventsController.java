@@ -89,6 +89,134 @@ public class EventsController {
                 CapabilityFlags.ImportSummaryShape.CLASSIC);
     }
 
+    /** Legacy DHIS2 2.41–2.42 {@code POST /api/trackedEntityInstances} write alias. */
+    @PostMapping(path = "/api/trackedEntityInstances", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> postLegacyTei(
+            @RequestBody final JsonNode body,
+            @RequestParam(value = "strategy", required = false) final String strategy,
+            final Authentication authentication,
+            final HttpServletRequest http) {
+        final ObjectNode bundle = wrapLegacyEntity("trackedEntities", "trackedEntityInstances", body, null);
+        return handleCombined(bundle, authentication, http,
+                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
+                TrackerImportCoordinator.Strategy.parse(strategy));
+    }
+
+    /** Legacy DHIS2 2.41–2.42 {@code PUT /api/trackedEntityInstances/{uid}} update alias. */
+    @org.springframework.web.bind.annotation.PutMapping(
+            path = "/api/trackedEntityInstances/{uid}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> putLegacyTei(
+            @PathVariable("uid") final String uid,
+            @RequestBody final JsonNode body,
+            final Authentication authentication,
+            final HttpServletRequest http) {
+        final ObjectNode bundle = wrapLegacyEntity("trackedEntities", "trackedEntityInstances", body, uid);
+        return handleCombined(bundle, authentication, http,
+                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
+                TrackerImportCoordinator.Strategy.CREATE_AND_UPDATE);
+    }
+
+    /** Legacy DHIS2 2.41–2.42 {@code DELETE /api/trackedEntityInstances/{uid}} delete alias. */
+    @DeleteMapping(path = "/api/trackedEntityInstances/{uid}")
+    public ResponseEntity<Map<String, Object>> deleteLegacyTei(
+            @PathVariable("uid") final String uid,
+            final Authentication authentication,
+            final HttpServletRequest http) {
+        final ObjectNode item = jsonMapper.createObjectNode().put("trackedEntity", uid);
+        final ObjectNode bundle = jsonMapper.createObjectNode();
+        bundle.set("trackedEntities", jsonMapper.createArrayNode().add(item));
+        return handleCombined(bundle, authentication, http,
+                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
+                TrackerImportCoordinator.Strategy.DELETE);
+    }
+
+    /** Legacy DHIS2 2.41–2.42 {@code POST /api/enrollments} write alias. */
+    @PostMapping(path = "/api/enrollments", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> postLegacyEnrollment(
+            @RequestBody final JsonNode body,
+            @RequestParam(value = "strategy", required = false) final String strategy,
+            final Authentication authentication,
+            final HttpServletRequest http) {
+        final ObjectNode bundle = wrapLegacyEntity("enrollments", "enrollments", body, null);
+        return handleCombined(bundle, authentication, http,
+                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
+                TrackerImportCoordinator.Strategy.parse(strategy));
+    }
+
+    /** Legacy DHIS2 2.41–2.42 {@code PUT /api/enrollments/{uid}} update alias. */
+    @org.springframework.web.bind.annotation.PutMapping(
+            path = "/api/enrollments/{uid}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> putLegacyEnrollment(
+            @PathVariable("uid") final String uid,
+            @RequestBody final JsonNode body,
+            final Authentication authentication,
+            final HttpServletRequest http) {
+        final ObjectNode bundle = wrapLegacyEntity("enrollments", "enrollments", body, uid);
+        return handleCombined(bundle, authentication, http,
+                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
+                TrackerImportCoordinator.Strategy.CREATE_AND_UPDATE);
+    }
+
+    /** Legacy DHIS2 2.41–2.42 {@code DELETE /api/enrollments/{uid}} delete alias. */
+    @DeleteMapping(path = "/api/enrollments/{uid}")
+    public ResponseEntity<Map<String, Object>> deleteLegacyEnrollment(
+            @PathVariable("uid") final String uid,
+            final Authentication authentication,
+            final HttpServletRequest http) {
+        final ObjectNode item = jsonMapper.createObjectNode().put("enrollment", uid);
+        final ObjectNode bundle = jsonMapper.createObjectNode();
+        bundle.set("enrollments", jsonMapper.createArrayNode().add(item));
+        return handleCombined(bundle, authentication, http,
+                CapabilityFlags.ImportSummaryShape.CLASSIC, false,
+                TrackerImportCoordinator.Strategy.DELETE);
+    }
+
+    private ObjectNode wrapLegacyEntity(final String modernKey,
+                                        final String legacyArrayKey,
+                                        final JsonNode body,
+                                        final String forcedUid) {
+        final ObjectNode bundle = jsonMapper.createObjectNode();
+        final com.fasterxml.jackson.databind.node.ArrayNode arr = jsonMapper.createArrayNode();
+        if (body != null && body.isObject()) {
+            if (body.has(legacyArrayKey) && body.get(legacyArrayKey).isArray()) {
+                for (final JsonNode item : body.get(legacyArrayKey)) {
+                    arr.add(normalizeLegacyItem(modernKey, item, forcedUid));
+                }
+            } else {
+                arr.add(normalizeLegacyItem(modernKey, body, forcedUid));
+            }
+        }
+        bundle.set(modernKey, arr);
+        return bundle;
+    }
+
+    private JsonNode normalizeLegacyItem(final String modernKey,
+                                         final JsonNode item,
+                                         final String forcedUid) {
+        if (!(item instanceof ObjectNode)) {
+            return item;
+        }
+        final ObjectNode copy = (ObjectNode) item.deepCopy();
+        if ("trackedEntities".equals(modernKey)) {
+            if (forcedUid != null) {
+                copy.put("trackedEntity", forcedUid);
+            } else if (!copy.hasNonNull("trackedEntity") && copy.hasNonNull("trackedEntityInstance")) {
+                copy.set("trackedEntity", copy.get("trackedEntityInstance"));
+            }
+        } else if ("enrollments".equals(modernKey)) {
+            if (forcedUid != null) {
+                copy.put("enrollment", forcedUid);
+            }
+            if (!copy.hasNonNull("trackedEntity") && copy.hasNonNull("trackedEntityInstance")) {
+                copy.set("trackedEntity", copy.get("trackedEntityInstance"));
+            }
+            if (!copy.hasNonNull("enrolledAt") && copy.hasNonNull("enrollmentDate")) {
+                copy.set("enrolledAt", copy.get("enrollmentDate"));
+            }
+        }
+        return copy;
+    }
+
     /** DHIS2-parity {@code DELETE /api/events/{eventId}}. Removes
      *  the event row + its data values from the edge mirror AND
      *  enqueues a PROGRAM_STAGE_EVENT journal tombstone so the
