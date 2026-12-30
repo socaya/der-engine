@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   useAuth,
   useDevice,
@@ -288,6 +288,8 @@ export default function WorkflowCaptureApp(): JSX.Element {
   const ou = useOrgUnitBinding();
   const online = useOnlineStatus();
   const api = useDerApi();
+  const apiRef = useRef(api);
+  apiRef.current = api;
 
   const [tab, setTab] = useState<'tasks' | 'workflows'>('tasks');
   const [runTab, setRunTab] = useState<'form' | 'steps' | 'previous'>('form');
@@ -328,17 +330,19 @@ export default function WorkflowCaptureApp(): JSX.Element {
   }, [workflows]);
 
   const loadWorkflowsAndQueue = useCallback(async (): Promise<void> => {
+    const client = apiRef.current;
     setLoadingList(true);
     try {
       const [wfRes, queueRes] = await Promise.all([
-        api.listCaptureWorkflows(),
-        typeof api.listWorkflowQueue === 'function'
-          ? api.listWorkflowQueue({ allDevices: true }).catch(() => ({ rows: [] }))
+        client.listCaptureWorkflows(),
+        typeof client.listWorkflowQueue === 'function'
+          ? client.listWorkflowQueue({ allDevices: true }).catch(() => ({ rows: [] }))
           : Promise.resolve({ rows: [] }),
       ]);
       const enabled = (wfRes.workflows as WorkflowDef[]).filter((w) => w.enabled);
       setWorkflows(enabled);
       setQueueRows((queueRes.rows ?? []) as QueueRow[]);
+      setBanner((prev) => (prev.kind === 'error' ? { kind: 'idle' } : prev));
       if (enabled.length > 0) {
         setWorkflowId((prev) => prev || enabled[0].workflowId);
         setStartWorkflowId((prev) => prev || enabled[0].workflowId);
@@ -355,7 +359,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
     } finally {
       setLoadingList(false);
     }
-  }, [api]);
+  }, []);
 
   useEffect(() => {
     void loadWorkflowsAndQueue();
@@ -367,7 +371,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
       return;
     }
     try {
-      const r = await api.listCaptureRuns({ workflowId: wfId });
+      const r = await apiRef.current.listCaptureRuns({ workflowId: wfId });
       setRuns(r.runs as RunRow[]);
     } catch (err) {
       setBanner({
@@ -375,7 +379,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
         message: err instanceof Error ? err.message : 'Could not load workflow cases.',
       });
     }
-  }, [api]);
+  }, []);
 
   useEffect(() => {
     if (workflowId) void loadRunsForWorkflow(workflowId);
@@ -396,15 +400,16 @@ export default function WorkflowCaptureApp(): JSX.Element {
     setBanner({ kind: 'idle' });
 
     try {
+      const client = apiRef.current;
       const [latestRun, formRes, dataRes, readyRes, valRes] = await Promise.all([
-        api.getCaptureRun(runSummary.runId).catch(() => runSummary),
-        api.getCaptureRunForm(runSummary.runId).catch(() => null),
-        api.getCaptureRunData(runSummary.runId).catch(() => ({ cells: {}, lastUpdatedAt: null })),
-        typeof api.getWorkflowRunReadiness === 'function'
-          ? api.getWorkflowRunReadiness(runSummary.runId).catch(() => ({ readiness: {} }))
+        client.getCaptureRun(runSummary.runId).catch(() => runSummary),
+        client.getCaptureRunForm(runSummary.runId).catch(() => null),
+        client.getCaptureRunData(runSummary.runId).catch(() => ({ cells: {}, lastUpdatedAt: null })),
+        typeof client.getWorkflowRunReadiness === 'function'
+          ? client.getWorkflowRunReadiness(runSummary.runId).catch(() => ({ readiness: {} }))
           : Promise.resolve({ readiness: {} }),
-        typeof api.runValidation === 'function'
-          ? api.runValidation(runSummary.runId).catch(() => ({ issues: [] }))
+        typeof client.runValidation === 'function'
+          ? client.runValidation(runSummary.runId).catch(() => ({ issues: [] }))
           : Promise.resolve({ issues: [] }),
       ]);
 
@@ -426,7 +431,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
       setFieldValues(initial);
 
       // Fetch any option sets needed for select fields.
-      if (resolvedForm && typeof api.getOptionSet === 'function') {
+      if (resolvedForm && typeof client.getOptionSet === 'function') {
         const optionUids = new Set<string>();
         for (const sec of resolvedForm.sections) {
           for (const f of sec.fields) {
@@ -438,7 +443,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
           await Promise.all(
             Array.from(optionUids).map(async (uid) => {
               try {
-                const os = await api.getOptionSet(uid);
+                const os = await client.getOptionSet(uid);
                 loaded[uid] = (os.options ?? []).map((o: { code: string; displayName?: string; name?: string }) => ({
                   code: o.code,
                   displayName: o.displayName || o.name || o.code,
@@ -459,7 +464,7 @@ export default function WorkflowCaptureApp(): JSX.Element {
     } finally {
       setLoadingRun(false);
     }
-  }, [api]);
+  }, []);
 
   const handleStartRun = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();

@@ -10,7 +10,7 @@ import { count as queueCount } from '../offline/queue';
 import { derStorage, derVault, type DerStorageApi, type DerVaultBrowserApi } from '../storage';
 import * as edgeApi from '../api/edgeApi';
 import { ScreenCard as ShellScreenCard, StatusPill as ShellStatusPill } from '../shell/ScreenCard';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDeviceEnrollment } from '../device/useDeviceEnrollment';
 
 /**
@@ -21,137 +21,73 @@ import { useDeviceEnrollment } from '../device/useDeviceEnrollment';
  * tree, every DER-dispatched app feels native.
  */
 
-function useDerApi(): {
-  submitAggregate: typeof edgeApi.submitAggregate;
-  submitEvent: typeof edgeApi.submitEvent;
-  deleteEvent: typeof edgeApi.deleteEvent;
-  listEvents: typeof edgeApi.listEvents;
-  listDrafts: typeof edgeApi.listDrafts;
-  dhis2Ping: typeof edgeApi.dhis2Ping;
-  getDataSetMeta: typeof edgeApi.getDataSetMeta;
-  listDataSets: typeof edgeApi.listDataSets;
-  readAggregateValues: typeof edgeApi.readAggregateValues;
-  readAggregateFormSyncState: typeof edgeApi.readAggregateFormSyncState;
-  health: typeof edgeApi.health;
-  getDataSetFormMetadata: typeof edgeApi.getDataSetFormMetadata;
-  getDataEntryFormHtml: typeof edgeApi.getDataEntryFormHtml;
-  listValidationRules: typeof edgeApi.listValidationRules;
-  listAllDataElements: typeof edgeApi.listAllDataElements;
-  listAllCategoryCombos: typeof edgeApi.listAllCategoryCombos;
-  listAllCategoryOptionCombos: typeof edgeApi.listAllCategoryOptionCombos;
-  getCompletion: typeof edgeApi.getCompletion;
-  markCompletion: typeof edgeApi.markCompletion;
-  // C-UI-5c slice-5 — tracker + workflow-capture surface.
-  listTrackerEntities: typeof edgeApi.listTrackerEntities;
-  enrolTei: typeof edgeApi.enrolTei;
-  updateTeiAttributes: typeof edgeApi.updateTeiAttributes;
-  listEnrolmentNotes: typeof edgeApi.listEnrolmentNotes;
-  addEnrolmentNote: typeof edgeApi.addEnrolmentNote;
-  createEnrollment: typeof edgeApi.createEnrollment;
-  deleteEnrollment: typeof edgeApi.deleteEnrollment;
-  deleteTrackedEntity: typeof edgeApi.deleteTrackedEntity;
-  listCaptureWorkflows: typeof edgeApi.listCaptureWorkflows;
-  listCaptureRuns: typeof edgeApi.listCaptureRuns;
-  startCaptureRun: typeof edgeApi.startCaptureRun;
-  getCaptureRun: typeof edgeApi.getCaptureRun;
-  getCaptureRunForm: typeof edgeApi.getCaptureRunForm;
-  getCaptureRunData: typeof edgeApi.getCaptureRunData;
-  advanceCaptureRun: typeof edgeApi.advanceCaptureRun;
-  listWorkflowQueue: typeof edgeApi.listWorkflowQueue;
-  getWorkflowRunReadiness: typeof edgeApi.getWorkflowRunReadiness;
-  contributeWorkflowStep: typeof edgeApi.contributeWorkflowStep;
-  rejectWorkflowRun: typeof edgeApi.rejectWorkflowRun;
-  runValidation: typeof edgeApi.runValidation;
-  // Capture app (unified) — program + stage pickers surface.
-  listPrograms: typeof edgeApi.listPrograms;
-  listCaptureProgramStages: typeof edgeApi.listCaptureProgramStages;
-  getCaptureStageForm: typeof edgeApi.getCaptureStageForm;
-  listCaptureProgramEvents: typeof edgeApi.listCaptureProgramEvents;
-  // G3 — program rules + variables, parsed client-side.
-  listProgramRules: typeof edgeApi.listProgramRules;
-  listProgramRuleVariables: typeof edgeApi.listProgramRuleVariables;
-  listProgramRuleActions: typeof edgeApi.listProgramRuleActions;
-  // G4 — tracker TEI type + attribute surface for registration.
-  getCaptureProgramTeiType: typeof edgeApi.getCaptureProgramTeiType;
-  listCaptureTeiTypeAttributes: typeof edgeApi.listCaptureTeiTypeAttributes;
-  // G5 — tracker TEI dashboard: enrolments + stage events.
-  listCaptureTeiEnrollments: typeof edgeApi.listCaptureTeiEnrollments;
-  listCaptureEnrollmentEvents: typeof edgeApi.listCaptureEnrollmentEvents;
-  // G6 — stage event editor pre-fill.
-  getCaptureEventDetail: typeof edgeApi.getCaptureEventDetail;
-  // G7 — tracker relationships (read-only in G7-1).
-  listTrackerRelationships: typeof edgeApi.listTrackerRelationships;
-  listRelationshipTypes: typeof edgeApi.listRelationshipTypes;
-  submitTrackerRelationship: typeof edgeApi.submitTrackerRelationship;
-  deleteTrackerRelationship: typeof edgeApi.deleteTrackerRelationship;
-  // G9-6 — option-set select in the shared form engine.
-  getOptionSet: typeof edgeApi.getOptionSet;
-  // G9-32 — operator-triggered journal drain.
-  triggerSyncJob: typeof edgeApi.triggerSyncJob;
-  // UX deferred — batch journal-state lookup for per-row sync chips.
-  listJournalStateBatch: typeof edgeApi.listJournalStateBatch;
-} {
-  return {
-    submitAggregate: edgeApi.submitAggregate,
-    submitEvent: edgeApi.submitEvent,
-    deleteEvent: edgeApi.deleteEvent,
-    listEvents: edgeApi.listEvents,
-    listDrafts: edgeApi.listDrafts,
-    dhis2Ping: edgeApi.dhis2Ping,
-    getDataSetMeta: edgeApi.getDataSetMeta,
-    listDataSets: edgeApi.listDataSets,
-    readAggregateValues: edgeApi.readAggregateValues,
-    readAggregateFormSyncState: edgeApi.readAggregateFormSyncState,
-    health: edgeApi.health,
-    getDataSetFormMetadata: edgeApi.getDataSetFormMetadata,
-    getDataEntryFormHtml: edgeApi.getDataEntryFormHtml,
-    listValidationRules: edgeApi.listValidationRules,
-    listAllDataElements: edgeApi.listAllDataElements,
-    listAllCategoryCombos: edgeApi.listAllCategoryCombos,
-    listAllCategoryOptionCombos: edgeApi.listAllCategoryOptionCombos,
-    getCompletion: edgeApi.getCompletion,
-    markCompletion: edgeApi.markCompletion,
-    listTrackerEntities: edgeApi.listTrackerEntities,
-    enrolTei: edgeApi.enrolTei,
-    updateTeiAttributes: edgeApi.updateTeiAttributes,
-    listEnrolmentNotes: edgeApi.listEnrolmentNotes,
-    addEnrolmentNote: edgeApi.addEnrolmentNote,
-    createEnrollment: edgeApi.createEnrollment,
-    deleteEnrollment: edgeApi.deleteEnrollment,
-    deleteTrackedEntity: edgeApi.deleteTrackedEntity,
-    listCaptureWorkflows: edgeApi.listCaptureWorkflows,
-    listCaptureRuns: edgeApi.listCaptureRuns,
-    startCaptureRun: edgeApi.startCaptureRun,
-    getCaptureRun: edgeApi.getCaptureRun,
-    getCaptureRunForm: edgeApi.getCaptureRunForm,
-    getCaptureRunData: edgeApi.getCaptureRunData,
-    advanceCaptureRun: edgeApi.advanceCaptureRun,
-    listWorkflowQueue: edgeApi.listWorkflowQueue,
-    getWorkflowRunReadiness: edgeApi.getWorkflowRunReadiness,
-    contributeWorkflowStep: edgeApi.contributeWorkflowStep,
-    rejectWorkflowRun: edgeApi.rejectWorkflowRun,
-    runValidation: edgeApi.runValidation,
-    listPrograms: edgeApi.listPrograms,
-    listCaptureProgramStages: edgeApi.listCaptureProgramStages,
-    getCaptureStageForm: edgeApi.getCaptureStageForm,
-    listCaptureProgramEvents: edgeApi.listCaptureProgramEvents,
-    listProgramRules: edgeApi.listProgramRules,
-    listProgramRuleVariables: edgeApi.listProgramRuleVariables,
-    listProgramRuleActions: edgeApi.listProgramRuleActions,
-    getCaptureProgramTeiType: edgeApi.getCaptureProgramTeiType,
-    listCaptureTeiTypeAttributes: edgeApi.listCaptureTeiTypeAttributes,
-    listCaptureTeiEnrollments: edgeApi.listCaptureTeiEnrollments,
-    listCaptureEnrollmentEvents: edgeApi.listCaptureEnrollmentEvents,
-    getCaptureEventDetail: edgeApi.getCaptureEventDetail,
-    listTrackerRelationships: edgeApi.listTrackerRelationships,
-    listRelationshipTypes: edgeApi.listRelationshipTypes,
-    submitTrackerRelationship: edgeApi.submitTrackerRelationship,
-    deleteTrackerRelationship: edgeApi.deleteTrackerRelationship,
-    getOptionSet: edgeApi.getOptionSet,
-    triggerSyncJob: edgeApi.triggerSyncJob,
-    listJournalStateBatch: edgeApi.listJournalStateBatch,
-  };
+const DER_API = Object.freeze({
+  submitAggregate: edgeApi.submitAggregate,
+  submitEvent: edgeApi.submitEvent,
+  deleteEvent: edgeApi.deleteEvent,
+  listEvents: edgeApi.listEvents,
+  listDrafts: edgeApi.listDrafts,
+  dhis2Ping: edgeApi.dhis2Ping,
+  getDataSetMeta: edgeApi.getDataSetMeta,
+  listDataSets: edgeApi.listDataSets,
+  readAggregateValues: edgeApi.readAggregateValues,
+  readAggregateFormSyncState: edgeApi.readAggregateFormSyncState,
+  health: edgeApi.health,
+  getDataSetFormMetadata: edgeApi.getDataSetFormMetadata,
+  getDataEntryFormHtml: edgeApi.getDataEntryFormHtml,
+  listValidationRules: edgeApi.listValidationRules,
+  listAllDataElements: edgeApi.listAllDataElements,
+  listAllCategoryCombos: edgeApi.listAllCategoryCombos,
+  listAllCategoryOptionCombos: edgeApi.listAllCategoryOptionCombos,
+  getCompletion: edgeApi.getCompletion,
+  markCompletion: edgeApi.markCompletion,
+  listTrackerEntities: edgeApi.listTrackerEntities,
+  enrolTei: edgeApi.enrolTei,
+  updateTeiAttributes: edgeApi.updateTeiAttributes,
+  listEnrolmentNotes: edgeApi.listEnrolmentNotes,
+  addEnrolmentNote: edgeApi.addEnrolmentNote,
+  createEnrollment: edgeApi.createEnrollment,
+  deleteEnrollment: edgeApi.deleteEnrollment,
+  deleteTrackedEntity: edgeApi.deleteTrackedEntity,
+  listCaptureWorkflows: edgeApi.listCaptureWorkflows,
+  listCaptureRuns: edgeApi.listCaptureRuns,
+  startCaptureRun: edgeApi.startCaptureRun,
+  getCaptureRun: edgeApi.getCaptureRun,
+  getCaptureRunForm: edgeApi.getCaptureRunForm,
+  getCaptureRunData: edgeApi.getCaptureRunData,
+  advanceCaptureRun: edgeApi.advanceCaptureRun,
+  listWorkflowQueue: edgeApi.listWorkflowQueue,
+  getWorkflowRunReadiness: edgeApi.getWorkflowRunReadiness,
+  contributeWorkflowStep: edgeApi.contributeWorkflowStep,
+  rejectWorkflowRun: edgeApi.rejectWorkflowRun,
+  runValidation: edgeApi.runValidation,
+  listPrograms: edgeApi.listPrograms,
+  listCaptureProgramStages: edgeApi.listCaptureProgramStages,
+  getCaptureStageForm: edgeApi.getCaptureStageForm,
+  listCaptureProgramEvents: edgeApi.listCaptureProgramEvents,
+  listProgramRules: edgeApi.listProgramRules,
+  listProgramRuleVariables: edgeApi.listProgramRuleVariables,
+  listProgramRuleActions: edgeApi.listProgramRuleActions,
+  getCaptureProgramTeiType: edgeApi.getCaptureProgramTeiType,
+  listCaptureTeiTypeAttributes: edgeApi.listCaptureTeiTypeAttributes,
+  listCaptureTeiEnrollments: edgeApi.listCaptureTeiEnrollments,
+  listCaptureEnrollmentEvents: edgeApi.listCaptureEnrollmentEvents,
+  getCaptureEventDetail: edgeApi.getCaptureEventDetail,
+  listTrackerRelationships: edgeApi.listTrackerRelationships,
+  listRelationshipTypes: edgeApi.listRelationshipTypes,
+  submitTrackerRelationship: edgeApi.submitTrackerRelationship,
+  deleteTrackerRelationship: edgeApi.deleteTrackerRelationship,
+  getOptionSet: edgeApi.getOptionSet,
+  triggerSyncJob: edgeApi.triggerSyncJob,
+  listJournalStateBatch: edgeApi.listJournalStateBatch,
+});
+
+function useDerApi(): typeof DER_API {
+  return DER_API;
 }
+
+const EMPTY_AUTH = Object.freeze({ username: '', displayName: '', roles: Object.freeze([] as string[]) });
+const EMPTY_ORG_UNIT = Object.freeze({ bound: false, orgUnitUid: '', orgUnitPath: '', orgUnitDisplayName: '' });
 
 /**
  * Flatten the shell's AuthContext into the shape documented by
@@ -166,15 +102,17 @@ function useAppAuth(): {
   readonly roles: readonly string[];
 } {
   const ctx = useShellAuth();
-  if (ctx.state.status !== 'AUTHENTICATED') {
-    return { username: '', displayName: '', roles: [] };
-  }
-  const u = ctx.state.user;
-  return {
-    username: u.username ?? '',
-    displayName: u.displayName ?? u.username ?? '',
-    roles: u.roles ?? [],
-  };
+  return useMemo(() => {
+    if (ctx.state.status !== 'AUTHENTICATED') {
+      return EMPTY_AUTH;
+    }
+    const u = ctx.state.user;
+    return {
+      username: u.username ?? '',
+      displayName: u.displayName ?? u.username ?? '',
+      roles: u.roles ?? [],
+    };
+  }, [ctx.state]);
 }
 
 /** DER device identity — surfaced so apps can detect
@@ -182,8 +120,9 @@ function useAppAuth(): {
 function useAppDevice(): { deviceId: string | null;
     status: string | null } {
   const enroll = useDeviceEnrollment();
-  if (!enroll) return { deviceId: null, status: null };
-  return { deviceId: enroll.deviceId, status: enroll.status };
+  const deviceId = enroll?.deviceId ?? null;
+  const status = enroll?.status ?? null;
+  return useMemo(() => ({ deviceId, status }), [deviceId, status]);
 }
 
 function useAppOnline(): { isOnline: boolean; queuedCount: number } {
@@ -194,7 +133,7 @@ function useAppOnline(): { isOnline: boolean; queuedCount: number } {
     queueCount().then((n) => { if (!cancelled) setQ(n); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [isOnline]);
-  return { isOnline, queuedCount };
+  return useMemo(() => ({ isOnline, queuedCount }), [isOnline, queuedCount]);
 }
 
 /**
@@ -211,16 +150,18 @@ function useAppOrgUnit(): {
   readonly orgUnitDisplayName: string;
 } {
   const ctx = useShellOrgUnit();
-  if (ctx.state.status !== 'READY' || !ctx.state.binding.bound) {
-    return { bound: false, orgUnitUid: '', orgUnitPath: '', orgUnitDisplayName: '' };
-  }
-  const b = ctx.state.binding;
-  return {
-    bound: true,
-    orgUnitUid: b.orgUnitId ?? '',
-    orgUnitPath: b.orgUnitPath ?? '',
-    orgUnitDisplayName: b.orgUnitDisplayName ?? b.orgUnitId ?? '',
-  };
+  return useMemo(() => {
+    if (ctx.state.status !== 'READY' || !ctx.state.binding.bound) {
+      return EMPTY_ORG_UNIT;
+    }
+    const b = ctx.state.binding;
+    return {
+      bound: true,
+      orgUnitUid: b.orgUnitId ?? '',
+      orgUnitPath: b.orgUnitPath ?? '',
+      orgUnitDisplayName: b.orgUnitDisplayName ?? b.orgUnitId ?? '',
+    };
+  }, [ctx.state]);
 }
 
 function useAppVault(): DerVaultBrowserApi {
